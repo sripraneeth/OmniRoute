@@ -4,7 +4,7 @@ import Icon from "@/shared/components/Icon";
 
 import { useState, useEffect, useMemo, useCallback, useRef } from "react";
 import Link from "next/link";
-import { useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { buttonVariants } from "@omniroute/ui-kit/button";
 import { PageHeader } from "@omniroute/ui-kit/page-header";
@@ -12,7 +12,10 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@omniroute/ui-kit/tabs
 import Button from "@/shared/components/Button";
 import Card from "@/shared/components/Card";
 import { CardSkeleton } from "@/shared/components/Loading";
+import Badge from "@/shared/components/Badge";
+import IconChip from "@/shared/components/IconChip";
 import { useNotificationStore } from "@/store/notificationStore";
+import { useConfirmDialog } from "@/shared/hooks/useConfirmDialog";
 import { getProviderDisplayName } from "@/lib/display/names";
 import { compareTr, matchesSearch } from "@/shared/utils/turkishText";
 import { extractApiErrorMessage } from "@/shared/http/apiErrorMessage";
@@ -80,7 +83,7 @@ function useAccessFormContext({
   const form = useApiKeyAccessForm(apiKey, t);
 
   const handleTabKeyDown = useAccessTabKeyboard(switchTab, tabListRef);
-  useAccessNavigationGuard(form.isDirty, t);
+  const navigationConfirmDialog = useAccessNavigationGuard(form.isDirty, t);
   const { permissionModels, filteredModelsByProvider } = useAccessModelGroups(
     allModels,
     searchModel,
@@ -112,6 +115,7 @@ function useAccessFormContext({
     setSearchModel,
     allCombos,
     allConnections,
+    navigationConfirmDialog,
   };
 }
 function useAccessTabKeyboard(
@@ -167,6 +171,8 @@ function isLeavingAccessPage(e: MouseEvent): boolean {
   return true;
 }
 function useAccessNavigationGuard(isDirty: boolean, t: ReturnType<typeof useTranslations>) {
+  const router = useRouter();
+  const { requestConfirm, confirmDialog } = useConfirmDialog();
   // Dirty navigation guard (browser close / reload)
   useEffect(() => {
     if (!isDirty) return;
@@ -183,14 +189,21 @@ function useAccessNavigationGuard(isDirty: boolean, t: ReturnType<typeof useTran
     if (!isDirty) return;
     const handleDocumentClick = (e: MouseEvent) => {
       if (!isLeavingAccessPage(e)) return;
-      if (!window.confirm(t("unsavedChangesWarning"))) {
-        e.preventDefault();
-        e.stopPropagation();
-      }
+      const anchor = (e.target as Element).closest("a") as HTMLAnchorElement;
+      // The kit dialog is asynchronous: hold the navigation and follow the link only once
+      // the user confirms. Cancel leaves the user on the page with the edits intact.
+      e.preventDefault();
+      e.stopPropagation();
+      const destination = `${anchor.pathname}${anchor.search}${anchor.hash}`;
+      void requestConfirm(t("unsavedChangesWarning")).then((ok) => {
+        if (ok) router.push(destination);
+      });
     };
     document.addEventListener("click", handleDocumentClick, true);
     return () => document.removeEventListener("click", handleDocumentClick, true);
-  }, [isDirty, t]);
+  }, [isDirty, t, requestConfirm, router]);
+
+  return confirmDialog;
 }
 function useAccessModelGroups(
   allModels: Model[],
@@ -251,7 +264,7 @@ function useSaveAccessKey({
   // keeps showing what was just saved, so it must not surface as a save error.
   const refreshSavedKey = async () => {
     try {
-      const res = await fetch(keyUrl);
+      const res = await fetch(keyUrl, { cache: "no-store" });
       if (res.ok) setApiKey(await res.json());
     } catch (err) {
       console.warn("Could not refresh the API key after saving:", err);
@@ -303,6 +316,7 @@ function AccessGeneralPanelPanelContent({ context }: { context: AccessFormContex
       setIsBanned={form.setIsBanned}
       setExpiresAt={form.setExpiresAt}
       setManageEnabled={form.setManageEnabled}
+      setMcpPermission={form.setMcpPermission}
       setSelfUsageEnabled={form.setSelfUsageEnabled}
       setSelfAccountQuotaEnabled={form.setSelfAccountQuotaEnabled}
       setAllowAllEndpoints={form.setAllowAllEndpoints}
@@ -354,6 +368,7 @@ function AccessCombosPanelPanelContent({ context }: { context: AccessFormContext
       setSelectedCombos={form.setSelectedCombos}
       toggleCombo={form.toggleCombo}
       setAllowAutoCombos={form.setAllowAutoCombos}
+      setAllowCcDiscoveryAliases={form.setAllowCcDiscoveryAliases}
       errors={form.tabErrors.combos}
     />
   );
@@ -367,6 +382,9 @@ function AccessConnectionsPanelPanelContent({ context }: { context: AccessFormCo
       allConnections={allConnections}
       setAllowAllConnections={form.setAllowAllConnections}
       setSelectedConnections={form.setSelectedConnections}
+      togglePreferredConnection={form.togglePreferredConnection}
+      movePreferredConnection={form.movePreferredConnection}
+      clearPreferredConnections={form.clearPreferredConnections}
       errors={form.tabErrors.connections}
     />
   );
@@ -390,6 +408,7 @@ function AccessLimitsPanelPanelContent({ context }: { context: AccessFormContext
       setUsageLimitEnabled={form.setUsageLimitEnabled}
       setDailyUsageLimitUsd={form.setDailyUsageLimitUsd}
       setWeeklyUsageLimitUsd={form.setWeeklyUsageLimitUsd}
+      setFiveHourUsageLimitUsd={form.setFiveHourUsageLimitUsd}
       errors={form.tabErrors.limits}
     />
   );
@@ -404,6 +423,7 @@ function AccessBehaviourPanelPanelContent({ context }: { context: AccessFormCont
       setAutoResolve={form.setAutoResolve}
       setStreamDefaultMode={form.setStreamDefaultMode}
       setCompressionEnabled={form.setCompressionEnabled}
+      setCompressionEngines={form.setCompressionEngines}
       setChaosModeEnabled={form.setChaosModeEnabled}
       setAllowUsageCommand={form.setAllowUsageCommand}
       setBypassProviderQuotaPolicyEnabled={form.setBypassProviderQuotaPolicyEnabled}
@@ -466,13 +486,10 @@ function AccessTabBar({ context }: { context: AccessFormContext }) {
                     white space between flex items is not rendered. */}
             {errorCount > 0 && " "}
             {errorCount > 0 && (
-              <span
-                className="inline-flex items-center justify-center min-w-[18px] h-[18px] px-1 rounded-full text-[10px] font-bold bg-error text-bg"
-                title={t("errorBadgeLabel", { count: errorCount })}
-              >
+              <Badge size="sm" variant="error" title={t("errorBadgeLabel", { count: errorCount })}>
                 <span aria-hidden="true">{errorCount}</span>
                 <span className="sr-only">{t("errorBadgeLabel", { count: errorCount })}</span>
-              </span>
+              </Badge>
             )}
           </TabsTrigger>
         );
@@ -580,6 +597,7 @@ function ApiKeyAccessEditorForm(props: ApiKeyAccessEditorFormProps) {
         <AccessPanel context={context} />
       </Tabs>
       <AccessSaveBar context={context} />
+      {context.navigationConfirmDialog}
     </div>
   );
 }
@@ -693,7 +711,9 @@ function useAccessEditorData(apiKeyId: string, t: ReturnType<typeof useTranslati
       setNotFound(false);
 
       try {
-        const keyRes = await fetch(`/api/keys/${encodeURIComponent(apiKeyId)}`);
+        const keyRes = await fetch(`/api/keys/${encodeURIComponent(apiKeyId)}`, {
+          cache: "no-store",
+        });
         if (cancelled) return;
 
         if (keyRes.status === 404) {
@@ -821,11 +841,13 @@ export default function ApiKeyAccessEditorClient({ apiKeyId }: ApiKeyAccessEdito
   if (notFound) {
     return (
       <Card className="flex flex-col items-center justify-center p-12 text-center gap-4">
-        <div className="w-12 h-12 rounded-full bg-error/10 flex items-center justify-center text-error">
-          <Icon name="key_off" size={24} />
-        </div>
+        <IconChip tone="danger" size="lg" shape="circle">
+          <Icon name="key_off" />
+        </IconChip>
         <div className="flex flex-col gap-1">
-          <h2 className="text-xl font-bold text-text-main">{t("keyNotFound")}</h2>
+          <h2 className="ci-heading" data-size="xl">
+            {t("keyNotFound")}
+          </h2>
           <p className="text-sm text-text-muted">{t("keyNotFoundDesc")}</p>
         </div>
         <Link href="/dashboard/api-manager" className={buttonVariants({ variant: "outline" })}>
@@ -840,11 +862,13 @@ export default function ApiKeyAccessEditorClient({ apiKeyId }: ApiKeyAccessEdito
   if (fetchError || !apiKey) {
     return (
       <Card className="flex flex-col items-center justify-center p-12 text-center gap-4">
-        <div className="w-12 h-12 rounded-full bg-error/10 flex items-center justify-center text-error">
-          <Icon name="error" size={24} />
-        </div>
+        <IconChip tone="danger" size="lg" shape="circle">
+          <Icon name="error" />
+        </IconChip>
         <div className="flex flex-col gap-1">
-          <h2 className="text-xl font-bold text-text-main">{fetchError || t("failedLoadKey")}</h2>
+          <h2 className="ci-heading" data-size="xl">
+            {fetchError || t("failedLoadKey")}
+          </h2>
         </div>
         <Link href="/dashboard/api-manager" className={buttonVariants({ variant: "outline" })}>
           <Icon name="arrow_back" size={16} />

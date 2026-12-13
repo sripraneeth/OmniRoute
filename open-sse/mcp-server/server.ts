@@ -1,3 +1,6 @@
+import { realpathSync } from "node:fs";
+import { resolve as resolvePath } from "node:path";
+import { fileURLToPath } from "node:url";
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
 import { APP_CONFIG } from "@/shared/constants/appConfig";
@@ -65,6 +68,7 @@ import {
   handleOneproxyStats,
 } from "./tools/advancedTools.ts";
 import { handlePickFastestModel } from "./tools/pickFastestModel.ts";
+import { registerPerplexityResearchTool } from "./tools/perplexityResearch.ts";
 // #15159 M-01 — "file = register + wrap. handle* -> tools/canonical/*.ts".
 // These twelve handlers used to be defined inline below `withScopeEnforcement`,
 // which made this file a 784-line registration-and-implementation mix. They are
@@ -101,7 +105,10 @@ import { obsidianTools } from "./tools/obsidianTools.ts";
 import { localCorpusTools } from "./tools/localCorpusTools.ts";
 import { compressMcpRegistryMetadata } from "./descriptionCompressor.ts";
 import { reduceToolManifest, readMcpToolProfileFromEnv } from "./toolCardinality.ts";
-import { smartFilterText } from "../services/compression/engines/mcpAccessibility/index.ts";
+import {
+  propagateTruncationToStructuredContent,
+  smartFilterText,
+} from "../services/compression/engines/mcpAccessibility/index.ts";
 import {
   DEFAULT_MCP_ACCESSIBILITY_CONFIG,
   clampMcpAccessibilityConfig,
@@ -111,6 +118,7 @@ import { getDbInstance, ensureDbInitialized } from "../../src/lib/db/core.ts";
 import { isMcpScopeEnforcementEnabled } from "../../src/shared/utils/featureFlags.ts";
 import { toSafeMcpErrorMessage } from "./errorMessage.ts";
 import { registerRadarCatalogTool } from "./radarCatalog.ts";
+import { installScopeFilteredToolsList, recordToolScopes } from "./scopeToolsList.ts";
 import type { TextToolResult } from "./toolResult.ts";
 export { getMcpModelsCatalog } from "./catalog.ts";
 
@@ -184,6 +192,7 @@ function withScopeEnforcement(
   handler: (args: unknown, extra?: McpToolExtraLike) => Promise<TextToolResult>,
   toolScopes?: readonly string[]
 ) {
+  recordToolScopes(toolName, toolScopes);
   return async (args: unknown, extra?: McpToolExtraLike): Promise<TextToolResult> => {
     const scopeContext = resolveCallerScopeContext(extra, Array.from(MCP_ALLOWED_SCOPES));
     const scopeCheck = evaluateToolScopes(
@@ -263,6 +272,11 @@ export function createMcpServer(options?: CreateMcpServerOptions): McpServer {
             args,
             extra
           );
+          if (name === "omniroute_ccr_retrieve") {
+            const { mode } = toRecord(args);
+            // The retrieval handler enforces its own byte limit for full blocks.
+            if (mode === undefined || mode === "full") return result;
+          }
           if (Array.isArray(result?.content)) {
             for (const block of result.content) {
               if (block && block.type === "text" && typeof block.text === "string") {
@@ -270,7 +284,10 @@ export function createMcpServer(options?: CreateMcpServerOptions): McpServer {
               }
             }
           }
-          return result;
+          // A JSON result truncated by the filter flags `truncated` on the text;
+          // mirror that mark onto `structuredContent` (when present) so the two
+          // views of one result do not diverge. `isError` is never touched.
+          return propagateTruncationToStructuredContent(result);
         }
       : handler;
     const registered = registerTool(name, metadata, filteredHandler as never);
@@ -577,6 +594,8 @@ export function createMcpServer(options?: CreateMcpServerOptions): McpServer {
       handleWebSearch(buildWebSearchInputSchema(resolveBlockedProviders()).parse(args))
     )
   );
+
+  registerPerplexityResearchTool(server, withScopeEnforcement);
 
   server.registerTool(
     "omniroute_x_search",
@@ -978,43 +997,52 @@ export function createMcpServer(options?: CreateMcpServerOptions): McpServer {
       const toolName = skillToMcpToolName(skill);
       if (RESERVED_MCP_NAMES.has(toolName)) continue;
 
-      server.registerTool(
-        toolName,
-        {
-          description: skill.description,
-          inputSchema: z.object({}).passthrough(),
-        },
-        withScopeEnforcement(
+      // One bad skill (e.g. a duplicate tool name) must not stop the later skills.
+      try {
+        server.registerTool(
           toolName,
-          async (args, extra) => {
-            const apiKeyId = (await resolveMcpToolOwnerId(extra)) ?? "mcp";
-            try {
-              const execution = await skillExecutor.execute(
-                skill.name,
-                (args ?? {}) as Record<string, unknown>,
-                { apiKeyId }
-              );
-              return {
-                content: [
-                  { type: "text" as const, text: JSON.stringify(execution.output, null, 2) },
-                ],
-              };
-            } catch (err) {
-              const msg = toSafeMcpErrorMessage(err, "Skill execution failed");
-              return {
-                content: [{ type: "text" as const, text: `Error: ${msg}` }],
-                isError: true,
-              };
-            }
+          {
+            description: skill.description,
+            inputSchema: z.object({}).passthrough(),
           },
-          ["execute:skills"]
-        )
-      );
+          withScopeEnforcement(
+            toolName,
+            async (args, extra) => {
+              const apiKeyId = (await resolveMcpToolOwnerId(extra)) ?? "mcp";
+              try {
+                const execution = await skillExecutor.execute(
+                  skill.name,
+                  (args ?? {}) as Record<string, unknown>,
+                  { apiKeyId }
+                );
+                return {
+                  content: [
+                    { type: "text" as const, text: JSON.stringify(execution.output, null, 2) },
+                  ],
+                };
+              } catch (err) {
+                const msg = toSafeMcpErrorMessage(err, "Skill execution failed");
+                return {
+                  content: [{ type: "text" as const, text: `Error: ${msg}` }],
+                  isError: true,
+                };
+              }
+            },
+            ["execute:skills"]
+          )
+        );
+      } catch (err) {
+        console.error(
+          `[MCP] Skipping skill tool ${toolName} (duplicate or invalid):`,
+          toSafeMcpErrorMessage(err, "registration failed")
+        );
+      }
     }
   } catch {
     // Skills not loaded yet — skip dynamic registration until next reconnect
   }
 
+  installScopeFilteredToolsList(server, Array.from(MCP_ALLOWED_SCOPES));
   return server;
 }
 
@@ -1060,8 +1088,22 @@ export async function startMcpStdio(): Promise<void> {
   }
 }
 
-// If this file is run directly, start stdio server
-if (process.argv[1] && import.meta.url.endsWith(process.argv[1].replace(/\\/g, "/"))) {
+// If this file is run directly, start stdio server. Compare real filesystem
+// paths — a raw `import.meta.url.endsWith(argv[1])` never matches once the path
+// needs percent-encoding in the file: URL (any space, e.g. macOS "Application
+// Support"), and symlinked installs resolve elsewhere (#18556).
+function isMcpStdioEntryRunDirectly(): boolean {
+  if (!process.argv[1]) return false;
+  try {
+    return (
+      realpathSync(fileURLToPath(import.meta.url)) === realpathSync(resolvePath(process.argv[1]))
+    );
+  } catch {
+    return false;
+  }
+}
+
+if (isMcpStdioEntryRunDirectly()) {
   startMcpStdio().catch((err) => {
     console.error("[MCP] Fatal error:", err);
     process.exit(1);

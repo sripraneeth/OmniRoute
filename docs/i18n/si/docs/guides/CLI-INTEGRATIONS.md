@@ -4,30 +4,24 @@
 
 ---
 
-හවුල් executable manifest එක, සීමා කළ child environments සහ ස්ථිර
-Gemini සැකසුම සඳහා, [CLI දියත් කිරීමේ ගිවිසුම්](./CLI-LAUNCH-CONTRACTS.md) බලන්න.
+බෙදාගත් ක්‍රියාත්මක කළ හැකි මැනිෆෙස්ටය, සීමා කළ ළමා පරිසරයන් සහ නොනැසී පවතින Gemini පිහිටුවීම සඳහා, [CLI දියත් කිරීමේ ගිවිසුම්](./CLI-LAUNCH-CONTRACTS.md) බලන්න.
 
-OmniRoute සමඟ backend ලෙස භාවිත කිරීමට coding
-CLI එකක් (Codex, Claude Code, OpenCode, Cline, …) වින්යාස කරන `setup-*` විධාන පෙළක් OmniRoute සපයයි — එම නිසා
-මෙවලම **එක්** endpoint එකක් සමඟ සන්නිවේදනය කරන අතර OmniRoute විසින් ස්වයංක්රීය fallback සමඟ
-නිවැරදි provider වෙත ඉල්ලීම් යොමු කරයි. සෑම විධානයක්ම ක්රියාත්මක වන
-OmniRoute instance එකකින් (දේශීය හෝ දුරස්ථ) **සජීවී** model catalog එක කියවා, **ඔබගේ**
-පරිගණකයේ ඇති මෙවලමෙහිම config file එකට ලියයි. මෙවලම සහාය දක්වන සෑම අවස්ථාවකදීම API key එක
-environment variable එකක් මඟින් යොමු කෙරේ. මෙවලමට දේශීය environment file එකක් ස්ථිරව සුරකින විධාන පහතින් සඳහන් කර ඇත.
+OmniRoute එහි පසුබිම් — ලෙස OmniRoute භාවිතා කිරීමට CLI (Codex, Claude කේතය, OpenCode, Cline, …) කේතීකරණ වින්‍යාස කරන `setup-*` විධාන පවුලක් යවයි, එබැවින් මෙවලම කතා කරයි.** එකක්** ස්වයංක්‍රීය පසුබෑමක් සමඟ නිවැරදි සැපයුම්කරු වෙත අවසන් ලක්ෂ්‍යය සහ OmniRoute මාර්ග. සැකසුම් විධාන ඔබගේ සක්‍රීය දේශීය හෝ දුරස්ථ OmniRoute සන්දර්භය භාවිතා කර මෙවලම වින්‍යාස කරන්න** ඔබගේ** යන්ත්රය. නාමාවලිය පදනම් වූ වට්ටෝරු සේවාදායකයෙන් ආකෘති ලබා ගනී; තනි-ආකෘති වට්ටෝරු `--model` පිළිගන්නවා හෝ ආකෘතියක් සඳහා විමසන්න ID. API යතුර මෙවලම සහාය දක්වන ඕනෑම තැනක පරිසර විචල්‍යයක් මගින් යොමු කෙරේ. මෙවලම්-දේශීය පරිසර ගොනුවක් පවතින විධාන පහත සටහන් කර ඇත.
 
-කිසිදු config එකක් නොලියා, නිවැරදි env අගයන් ඇතුළත් කර
-`claude`, `codex`, `aider`, `goose`, `opencode`, `qwen` හෝ `gemini` ආරම්භ කරන පොදු launcher එකක් ද ඇත — `omniroute run <target>`.
-Targets සහ ඒවායේ
-aliases ලැබෙන්නේ සම්මත manifest එක වන `bin/cli/cli-manifest.mjs` වෙතිනි
-(`claude-code|cc|anthropic`, `codex-cli|openai-codex|openai`, `goose-cli`,
-`open-code`, `qwen-code`, `gemini-cli`), සහ `omniroute completion` මඟින් එම
-manifest එකෙන්ම ව්යුත්පන්න කළ target වචන සපයයි. පැරණි, එක් එක් මෙවලමට වෙන් වූ launchers —
-`omniroute launch` (Claude Code) සහ `omniroute launch-codex` (Codex) — තවමත්
-ලබා ගත හැක.
+නාමාවලිය සහ ස්වයංක්‍රීය විධාන විවිධ මෙවලම් කට්ටල ආවරණය කරයි:
 
-එම දේශීය/දුරස්ථ context එකෙන්ම provider onboarding ලබා ගත හැක. පහත
-API-ප්රමුඛ විධාන management authentication එක provider
-credentials වලින් වෙන්ව තබන අතර structured output තුළ කිසිවිටෙක credential එකක් මුද්රණය නොකරයි:
+| මතුපිට                         | ගණන් කරන්න | එහි තේරුම කුමක්ද                                                       |
+| ------------------------------ | ---------- | ---------------------------------------------------------------------- |
+| මෙවලම් නාමාවලිය                | 39         | අතින් සහ IDE ඒකාබද්ධ කිරීම් ඇතුළුව ලේඛනගත කේතීකරණ මෙවලම් සහ නියෝජිතයන් |
+| `omniroute run <target>`       | 8          | ඉලක්කයේ අවසාන ලක්ෂ්‍යය, අක්තපත්‍ර සහ ආකෘතිය සපයන ඇඩප්ටරයන් දියත් කරන්න |
+| `omniroute configure <target>` | 12         | `setup-*` විධාන මගින් අනුබල දෙන අන්තර්ක්‍රියාකාරී වින්‍යාස වට්ටෝරු     |
+| `setup-*` විධාන                | 16         | guided/manual සංස්කාරක සැකසුම ඇතුළුව ලියාපදිංචි සැකසුම් විධාන          |
+
+ගණන් කිරීම් 2026-11-17 දින [මෙවලම් මැනිෆෙස්ට්](../../config/cli-tools-manifest.json) සහ [විධාන රෙජිස්ට්‍රිය](../../bin/cli/commands/registry.mjs) පිළිබිඹු කරයි. නාමාවලි ඇතුළත් කිරීමක් දියත් කිරීමේ ඇඩප්ටරයක් අදහස් නොකරයි. සම්පූර්ණ බඩු තොගය සඳහා [CLI මෙවලම් නාමාවලිය](../reference/CLI-TOOLS.md) බලන්න.
+
+කිසිදු වින්‍යාසයක් ලිවීමෙන් තොරව, නිවැරදිව එන්නත් කර ඇති `claude`, `codex`, `aider`, `goose`, `opencode`, `qwen`, `gemini` හෝ `whycodes` ඇති කරන සාමාන්‍ය දියත් කිරීමේ — `omniroute run <target>` — ද ඇත. ඉලක්ක සහ ඒවායේ අන්වර්ථයන් පැමිණෙන්නේ කැනොනිකල් මැනිෆෙස්ට් `bin/cli/cli-manifest.mjs` (`claude-code|cc|anthropic`, `codex-cli|openai-codex|openai`, `goose-cli`, `open-code`, `qwen-code`, `gemini-cli`, `why-codes|why`) වෙතින් වන අතර `omniroute completion` මඟින් එම මැනිෆෙස්ට් ව්‍යුත්පන්න ඉලක්ක වචන ඉදිරිපත් කරයි. `omniroute launch <tool>` එක් දියත් කිරීමේ සැසි ටෝකනයක් සහ ඔබ සම්බන්ධ කළ සැපයුම්කරුවන්ගෙන් සාදන ලද ආකෘති ලැයිස්තුවක් සමඟ සහය දක්වන කේතීකරණ මෙවලමක් ආරම්භ කරයි, සහ කිසිවක් ක්‍රියාත්මක නොවන විට දේශීය ද්වාරයක් ස්වයංක්‍රීයව ආරම්භ කරයි ( [LAUNCH.md](./LAUNCH.md) බලන්න). මෙවලම් නාමයක් (Claude කේතය) සහ `omniroute launch-codex` (Codex) — නොමැතිව ලෙගසි පර්-ටූල් දියත් කිරීම් — `omniroute launch` පවතී.
+
+සපයන්නාගේ ඇතුල්වීම එකම local/remote සන්දර්භය වෙතින් ලබා ගත හැකිය. පහත API-පළමු විධාන මඟින් කළමනාකරණ සත්‍යාපනය සැපයුම්කරුගේ අක්තපත්‍රවලින් වෙන්ව තබා ගන්නා අතර ව්‍යුහගත ප්‍රතිදානයේ අක්තපත්‍රයක් කිසිවිටෙක මුද්‍රණය නොකරයි:
 
 ```bash
 omniroute providers add glm --credential-env GLM_API_KEY --name work
@@ -37,116 +31,73 @@ omniroute providers edit <connection-id> --default-model glm/glm-5.2
 omniroute providers remove <connection-id> --yes
 ```
 
-Scripts සඳහා `--credential-stdin` හෝ `--credential-env` භාවිත කිරීමට ප්රමුඛතාව දෙන්න; පාලිත දේශීය භාවිතය සඳහා
-`--credential` තවදුරටත් පවත්වාගෙන යයි. අන්තර්ක්රියාකාරී නොවන terminal එකකදී `providers remove` සඳහා `--yes` අවශ්ය වන අතර,
-විධාන පහම සක්රිය context එකට හෝ ගෝලීය
-`--base-url`/`--api-key` විකල්පවලට අනුකූල වේ.
+ස්ක්‍රිප්ට් සඳහා, කැමති `--credential-stdin` හෝ `--credential-env`; පාලනය කළ දේශීය භාවිතය සඳහා `--credential` රඳවා තබා ඇත. `providers remove` සඳහා අන්තර්ක්‍රියාකාරී නොවන පර්යන්තයක් මත `--yes` අවශ්‍ය වන අතර, විධාන පහම ක්‍රියාකාරී සන්දර්භයට හෝ ගෝලීය `--base-url`/`--api-key` විකල්පයන්ට ගරු කරයි.
 
-Provider selectors මඟින් අපැහැදිලි ID prefixes, නම් හෝ provider නම් ප්රතික්ෂේප කරයි; connections කිහිපයක් ගැළපෙන විට
-සම්පූර්ණ connection ID එකක් භාවිත කරන්න. Create සහ edit විධාන
-සුරැකූ connection එක නැවත කියවන අතර, removal ක්රියාවෙන් එය තවදුරටත් කියවිය නොහැකි බව සත්යාපනය කරයි.
-Import කිරීමකදී දැනටමත් පවතින provider/name යුගලයක් මඟ හරියි. Import කළ entries වලට
-CLI වෙත සපයා ඇති management endpoint එක, context එක හෝ management credentials අතික්රමණය කළ නොහැක.
+සැපයුම්කරු තේරීම්කරුවන් අපැහැදිලි ID උපසර්ග, නම් හෝ සපයන්නන්ගේ නම් ප්‍රතික්ෂේප කරයි; සම්බන්ධතා කිහිපයක් ගැළපෙන විට සම්පූර්ණ සම්බන්ධතා ID භාවිතා කරන්න. විධාන සාදන්න සහ සංස්කරණය කරන්න සුරකින ලද සම්බන්ධතාවය නැවත කියවන්න, සහ ඉවත් කිරීමෙන් එය තවදුරටත් කියවිය නොහැකි බව තහවුරු කරයි. ආයාත කිරීමක් දැනට පවතින provider/name යුගලයක් මග හරියි. ආනයනය කරන ලද ප්‍රවේශයන් CLI වෙත සපයා ඇති කළමනාකරණ අන්ත ලක්ෂ්‍යය, සන්දර්භය හෝ කළමනාකරණ අක්තපත්‍ර අභිබවා යා නොහැක.
 
-වඩාත්ම පුළුල් integrations දෙක සඳහා එක් වරක් පමණක් අතින් සිදු කරන මූලික සැකසුම ගැන දැන ගැනීමට,
-එක් එක් මෙවලම සඳහා වූ ගැඹුරු මාර්ගෝපදේශ බලන්න:
+ධනවත්ම ඒකාබද්ධ කිරීම් දෙකේ එක් වරක්, අතින් ලියන ලද මූලික සැකසුම සඳහා, එක් මෙවලමක් සඳහා ගැඹුරු කිමිදුම් බලන්න:
 
-- [Claude Code වින්යාසය](./CLAUDE-CODE-CONFIGURATION.md)
-- [Codex CLI වින්යාසය](./CODEX-CLI-CONFIGURATION.md)
-- [දුරස්ථ ප්රකාරය](./REMOTE-MODE.md) — ඔබගේ laptop එකෙන් දුරස්ථ OmniRoute එකක් (VPS / Tailnet) පාලනය කරන්න
-- [VS Code Copilot Chat](./VSCODE-COPILOT.md) — OmniCopilot extension එක; එයට editor එක තුළින්ම ඔබ වෙනුවෙන් මෙම
-  `setup-*` විධාන ද ක්රියාත්මක කළ හැක
+- [Claude කේත වින්‍යාසය](./CLAUDE-CODE-CONFIGURATION.md)
+- [Codex CLI වින්‍යාසය](./CODEX-CLI-CONFIGURATION.md)
+- [Remote Mode](./REMOTE-MODE.md) — ඔබගේ ලැප්ටොප් එකෙන් දුරස්ථ OmniRoute (VPS / Tailnet) ධාවනය කරන්න
+- [VS කේතය Copilot චැට්](./VSCODE-COPILOT.md) — OmniCopilot දිගුව; එය සංස්කාරකය තුළ සිට ඔබට මෙම `setup-*` විධානයන් ක්‍රියාත්මක කළ හැක
 
 ---
 
-## ප්රධාන වගුව
+## ප්රධාන මේසය
 
-සෑම විධානයක්ම **සක්රිය සන්දර්භයට** (`omniroute connect` මඟින් සකසා ඇත, [දුරස්ථ ප්රකාරය](./REMOTE-MODE.md) බලන්න) හෝ පැහැදිලි `--remote <url> --api-key <key>` ධජවලට අනුකූල වේ.
-පහත “දේශීය සහ දුරස්ථ” යන්නෙන් අදහස් වන්නේ: ධජ නොමැති විට එය `http://localhost:20128` ඉලක්ක කරයි;
-`--remote` සමඟ (හෝ සක්රිය දුරස්ථ සන්දර්භයක් සමඟ) එය එම සේවාදායකයෙන් නාමාවලිය ලබාගෙන වින්යාසය දේශීයව ලියයි.
+සෑම විධානයක්ම ගරු කරයි** ක්රියාකාරී සන්දර්භය** ( `omniroute connect` සමඟ සකසන්න, [දුරස්ථ මාදිලිය](./REMOTE-MODE.md) බලන්න) හෝ පැහැදිලි `--remote <url> --api-key <key>` කොඩි. පහත "දේශීය එදිරිව දුරස්ථ" යන්නෙන් අදහස් වන්නේ: කොඩි නොමැතිව එය `http://localhost:20128` ඉලක්ක කරයි ; `--remote` (හෝ සක්‍රිය දුරස්ථ සන්දර්භයක්) සමඟින් එය එම සේවාදායකය පසු අන්තය ලෙස වින්‍යාස කර දේශීයව වින්‍යාසය ලියයි. නාමාවලිය පදනම් වූ වට්ටෝරු ද එම සේවාදායකයෙන් ආකෘති ලබා ගනී.
 
-| විධානය                     | මෙවලම                         | එය ලියන දේ                                                                                                                                                               | ප්රධාන flags                                                                                                                               | දේශීය හෝ දුරස්ථ |
-| -------------------------- | ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------ | --------------- |
-| `omniroute setup-codex`    | OpenAI Codex CLI              | `~/.codex/<name>.config.toml` — අනුකූල සෑම පෙළ ආකෘතියකටම එක් profile එකක් (`codex --profile <name>`)                                                                     | `--remote` `--api-key` `--only` `--dry-run` `--port` `--codex-home`                                                                        | දෙකම            |
-| `omniroute setup-claude`   | Claude Code                   | `~/.claude/profiles/<name>/settings.json` — ගැළපෙන සෑම ආකෘතියකටම එක් profile එකක් (`CLAUDE_CONFIG_DIR`)                                                                  | `--remote` `--api-key` `--only` `--dry-run` `--port` `--claude-home`                                                                       | දෙකම            |
-| `omniroute setup-opencode` | OpenCode (OpenAI-අනුකූල)      | `~/.config/opencode/opencode.json` — catalog හි සෑම ආකෘතියක්ම සහිත `omniroute` provider එක (`opencode -m omniroute/<model>`)                                             | `--remote` `--api-key` `--only` `--model` `--dry-run` `--port`                                                                             | දෙකම            |
-| `omniroute setup-cline`    | Cline                         | `~/.cline/data/{globalState,secrets}.json` (CLI මාදිලිය) + VS Code extension සැකසුම් මුද්රණය කරයි                                                                        | `--remote` `--api-key` `--model` `--yes` `--dry-run` `--port` `--cline-dir`                                                                | දෙකම            |
-| `omniroute setup-kilo`     | Kilo Code                     | `~/.local/share/kilo/auth.json` (CLI) + VS Code `settings.json` තිබේ නම්, එයට `kilocode.*` ඒකාබද්ධ කරයි                                                                  | `--remote` `--api-key` `--model` `--yes` `--dry-run` `--port` `--auth-path` `--vscode-settings`                                            | දෙකම            |
-| `omniroute setup-continue` | Continue / `cn` CLI           | `~/.continue/config.yaml` — `provider: openai` ආකෘති, `${{ secrets.OMNIROUTE_API_KEY }}` හරහා key එක                                                                     | `--remote` `--api-key` `--only` `--dry-run` `--port` `--config-path`                                                                       | දෙකම            |
-| `omniroute setup-cursor`   | Cursor                        | කිසිවක් නැත — යෙදුම තුළ අනුගමනය කළ යුතු පියවර මුද්රණය කරයි (Cursor වින්යාසය අපාරදෘශ්ය SQLite එකකි)                                                                       | `--remote` `--api-key` `--only` `--port`                                                                                                   | දෙකම            |
-| `omniroute setup-roo`      | Roo Code                      | `~/.omniroute/roo-settings.json` (ආයාත ලේඛනය) + VS Code `settings.json` එකක් තිබේ නම් `roo-cline.autoImportSettingsPath` සකසයි                                           | `--remote` `--api-key` `--model` `--yes` `--dry-run` `--port` `--import-path` `--vscode-settings`                                          | දෙකම            |
-| `omniroute setup-crush`    | Crush                         | `~/.config/crush/crush.json` — `openai-compat` provider එක, `$OMNIROUTE_API_KEY` හරහා key එක                                                                             | `--remote` `--api-key` `--only` `--dry-run` `--port` `--config-path`                                                                       | දෙකම            |
-| `omniroute setup-zed`      | Zed                           | `~/.config/zed/settings.json` — `openai_compatible.omniroute` provider එක (මෙවලම් භාවිතයට හැකි ආකෘති ≤ 25), `$OMNIROUTE_API_KEY` හරහා key එක                             | `--remote` `--api-key` `--only` `--reset` `--dry-run` `--port` `--config-path`                                                             | දෙකම            |
-| `omniroute setup-goose`    | Goose                         | `~/.config/goose/config.yaml` (`GOOSE_PROVIDER`/`OPENAI_HOST`/`GOOSE_MODEL`) + පරිසර සැකසුම් උපදෙස් මුද්රණය කරයි                                                         | `--remote` `--api-key` `--model` `--yes` `--dry-run` `--port` `--config-path`                                                              | දෙකම            |
-| `omniroute setup-aider`    | Aider                         | `~/.aider.conf.yml` (`openai-api-base` + `model: openai/<id>`) + පරිසර සැකසුම් උපදෙස් මුද්රණය කරයි                                                                       | `--remote` `--api-key` `--model` `--yes` `--dry-run` `--port` `--config-path`                                                              | දෙකම            |
-| `omniroute setup-qwen`     | Qwen Code                     | `~/.qwen/settings.json` — V4 `modelProviders.openai` array එක + `~/.qwen/.env` තුළ `OMNIROUTE_API_KEY`                                                                   | `--remote` `--api-key` `--model` `--yes` `--dry-run` `--port` `--config-path` `--env-path`                                                 | දෙකම            |
-| `omniroute setup-5dive`    | 5dive (නියෝජිත සමූහය)         | `$HOME` යටතේ කිසිවක් නැත — `5dive agent auth set` හරහා 5dive **සත්යාපන පැතිකඩක්** (`/var/lib/5dive/auth-profiles/<name>/`) ලියයි; root සඳහා පමණි, සමූහ ධාරකය මත ධාවනය වේ | `--remote` `--api-key` `--model` `--auth-profile` `--agent` `--byo-provider` `--fivedive-bin` `--no-sudo` `--yes` `--dry-run` `--port`     | දෙකම            |
-| `omniroute run <target>`   | ධාවනකාල දියත් කිරීම (සාමාන්ය) | කිසිවක් නැත — නිවැරදි පරිසරය සහ තර්ක සමඟ `claude`/`codex`/`aider`/`goose`/`opencode`/`qwen`/`gemini` ආරම්භ කරයි; Qwen සහ Gemini තාවකාලික, හුදකලා home එකක් භාවිත කරයි    | `--remote` `--base-url` `--context` `--provider` `--model` `--api-key` `--api-key-env` `--dry-run` `--json` `--port` `--profile` `--token` | දෙකම            |
-| `omniroute launch`         | Claude Code                   | කිසිවක් නැත — `ANTHROPIC_BASE_URL`/`ANTHROPIC_AUTH_TOKEN` ඇතුළු කර `claude` ආරම්භ කරයි                                                                                   | `--remote` `--api-key` `--token` `--profile` `--port`                                                                                      | දෙකම            |
-| `omniroute launch-codex`   | OpenAI Codex CLI              | කිසිවක් නැත — `-c` ධජ හරහා `omniroute` සැපයුම්කරු ඇතුළු කර `codex` ආරම්භ කරයි                                                                                            | `--remote` `--api-key` `--profile` (`-p`) `--port`                                                                                         | දෙකම            |
+| විධානය                     | මෙවලම                            | එය ලියන දේ                                                                                                                                                        | ප්රධාන කොඩි                                                                                                                                | දේශීය එදිරිව දුරස්ථ |
+| -------------------------- | -------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ | ------------------- |
+| `omniroute setup-codex`    | OpenAI Codex CLI                 | `~/.codex/<name>.config.toml` — අනුකූල පෙළ ආකෘතියකට එක් පැතිකඩක් (`codex --profile <name>`)                                                                       | `--remote` `--api-key` `--only` `--dry-run` `--port` `--codex-home`                                                                        | දෙකම                |
+| `omniroute setup-claude`   | Claude කේතය                      | `~/.claude/profiles/<name>/settings.json` — ගැලපෙන ආකෘතියකට එක් පැතිකඩක් (`CLAUDE_CONFIG_DIR`)                                                                    | `--remote` `--api-key` `--only` `--dry-run` `--port` `--claude-home`                                                                       | දෙකම                |
+| `omniroute setup-opencode` | OpenCode (openai-අනුකූල)         | සෑම නාමාවලි ආකෘතියක් සමඟම `~/.config/opencode/opencode.json` — `omniroute` සපයන්නා (`opencode -m omniroute/<model>`)                                              | `--remote` `--api-key` `--only` `--model` `--dry-run` `--port`                                                                             | දෙකම                |
+| `omniroute setup-cline`    | Cline                            | `~/.cline/data/{globalState,secrets}.json` (CLI මාදිලිය) + VS කේත දිගු සැකසුම් මුද්‍රණය කරයි                                                                      | `--remote` `--api-key` `--model` `--yes` `--dry-run` `--port` `--cline-dir`                                                                | දෙකම                |
+| `omniroute setup-kilo`     | කිලෝ කේතය                        | `~/.local/share/kilo/auth.json` (CLI) + තිබේ නම් `kilocode.*` VS කේතය `settings.json` වෙත ඒකාබද්ධ කරයි                                                            | `--remote` `--api-key` `--model` `--yes` `--dry-run` `--port` `--auth-path` `--vscode-settings`                                            | දෙකම                |
+| `omniroute setup-continue` | දිගටම / `cn` CLI                 | `~/.continue/config.yaml` — `provider: openai` ආකෘති, `${{ secrets.OMNIROUTE_API_KEY }}` හරහා යතුර                                                                | `--remote` `--api-key` `--only` `--dry-run` `--port` `--config-path`                                                                       | දෙකම                |
+| `omniroute setup-cursor`   | Cursor                           | — කිසිවක් යෙදුම-තුළ පියවර මුද්‍රණය නොකරයි (Cursor වින්‍යාසය පාරාන්ධ SQLite වේ)                                                                                    | `--remote` `--api-key` `--only` `--port`                                                                                                   | දෙකම                |
+| `omniroute setup-roo`      | Roo කේතය                         | `~/.omniroute/roo-settings.json` (ආනයන ලේඛනය) + VS කේතය `settings.json` තිබේ නම් `roo-cline.autoImportSettingsPath` සකසයි                                         | `--remote` `--api-key` `--model` `--yes` `--dry-run` `--port` `--import-path` `--vscode-settings`                                          | දෙකම                |
+| `omniroute setup-crush`    | පොඩි කරන්න                       | `~/.config/crush/crush.json` — `openai-compat` සපයන්නා, `$OMNIROUTE_API_KEY` හරහා යතුර                                                                            | `--remote` `--api-key` `--only` `--dry-run` `--port` `--config-path`                                                                       | දෙකම                |
+| `omniroute setup-zed`      | Zed                              | `~/.config/zed/settings.json` — `openai_compatible.omniroute` සපයන්නා (≤ 25 මෙවලම් හැකියාව ඇති මාදිලි), `$OMNIROUTE_API_KEY` හරහා යතුර                            | `--remote` `--api-key` `--only` `--reset` `--dry-run` `--port` `--config-path`                                                             | දෙකම                |
+| `omniroute setup-goose`    | පාත්තයා                          | `~/.config/goose/config.yaml` (`GOOSE_PROVIDER`/`OPENAI_HOST`/`GOOSE_MODEL`) + මුද්‍රණ env වට්ටෝරුව                                                               | `--remote` `--api-key` `--model` `--yes` `--dry-run` `--port` `--config-path`                                                              | දෙකම                |
+| `omniroute setup-aider`    | ආධාරකරු                          | `~/.aider.conf.yml` (`openai-api-base` + `model: openai/<id>`) + මුද්‍රණ env වට්ටෝරුව                                                                             | `--remote` `--api-key` `--model` `--yes` `--dry-run` `--port` `--config-path`                                                              | දෙකම                |
+| `omniroute setup-qwen`     | Qwen කේතය                        | `~/.qwen/settings.json` — V4 `modelProviders.openai` array + `OMNIROUTE_API_KEY` in `~/.qwen/.env`                                                                | `--remote` `--api-key` `--model` `--yes` `--dry-run` `--port` `--config-path` `--env-path`                                                 | දෙකම                |
+| `omniroute setup-gemini`   | Gemini CLI (ස්වදේශික Gemini API) | `~/.gemini/settings.json` — auth තෝරාගැනීම සහ ආකෘතිය; `~/.gemini/.env` — යතුර, සේවාදායක මූල සහ Gemini පරිසරය                                                      | `--remote` `--context` `--api-key` `--model` `--yes` `--dry-run` `--port` `--gemini-home` `--settings-path` `--env-path`                   | දෙකම                |
+| `omniroute setup-5dive`    | 5 කිමිදුම් (නියෝජිත බලඇණිය)      | `$HOME` — යටතේ කිසිවක් 5dive ලියන්නේ නැත** auth පැතිකඩ** (`/var/lib/5dive/auth-profiles/<name>/`) `5dive agent auth set` හරහා; root-only, fleet host මත ධාවනය වේ  | `--remote` `--api-key` `--model` `--auth-profile` `--agent` `--byo-provider` `--fivedive-bin` `--no-sudo` `--yes` `--dry-run` `--port`     | දෙකම                |
+| `omniroute setup-whycodes` | WhyCodes                         | WhyCodes `config.toml` (`[providers.omniroute]` + `[default_model]`); මාර්ගය `$WHYCODES_HOME/config.toml` හෝ `~/.whycodes/config.toml` වේ                         | `--remote` `--api-key` `--model` `--yes` `--dry-run` `--port` `--config-path`                                                              | දෙකම                |
+| `omniroute run <target>`   | ධාවන කාල දියත් කිරීම (සාමාන්‍ය)  | කිසිවක් — spawn `claude`/`codex`/`aider`/`goose`/`opencode`/`qwen`/`gemini`/`whycodes` නිවැරදි env සහ args සමඟ; Qwen සහ Gemini තාවකාලික හුදකලා නිවසක් භාවිතා කරයි | `--remote` `--base-url` `--context` `--provider` `--model` `--api-key` `--api-key-env` `--dry-run` `--json` `--port` `--profile` `--token` | දෙකම                |
+| `omniroute launch`         | Claude කේතය                      | `ANTHROPIC_BASE_URL`/`ANTHROPIC_AUTH_TOKEN` එන්නත් කිරීමත් සමඟ — කිසිවක් `claude` බිහි නොකරයි                                                                     | `--remote` `--api-key` `--token` `--profile` `--port`                                                                                      | දෙකම                |
+| `omniroute launch <tool>`  | දියත් කළ හැකි ඕනෑම මෙවලමක්       | ඔබේම වින්‍යාසය තුළ කිසිවක් නැත: පුද්ගලික temp dir එකක දියත් කිරීමේ වින්‍යාසය, සැසි ටෝකනය                                                                          | `--model` `--all-models` `--list` `--remote` `--port` `--api-key` `--profile` `--dry-run` `--json`                                         | දෙකම                |
+| `omniroute launch-codex`   | OpenAI Codex CLI                 | `-c` කොඩි හරහා එන්නත් කරන ලද `omniroute` සපයන්නා සමඟ — කිසිවක් `codex` බිහි නොකරයි                                                                                | `--remote` `--api-key` `--profile` (`-p`) `--port`                                                                                         | දෙකම                |
 
-ධජ පිළිබඳ සටහන් (විධාන මූලාශ්රය තුළ සත්යාපනය කර ඇත):
+කොඩි පිළිබඳ සටහන් (විධාන මූලාශ්‍රයේ සත්‍යාපනය කර ඇත):
 
-- `--remote <url>` — දුරස්ථ OmniRoute එකකින් නාමාවලිය ලබා ගනී (`--port`
-  සහ සක්රිය සන්දර්භය අභිබවා යයි). `--api-key <key>` මඟින් එම
-  සේවාදායකය සඳහා අක්තපත්රය සපයයි (පෙරනිමිය `OMNIROUTE_API_KEY` පරිසර විචල්යය හෝ සක්රිය සන්දර්භයේ token එකයි).
-- `--only <patterns>` — කොමාවෙන් වෙන් කළ උපතන්තු; ගැළපෙන model ID පමණක්
-  තබා ගනී (උදා. `--only glm,kimi`). `setup-codex`, `setup-claude`,
-  `setup-opencode`, `setup-continue`, `setup-cursor`, `setup-crush`, `setup-zed` මත ලබා ගත හැක.
-- `--dry-run` — ගොනු පද්ධතියට අත නොතබා ලියනු ලබන දේ හරියටම මුද්රණය කරයි.
-  `setup-cursor` හැර (එය කිසිවිටෙක ගොනුවක් නොලියයි) සෑම `setup-*` විධානයකම ලබා ගත හැක.
-- `--model <id>` — model ස්වයං-සොයාගැනීමක් නොමැති මෙවලම් සඳහා අවශ්ය වේ
-  (හෝ අන්තර්ක්රියාකාරීව තෝරා ගනී): Cline, Kilo, Roo, Goose, Qwen, Aider, 5dive. එම මෙවලම්
-  අන්තර්ක්රියාකාරී නොවන ධාවන සඳහා `--yes` ද පිළිගනී (එවිට `--model` අවශ්ය වේ).
-  `setup-opencode` පෙරනිමි ඉහළ මට්ටමේ model එක සැකසීමට `--model` ලබා ගනී.
-- `omniroute run` මත `--model <id>` manifest එකේ එක් එක් ඉලක්කයට අදාළ සම්බන්ධකරණය
-  (`bin/cli/cli-manifest.mjs`) අනුගමනය කරයි: **aider** වෙත `--model openai/<id>` සහ
-  **opencode** වෙත `--model omniroute/<id>` ලැබේ (උපසර්ගය එක් කරන්නේ id එකේ එය
-  දැනටමත් නොමැති විට පමණි); **qwen** සහ **gemini** වෙත id එක වෙනස් නොකර ලැබේ;
-  **claude** වෙත එය `ANTHROPIC_MODEL` හරහාත්, **goose** වෙත `GOOSE_MODEL` හරහාත්, සහ
-  **codex** වෙත `-c model_providers.omniroute.*` තර්ක හරහාත් ලැබේ. **`--model` අනිවාර්යයෙන්ම
-  අවශ්ය එකම ධාවන ඉලක්කය Qwen වේ** — එය නොමැතිව `omniroute run qwen` ධාවනය කළහොත් පැහැදිලි
-  දෝෂයක් සමඟ `2` කේතයෙන් පිටවේ.
-- `--port <port>` — දේශීය OmniRoute port එක (පෙරනිමිය `20128`, `--remote`
-  සකසා ඇති විට නොසලකා හරී). සියලු `setup-*` විධානවල සහ දියත්කාරක දෙකෙහිම ඇත.
-- `omniroute run` පිටවීමේ කේත: උප CLI එකේම පිටවීමේ කේතය
-  වෙනස් නොකර ප්රචාරණය කරයි; `2` = වලංගු නොවන තර්ක (සහාය නොදක්වන ඉලක්කය, අවශ්ය
-  `--model` නොමැති වීම, container ආරක්ෂණය); `127` = ඉලක්ක binary එක `PATH` තුළ නොමැත;
-  `SIGINT`/`SIGTERM`/`SIGHUP` මඟින් දියත් කිරීම අවසන් වූ විට `130`/`143`/`129`;
-  `1` = වෙනත් ධාවනකාල දියත් කිරීමේ අසාර්ථකත්වයක්.
-- දියත්කාරක දෙක (`launch`, `launch-codex`) `setup-claude` / `setup-codex` මඟින් ලියන ලද
-  පැතිකඩක් තේරීමට `--profile <name>` පිළිගන්නා අතර, යටින් පවතින
-  `claude` / `codex` binary වෙත සෘජුව යැවෙන තර්ක ද පිළිගනී.
+- `--remote <url>` — දුරස්ථ OmniRoute භාවිතා කරයි ( `--port` සහ සක්‍රිය සන්දර්භය අභිබවා යයි). `--api-key <key>` එම සේවාදායකය සඳහා අක්තපත්‍ර සපයයි ( `OMNIROUTE_API_KEY` env var වෙත පෙරනිමිය, හෝ ක්‍රියාකාරී සන්දර්භයේ ටෝකනය).
+- `--only <patterns>` — කොමාවෙන් වෙන් කරන ලද උපස්ථර; ගැලපෙන IDs ආකෘතිය පමණක් තබා ගන්න (උදා `--only glm,kimi`). `setup-codex`, `setup-claude`, `setup-opencode`, `setup-continue`, `setup-cursor`, `setup-crush`, `setup-zed` මත තිබේ.
+- `--dry-run` — ගොනු පද්ධතිය ස්පර්ශ නොකර ලියන දේ හරියටම මුද්‍රණය කරන්න. සෑම `setup-*` විධානයකම පවතී** හැර** `setup-cursor` (කිසිවිටක ගොනුවක් ලියන්නේ නැත).
+- ආකෘති ස්වයං-සොයාගැනීමක් නොමැති මෙවලම් සඳහා`--model <id>` — අවශ්‍ය වේ (හෝ අන්තර්ක්‍රියාකාරීව තෝරාගෙන ඇත): Cline, Kilo, Roo, Goose, Qwen, Gemini, Aider, 5dive, WhyCodes. එම මෙවලම් අන්තර්ක්‍රියාකාරී නොවන ධාවන සඳහා `--yes` ද පිළිගනී (එවිට `--model` අවශ්‍ය වේ). පෙරනිමි ඉහළ මට්ටමේ ආකෘතිය සැකසීමට `setup-opencode` `--model` ගනී.
+- `--model <id>` මත `omniroute run` මැනිෆෙස්ටයේ එක්-ඉලක්ක රැහැන් (`bin/cli/cli-manifest.mjs`) අනුගමනය කරයි:** සහායකයා** `--model openai/<id>` සහ** විවෘත කේතය** `--model omniroute/<id>` (උපසර්ගය එකතු කරනු ලබන්නේ හැඳුනුම්පත දැනටමත් එය රැගෙන නොයන විට පමණි);** qwen** සහ** මිථුන ලග්නය** හැඳුනුම්පත වාචිකව ලබා ගන්න;** claude** එය `ANTHROPIC_MODEL` හරහා ලබා ගනී,** පාත්තයා** `GOOSE_MODEL` හරහා,** ඇයි කේත** `-P omniroute -m <id>` හරහා සහ** කෝඩෙක්ස්** `-c model_providers.omniroute.*` args හරහා.**Qwen යනු දැඩි ලෙස `--model` අවශ්‍ය වන එකම ධාවන ඉලක්කයයි** එය නොමැතිව — `omniroute run qwen` පැහැදිලි දෝෂයක් සහිතව `2` වෙතින් පිටවෙයි.
+- `--port <port>` — දේශීය OmniRoute වරාය (පෙරනිමි `20128`, `--remote` සකසා ඇති විට නොසලකා හරිනු ලැබේ). සියලුම `setup-*` සහ දියත් කිරීම් දෙකෙහිම ඉදිරිපත් කරන්න.
+- `omniroute run` පිටවීමේ කේත: දරුවාගේ CLI ගේම පිටවීමේ කේතය වාචිකව ප්‍රචාරණය කෙරේ; `2` = වලංගු නොවන තර්ක (සහාය නොදක්වන ඉලක්කය, අවශ්‍ය `--model` අතුරුදහන් , බහාලුම් ආරක්ෂක); `127` = ඉලක්ක ද්විමය `PATH` හි නැත; `130`/`143`/`129` දියත් කිරීම `SIGINT`/`SIGTERM`/`SIGHUP` මගින් අවසන් වන විට; `1` = වෙනත් ධාවන කාල දියත් කිරීමේ අසාර්ථකත්වය.
+- දියත් කරන්නන් දෙක (`launch`, `launch-codex`) `setup-claude` / `setup-codex` විසින් ලියන ලද පැතිකඩක් තේරීමට `--profile <name>` පිළිගන්නා අතර යටින් පවතින `claude` / `codex` ද්විමය සඳහා pass-through args.
 
-අන්තර්ක්රියාකාරී තේරීම්කාරකය setup වට්ටෝරු අතර ද හවුලේ භාවිත වේ:
+අන්තර්ක්‍රියාකාරී පිකර් සැකසුම් වට්ටෝරු මගින් ද බෙදා ගනී:
 
 ```bash
-# සක්රිය දේශීය හෝ දුරස්ථ model නාමාවලියෙන් තෝරා ඉලක්කය වින්යාස කරන්න.
+# Pick from the active local or remote model catalog and configure the target.
 omniroute configure claude
 omniroute configure opencode --provider glm
 omniroute configure qwen --model qwen/qwen3.8-max-preview --yes
+omniroute configure gemini
+omniroute configure whycodes
 ```
 
-`configure` දැනට `codex`, `claude`,
-`opencode`, `qwen`, `aider`, `goose`, `cline`, `continue`, `kilo`, සහ `5dive` සඳහා පරීක්ෂා කළ වට්ටෝරු වෙත පැවරේ.
-IDE-පමණක්,
-MITM, සහ මාර්ගෝපදේශ-පමණක් නාමාවලි ඇතුළත් කිරීම් පැහැදිලි `setup-*`/අතින් සිදුකරන ප්රවාහ ලෙස පවතින අතර
-දියත් කළ හැකි ඉලක්ක ලෙස ඉදිරිපත් නොකෙරේ.
+`configure` දැනට `codex`, `claude`, `opencode`, `qwen`, `gemini`, `aider`, `goose`, `cline`, `continue`, `kilo`, `5dive`, සහ `whycodes` සඳහා පරීක්ෂා කරන ලද වට්ටෝරු වෙත පැවරේ. IDE-පමණක්, MITM, සහ මාර්ගෝපදේශ-පමණක් නාමාවලි ඇතුළත් කිරීම් පැහැදිලි `setup-*`/ අතින් ප්‍රවාහයන් ලෙස පවතින අතර දියත් කළ හැකි ඉලක්ක ලෙස ඉදිරිපත් නොකෙරේ.
 
-> `setup-opencode` යනු **සැහැල්ලු openai-compatible** OpenCode ඒකාබද්ධ කිරීමයි.
-> වඩාත් සවිස්තරාත්මක plugin ඒකාබද්ධ කිරීමක් ද ඇත — `omniroute setup opencode` — එය
-> `@omniroute/opencode-plugin` ස්ථාපනය කරයි. ඒවා වෙනස් විධාන වේ; ඉහත වගුවේ
-> `setup-opencode` ලේඛනගත කර ඇත.
+> `setup-opencode` යනු** සැහැල්ලු openai-අනුකූල** OpenCode ඒකාබද්ධ කිරීම. `@omniroute/opencode-plugin` ස්ථාපනය කරන — `omniroute setup opencode` — පොහොසත් ප්ලගින අනුකලනයක් ද ඇත. ඒවා විවිධ විධාන; ඉහත වගුව ලේඛන `setup-opencode`.
 >
-> loaders දෙක වෙනස් entrypoint අපේක්ෂා කරන බැවින්, එක් එක් OpenCode ප්රධාන අනුවාදයට එක බැගින්,
-> plugin එක package දෙකකින් පැමිණේ:
-> OpenCode v1 සඳහා `@omniroute/opencode-plugin` සහ
-> OpenCode v2 සඳහා `@omniroute/opencode-plugin-v2`. v2 package එක අලුත්ය
-> (`0.1.0`) සහ තවමත් වෙනස් වෙමින් පවතින host contract එකක් අනුගමනය කරයි, එබැවින් එය
-> නිශ්චිත හැඩයක් උපකල්පනය කරනවා වෙනුවට OpenCode විසින් නාමාවලි කෙටුම්පතට ඇතුළත් කරන
-> හැඩය කියවයි. `opencode.json` වෙත `plugins` ඇතුළත් කිරීමක් එක් කිරීමෙන්
-> එය ස්ථාපනය කරන්න; `omniroute setup opencode` තවමත් v1 package එක ස්ථාපනය කරයි.
-> විකල්ප සහ අක්තපත්ර සෙවීමේ අනුපිළිවෙළ package README තුළ ඇත.
+> ප්ලගිනය පැකේජ දෙකකින් පැකේජ දෙකකින් පැමිණේ, OpenCode මේජර් එකකට එකක්, මක්නිසාද යත්, පූරණය කරන්නන් දෙදෙනා විවිධ ප්‍රවේශ ස්ථාන අපේක්ෂා කරන බැවිනි: OpenCode v1 සඳහා `@omniroute/opencode-plugin` සහ OpenCode v2 සඳහා `@omniroute/opencode-plugin-v2`. v2 පැකේජය අලුත් (`0.1.0`) වන අතර තවමත් චලනය වන සත්කාරක කොන්ත්‍රාත්තුවක් අනුගමනය කරයි, එබැවින් එය OpenCode බීජ වල හැඩයක් උපකල්පනය කරනවාට වඩා නාමාවලි කෙටුම්පතට කියවයි. `opencode.json` වෙත `plugins` ප්‍රවේශයක් එක් කිරීමෙන් එය ස්ථාපනය කරන්න; `omniroute setup opencode` තවමත් v1 පැකේජය ස්ථාපනය කරයි. විකල්ප සහ අක්තපත්‍ර බැලීමේ අනුපිළිවෙල README පැකේජයේ ඇත.
 
 ---
 
@@ -227,71 +178,82 @@ omniroute launch                      # ← දුරස්ථ පද්ධත�
 
 ---
 
-## 5dive නියෝජිත සමූහ
+## 5 කිමිදුම් නියෝජිත බලඇණි
 
-[5dive](https://5dive.ai) දිගු කාලයක් ක්රියාත්මක වන කේතකරණ නියෝජිත සමූහයක් ධාවනය කරයි; ඒ සෑම එකක්ම තමන්ගේම Unix පරිශීලකයා යටතේ ඇති systemd ඒකකයකි. එයම කේතකරණ CLI එකක් නොවන බැවින්, `omniroute run` මඟින් දියත් කිරීමට කිසිවක් නොමැත — `5dive` යනු **වින්යාස කිරීමට පමණක්** ඇති ඉලක්කයකි.
+[5dive](https://5dive.ai) දිගුකාලීන කේතීකරණ නියෝජිතයන් සමූහයක් ධාවනය කරයි, ඒ සෑම එකක්ම තමන්ගේම Unix පරිශීලකයෙකු යටතේ systemd ඒකකයකි. එය CLI කේතනයක් නොවේ, එබැවින් `omniroute run` සඳහා — `5dive` දියත් කිරීමට කිසිවක් නැත.** වින්‍යාස කිරීමට පමණි** ඉලක්කය.
 
 ```bash
 omniroute configure 5dive --model failover-demo --yes
 omniroute setup-5dive --model failover-demo --auth-profile omniroute --agent worker1
 ```
 
-ආකාර දෙකම එක් 5dive **සත්යාපන පැතිකඩක්** ලියන අතර, එම පැතිකඩට බැඳී ඇති සෑම `claude` ස්ථානයක්ම ඉන්පසු OmniRoute සමඟ සන්නිවේදනය කරයි. මෙම ඉලක්කයට විශේෂිත කරුණු තුනක් ඇත:
+ආකෘති දෙකම එක් 5 ඩයිව් එකක් ලියන්න** auth පැතිකඩ** , සහ එම පැතිකඩට බැඳී ඇති සෑම `claude` ආසනයක්ම පසුව OmniRoute සමඟ කතා කරයි. මෙම ඉලක්කයට විශේෂිත වූ කරුණු තුනක්:
 
-- **එය සමූහ සත්කාරකය මත root ලෙස ක්රියාත්මක වේ.** 5dive හි ක්රියාපද දේශීය systemd ඒකක සහ root සතු තත්ත්ව නාමාවලියක් මත ක්රියා කරයි; දුරස්ථ ප්රකාරයක් නොමැත. එය දැනටමත් root ලෙස ක්රියාත්මක නොවේ නම් ක්රියාපටිපාටිය `sudo` හරහා නැවත ක්රියාත්මක වේ (`--no-sudo` එය අක්රිය කර ඒ වෙනුවට විධානය මුද්රණය කරයි).
-- **අන්ත ලක්ෂ්යය loopback එකක් නොවේ නම් එය `https://` විය යුතුය.** සෑම ඉල්ලීමකදීම නියෝජිතයාගේ API යතුර එම URL එක හරහා ගමන් කරන අතර, යන්ත්රයෙන් පිටත ඇති සංකේතනය නොකළ අන්ත ලක්ෂ්යයක් 5dive ප්රතික්ෂේප කරයි. පුද්ගලික LAN ලිපිනයක් වුවද මෙයට ව්යතිරේකයක් නොවේ.
-- **එක් එක් ස්ථානයේම ආකෘති ඇමුණුමට පැතිකඩට වඩා ප්රමුඛතාව ඇත.** පැතිකඩෙහි `ANTHROPIC_DEFAULT_{OPUS,SONNET,HAIKU}_MODEL` අඩංගු වුවත්, සම්මත ආකෘති හැඳුනුමකට තවමත් ඇමුණුම් කර ඇති ස්ථානයක් එහි පළමු වාරයේදීම _"තෝරාගත් ආකෘතියේ ගැටලුවක් ඇත"_ යන පණිවිඩය සමඟ අසාර්ථක වේ. ස්ථාන ද ඇමුණුම් කිරීමට `--agent <name>` (නැවත නැවත භාවිත කළ හැක) ලබා දෙන්න; ඔබ එසේ නොකරන විට ක්රියාපටිපාටිය අදාළ විධානය මුද්රණය කරයි.
+- **එය root ලෙස fleet host මත ධාවනය වේ.** 5dive ගේ ක්‍රියාපද දේශීය systemd ඒකක සහ root හිමි රාජ්‍ය dir මත ක්‍රියා කරයි; දුරස්ථ මාදිලියක් නොමැත. වට්ටෝරුව දැනටමත් root නොමැති විට `sudo` හරහා නැවත ක්‍රියාත්මක වේ (`--no-sudo` එය අක්‍රිය කර ඒ වෙනුවට විධානය මුද්‍රණය කරයි).
+- **එය loopback නම් මිස අවසාන ලක්ෂ්‍යය `https://` විය යුතුය.** නියෝජිතයාගේ API යතුර සෑම ඉල්ලීමකදීම URL ධාවනය කරයි, සහ 5dive සරළ පෙළෙන් පිටත අවසන් ලක්ෂ්‍යයක් ප්‍රතික්ෂේප කරයි. පුද්ගලික LAN ලිපිනයක් ව්‍යතිරේකයක් නොවේ.
+- **සෑම ආසනයකම තමන්ගේම ආදර්ශ පින් එක පැතිකඩ අභිබවා යයි.** පැතිකඩ `ANTHROPIC_DEFAULT_{OPUS,SONNET,HAIKU}_MODEL` දරයි, නමුත් තවමත් කොටස් මාදිලි හැඳුනුම්පතකට අමුණා ඇති ආසනයක් _"තෝරාගත් මාදිලියේ ගැටලුවක් තිබේ"_ සමඟින් එහි පළමු හැරීම අසාර්ථක වේ. ආසන ද ඇමිණීමට `--agent <name>` (පුනරාවර්තනය කළ හැකි) පසු කරන්න; වට්ටෝරුව ඔබ නොකරන විට විධානය මුද්‍රණය කරයි.
 
-API යතුර 5dive වෙත **stdin** හරහා (`--api-key=-`) ලබාදෙන බැවින්, එය කිසිවිටෙකත් `ps` ප්රතිදානයේ නොපෙන්වයි.
+API යතුර 5dive on වෙත භාර දෙනු ලැබේ** stdin** (`--api-key=-`), එබැවින් එය කිසි විටෙකත් `ps` ප්‍රතිදානයේ නොපෙන්වයි.
 
-පැතිකඩ තනි ආකෘතියකට නොව OmniRoute **සංයෝජනයකට** යොමු කිරීමෙන් සමූහයට සැපයුම්කරු අසාර්ථක වීමකදී මාරුවීමේ හැකියාව ලැබේ: [#11578](https://github.com/diegosouzapw/OmniRoute/issues/11578) හි සටහන් කර ඇති ධාවනය අතරතුර ප්රධාන අන්ත ලක්ෂ්යය සම්පූර්ණයෙන්ම බිඳ වැටුණු විට, නියෝජිතයා ඉතිරි පියවර උපස්ථය මත සම්පූර්ණ කළ අතර බිඳ වැටීම පරිශීලකයාට කිසිවිටෙකත් නිරාවරණය නොකළේය.
-
----
-
-## මූලික URL සම්මුතීන් (`/v1` අවශ්ය මෙවලම්)
-
-OmniRoute විසින් OpenAI අතුරුමුහුණත `/v1` හිද, Anthropic අතුරුමුහුණත මූලයේද,
-ස්වදේශීය Gemini අතුරුමුහුණත `/v1beta` හිද නිරාවරණය කරයි. සෑම අනුකලනයක්ම එහි
-මෙවලම අපේක්ෂා කරන ආකෘතියට සම්බන්ධ කර ඇත (විධාන මූලාශ්රය තුළ සත්යාපනය කර ඇත):
-
-| අනුකලනය                                                                    | ලියනු ලබන මූලික URL | `/v1`?                                               |
-| -------------------------------------------------------------------------- | ------------------- | ---------------------------------------------------- |
-| `setup-cline` (`openAiBaseUrl`)                                            | මූලය                | නැත — Cline විසින් `/v1/chat/completions` එක් කරයි   |
-| `setup-goose` (`OPENAI_HOST`)                                              | මූලය                | නැත — Goose විසින් මාර්ගය එක් කරයි                   |
-| `setup-aider` (`OPENAI_API_BASE`)                                          | මූලය                | නැත — LiteLLM විසින් `/v1/chat/completions` එක් කරයි |
-| `setup-kilo`, `setup-roo`, `setup-continue`, `setup-crush`, `setup-cursor` | `/v1` සමඟ           | ඔව්                                                  |
-| `setup-zed` (`language_models.openai_compatible.omniroute.api_url`)        | `/v1` සමඟ           | ඔව්                                                  |
-| `setup-claude` (`ANTHROPIC_BASE_URL`), `launch`                            | මූලය                | නැත — Claude Code විසින් `/v1/messages` එක් කරයි     |
-| `setup-codex`, `launch-codex` (`model_providers.omniroute.base_url`)       | `/v1` සමඟ           | ඔව්                                                  |
-| `setup-qwen` (`modelProviders.openai[].baseUrl`)                           | `/v1` සමඟ           | ඔව්                                                  |
-| `run gemini` (`GOOGLE_GEMINI_BASE_URL`)                                    | මූලය                | නැත — SDK විසින් `/v1beta/models/…` එක් කරයි         |
-| `setup-5dive` (සත්යාපන පැතිකඩෙහි `ANTHROPIC_BASE_URL`)                     | මූලය                | නැත — Claude Code විසින් `/v1/messages` එක් කරයි     |
+පැතිකඩ OmniRoute වෙත යොමු කිරීම** සංයෝජනය** තනි මාදිලියකට වඩා, ගුවන් යානා සපයන්නා අසමත් වන්නේ: ප්‍රාථමික අන්ත ලක්ෂ්‍යය [#11578](https://github.com/cheaper-inference/OmniRoute/issues/11578) හි වාර්තා කර ඇති ධාවනයේදී මධ්‍ය-පහළට තදින්-පහළට ගිය විට, නියෝජිතයා පසුබැසීම මත එහි ඉතිරි පියවර අවසන් කළ අතර කිසි විටෙකත් ඇනහිටීම මතු නොවීය.
 
 ---
 
-## යාවත්කාලීන කිරීමේදී ස්වදේශීය පරායත්තතා රඳවා ගැනීම: `--include=optional`
+## මූලික URL සම්මුතීන් ( `/v1` අවශ්‍ය මෙවලම්වලට)
 
-ඔබ `omniroute update` මඟින් යාවත්කාලීන කරන විට (තහවුරු කිරීමෙන් පසු, හෝ `--apply` සමඟ),
-OmniRoute විසින් ස්ථාපනය තුළ `--include=optional` පෙරනිමියෙන් ඇතුළත් කර ක්රියාත්මක කරයි:
+OmniRoute `/v1` හිදී OpenAI මතුපිටත්, මූලයේ Anthropic මතුපිටත්, `/v1beta` හිදී ස්වදේශික Gemini මතුපිටත් නිරාවරණය කරයි. සෑම අනුකලනයක්ම එහි මෙවලම අපේක්ෂා කරන පෝරමයට වයර් කර ඇත (විධාන මූලාශ්‍රයේ සත්‍යාපනය කර ඇත):
+
+| ඒකාබද්ධ කිරීම                                                              | පදනම URL ලියා ඇත | `/v1`?                                         |
+| -------------------------------------------------------------------------- | ---------------- | ---------------------------------------------- |
+| `setup-cline` (`openAiBaseUrl`)                                            | මූල              | නැත - Cline `/v1/chat/completions` එකතු කරයි   |
+| `setup-goose` (`OPENAI_HOST`)                                              | මූල              | නැත - ගූස් මාර්ගය එකතු කරයි                    |
+| `setup-aider` (`OPENAI_API_BASE`)                                          | මූල              | නැත - LiteLLM `/v1/chat/completions` එකතු කරයි |
+| `setup-kilo`, `setup-roo`, `setup-continue`, `setup-crush`, `setup-cursor` | `/v1` සමඟ        | ඔව්                                            |
+| `setup-zed` (`language_models.openai_compatible.omniroute.api_url`)        | `/v1` සමඟ        | ඔව්                                            |
+| `setup-claude` (`ANTHROPIC_BASE_URL`), `launch`                            | මූල              | නැත - Claude කේතය `/v1/messages` එකතු කරයි     |
+| `setup-codex`, `launch-codex` (`model_providers.omniroute.base_url`)       | `/v1` සමඟ        | ඔව්                                            |
+| `setup-qwen` (`modelProviders.openai[].baseUrl`)                           | `/v1` සමඟ        | ඔව්                                            |
+| `run gemini` (`GOOGLE_GEMINI_BASE_URL`)                                    | මූල              | නැත - SDK `/v1beta/models/…` එකතු කරයි         |
+| `setup-5dive` (`ANTHROPIC_BASE_URL` auth පැතිකඩෙහි)                        | මූල              | නැත - Claude කේතය `/v1/messages` එකතු කරයි     |
+| `setup-whycodes` (`[providers.omniroute].base_url`)                        | `/v1` සමඟ        | ඔව් — WhyCodes posts `/chat/completions`       |
+
+---
+
+## ස්වදේශීය දත්ත යාවත්කාලීනව තබා ගැනීම: `--include=optional`
+
+ඔබ `omniroute update` සමඟ යාවත්කාලීන කරන විට (තහවුරු කිරීමෙන් පසු, හෝ `--apply` සමඟ), OmniRoute `--include=optional` සමඟ ස්ථාපනය ධාවනය කරයි:
 
 ```bash
 npm install -g omniroute@latest --include=optional
 ```
 
-මෙය ඔබ `omniroute update` වෙත ලබා දෙන ධජයක් **නොවේ** — යාවත්කාලීනකාරකය විසින් එය
-සැමවිටම යොදනු ලැබේ. ඔබගේ npm වින්යාසයෙහි `omit=optional` සකසා තිබුණද
-`optionalDependencies` (`better-sqlite3`, `keytar`, `tls-client`, LLMLingua SLM තොගය)
-යාවත්කාලීනයෙන් පසුවත් පවතින බව මෙය සහතික කරයි; එසේ නොවුණහොත් ස්වදේශීය SQLite
-ධාවකය සහ OS යතුරු-වළලු බැඳීම නිහඬව ඉවත් වනු ඇත. යෙදීමකින් තොරව නිශ්චිත විධානය පෙරදසුන් කිරීමට:
+මෙයයි** නැත** ඔබ `omniroute update` — වෙත ගමන් කරන ධජයක් එය සැමවිටම යාවත්කාලීන කරන්නා විසින් යොදනු ලැබේ. එය ඔබගේ npm වින්‍යාසය SQLite `omit=optional` කට්ටලයක් තිබුණද, එය `optionalDependencies` (`better-sqlite3`, `keytar`, `tls-client`, LLMLingua SLM තොගය) යාවත්කාලීනයෙන් නොනැසී පවතින බව සහතික කරයි. යෙදීමෙන් තොරව නියම විධානය පෙරදසුන් කිරීමට:
 
 ```bash
 omniroute update --dry-run
-# [වියළි ධාවනය] ක්රියාත්මක කිරීමට තිබුණේ: npm install -g omniroute@latest --include=optional
+# [DRY RUN] Would run: npm install -g omniroute@latest --include=optional
 ```
 
-වෙනත් `omniroute update` ධජ (මූලාශ්රය තුළ සත්යාපනය කර ඇත): `--check` (යල්පැන ඇත්නම්
-පිටවීමේ කේතය 1), `--apply` (විමසීමකින් තොරව ස්ථාපනය කරන්න), `--changelog`, `--no-backup`,
-`--yes`.
+අනෙකුත් `omniroute update` කොඩි (මූලාශ්‍රයෙන් සත්‍යාපනය කර ඇත): `--check` (යල් පැන ගිය නම් 1 න් පිටවන්න), `--apply` (ඉල්ලීමකින් තොරව ස්ථාපනය කරන්න), `--changelog`, `--no-backup`, `--yes`, `--rollback-on-failure` (පහත බලන්න).
+
+### අසාර්ථක යාවත්කාලීනයකින් ප්‍රතිසාධනය: `--rollback-on-failure`
+
+`omniroute update --rollback-on-failure` (පෙරනිමියෙන් අක්‍රිය) නිවැරදි නව අනුවාදය ස්ථාපනය කරන අතර, එය සෞඛ්‍ය සම්පන්න බව ඔප්පු කළ නොහැකි නම්, පෙර අනුවාදය සහ එහි දත්ත නැවත තබයි. විශේෂාංග ධජය `MANAGED_UPDATE_ROLLBACK_ENABLED` ක්‍රියාත්මක වන විට උපකරණ පුවරු යාවත්කාලීන බොත්තම එයම කරයි ( [`FEATURE_FLAGS.md`](../reference/FEATURE_FLAGS.md) බලන්න). විකල්පය හෝ ධජය නිවා දැමීමත් සමඟ, `omniroute update` සහ උපකරණ පුවරුව පෙර පරිදිම හැසිරේ.
+
+**සහාය දක්වන:** Linux මත ගෝලීය npm ස්ථාපනයක්, CLI-කළමනාකරන සේවාව ලෙස ක්‍රියාත්මක වේ (`omniroute serve --daemon`, `DATA_DIR/server/` යටතේ ඇති pid ගොනුව).** සහාය නොදක්වයි** (යාවත්කාලීන කිරීම අද දින ප්‍රවාහය තබා ගනී, මන්ද යන පණිවිඩය සමඟ): Docker, Electron, Windows, මූලාශ්‍රයෙන් ස්ථාපනය කරයි, පෙරබිම් අධීක්ෂක ( `--daemon` නොමැතිව `omniroute serve` ), සහ systemd හෝ pm2 මගින් ධාවනය වන සේවාවන්. වෙනත් කළමනාකරණය කළ යාවත්කාලීනයක් ක්‍රියාත්මක වන විට හෝ තැටියට ස්නැප්ෂොට් තබා ගත නොහැකි වූ විට කිසිවක් වෙනස් වීමට පෙර සහාය දක්වන සත්කාරකයක් ප්‍රතික්ෂේප කරනු ලැබේ.
+
+එය කරන්නේ කුමක්ද, පිළිවෙලට:
+
+1. පෙර පියාසැරිය: ඉහත කැපුම, ස්ථාපිත අනුවාදය, සේවා පරිසරය (දත්ත නාමාවලිය, වරාය, TLS නැත) සහ නිදහස් තැටි ඉඩ පරීක්ෂා කරයි.
+2. `npm install -g` එම ගස ප්‍රතිස්ථාපනය කරන බැවින්, ඇසුරුම් ගසෙන් පිටත පිටපතකින් ධාවනය වන වෙන් වූ සම්බන්ධීකාරකයක් ආරම්භ කරයි. එය සුවිශේෂී අගුලක් ගෙන එහි තත්වය `DATA_DIR/managed-update/<operation id>/state.json` වලින් වාර්තා කරයි.
+3. සේවාව නවත්වා, පසුව `DATA_DIR` ( `managed-update/` නොමැතිව) සහ ස්ථාපිත පැකේජය එම මෙහෙයුම් නාමාවලියට පිටපත් කරයි.
+4. `npm install -g omniroute@<exact version> --include=optional --legacy-peer-deps` ධාවනය කරයි, සේවාව නැවත ආරම්භ කර සූදානම සඳහා මිනිත්තු 3 ක් බලා සිටියි.
+5. සූදානම යන්නෙන් අදහස් වන්නේ නවතා ඇති ක්‍රියාවලියක් නොවන ක්‍රියාවලියක්, තැටියේ ඉලක්ක අනුවාදය සහ `/api/health/ping` පිළිතුරු 200 (එය SQLite පරීක්ෂා කරයි). පැරණි ක්‍රියාවලියක 200 කිසිවිටෙක ගණන් නොගනී.
+6. එය අසාර්ථක වුවහොත්, එය අපේක්ෂකයා නවත්වා, අපේක්ෂකයාගේ දත්ත සහ අසාර්ථක පැකේජ ගස පසෙකට ගෙන යයි (`candidate-data/` සහ `<package>.failed-<id>`; ඒවා රෝග විනිශ්චය සඳහා තබා ඇත, කිසි විටෙකත් මකා නොදමනු ලැබේ), ස්නැප්ෂොට් එක වරක් ප්‍රතිසාධනය කර, පෙර අනුවාදය ආරම්භ කර එය ඒ ආකාරයෙන්ම සූදානම් බව ඔප්පු කරයි.
+
+ප්රතිඵලය වන්නේ `updated`, `rolled-back` (පිටවීම 1, පෙර අනුවාදය නැවත ක්රියාත්මක වේ), `manual-recovery` (පිටවීම 1) හෝ `unsupported`. `manual-recovery` වලින් පසු ස්නැප්ෂොට් එක සංරක්ෂණය කර ඇති අතර විධානය මඟින් පියවර මුද්‍රණය කරයි; කෙටියෙන්: `omniroute stop` ධාවනය කරන්න, වත්මන් `DATA_DIR` අන්තර්ගතය පසෙකට ගෙන යන්න (ඒවා මකා නොදමන්න), `DATA_DIR/managed-update/<operation id>/data-snapshot/` ආපසු පිටපත් කරන්න, අවශ්‍ය නම් පෙර අනුවාදය නැවත ස්ථාපනය කරන්න (`npm install -g omniroute@<previous>`), ඉන්පසු `omniroute serve --daemon`. පෙර පැකේජයේ පිටපතක් දත්ත ස්නැප්ෂොට් (`previous-package/`) අසල ඇත. සාර්ථක වූ විට සහ පිරිසිදු ආපසු හැරීමකදී ස්නැප්ෂොට් පිටපත් ඉවත් කරනු ලැබේ; රාජ්ය ගොනුව, ලඝු-සටහන් සහ තබා ඇති අසාර්ථක කෞතුක වස්තු පවතී.
+
+දැන ගැනීමට ඇති සීමාවන්: පැකේජය මාරු කරන අතරතුර සේවාව ක්‍රියා විරහිත වන අතර අපේක්ෂකයා එහි සූදානම කවුළුව තුළ සැබෑ තදබදයට පිළිතුරු දෙයි. උපකරණ පුවරු සැසියක් කෙටි ඇනහිටීමක් දකී; පිටුව අවසන් වරට දන්නා අදියර තබා ගන්නා අතර සේවාදායකය නැවත පැමිණි පසු අවසාන ප්‍රතිඵලය id (`GET /api/system/version?operationId=<id>`, management auth) මගින් කියවයි.
 
 ---
 

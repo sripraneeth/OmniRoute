@@ -37,33 +37,39 @@ Matatizo ya kawaida na suluhisho zake kwa OmniRoute.
 
 ---
 
-### Uzuiaji wa Kasi kwa Watoa Huduma wa Bure (429 / 400 / 401)
+### Kuwekwa kwa Kikomo cha Kiwango kwa Watoa Huduma Bila Malipo (429 / 400 / 401)
 
-**Dalili**: Unapotumia `model: "auto"` pamoja na watoa huduma wa bure/wasiohitaji uthibitishaji (auggie, n.k.), mara kwa mara unapata `HTTP 429`, `400`, au `401` badala ya majibu. Maombi hufaulu unapojaribu tena kidokezo kilekile muda mfupi baadaye, lakini michakato ya kiotomatiki (kazi za cron, mawakala, hati) huharibika mara tu hitilafu ya kwanza inapotokea.
+**Dalili**: Unapotumia `model: "auto"` pamoja na watoa huduma wasiolipishwa/wasiohitaji uthibitishaji (auggie, n.k.), mara kwa mara unapata `HTTP 429`, `400`, au `401` badala ya majibu. Maombi hufaulu unapojaribu tena kidokezo hicho baada ya muda mfupi, lakini uwekaji wa kiotomatiki (kazi za cron, mawakala, hati) huvurugika kwenye hitilafu ya kwanza.
 
-**Sababu kuu**: Aina tatu huru za hitilafu hujikusanya:
+**Sababu kuu**: Aina tatu huru za hitilafu hujitokeza kwa pamoja:
 
-1. **Kikomo cha kasi cha mtoa huduma (`429`)**: Viwango vya bure vinaweza kuweka kiwango cha juu cha matumizi kwa kila kipindi. Msururu wa maombi sambamba hukimaliza, hivyo ombi linalofuata hukataliwa hadi kipindi hicho kiwekwe upya.
-2. **Muundo wenye hitilafu katika upitishaji wa moja kwa moja (`400`/`401`)**: Mikusanyiko ya `auto/*` inaweza kujumuisha miundo ya upitishaji wa moja kwa moja iliyosajiliwa katika katalogi lakini isiyo na vitambulisho halali (→ `401`). Kipanga-njia kiotomatiki hujaribu mmoja, hushindwa, na hitilafu husambazwa kabla ya urejeaji mbadala kuanza.
-3. **Kuongezeka kwa athari za utekelezaji sambamba (`429` chini ya mzigo)**: Vipindi vingi vya wakala/cron vinapofikia `auto` kwa wakati mmoja, jumla ya kasi ya maombi huzidi kiwango ambacho watoa huduma wa bure wanaweza kustahimili, hivyo miito halali huwekewa alama kuwa ya matumizi mabaya.
+1. **Kikomo cha kiwango cha mtoa huduma (`429`)**: Viwango vya bila malipo vinaweza kuweka kiasi cha matumizi kwa kila kipindi. Wito mwingi wa wakati mmoja hukimaliza, hivyo ombi linalofuata hukataliwa hadi kipindi kianze upya.
+2. **Modeli iliyoharibika katika passthrough (`400`/`401`)**: Mabwawa ya `auto/*` yanaweza kujumuisha modeli za passthrough zilizosajiliwa kwenye katalogi lakini zisizo na vitambulisho halali vya wakati huo (→ `401`). Kireta njia cha kiotomatiki hujaribu modeli moja, hushindwa, na hitilafu husambazwa kabla ya fallback kuanza.
+3. **Kuongezeka kwa maombi kwa sababu ya concurrency (`429` chini ya mzigo)**: Vipindi vingi vya mawakala/kazi za cron vinapofikia `auto` kwa wakati mmoja, kiwango cha jumla cha maombi huzidi kile ambacho watoa huduma wa bila malipo wanaweza kuvumilia, hivyo maombi halali huainishwa kimakosa kama matumizi mabaya.
 
-**Suluhisho lililothibitishwa (limeripotiwa na jumuiya, 2026-08-10)**: rekebisha vigeu vitatu vya mazingira ili mzunguko, utekelezaji sambamba, na urejeaji mbadala vihimili mabadiliko ya kiwango cha bure badala ya kushindwa kutokana nayo:
+**Marekebisho yaliyothibitishwa (yameripotiwa na jumuiya, 2026-08-10)**: Rekebisha vigezo vitatu vya mazingira ili mzunguko, concurrency, na fallback vichukue msukosuko wa kiwango cha bila malipo badala ya kusababisha mfumo kusimama:
 
 ```bash
-export OMNIROUTE_ROTATE_ON_400=true           # hamia kwenye muundo/mtoa huduma mwingine kwa 400/401 (huruka miundo yenye hitilafu ya upitishaji wa moja kwa moja)
-export OMNIROUTE_CHAT_MAX_HEAVY_IN_FLIGHT=4   # kiwango bayana cha juu cha kuruhusu maombi mazito (hakijawekwa kwa chaguo-msingi: hakuna kikomo cha idadi ya maombi, tazama dokezo hapa chini)
-export OMNIROUTE_CHAT_ADMISSION_QUEUE_MS=20000 # ongeza muda wa kusubiri wenye kikomo uzidi chaguo-msingi la RATE_LIMIT_MAX_WAIT_MS kwa huduma za juu zenye kasi ndogo
+export OMNIROUTE_ROTATE_ON_400=true           # hamia kwenye modeli/mtoa huduma mwingine kwenye 400/401 (ruka modeli za passthrough zilizoharibika)
+export OMNIROUTE_CHAT_MAX_HEAVY_IN_FLIGHT=4   # kikomo wazi cha upokeaji wa maombi mazito kwa wakati mmoja (hakijawekwa kwa chaguo-msingi: hakuna kikomo cha idadi ya maombi, tazama dokezo hapa chini)
+export OMNIROUTE_CHAT_ADMISSION_QUEUE_MS=20000 # ongeza muda wa kusubiri wenye kikomo kupita chaguo-msingi la RATE_LIMIT_MAX_WAIT_MS kwa huduma za juu zenye mwitikio wa polepole
 ```
 
-Weka hivi katika mazingira ya mchakato wa OmniRoute (daemoni, kwa mfano kupitia plist ya LaunchAgent au `systemctl edit`), kisha uanzishe OmniRoute upya. Alama ya mzunguko ndiyo nyenzo moja yenye athari kubwa zaidi: hubadilisha hitilafu isiyoweza kuendelea kuwa jaribio la ulangaji upya lisiloonekana dhidi ya mtoa huduma anayefanya kazi vizuri katika mkusanyiko.
+Weka hivi katika mazingira ya mchakato wa OmniRoute (daemon, kwa mfano kupitia plist ya LaunchAgent au `systemctl edit`), kisha uwashe upya OmniRoute. Bendera ya mzunguko ndiyo kiwezeshi chenye athari kubwa zaidi: hubadilisha hitilafu isiyoweza kuvumilika kuwa jaribio jipya lisiloonekana na mtumiaji dhidi ya mtoa huduma mwenye afya kwenye bwawa.
 
-**Dokezo**: `OMNIROUTE_CHAT_MAX_HEAVY_IN_FLIGHT` huweka kikomo cha idadi ya maombi mazito — yenye muktadha mrefu — yanayotekelezwa kwa wakati mmoja; kikomo hiki ni lango la kuruhusu maombi, si kizuia kasi cha mtoa huduma. **Sasisho la #503-fanout:** kigeu hiki hakiwekwi tena kwa chaguo-msingi (sasa hutumika tu kinaposanidiwa waziwazi, kama ilivyo hapo juu) — badala yake, uruhusuji wa maombi mazito hudhibitiwa na bajeti ya baiti inayokokotolewa kiotomatiki (`OMNIROUTE_CHAT_MAX_INFLIGHT_BYTES`) ambayo hujirekebisha kulingana na kikomo halisi cha kumbukumbu cha mwenyeji, hivyo usakinishaji mpya unapaswa kupata makatalio machache zaidi ya `503 chat_admission_busy` bila kuweka kigeu hiki kabisa; kukiweka waziwazi hapa bado hufanya kazi sawasawa na ilivyoandikwa. Ubatilishaji bayana wa bajeti ya baiti huwekewa mipaka ya MiB 8–GiB 2. `413 body_exceeds_budget` si ya muda mfupi: ongeza bajeti hiyo ya baiti, punguza `OMNIROUTE_CHAT_HARD_MAX_BODY_BYTES`, au ongeza kikomo cha kumbukumbu cha mchakato. Upunguzaji wa mzigo wa `inflight_bytes_budget` ni msongamano wa muda na bado unaweza kujaribiwa tena. Uzuiaji wa kasi kwa kila mtoa huduma (`open-sse/services/rateLimitManager.ts`) hudhibitiwa kando na `RATE_LIMIT_MAX_WAIT_MS`, `RATE_LIMIT_MAX_QUEUE_DEPTH`, na `RATE_LIMIT_AUTO_ENABLE` — tazama `.env.example`.
+**Dokezo**: `OMNIROUTE_CHAT_MAX_HEAVY_IN_FLIGHT` huweka kikomo cha idadi ya maombi mazito — yenye muktadha mrefu — yanayoendeshwa kwa wakati mmoja; kikomo hiki ni lango la upokeaji, si kikomo cha kiwango cha mtoa huduma. **#503-fanout update:** kigezo hiki hakiwekwi tena kwa chaguo-msingi (sasa hufanya kazi tu kinapowekwa wazi, kama ilivyo hapo juu) — badala yake, upokeaji wa maombi mazito hudhibitiwa na bajeti ya baiti inayokokotolewa kiotomatiki (`OMNIROUTE_CHAT_MAX_INFLIGHT_BYTES`) ambayo hujirekebisha kulingana na kikomo halisi cha kumbukumbu ya mwenyeji, hivyo uwekaji mpya unapaswa kuona kukataliwa kwa `503 chat_admission_busy` kwa kiwango cha chini zaidi bila kuweka kigezo hiki kabisa; kukiweka wazi hapa bado hufanya kazi sawasawa na ilivyoandikwa. Marekebisho wazi ya bajeti ya baiti hubanwa kati ya 8 MiB–2 GiB. `413 body_exceeds_budget` si ya muda mfupi: ongeza bajeti hiyo ya baiti, punguza `OMNIROUTE_CHAT_HARD_MAX_BODY_BYTES` au kikomo cha mwili wa ombi kilichohifadhiwa, au ongeza kikomo cha kumbukumbu cha mchakato. Kupunguzwa kwa `inflight_bytes_budget` ni msongamano wa muda na bado kunaweza kujaribiwa tena. Uwekaji wa kikomo cha kiwango kwa kila mtoa huduma (`open-sse/services/rateLimitManager.ts`) hudhibitiwa kando na `RATE_LIMIT_MAX_WAIT_MS`, `RATE_LIMIT_MAX_QUEUE_DEPTH`, na `RATE_LIMIT_AUTO_ENABLE` — tazama `.env.example`.
 
-**Jinsi ya kuthibitisha kuwa ilifanya kazi**: endesha wakala/cron yako mara mbili kwa mfululizo wa haraka na uthibitishe kuwa zote mbili zimefaulu. Kabla ya suluhisho hili, utekelezaji wa pili kwa kawaida hutoa `429`/`401`. Baada ya suluhisho, hitilafu (ikiwa zipo) hujaribiwa tena bila kuonekana na mwito hukamilika. Unaweza pia kutumia `curl /monitoring/health` na kufuatilia sehemu ya `rateLimitedUntil` kwenye miunganisho ya watoa huduma na `circuitBreakers.providerBreakers[].state` kwa watoa huduma walioathirika — hali huwa mojawapo ya `CLOSED`, `DEGRADED`, `OPEN`, au `HALF_OPEN` (tazama `src/shared/utils/circuitBreaker.ts`), na mtoa huduma anayeendelea kushindwa atabadilika kutoka `CLOSED → DEGRADED → OPEN` kabla ya kipindi cha uwekaji upya kuruhusu jaribio lipite (`HALF_OPEN`).
+**Dokezo la uboreshaji: kikomo cha mwili wa ombi kilichohifadhiwa sasa kinatumika pia kwenye chat.** Kikomo kilichohifadhiwa awali chini ya Settings > Advanced > Request Body Limit (`maxBodySizeMb`) sasa kinatumika pia kwa `/v1/chat/completions` na `/v1/responses`. Kabla ya mabadiliko haya, njia hizo mbili zilikubali hadi MB 50 bila kujali kilichohifadhiwa, hivyo usakinishaji wenye kikomo cha chini kilichohifadhiwa utaanza kukataa miili ya chat inayozidi kikomo hicho. Usakinishaji ambao haujawahi kuhifadhi kikomo utaendelea kutumia chaguo-msingi la MB 50.
 
-**Ikiwa bado unaona 429**: akaunti inayotumika ya mtoa huduma huyo kwa hakika imemaliza _kiasi chake cha matumizi_ (si kasi tu). Ongeza akaunti ya pili ya mtoa huduma huyo katika dashibodi ya OmniRoute → Providers → Accounts, au changanya na mtoa huduma mwingine wa bure (kwa mfano `routeway`, `auggie`). Mzunguko husaidia tu kwa kikomo cha kasi/hitilafu za 400/401 za muda mfupi; kuisha kabisa kwa kiasi cha matumizi kunahitaji kitambulisho cha pili au mtoa huduma tofauti.
+Kukataliwa ni HTTP `413` yenye `error.code` iliyowekwa kuwa `PAYLOAD_TOO_LARGE` na `error.type` iliyowekwa kuwa `payload_too_large`. Ujumbe hutaja kikomo kinachotumika: `Request body too large. Maximum allowed: 10 MB` wakati `Content-Length` iliyotangazwa inakizidi, au `Request body too large for chat completions (max 10 MB).` wakati baiti zilizosomwa kwa hakika zinakizidi. Hii si sawa na `413 body_exceeds_budget` iliyoelezwa hapo juu, ambayo hutokana na bajeti ya kumbukumbu na haibadilishwi na mpangilio huu.
 
-**Ikiwa unaona 403 kwenye miundo ya maono (`auto/vision`, `bazaarlink/*`)**: akaunti iliyounganishwa haina mpango wa kulipia unaojumuisha maono, au ufunguo wa API hauna ruhusa za kutosha. Thibitisha katika dashibodi ya mtoa huduma kuwa wigo wa ufunguo unajumuisha maono/njia nyingi za mawasiliano, au unganisha akaunti ya kiwango cha kulipia na uiweke kama lengo la maono.
+Ili kuongeza kikomo, hifadhi thamani kubwa zaidi kwenye `/dashboard/settings/advanced`, au tuma `PATCH /api/settings` yenye `{"maxBodySizeMb": 50}`. Thamani kuanzia MB 1 hadi 500 zinakubaliwa, inaanza kutumika bila kuwasha upya, na 50 hurejesha kikomo cha awali cha chat. Vikomo vingine viwili bado vinaweza kuzuia mwili mkubwa zaidi: `OMNIROUTE_CHAT_HARD_MAX_BODY_BYTES`, kinapowekwa, pia huweka kikomo cha juu kwa kikomo kilichohifadhiwa, na maelezo ya Kubernetes ya ingress `proxy-body-size` (`50m` katika manifests zinazosafirishwa) lazima yaongezwe kando kwa chochote kinachozidi MB 50.
+
+**Jinsi ya kuthibitisha kuwa imefanya kazi**: endesha wakala/kazi yako ya cron mara mbili kwa muda mfupi na uthibitishe kuwa zote zimefaulu. Kabla ya marekebisho, kwa kawaida uendeshaji wa pili ulitoa `429`/`401`. Baada ya marekebisho, hitilafu (ikiwa ipo) hujaribiwa tena bila kuonekana na mtumiaji na wito hukamilika. Unaweza pia kutumia `curl /monitoring/health` na kufuatilia sehemu ya `rateLimitedUntil` kwenye miunganisho ya watoa huduma na `circuitBreakers.providerBreakers[].state` kwa watoa huduma walioathirika — hali ni mojawapo ya `CLOSED`, `DEGRADED`, `OPEN`, au `HALF_OPEN` (tazama `src/shared/utils/circuitBreaker.ts`), na mtoa huduma anayeendelea kushindwa hubadilika kutoka `CLOSED → DEGRADED → OPEN` kabla ya dirisha la kuweka upya kuruhusu uchunguzi upite (`HALF_OPEN`).
+
+**Ikiwa bado unaona 429**: akaunti inayotumika ya mtoa huduma huyo imekwisha kabisa _kiasi chake_ (si kiwango tu). Ongeza akaunti ya pili ya mtoa huduma huyo huyo kwenye dashibodi ya OmniRoute → Providers → Accounts, au changanya na mtoa huduma mwingine wa bila malipo (kwa mfano `routeway`, `auggie`). Mzunguko husaidia tu kwa viwango/400/401 vya muda; kuishiwa kabisa kwa kiasi kunahitaji kitambulisho cha pili au mtoa huduma tofauti.
+
+**Ikiwa unaona 403 kwenye modeli za vision (`auto/vision`, `bazaarlink/*`)**: akaunti iliyounganishwa haina mpango unaolipiwa unaojumuisha vision, au ufunguo wa API hauna ruhusa za kutosha. Thibitisha kwenye dashibodi ya mtoa huduma kuwa wigo wa ufunguo unajumuisha vision/multimodal, au unganisha akaunti ya kiwango kinacholipiwa na uiache ikiwa lengwa la vision.
 
 ---
 
@@ -90,52 +96,47 @@ Maonyo hayo yanatokana na masafa yaliyopitwa na wakati ya utegemezi-rika katika 
 
 ---
 
-## Onyo la npm Kuhusu install-scripts Zilizozuiwa (usakinishaji wa kimataifa)
+## Onyo lililozuiwa la maandishi ya kusakinisha (usakinishaji wa kimataifa)
 
 <a name="npm-install-scripts-blocked-warning-global-install"></a>
 
-Unapoendesha `npm install -g omniroute`, matoleo mapya zaidi ya npm (v11+ na v12+) huzuia hati za mzunguko wa maisha wa kifurushi kwa chaguo-msingi na kuonyesha onyo la install-scripts:
-
-```
-npm warn install-scripts 7 packages had install scripts blocked because they are not covered by allowScripts:
-  omniroute@<version> (postinstall: node scripts/build/postinstall.mjs)
-  keytar, @parcel/watcher, @swc/core, protobufjs, esbuild, onnxruntime-node
-```
-
-### Je, onyo hili linaweza kupuuzwa?
-
-**Kwa kiasi fulani, lakini kuendesha bila hati hakupendekezwi.** OmniRoute inajumuisha mbinu mbadala zinazotumika kwa urahisi: ikiwa bindings asilia za `better-sqlite3` haziwezi kupakiwa kutoka kwenye bundle inayojitegemea, programu hubadilika na kutumia viendeshi mbadala kama vile `node:sqlite` au `sql.js` (angalia [Utatuzi wa SQLite Wakati wa Uendeshaji](../ops/SQLITE_RUNTIME.md)). Seva bado itaanza, lakini kutumia mbinu mbadala za WASM kama `sql.js` huzima hali ya SQLite WAL (Write-Ahead Logging) na huongeza matumizi ya kumbukumbu pamoja na gharama za ulandanishaji wa diski.
-
-### Ni hati zipi zinazohitajika hasa?
-
-Si hati zote zilizozuiwa ambazo ni muhimu ili kuendesha OmniRoute:
-
-- **Muhimu (`omniroute`, `better-sqlite3`):** OmniRoute huendeshwa kutoka kwenye bundle ya programu inayojitegemea ya Next.js (`dist/`). Wakati wa usakinishaji, npm hupakua au hukusanya kiendeshi asilia cha SQLite kinacholingana na mfumo mwenyeji katika `node_modules/better-sqlite3/` ya kiwango cha juu. Kisha hati ya `postinstall` ya OmniRoute (`scripts/build/postinstall.mjs`) huthibitisha na kunakili faili hizi asilia zinazolingana na mfumo mwenyeji kwenda `dist/node_modules/` ili seva inayojitegemea iweze kuzifikia. Ikiwa hati ya postinstall ya `omniroute` imezuiwa, hatua hii ya kunakili inarukwa.
-- **Za hiari/tegemezi zisizo za moja kwa moja (`keytar`, `@parcel/watcher`, `@swc/core`, `protobufjs`, `esbuild`):** Hizi ni nyenzo saidizi za ujenzi, zana za ufuatiliaji, au huduma za hifadhi ya funguo za mfumo. Kuziruhusu huzuia maonyo ya ujenzi, lakini hazihitajiki kwa utendaji msingi wa uelekezaji.
-- **Iliyoondolewa (`onnxruntime-node`):** Tegemezi la hiari kwa embeddings za AI za ndani na **halihitajiki** ili OmniRoute iendesheke. Hati yake ya postinstall hupakua takribani 300MB za rasilimali za CUDA kutoka NuGet; usiijumuishe katika orodha ya ruhusa isipokuwa unakusudia waziwazi kutumia uongezaji kasi wa ONNX wa ndani kwenye maunzi yanayotumika.
-
-### Suluhisho linalopendekezwa
-
-Ili kuruhusu hati zinazohitajika za usakinishaji wakati wa usakinishaji wa kimataifa na kuondoa maonyo, tumia `--allow-scripts` kwa OmniRoute na tegemezi zake asilia:
+Matoleo mapya zaidi ya npm yanaweza kuonya kuhusu ndoano za utegemezi zilizozuiwa. Sakinisha ukiwasha chaguo za jukwaa na viako vya mzunguko wa maisha vimezuiwa.
 
 ```bash
-npm install -g omniroute --allow-scripts=omniroute,better-sqlite3,keytar,@parcel/watcher,@swc/core,protobufjs,esbuild
+npm install -g --ignore-scripts --include=optional omniroute
+omniroute runtime check
 ```
 
-Vinginevyo, ili kusanidi hili kabisa kwa usakinishaji wote wa kimataifa kwenye akaunti yako ya mtumiaji:
+`better-sqlite3.serverReady` katika matokeo ya uchunguzi huripoti ikiwa seva inaweza kupakia `better-sqlite3` kutoka kwa usakinishaji wa npm, kufungua `:memory:`, na kukamilisha hoja. Kifurushi kilichochapishwa hutatua utegemezi kutoka kwa mtumiaji `node_modules`. Ufungaji wa wreq unaolingana unakuja kama jukwaa la hiari.
+
+### Vitambulisho vilivyopo kwenye msururu wa vitufe vya mfumo
+
+Ikiwa tayari unatumia mnyororo wa vitufe kwa vitambulisho vya CLI, tayarisha kifunga `keytar@7.9.0` kilichosakinishwa kabla ya kutumia muktadha huo:
 
 ```bash
-npm config set allow-scripts=omniroute,better-sqlite3,keytar,@parcel/watcher,@swc/core,protobufjs,esbuild --location=user
-npm install -g omniroute
+omniroute runtime repair --keytar
 ```
 
-### Thibitisha usakinishaji wako
-
-Baada ya usakinishaji, endesha zana jumuishi ya uchunguzi ili kuhakikisha kuwa bindings asilia na mazingira ya wakati wa uendeshaji yako katika hali nzuri:
+Operesheni hii dhahiri ya uoanifu inaweza kuleta muundo wa awali wa keytar kutoka GitHub nje ya ukaguzi wa uadilifu wa kifurushi cha npm. Ikiwa muundo wa awali haupatikani, ndoano ya keytar inaweza kutumia mnyororo wa zana wa karibu. Mnamo npm 12, unaweza badala yake kujijumuisha katika toleo lililokaguliwa wakati wa usakinishaji wa kimataifa.
 
 ```bash
-omniroute doctor
+npm install -g --include=optional --allow-scripts=keytar@7.9.0 omniroute
 ```
+
+### Hiari ONNX CPU wakati wa utekelezaji
+
+Kifurushi ONNX kinajumuisha jozi zake CPU. Kwenye matoleo ya zamani ya npm na mizunguko ya maisha kuwezeshwa, ndoano Linux x64 ONNX inaweza kujaribu upakuaji wa CUDA kutoka NuGet. npm inaweza kuacha mnyororo wa utegemezi wa hiari ikiwa ndoano itashindwa. Sakinisha tena na `--ignore-scripts --include=optional` ili kutumia wakati wa kukimbia CPU. Iwapo unahitaji kufanya majaribio ukitumia mzunguko wa maisha uliopitwa na wakati, weka utofauti wa mazingira `ONNXRUNTIME_NODE_INSTALL=skip` kabla ya kuendesha npm.
+
+ONNX Runtime 1.30.0 ina vifungo vya CPU kwa Linux glibc na Windows kwenye x64 na arm64, na macOS kwenye arm64. Intel macOS, Linux musl, na Android/Termux ziko nje ya seti ya binary CPU. LLMLingua mbano itashindwa kufunguka ikiwa muda wake wa hiari wa kukimbia haupatikani. Seva ya msingi na wreq zinaweza kufanya kazi kwa kujitegemea.
+
+### Kutoka kwa malipo ya chanzo
+
+```bash
+npm ci
+npm run setup:dev
+```
+
+Malipo huzuia ndoano za mzunguko wa maisha kwa chaguo-msingi. `setup:dev` huandaa zana za dev zilizokaguliwa, huthibitisha utegemezi asilia, husawazisha `.env` kutoka `.env.example`, na kusakinisha kulabu za Git.
 
 ---
 
@@ -179,159 +180,107 @@ haijumuishi hivyo.
 
 ---
 
-## Matokeo Chanya ya Uongo ya Antivirus
+## Antivirus Chanya za Uongo
 
 <a name="antivirus-false-positives"></a>
 
-### Avast/AVG huweka `README.md` karantini kwa `MD:HttpRequest-inf[Susp]`
+### Avast/AVG karantini `README.md` na `MD:HttpRequest-inf[Susp]`
 
-**Hili ni tokeo chanya la uongo. Hakuna kilichoambukizwa, na hakuna hatua inayohitajika.**
+**Hii ni chanya ya uwongo. Hakuna kitu kilichoambukizwa, na hakuna hatua inayohitajika.**
 
-Avast na AVG hutumia mbinu ya kiheuristiki inayoweka alama kwenye faili za maandishi tupu/Markdown zilizo na viungo vingi vinavyoonekana kama maombi ya HTTP. `README.md` ya OmniRoute husambazwa ndani ya kifurushi cha npm (imeorodheshwa katika `package.json` → `files`), kwa hivyo huishia katika `node_modules/omniroute/README.md` wakati wa usakinishaji wa kimataifa — na ina takriban mifano 15 ya `http://localhost:20128/...` (vituo vya mwisho vya MCP HTTP/SSE, URL ya A2A `.well-known`, na vijisehemu vya `curl`). Msongamano huo wa viungo unatosha kuamsha utambuzi wa kiheuristiki.
+Avast na AVG huendesha utabiri ambao hualamisha faili za plain-text/Markdown zilizo na viungo vingi vinavyoonekana katika ombi la HTTP. OmniRoute's `README.md` husafirishwa ndani ya kifurushi cha npm (imeorodheshwa katika `package.json` → `files`), kwa hivyo inatua `node_modules/omniroute/README.md` kwenye usakinishaji wa kimataifa — na ina mifano ~ 15 `http://localhost:20128/...` (mwisho wa MCP HTTP/SSE, A2A `.well-known` URL, na `curl` Msongamano huo wa kiunganishi unatosha kusafiri kwa heuristic.
 
-Ikiwa hili limeanza hivi karibuni tu: aina ya faili haikubadilika. README ilipanua jedwali lake la vituo vya mwisho (MCP HTTP + SSE + A2A viliongezwa) na mifano zaidi ya `curl`, hali iliyoifanya ivuke kiwango cha utambuzi.
+Ikiwa hii ilianza hivi karibuni tu: faili haikubadilika kwa aina. README ilikua meza yake ya mwisho (MCP HTTP + SSE + A2A iliongezwa) na mifano zaidi `curl`, ambayo iliisukuma nje ya kizingiti.
 
-Faili hiyo ni nyaraka tuli zisizo na maudhui yoyote yanayoweza kutekelezwa. Unaweza kuirejesha kutoka karantini kwa usalama.
+Faili ni hati ajizi yenye maudhui sifuri yanayoweza kutekelezwa. Unaweza kuirejesha kwa usalama kutoka kwa karantini.
 
-**Cha kufanya:**
+**Nini cha kufanya:**
 
-1. **Komesha arifa** — tenga saraka ya usakinishaji katika antivirus yako
-   (Avast: Settings → Exceptions), ukiongeza njia yako ya kimataifa ya `node_modules` na/au
-   saraka ya data ya OmniRoute (`~/.omniroute/`).
-2. **Ripoti tokeo chanya la uongo** — <https://www.avast.com/false-positive-file-form.php>,
-   ukiambatisha `README.md` iliyowekwa karantini. Hili ndilo suluhisho linalomsaidia kila mtu, kwa kuwa ni
-   mbinu ya kiheuristiki ya muuzaji inayojibu kupita kiasi kwa faili ya maandishi.
+1. **Acha arifa** — haijumuishi saraka ya kusakinisha katika kizuia virusi chako (Avast: Vighairi vya Mipangilio → ), na kuongeza njia yako ya kimataifa ya `node_modules` and/or data OmniRoute dir (`~/.omniroute/`).
+2. **Ripoti chanya ya uwongo** — <https://www.avast.com/false-positive-file-form.php>, ikiambatanisha `README.md` iliyowekewa karantini . Hili ndilo rekebisha ambalo linasaidia kila mtu, kwa kuwa ni hali ya muuzaji kujibu kupita kiasi kwa faili ya maandishi.
 
-**Kwa nini “haturekebishi” hili kwa upande wetu:** mifano yote ni `http://localhost`, na
-localhost haiwezi kutumia `https` bila usumbufu wa vyeti vilivyojisaini. Kuharibu nyaraka ili
-kukwepa mbinu ya kiheuristiki ya muuzaji mmoja kungewadhuru wasomaji wote ili kuridhisha hitilafu ya kichanganuzi.
+**Kwa nini "haturekebisha" hii kwa upande wetu:** mifano yote ni `http://localhost`, na localhost haiwezi kuwa `https` bila msuguano wa cheti cha kujiandikisha. Kuchanganya hati ili kukwepa utabiri wa muuzaji mmoja kungeumiza kila msomaji kutosheleza hitilafu ya skana.
 
-### Kaspersky huweka alama kwenye programu ya Desktop kama `PDM:Trojan.Win32.Generic`
+### Kaspersky anaashiria programu ya Eneo-kazi kama `PDM:Trojan.Win32.Generic`
 
-**Hili ni tokeo chanya la uongo kutoka kwa mbinu ya kiheuristiki ya kitabia. Hakuna kilichoambukizwa.** Kiambishi awali cha Kaspersky
-`PDM:` humaanisha kuwa uamuzi unatoka kwenye Proactive Defense Module (System Watcher),
-ambayo hutathmini kile kisakinishaji _hufanya_ badala ya kukilinganisha na programu hasidi zinazojulikana. Inapoamshwa, Kaspersky “hurudisha nyuma” usakinishaji wote — ikifuta faili ambazo tayari ilikuwa
-imeandika — hivyo programu huishia kuharibika au kutokuwepo.
+**Hii ni chanya ya uwongo kutoka kwa urithi wa tabia. Hakuna kitu kilichoambukizwa.** Kiambishi awali cha `PDM:` cha Kaspersky kinamaanisha kuwa hukumu inatoka katika Moduli yake ya Ulinzi Inayotumika (Kiangalizi cha Mfumo), ambayo hutathmini kile ambacho kisakinishi _hufanya_ badala ya kukilinganisha dhidi ya programu hasidi inayojulikana. Inapowaka, Kaspersky "hurejesha nyuma" usakinishaji mzima — kufuta faili ambazo tayari ilikuwa imeandikwa — hivyo programu kuishia kuvunjwa au kukosa.
 
-Faili inazowekea alama ni sehemu za kawaida za vitegemezi vilivyotangazwa vya chanzo huria vilivyofungashwa pamoja na
-programu ya desktop, kwa mfano:
+Faili inazoripoti ni sehemu za hisa za utegemezi uliotangazwa, wa chanzo-wazi uliowekwa pamoja na programu ya eneo-kazi, kwa mfano:
 
-- `resources/app/.build/next/node_modules/playwright-<hash>/lib/…/agentParser.js` na
-  `workerProcessEntry.js` — [Playwright](https://playwright.dev), maktaba ya uendeshaji otomatiki wa kivinjari
-  inayotumika kwa kuingia kwa watoa huduma ndani ya programu na gumzo linalotegemea kivinjari.
-- `resources/app/.build/next/node_modules/@wreq-js/binding-win32-<arch>-msvc-<hash>/wreq-js.win32-<arch>-msvc.node`
-  — kiunganishi asilia kilichobainishwa cha `wreq-js` kinachotumika kwa HTTP yenye alama bainifu ya kivinjari kwa watoa huduma
-  wa vidakuzi vya wavuti (`<arch>` ni `x64` au `arm64`).
+- `resources/app/.build/next/node_modules/playwright-<hash>/lib/…/agentParser.js` na `workerProcessEntry.js` — [Playwright](https://playwright.dev), maktaba ya otomatiki ya kivinjari inayotumiwa kuingia kwa mtoa huduma wa ndani ya programu na gumzo linaloungwa mkono na kivinjari.
+- `resources/app/.build/next/node_modules/@wreq-js/binding-win32-<arch>-msvc-<hash>/wreq-js.win32-<arch>-msvc.node` — ufungaji asili uliobandikwa `wreq-js` unaotumika kwa HTTP yenye vidole vya kivinjari kwenye watoa huduma za vidakuzi vya wavuti (`<arch>` ni `x64` au `arm64`).
 
-**Kwa nini huamshwa:** kisakinishaji cha Windows **bado hakijasainiwa kwa msimbo**, kwa hivyo kisakinishaji cha NSIS kisichosainiwa
-hakina sifa yoyote na mbinu za kiheuristiki za kitabia huendeshwa kwa ukali wa kiwango cha juu. Hali hiyo, pamoja
-na DLL asilia iliyofungashwa na mamia ya faili za `.js` zinazoandikwa chini ya
-`%LOCALAPPDATA%\Programs\OmniRoute` (ikijumuisha saraka za vifurushi zenye viambishi vya hash kutoka kwenye
-muundo huru wa Next.js), inatosha kuamsha mbinu hiyo ya kiheuristiki. Usainishaji wa msimbo umepangwa;
-hadi utekelezwe, matoleo mapya yanaweza kurudia hali hii.
+**Kwa nini inawaka:** kisakinishi cha Windows ni** bado haijatiwa saini kwa msimbo** , kwa hivyo kisakinishi cha NSIS ambacho hakijatiwa saini kina sifa sifuri na utabiri wa tabia huendeshwa kwa uchokozi wa hali ya juu. Ikiunganishwa na DLL asili iliyounganishwa na mamia ya faili za `.js` zilizoandikwa chini ya `%LOCALAPPDATA%\Programs\OmniRoute` (pamoja na saraka za kifurushi zenye viambishi vya heshi kutoka kwa muundo wa Next.js uliojitegemea), hiyo inatosha kukwepa utabiri. Uwekaji saini wa msimbo umepangwa; hadi itakapotua, matoleo mapya yanaweza kurudia hili.
 
-**Cha kufanya:**
+**Nini cha kufanya:**
 
-1. **Thibitisha kwanza faili uliyopakua** (hii huondoa uwezekano wa faili kuchezewa). Kila toleo huchapisha
-   `latest.yml`, ambayo uga wake wa `sha512` (base64) unahusisha kisakinishaji cha `OmniRoute.Setup.<version>.exe`.
-   Katika PowerShell, ukiwa kwenye folda iliyo na kisakinishaji:
+1. **Thibitisha upakuaji wako kwanza** (huondoa faili iliyoharibiwa). Kila toleo huchapisha `latest.yml`, ambalo sehemu yake ya `sha512` (base64) inashughulikia kisakinishi `OmniRoute.Setup.<version>.exe`. Katika PowerShell, kutoka kwa folda iliyo na kisakinishi:
    ```powershell
    $b = [System.Security.Cryptography.SHA512]::Create().ComputeHash(
      [System.IO.File]::ReadAllBytes("$PWD\OmniRoute.Setup.<version>.exe"))
    [Convert]::ToBase64String($b)
    ```
-   Matokeo lazima yalingane na `latest.yml` → `sha512`. Ikiwa hayalingani, futa faili hiyo na
-   uipakue tena kutoka kwenye [ukurasa wa matoleo wa GitHub](https://github.com/diegosouzapw/OmniRoute/releases) pekee.
-2. **Rejesha + tenga** — rejesha vipengee vilivyoondolewa wakati wa urudishaji nyuma kutoka karantini na uongeze utengaji
-   kwa `%LOCALAPPDATA%\Programs\OmniRoute` (Kaspersky → Settings → Threats and Exclusions),
-   kisha usakinishe upya.
-3. **Ripoti tokeo chanya la uongo** — <https://opentip.kaspersky.com/>. Ripoti za FP
-   zinazowasilishwa na watumiaji kwa kweli huharakisha kuongezwa kwenye orodha ya kuruhusiwa.
+   Matokeo lazima yalingane `latest.yml` → `sha512`. Ikiwa haifanyi hivyo, futa faili na upakue tena kutoka kwa [ukurasa wa matoleo ya GitHub](https://github.com/cheaper-inference/OmniRoute/releases) pekee .
+2. **Rejesha + kuwatenga** — kurejesha vipengee vilivyoviringishwa kutoka kwa karantini na uongeze kutengwa kwa `%LOCALAPPDATA%\Programs\OmniRoute` (Mipangilio ya Kaspersky → → Vitisho na Vighairi), kisha usakinishe upya.
+3. **Ripoti chanya ya uwongo** — <https://opentip.kaspersky.com/>. Ripoti za FP zilizowasilishwa na mtumiaji zinaharakisha kikweli uorodheshaji wa viingilio.
 
 ---
 
-## Upatanifu wa Node.js
+## Node.js Utangamano
 
 <a name="nodejs-compatibility"></a>
 
-### Ukurasa wa kuingia unakwama au unaonyesha hitilafu ya "Module self-registration"
+### Ukurasa wa kuingia huacha kufanya kazi au unaonyesha hitilafu ya "Moduli ya kujiandikisha".
 
-**Sababu:** Unatumia toleo la Node.js ambalo halimo ndani ya kiwango cha chini cha mazingira salama ya utekelezaji yaliyoidhinishwa na OmniRoute. Hali inayotokea mara nyingi zaidi ni kutumia kiwango cha zamani cha kiraka cha Node 22 au 24 ambacho kiko chini ya kiwango cha chini cha usalama kilicho na viraka kinachohitajika na OmniRoute.
+**Sababu:** Unatumia toleo la Node.js nje ya sakafu iliyoidhinishwa ya muda wa utekelezaji ya OmniRoute. Kesi inayojulikana zaidi ni kuendesha kiwango cha kiraka cha Node 22 au 24 ambacho kinaanguka chini ya sakafu ya usalama iliyowekwa na OmniRoute inahitaji.
 
 **Dalili:**
 
 - Ukurasa wa kuingia unaonyesha skrini tupu au hitilafu ya seva
-- Konsoli inaonyesha `Error: Module did not self-register` au hitilafu zinazofanana za uunganishaji asilia
-- Ukurasa wa kuingia unaonyesha **bango la onyo la rangi ya chungwa** lenye toleo lako la Node ikiwa mazingira ya utekelezaji hayamo ndani ya sera salama inayotumika
+- Dashibodi inaonyesha `Error: Module did not self-register` au hitilafu sawa za kisheria za asili
+- Ukurasa wa kuingia unaonyesha** bendera ya onyo ya machungwa** na toleo lako la Node ikiwa muda wa utekelezaji uko nje ya sera salama inayotumika
 
-**Suluhisho:**
+**Rekebisha:**
 
-1. Sakinisha toleo la Node.js LTS linalotumika (inapendekezwa: Node.js 24.x):
+1. Sakinisha toleo linalotumika la Node.js LTS (inapendekezwa: Node.js 24.x):
    ```bash
    nvm install 24
    nvm use 24
    ```
-2. Thibitisha toleo lako: `node --version` inapaswa kuonyesha `v24.0.0` au jipya zaidi kwenye mkondo wa 24.x LTS
-3. Sakinisha upya OmniRoute: `npm install -g omniroute`
+2. Thibitisha toleo lako: `node --version` inapaswa kuonyesha `v24.0.0` au mpya zaidi kwenye mstari wa 24.x LTS
+3. Sakinisha tena OmniRoute: `npm install -g omniroute`
 4. Anzisha upya: `omniroute`
 
-> **Matoleo salama yanayotumika:** `>=22.22.2 <23` au `>=24.0.0 <27`. Node.js 24.x LTS (Krypton) na Node.js 26 yanatumika kikamilifu.
+> **Matoleo salama yanayotumika:** `>=22.22.2 <23` au `>=24.0.0 <27`. Node.js 24.x LTS (Krypton) na Node.js 26 zinaauniwa kikamilifu.
 
-### npm v11+: `better-sqlite3` haijasakinishwa (Cannot find module)
+### npm v11 +: `better-sqlite3` haijasakinishwa (Haiwezi kupata moduli)
 
 <a name="npm-v11-better-sqlite3-not-installed-cannot-find-module"></a>
 
-**Sababu:** npm v11 (inayotolewa pamoja na Node.js 24+) huzuia hati za usakinishaji za vitegemezi
-vya hiari kwa chaguo-msingi. Kwa kuwa `better-sqlite3` imeorodheshwa katika `optionalDependencies`
-na inahitaji ukompilishaji asilia (`node-gyp rebuild`), npm huiruka bila kutoa taarifa.
+Kifurushi cha hiari kinaweza kukosekana ikiwa usakinishaji utaacha tegemezi za hiari. Muundo wa awali unaoweza kutumika huja katika kifurushi cha `better-sqlite3` kwa jukwaa na usanifu unaotumika.
 
-**Dalili:**
+```bash
+npm install -g --ignore-scripts --include=optional omniroute
+omniroute runtime check
+```
 
-- Seva inakwama inapowashwa ikiwa na `Cannot find module 'better-sqlite3'`
-- `ls node_modules/better-sqlite3` inaonyesha "No such file or directory"
-- `npm ls better-sqlite3` inaonyesha `(empty)`
+Ikiwa kifurushi kinachotarajiwa kimesakinishwa na hoja yake asilia itashindwa, simamisha seva na uendeshe `omniroute runtime repair`. Hii inaendesha muundo wa chanzo kilichopitiwa ndani ya kifurushi cha SQLite kilichosakinishwa na kukagua ufungaji unaotokana. Muundo wa chanzo unahitaji ufikiaji wa maandishi kwa kifurushi hicho, mnyororo wa zana wa C ++, na vichwa vya Node.js. Kwenye Termux, sakinisha zana za ujenzi za ndani (`pkg install python clang make`) kabla ya kuomba ukarabati.
 
-**Suluhisho:**
+OmniRoute inaweza kurudi kwa viendeshi vingine vinavyopatikana SQLite. Tazama [Azimio la Muda wa Runtime SQLite](../ops/SQLITE_RUNTIME.md) kwa agizo mbadala.
 
-1. Idhinisha hati za usakinishaji na usakinishe upya:
-   ```bash
-   npm approve-scripts better-sqlite3
-   npm install
-   ```
-2. Au sakinisha kifurushi kilichoundwa tayari kwa mikono:
-   ```bash
-   npm pack better-sqlite3@13.0.1
-   tar -xzf better-sqlite3-*.tgz -C node_modules
-   mv node_modules/package node_modules/better-sqlite3
-   rm better-sqlite3-*.tgz
-   ```
-3. Thibitisha kuwa kinafanya kazi: `node -e "require('better-sqlite3')(':memory:').close(); console.log('OK')"`
-
-### macOS: `dlopen` / "slice is not valid mach-o file"
+### macOS: `dlopen` / "kipande sio faili halali ya mach-o"
 
 <a name="macos-native-module-rebuild"></a>
 
-**Sababu:** Baada ya `npm install -g omniroute` ya kimataifa, faili tekelezi asilia ya `better-sqlite3` iliyo ndani ya kifurushi huenda ilikompilishwa kwa ajili ya usanifu au ABI ya Node.js tofauti na ile inayotumika ndani ya mfumo wako. Hili hutokea mara kwa mara kwenye macOS (Apple Silicon na Intel) wakati faili tekelezi iliyoundwa tayari hailingani na mazingira yako.
-
-**Dalili:**
-
-- Seva inashindwa mara moja inapowashwa ikiwa na hitilafu ya `dlopen`
-- Hitilafu ina `slice is not valid mach-o file`
-- Mfano kamili:
-
-```
-dlopen(/Users/<user>/.nvm/versions/node/v24.14.1/lib/node_modules/omniroute/app/node_modules/better-sqlite3/build/Release/better_sqlite3.node, 0x0001): tried: '...' (slice is not valid mach-o file)
-```
-
-**Suluhisho — unda upya kwa ajili ya mazingira yako ya ndani (huhitaji kushusha toleo la Node.js):**
+Kufunga kutoka kwa usanifu tofauti CPU kunaweza kushindwa na `slice is not valid mach-o file`. Tumia usanifu sawa Node.js kusakinisha na kutumika. Kwenye Apple Silicon, angalia `process.arch` kabla ya kusakinisha tena.
 
 ```bash
-cd $(npm root -g)/omniroute/app
-npm rebuild better-sqlite3
-omniroute
+node -p "process.arch"
+npm install -g --ignore-scripts --include=optional omniroute
+omniroute runtime check
 ```
 
-> **Kumbuka:** Hii hukompilisha upya uunganishaji asilia kulingana na toleo lako la ndani la Node.js na usanifu wa CPU, hivyo kutatua kutolingana kwa faili tekelezi. Masafa ya mazingira ya utekelezaji yanayotumika rasmi ni **`>=22.22.2 <23` au `>=24.0.0 <27`** (`SUPPORTED_NODE_RANGE` katika `src/shared/utils/nodeRuntimeSupport.ts`, yaliyolandanishwa na sehemu ya `engines` ya `package.json`). Node.js 24.x LTS (Krypton) na Node.js 26 yanatumika kikamilifu pamoja na `better-sqlite3` v12.x.
+Ikiwa kifurushi cha SQLite kinachotarajiwa kipo na ufungaji bado unashindwa kuuliza, sakinisha Xcode Command Line Tools na uendeshe `omniroute runtime repair`.
 
 ---
 
@@ -455,7 +404,7 @@ angalia [`docs/guides/KIRO_SETUP.md`](./KIRO_SETUP.md).
 2. **Suluhisho la kudumu:** Fanya bind kwa IPv4 moja kwa moja kwa kutumia `-p 127.0.0.1:20128:20128` kwenye amri yako ya `docker run`:
    ```bash
    docker run -d --name omniroute --restart unless-stopped --stop-timeout 40 \
-     -p 127.0.0.1:20128:20128 -v omniroute-data:/app/data diegosouzapw/omniroute:latest
+     -p 127.0.0.1:20128:20128 -v omniroute-data:/app/data cheaperinference/omniroute:latest
    ```
    Hii hulazimisha bind ya IPv4 na pia huepuka kufichua proxy kwenye interface zote za host.
 
@@ -835,10 +784,34 @@ kamili kuhusu `OMNIROUTE_READY_TIMEOUT_MS`.
 
 ---
 
+## CCR / masuala ya dedup
+
+Matrix ya uchunguzi wa CCR (`ccr`) na zana za `session-dedup` za kukandamiza. Kwa marejeleo kamili ya opereta (alama, sharti, upeo wa kila chombo, urejeleaji wa kupata tena) angalia [Injini za Mgandamizo → Masharti / mwongozo wa opereta](../compression/COMPRESSION_ENGINES.md#prerequisites--operator-guide-ccr--session-dedup).
+
+| Dalili                                                                                                          | Uwezekano wa sababu                                                                                                                                                          | Thibitisha                                                                                                                              | Rekebisha                                                                                                                                                                                                                                                                                          |
+| --------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **MCP 403** — `403 LOCAL_ONLY`                                                                                  | Uthibitishaji wa kurudi nyuma kwa njia ya ulinzi, sio hitilafu ya usafiri. Hakuna `Bearer`, au ufunguo usio na `mcp:connect`/`manage`/`admin`, ulifikia njia ya `/api/mcp/`. | Ombi hilo lilibeba kichwa cha no/invalid `Authorization`.                                                                               | Tuma ufunguo halali `Bearer`. Kitufe cha mbali kinaweza kushikilia `mcp:connect` (huidhinisha kuchonga `/api/mcp/` ndani-pekee) pamoja na upeo mahususi read/write unaohitaji.                                                                                                                     |
+| **kizuizi hakijapatikana** — `omniroute_ccr_retrieve` inakataa heshi                                            | Hash sio thamani ya heksi 24 au ilinakiliwa vibaya, au kizuizi ambacho muda wake tayari umekwisha / kiliondolewa.                                                            | Linganisha heshi dhidi ya thamani ya heksi 24 katika alama ya `[CCR retrieve hash=…]` ; angalia `omniroute_ccr_stats` kwa hali ya duka. | Nakili neno la heshi lenye heksi 24 kutoka kwa kialama. Ikiwa kizuizi kimetoweka, kilikuwa kimepita TTL yake au hakijawahi kufikiwa na duka la kudumu (vizuizi zaidi ya 512 KB, na kila kizuizi kwenye muda wa kukimbia wa wingu, baki na kumbukumbu pekee na usiishi baada ya kuanza tena).       |
+| **CCR hakuna-op** — block haijabanwa (maandishi yanarudi bila kubadilika)                                       | Zuia chini ya kizingiti cha mbano, au injini / modi ya CCR haifanyi kazi.                                                                                                    | Angalia mbano amilifu `strategy`/`enabled` na saizi ya kizuizi dhidi ya kizingiti.                                                      | Washa CCR (au hali iliyopangwa kwa rafu inayoiendesha) na uthibitishe kuwa kizuizi ni kikubwa cha kutosha kuhifadhiwa. No-op sio kosa — ni "hakuna cha kukandamiza."                                                                                                                               |
+| **alama ya deup** — `[dedup:ref sha=…]` inaonekana kwenye pato                                                  | **Kuangalia nyuma kwa kukusudia** , sio hasara au hitilafu. `session-dedup` elided maandishi tayari yametumwa katika zamu ya awali ya kipindi sawa.                          | Thibitisha maandishi sawa yanaonekana mapema katika kipindi.                                                                            | Usifanye chochote — usiite chombo na usijaribu kuijenga upya. Tukio la kwanza ni nakala ya kisheria; zamu ya sasa haijaandikwa tena, inatolewa kwa zamu ya baadaye.                                                                                                                                |
+| **Hali ya Msimbo** zana za — `omniroute_ccr_*` hazipo kwenye maagizo ya `tools[]` / CCR hazijadungwa (OpenCode) | OpenCode Msimbo wa Modi (chaguo-msingi) hutangaza zana asili pekee kwa modeli, kuficha zana za MCP kutoka `tools[]`.                                                         | Angalia ingizo la seva ya OpenCode MCP kwa `codemode`.                                                                                  | Weka `codemode: false` kwenye kiingilio cha seva (a** mteja** setting) ili zana za MCP zitangazwe. Seva iitwayo `omniroute` inafichua `omniroute_omniroute_ccr_retrieve`; `_` ni kitenganishi kinacholingana, kwa hivyo maagizo CCR hudungwa chini ya jina hilo mara ombi linapobeba alama ya CCR. |
+
+Dalili zaidi:
+
+| Dalili                                                                                                           | Uwezekano wa sababu                                                                                                                                                                                       | Rekebisha                                                                                                                                                                                      |
+| ---------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `Insufficient MCP scopes for <tool>. Missing: <scope>.`                                                          | Matokeo ya kosa la zana ya MCP (`isError: true`), si HTTP 403. Kitufe cha mpigaji simu hakina upeo unaohitajika.                                                                                          | Ongeza upeo kutoka kwa jedwali la kila chombo (angalia mwongozo wa opereta). Mfano `omniroute_ccr_retrieve` inahitaji `read:compression`.                                                      |
+| `Unknown Mcp-Session-Id`                                                                                         | Kipindi cha kutiririka kwa HTTP kilizimwa na kuvunwa (`OMNIROUTE_MCP_SESSION_IDLE_MS`); seva inajibu HTTP 404.                                                                                            | Unganisha upya au anza upya kipindi — do** sivyo** zungusha kitufe, badilisha upeo, au ubadilishe jina la zana. Sio 401/403.                                                                   |
+| `JSON Parse error` / `Unterminated string` katika matokeo ya zana                                                | Maandishi ya zana MCP yamefungwa karibu na `mcpAccessibility.maxTextChars` (chaguo-msingi `50000`) katikati ya JSON.                                                                                      | Tumia `mode` iliyo na ukurasa badala ya iliyojaa tupu: `mode:"grep"`, `mode:"lines"`, `mode:"head"`, `mode:"tail"`, au `mode:"stats"`. Kanuni ya kidole gumba: `chars > 40000` → tumia `mode`. |
+| `Failed to open SSE stream`                                                                                      | Mteja aligonga `/api/mcp/sse` singleton wakati usafiri ni `streamable`.                                                                                                                                   | Elekeza mteja kwa `/api/mcp/stream` (mwisho unaoweza kutiririka) badala ya `/api/mcp/sse`.                                                                                                     |
+| **Mapigo ya moyo yaliyokufa** — `mcp-heartbeat.json` inaonyesha `pidAlive: false` wakati usafiri wa HTTP uko juu | Faili ya mapigo ya moyo ni stdio iliyobaki (stale PID, au toleo tofauti); Usafirishaji wa HTTP uko katika mchakato na hali ya ripoti kutoka `getMcpHttpStatus()` badala yake (hakuna maandishi ya faili). | Hakuna hatua — usafiri ni wa afya. Ukweli ni `httpTransport.online` / `startedAt` kutoka `/api/mcp/status`, sio faili ya mapigo ya moyo. Usiwashe tena seva au kuzungusha kitufe.              |
+
+---
+
 ## Bado Umekwama?
 
-- **Masuala ya GitHub**: [github.com/diegosouzapw/OmniRoute/issues](https://github.com/diegosouzapw/OmniRoute/issues)
-- **Usanifu**: Tazama [`docs/architecture/ARCHITECTURE.md`](../architecture/ARCHITECTURE.md) kwa maelezo ya ndani
-- **Rejea ya API**: Tazama [`docs/reference/API_REFERENCE.md`](../reference/API_REFERENCE.md) kwa endpoints zote
-- **Dashibodi ya Afya**: Angalia **Dashboard → Health** kwa hali ya mfumo ya wakati halisi
-- **Kitafsiri**: Tumia **Dashboard → Translator** kutatua matatizo ya umbizo
+- **GitHub Masuala** : [github.com/cheaper-inference/OmniRoute/issues](https://github.com/cheaper-inference/OmniRoute/issues)
+- **Usanifu** : Tazama [`docs/architecture/ARCHITECTURE.md`](../architecture/ARCHITECTURE.md) kwa maelezo ya ndani
+- **API Rejea** : Tazama [`docs/reference/API_REFERENCE.md`](../reference/API_REFERENCE.md) kwa miisho yote
+- **Dashibodi ya Afya** : Angalia** Dashibodi → Afya** kwa hali ya mfumo wa wakati halisi
+- **Mfasiri** : Tumia** Dashibodi → Mtafsiri** kutatua masuala ya umbizo

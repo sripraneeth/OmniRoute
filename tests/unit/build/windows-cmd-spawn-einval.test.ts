@@ -7,12 +7,11 @@ import { tmpdir } from "node:os";
 import { spawnSync } from "node:child_process";
 
 import { runBuildTool } from "../../../scripts/build/buildToolRunner.mjs";
-import { rebuildInvocation } from "../../../scripts/dev/ensure-native-sqlite.mjs";
+import { ensureNativeSqlite } from "../../../scripts/dev/ensure-native-sqlite.mjs";
 
 // Since the CVE-2024-27980 hardening, Node refuses to spawn a `.cmd`/`.bat` without a
 // shell and throws EINVAL. Three typecheck gates spawned `npx.cmd` that way, so on
-// Windows they crashed before running tsc, and `ensure-native-sqlite` spawned
-// `npm.cmd` that way, so its rebuild always reported failure there.
+// Windows they crashed before running tsc. The SQLite guard now reports repair steps.
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../..");
 
@@ -34,6 +33,17 @@ test("typecheck gates execute the local compiler without shims, including specia
       for (const directory of ["node_modules/typescript/bin", "config/quality", "open-sse"]) {
         fs.mkdirSync(path.join(root, directory), { recursive: true });
       }
+      // The gate parses the tsconfig through the compiler's own reader, so the
+      // compiler boundary this fixture controls has to include that module.
+      fs.writeFileSync(
+        path.join(root, "node_modules/typescript/package.json"),
+        '{"name":"typescript"}\n'
+      );
+      fs.writeFileSync(
+        path.join(root, "node_modules/typescript/index.js"),
+        "module.exports = { readConfigFile: () => ({ config: {} }), sys: { readFile: () => '' }, " +
+          "flattenDiagnosticMessageText: (m) => String(m) };\n"
+      );
       fs.writeFileSync(
         path.join(
           root,
@@ -47,7 +57,10 @@ test("typecheck gates execute the local compiler without shims, including specia
       );
       fs.writeFileSync(
         path.join(root, "node_modules/typescript/bin/tsc"),
-        'process.stdout.write("src/example.ts(1,1): error TS2339: Missing property.\\n"); process.exit(2);\n'
+        'if (process.argv.includes("--listFilesOnly")) {' +
+          ' process.stdout.write("src/example.ts\\n"); process.exit(0);' +
+          "}" +
+          'process.stdout.write("src/example.ts(1,1): error TS2339: Missing property.\\n"); process.exit(2);\n'
       );
       const result = spawnSync(process.execPath, [path.join(ROOT, rel)], {
         cwd: root,
@@ -69,15 +82,13 @@ test("runBuildTool returns the tool's stdout so the gates can parse tsc output",
   assert.match(String(out), /^Version \d+\.\d+/);
 });
 
-test("ensure-native-sqlite spawns npm.cmd through the shell on win32", () => {
-  const win = rebuildInvocation("win32");
-  assert.equal(win.shell, true, "npm.cmd without a shell is EINVAL on Windows");
-  assert.equal(win.file, "npm.cmd rebuild better-sqlite3");
-  assert.deepEqual(win.args, [], "a shell command with an args array trips DEP0190");
-
-  assert.deepEqual(rebuildInvocation("linux"), {
-    file: "npm",
-    args: ["rebuild", "better-sqlite3"],
-    shell: false,
-  });
+test("the SQLite guard only reports the repair, including on Windows", (t) => {
+  const root = fs.mkdtempSync(path.join(tmpdir(), "omni-sqlite-win-"));
+  t.after(() => fs.rmSync(root, { recursive: true, force: true }));
+  const warnings: string[] = [];
+  assert.equal(
+    ensureNativeSqlite({ root, logger: { warn: (message) => warnings.push(message) } }).ok,
+    false
+  );
+  assert.match(warnings.join("\n"), /npm ci --ignore-scripts/);
 });

@@ -1,6 +1,7 @@
 "use client";
 
 import { useContext, useRef, useState, type ComponentProps, type CSSProperties, type ReactNode } from "react";
+import { CircleHelp, Info, TriangleAlert, X } from "lucide-react";
 import { cn } from "./lib/utils";
 import { MetricMotionContext } from "./metric-motion";
 import { Tooltip, TooltipContent, TooltipTrigger } from "./tooltip";
@@ -15,6 +16,8 @@ export function MetricChartFrame({ className, animate = true, ...props }: Metric
 
 export interface MetricFunnelDatum {
   label: string;
+  /** Decorative mark before the label, hidden from assistive technology; the label stays the step's name. */
+  icon?: ReactNode;
   /** null is unavailable, distinct from a measured zero. Counts must be finite and nonnegative. */
   value: number | null;
   color?: string;
@@ -37,7 +40,13 @@ export function MetricFunnel({ data, label, note, unavailableLabel = "unavailabl
   return <MetricChartFrame {...props} className={cn("ci-metric-funnel", className)}
     aria-label={`${label}: ${data.map((item) => `${item.label}: ${measured(item.value) ? item.value : unavailableLabel}`).join(", ")}`}>
     {data.map((item, index) => <div className="ci-metric-funnel__step" key={item.label}>
-      <div className="ci-metric-funnel__label"><span>{item.label}</span><strong>{measured(item.value) ? item.value : "—"}</strong></div>
+      <div className="ci-metric-funnel__label">
+        {/* `show && <Icon />` passes false, and "" renders nothing: neither is an icon, so neither
+            reserves an empty slot. 0 is a renderable value and keeps one. */}
+        {item.icon != null && typeof item.icon !== "boolean" && item.icon !== ""
+          ? <span className="ci-metric-funnel__name"><span className="ci-metric-funnel__icon" aria-hidden="true">{item.icon}</span>{item.label}</span>
+          : <span>{item.label}</span>}
+        <strong>{measured(item.value) ? item.value : "—"}</strong></div>
       {!measured(item.value) ? <div className="ci-metric-funnel__unavailable" aria-hidden /> :
         <div className="ci-metric-funnel__track" aria-hidden>
           <span key={replay} style={{
@@ -62,14 +71,18 @@ export interface MetricDonutProps extends Omit<MetricChartFrameProps, "children"
   label: string;
   data: MetricDonutDatum[];
   totalLabel?: string;
+  /** Formats the total, the legend values and the values in the accessible name, such as currency or a compact count. Defaults to the raw number. */
+  valueFormatter?: (value: number) => string;
+  /** Read in the accessible name for a value that is not measured. Defaults to "unavailable". */
+  unavailableLabel?: string;
 }
-export function MetricDonut({ data, label, totalLabel = "total", className, ...props }: MetricDonutProps) {
+export function MetricDonut({ data, label, totalLabel = "total", unavailableLabel = "unavailable", valueFormatter = String, className, ...props }: MetricDonutProps) {
   const replay = useContext(MetricMotionContext);
   const sum = data.reduce((value, item) => value + item.value, 0);
   const total = data.every((item) => measured(item.value)) && Number.isFinite(sum) ? sum : null;
   let offset = 0;
   return <MetricChartFrame {...props} className={cn("ci-metric-donut", className)}
-    aria-label={`${label}: ${data.map((item) => `${item.label} ${measured(item.value) ? item.value : "unavailable"}`).join(", ")}`}>
+    aria-label={`${label}: ${data.map((item) => `${item.label} ${measured(item.value) ? valueFormatter(item.value) : unavailableLabel}`).join(", ")}`}>
     <div className="ci-metric-donut__summary">
       <div className="ci-metric-donut__chart">
         <svg key={replay} viewBox="0 0 160 160" aria-hidden>
@@ -94,30 +107,65 @@ export function MetricDonut({ data, label, totalLabel = "total", className, ...p
           })}
         </svg>
       </div>
-      <div className="ci-metric-donut__total"><strong>{total ?? "—"}</strong><span>{totalLabel}</span></div>
+      <div className="ci-metric-donut__total"><strong>{total === null ? "—" : valueFormatter(total)}</strong><span>{totalLabel}</span></div>
     </div>
     <figcaption className="ci-metric-donut__legend">
-      {data.map((item) => <div key={item.key}><i aria-hidden style={{ background: item.color }} /><span>{item.label}</span><strong>{measured(item.value) ? item.value : "—"}</strong></div>)}
+      {data.map((item) => <div key={item.key}><i aria-hidden style={{ background: item.color }} /><span>{item.label}</span><strong>{measured(item.value) ? valueFormatter(item.value) : "—"}</strong></div>)}
     </figcaption>
   </MetricChartFrame>;
 }
 
-export interface StatusMatrixItem { id: string; label: string; enabled: boolean }
+export type StatusMatrixTone = "success" | "warning" | "danger" | "info" | "neutral";
+export const statusMatrixToneOrder: readonly StatusMatrixTone[] = ["success", "warning", "danger", "info", "neutral"];
+export const defaultStatusMatrixToneLabels: Readonly<Record<StatusMatrixTone, string>> = {
+  success: "Healthy",
+  warning: "Degraded",
+  danger: "Down",
+  info: "Informational",
+  neutral: "Unknown",
+};
+
+export interface StatusMatrixItem {
+  id: string;
+  label: string;
+  /** Two-state matrices (Enabled/Off). Ignored when `tone` is set. */
+  enabled?: boolean;
+  /** Multi-state matrices: one of five semantic tones. */
+  tone?: StatusMatrixTone;
+  /** Per-item status text, e.g. "Degraded · 3 failures". Defaults to the tone label. */
+  statusLabel?: string;
+}
 export interface StatusMatrixProps extends Omit<MetricChartFrameProps, "children"> {
   label: string;
   items: StatusMatrixItem[];
   note?: ReactNode;
   enabledLabel?: string;
   disabledLabel?: string;
+  /** Labels for the tones (legend, accessible names). Defaults to English. */
+  toneLabels?: Partial<Record<StatusMatrixTone, string>>;
+  /** Drill-down: a click/Enter/tap opens the caller's detail view. Never use it to change a setting. */
+  onItemSelect?: (item: StatusMatrixItem) => void;
 }
-function StatusBlock({ item, index, label }: { item: StatusMatrixItem; index: number; label: string }) {
+
+// Every tone except success carries an icon, so status is never conveyed by color alone.
+const toneGlyph: Partial<Record<StatusMatrixTone, ReactNode>> = {
+  warning: <TriangleAlert />,
+  danger: <X />,
+  info: <Info />,
+  neutral: <CircleHelp />,
+};
+
+function StatusBlock({ item, index, label, tone, onSelect }: { item: StatusMatrixItem; index: number; label: string; tone?: StatusMatrixTone; onSelect?: (item: StatusMatrixItem) => void }) {
   const [open, setOpen] = useState(false);
   // Touch focus can open the tooltip between pointerup and click. Toggle
   // from the state before the gesture so the first tap still reveals it.
   const openBeforePointer = useRef<boolean | null>(null);
   const replay = useContext(MetricMotionContext);
+  const filled = tone ? tone !== "neutral" : item.enabled;
+  // Inside the fill, a filled tone's icon is revealed by the same clip-path sweep as its color.
+  const glyph = tone && toneGlyph[tone] ? <span aria-hidden className="ci-status-matrix__glyph">{toneGlyph[tone]}</span> : null;
   return <Tooltip className="ci-status-matrix__tooltip" open={open} onOpenChange={setOpen} delayDuration={150}>
-    <TooltipTrigger type="button" className="ci-status-matrix__cell" data-enabled={item.enabled || undefined} aria-label={label}
+    <TooltipTrigger type="button" className="ci-status-matrix__cell" data-enabled={(!tone && item.enabled) || undefined} data-tone={tone} data-selectable={onSelect ? true : undefined} aria-label={label}
       onPointerDown={(event) => { openBeforePointer.current = event.pointerType === "touch" ? open : null; }}
       onPointerCancel={() => { openBeforePointer.current = null; }}
       onKeyDown={() => { openBeforePointer.current = null; }}
@@ -125,25 +173,37 @@ function StatusBlock({ item, index, label }: { item: StatusMatrixItem; index: nu
         event.preventDefault();
         const previous = openBeforePointer.current;
         openBeforePointer.current = null;
+        if (onSelect) { setOpen(false); onSelect(item); return; }
         setOpen((value) => !(previous ?? value));
       }}>
-      {item.enabled && <span key={replay} aria-hidden className="ci-status-matrix__fill" style={{ animationDelay: `${index * 45}ms` }} />}
+      {filled && <span key={replay} aria-hidden className="ci-status-matrix__fill" style={{ animationDelay: `${index * 45}ms` }}>{glyph}</span>}
+      {!filled && glyph}
     </TooltipTrigger>
     <TooltipContent>{label}</TooltipContent>
   </Tooltip>;
 }
 
-/** Read-only status overview; blocks reveal labels, never toggle settings. */
-export function StatusMatrix({ label, items, note, enabledLabel = "Enabled", disabledLabel = "Off", className, ...props }: StatusMatrixProps) {
+/** Read-only status overview; blocks reveal labels and, with onItemSelect, open a detail view. Never toggle settings. */
+export function StatusMatrix({ label, items, note, enabledLabel = "Enabled", disabledLabel = "Off", toneLabels, onItemSelect, className, ...props }: StatusMatrixProps) {
+  const labels = { ...defaultStatusMatrixToneLabels, ...toneLabels };
+  // Any toned item switches the whole matrix to tone mode; untoned items map enabled -> success, else neutral.
+  const toned = items.some((item) => item.tone);
+  const toneOf = (item: StatusMatrixItem): StatusMatrixTone | undefined => toned ? item.tone ?? (item.enabled ? "success" : "neutral") : undefined;
+  const statusOf = (item: StatusMatrixItem) => {
+    const tone = toneOf(item);
+    return tone ? item.statusLabel ?? labels[tone] : item.enabled ? enabledLabel : disabledLabel;
+  };
+  const legendTones = statusMatrixToneOrder.filter((tone) => items.some((item) => toneOf(item) === tone));
   return <MetricChartFrame {...props} className={cn("ci-status-matrix", className)} aria-label={label}>
     <ul className="ci-status-matrix__grid">
       {items.map((item, index) => <li key={item.id}>
-        <StatusBlock item={item} index={index} label={`${item.label}: ${item.enabled ? enabledLabel : disabledLabel}`} />
+        <StatusBlock item={item} index={index} label={`${item.label}: ${statusOf(item)}`} tone={toneOf(item)} onSelect={onItemSelect} />
       </li>)}
     </ul>
     <figcaption className="ci-status-matrix__legend">
-      <span><i data-enabled aria-hidden /> {enabledLabel}</span>
-      <span><i aria-hidden /> {disabledLabel}</span>
+      {toned
+        ? legendTones.map((tone) => <span key={tone}><i data-tone={tone} aria-hidden /> {labels[tone]}</span>)
+        : <><span><i data-enabled aria-hidden /> {enabledLabel}</span><span><i aria-hidden /> {disabledLabel}</span></>}
     </figcaption>
     {note && <p className="ci-metric-chart__note">{note}</p>}
   </MetricChartFrame>;

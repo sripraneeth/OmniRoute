@@ -43,6 +43,8 @@ export const opencode_goProvider: RegistryEntry = {
     ...OPENCODE_ZEN_GO_SHARED_MODELS,
     // models[0] (glm-5.2) is the dashboard default (LlmChatCard/ProviderTestSlideOver take models[0]).
 
+    // glm-5.3 / glm-5.3-flash declared identically on opencode-zen — see
+    // OPENCODE_ZEN_GO_SHARED_MODELS.
     { id: "glm-5.1", name: "GLM-5.1" },
     { id: "glm-5", name: "GLM-5" },
     // kimi-k2.7-code declared identically on opencode-zen — see OPENCODE_ZEN_GO_SHARED_MODELS.
@@ -51,6 +53,16 @@ export const opencode_goProvider: RegistryEntry = {
     // #8353: Kimi K3 base + max-effort alias from the OpenCode Go registry.
     { id: "kimi-k3", name: "Kimi K3", supportsReasoning: true, supportedThinkingEfforts: ["max"] },
     { id: "kimi-k3-max", name: "Kimi K3 (max effort)", supportsReasoning: true },
+    // Kimi K3.1 Pro — chat-completions lane only, always-on Kimi thinking (OpenCode Go
+    // docs 2026-10-23). No effort aliases: Go lists none for this id.
+    {
+      id: "kimi-k3.1-pro",
+      name: "Kimi K3.1 Pro",
+      contextLength: 1048576,
+      maxOutputTokens: 131072,
+      supportsReasoning: true,
+      supportsVision: true,
+    },
     // MiMo-V2.5 — base model + effort-tier aliases (#6922).
     { id: "mimo-v2.5-pro", name: "MiMo-V2.5-Pro", supportsReasoning: true },
     {
@@ -273,7 +285,9 @@ export const opencode_goProvider: RegistryEntry = {
     },
     // #12674: Muse Spark 1.3 Contributor — base + effort-tier aliases from the
     // OpenCode Go registry (`opencode models opencode-go --refresh --verbose`;
-    // exact suffix set: minimal/low/medium/high/xhigh, no max — same as 1.2).
+    // exact suffix set: minimal/low/medium/high/xhigh — same as 1.2). #12687 adds
+    // a `-max` variant: the executor sends `max` verbatim and retries once with
+    // `xhigh` only if upstream rejects it (dispatchWithMuseSparkMaxFallback).
     // Upstream serves Muse Spark only on the Responses API; without
     // targetFormat:"openai-responses" these fall through to /chat/completions
     // and the upstream returns 500 (same class as #12196).
@@ -336,6 +350,17 @@ export const opencode_goProvider: RegistryEntry = {
     {
       id: "muse-spark-1.3-contributor-xhigh",
       name: "Muse Spark 1.3 Contributor (xhigh effort)",
+      contextLength: 1048576,
+      maxOutputTokens: 131072,
+      supportsReasoning: true,
+      supportsVision: true,
+      supportsAudio: true,
+      supportsVideo: true,
+      targetFormat: "openai-responses",
+    },
+    {
+      id: "muse-spark-1.3-contributor-max",
+      name: "Muse Spark 1.3 Contributor (max effort)",
       contextLength: 1048576,
       maxOutputTokens: 131072,
       supportsReasoning: true,
@@ -455,6 +480,8 @@ export const opencode_goProvider: RegistryEntry = {
       name: "DeepSeek V4.1 Flash",
       contextLength: 1000000,
       maxOutputTokens: 384000,
+      supportsReasoning: true,
+      supportedThinkingEfforts: ["low", "high", "max"],
     },
     // Go exposes deepseek-flash as an alias of the same 1M DeepSeek V4.1 Flash.
     // This ID is imported from live catalogs and needs its own metadata row.
@@ -463,6 +490,8 @@ export const opencode_goProvider: RegistryEntry = {
       name: "DeepSeek V4.1 Flash",
       contextLength: 1000000,
       maxOutputTokens: 384000,
+      supportsReasoning: true,
+      supportedThinkingEfforts: ["low", "high", "max"],
     },
     {
       id: "claude-haiku-5-5",
@@ -470,6 +499,17 @@ export const opencode_goProvider: RegistryEntry = {
       contextLength: 1000000,
       maxOutputTokens: 128000,
       targetFormat: "claude",
+    },
+    // Served only over the Google Generative AI wire on the Go inference host (see
+    // GO_GEMINI_INFERENCE_BASE_URL); the /zen/go/v1 chat host has no route for it. Limits
+    // from models.dev. The earlier `gemini-4-argon-contributor` id now answers 410
+    // ModelDeprecated (live-checked 2026-10-26), so only the live id is declared.
+    {
+      id: "gemini-4-argon",
+      name: "Gemini 4 Argon",
+      contextLength: 1048576,
+      maxOutputTokens: 65536,
+      targetFormat: "gemini",
     },
     {
       id: "grok-4.7",

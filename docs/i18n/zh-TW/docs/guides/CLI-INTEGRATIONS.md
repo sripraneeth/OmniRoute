@@ -4,29 +4,24 @@
 
 ---
 
-關於共用的可執行檔資訊清單、受限制的子程序環境與持久化
-Gemini 設定，請參閱 [CLI 啟動契約](./CLI-LAUNCH-CONTRACTS.md)。
+有關共享可執行清單、受限子環境和持久Gemini設置，請參閱[CLI啟動合約](./CLI-LAUNCH-CONTRACTS.md)。
 
-OmniRoute 提供一系列 `setup-*` 命令，可將程式設計
-CLI（Codex、Claude Code、OpenCode、Cline，……）設定為使用 OmniRoute 作為其後端——因此
-工具只需與**單一**端點通訊，而 OmniRoute 會將請求路由至正確的提供者，並提供
-自動容錯移轉。每個命令都會從執行中的 OmniRoute（本機或遠端）讀取**即時**模型目錄，
-並將工具本身的設定檔寫入**您的**
-電腦。在工具支援的情況下，API 金鑰會透過環境變數引用。會持久保存工具本機環境檔案的命令
-將在下文中特別註明。
+OmniRoute提供了一系列`setup-*`命令，這些命令配置編碼CLI （Codex、 Claude Code、 OpenCode、 Cline等）以使用OmniRoute作為其後端—因此該工具可以與**一**端點和OmniRoute透過自動回退路由到正確的提供者。設定命令使用活動的本地或遠端OmniRoute上下文並在上配置該工具**你的**機器。基於目錄的配方從伺服器取得模型；單一模型食譜接受`--model`或提示輸入模型ID。只要工具支持， API鍵就會被環境變數引用。下面列出了儲存工具本機環境檔案的命令。
 
-此外還有一個通用啟動器——`omniroute run <target>`——它會在注入
-正確環境變數後啟動 `claude`、`codex`、`aider`、`goose`、`opencode`、`qwen` 或 `gemini`，
-完全不會寫入任何設定。目標及其別名來自標準資訊清單 `bin/cli/cli-manifest.mjs`
-（`claude-code|cc|anthropic`、`codex-cli|openai-codex|openai`、`goose-cli`、
-`open-code`、`qwen-code`、`gemini-cli`），而 `omniroute completion` 也會提供
-由同一資訊清單衍生的目標名稱。舊版的個別工具啟動器——
-`omniroute launch`（Claude Code）與 `omniroute launch-codex`（Codex）——仍然
-可用。
+目錄和自動化命令涵蓋不同的工具集：
 
-您也可以在相同的本機／遠端情境中進行提供者導入。下列
-API 優先命令會將管理驗證與提供者
-憑證分開，且絕不會在結構化輸出中顯示憑證：
+| 表面                           | 數數 | 這意味著什麼                                |
+| ------------------------------ | ---- | ------------------------------------------- |
+| 工具目錄                       | 39   | 記錄的編碼工具和代理，包括手動和IDE集成     |
+| `omniroute run <target>`       | 8    | 啟動提供目標端點、憑證和模型的適配器        |
+| `omniroute configure <target>` | 12   | `setup-*`指令支援的互動式設定配方           |
+| `setup-*`指令                  | 16   | 註冊的設定指令，包括guided/manual編輯器設置 |
+
+計數反映了 2026 年 11 月 17 日的[工具清單](../../config/cli-tools-manifest.json)和[命令註冊表](../../bin/cli/commands/registry.mjs)。目錄條目並不意味著啟動適配器。請參閱[CLI工具目錄](../reference/CLI-TOOLS.md)以取得完整清單。
+
+還有一個通用啟動器— `omniroute run <target>` —可以產生`claude`、 `codex`、 `aider`、 `goose`、 `opencode`、 `qwen`、 `gemini`或`whycodes`並注入正確的環境，而無需編寫任何配置。目標及其別名來自規範清單`bin/cli/cli-manifest.mjs` （`claude-code|cc|anthropic`、 `codex-cli|openai-codex|openai`、 `goose-cli`、 `open-code`、 `qwen-code`、 `gemini-cli`、 `why-codes|why`）， `omniroute completion`提供相同的源自清單的目標字。 `omniroute launch <tool>`使用每次啟動會話令牌和從您連接的提供者建立的模型清單啟動受支援的編碼工具，並在沒有執行時間自動啟動本機網關（請參閱[LAUNCH.md](./LAUNCH.md) ）。傳統的每個工具啟動器— `omniroute launch`沒有工具名稱（Claude代碼）和`omniroute launch-codex` (Codex) —仍然可用。
+
+提供者入職可從相同的local/remote上下文獲得。下面的 API-first 指令將管理身分驗證與提供者憑證分開，並且從不在結構化輸出中列印憑證：
 
 ```bash
 omniroute providers add glm --credential-env GLM_API_KEY --name work
@@ -36,117 +31,73 @@ omniroute providers edit <connection-id> --default-model glm/glm-5.2
 omniroute providers remove <connection-id> --yes
 ```
 
-對於指令碼，建議使用 `--credential-stdin` 或 `--credential-env`；`--credential`
-則保留供受控的本機使用。`providers remove` 在
-非互動式終端機上需要 `--yes`，而所有五個命令都會採用目前作用中的情境，或
-全域 `--base-url`／`--api-key` 選項。
+對於腳本，首選`--credential-stdin`或`--credential-env`； `--credential`保留供受控本地使用。 `providers remove`需要非互動式終端上的`--yes` ，並且所有五個命令都遵循活動上下文或全域`--base-url`/`--api-key`選項。
 
-提供者選取器會拒絕有歧義的 ID 前綴、名稱或提供者名稱；若有多個連線相符，請使用
-完整的連線 ID。建立與編輯命令會回讀已儲存的連線，而移除命令則會驗證該連線已無法讀取。
-匯入時會略過既有的提供者／名稱配對。匯入的項目無法覆寫
-提供給 CLI 的管理端點、情境或管理憑證。
+提供者選擇器拒絕不明確的ID前綴、名稱或提供者名稱；當多個連線匹配時使用全連線ID 。建立和編輯命令讀回已儲存的連接，刪除則驗證它不再可讀。導入會跳過現有的provider/name對。匯入的條目不能覆寫提供給CLI管理端點、上下文或管理憑證。
 
-如需對兩項功能最完整的整合進行一次性手動基礎設定，請參閱
-各工具的深入說明：
+對於兩個最豐富的整合的一次性、手寫的基本設置，請參閱每個工具的深入研究：
 
-- [Claude Code 設定](./CLAUDE-CODE-CONFIGURATION.md)
-- [Codex CLI 設定](./CODEX-CLI-CONFIGURATION.md)
-- [遠端模式](./REMOTE-MODE.md) — 從您的筆記型電腦操作遠端 OmniRoute（VPS／Tailnet）
-- [VS Code Copilot Chat](./VSCODE-COPILOT.md) — OmniCopilot 擴充功能；它也能在編輯器內替您執行這些
-  `setup-*` 命令
+- [Claude代碼配置](./CLAUDE-CODE-CONFIGURATION.md)
+- [Codex CLI配置](./CODEX-CLI-CONFIGURATION.md)
+- [遠端模式](./REMOTE-MODE.md)—從您的筆記型電腦驅動遠端OmniRoute (VPS / Tailnet)
+- [VS代碼Copilot聊天](./VSCODE-COPILOT.md)— OmniCopilot擴充功能；它還可以從編輯器內部為您執行這些`setup-*`命令
 
 ---
 
 ## 主表
 
-每個命令都會遵循**作用中的內容**（使用 `omniroute connect` 設定，請參閱
-[遠端模式](./REMOTE-MODE.md)）或明確指定的 `--remote <url> --api-key <key>` 旗標。
-下方的「本機與遠端」表示：未指定旗標時，目標為 `http://localhost:20128`；
-使用 `--remote`（或作用中的遠端內容）時，會從該伺服器取得目錄，並在本機寫入設定。
+每個指令都尊重**主動情境**（使用`omniroute connect`設置，請參閱[遠端模式](./REMOTE-MODE.md)）或顯式`--remote <url> --api-key <key>`標誌。下面的「本地與遠端」意味著：沒有任何標誌，它的目標是`http://localhost:20128`；使用`--remote` （或活動的遠端上下文），它將該伺服器配置為後端並在本地寫入配置。基於目錄的配方也從該伺服器取得模型。
 
-| 命令                       | 工具                    | 寫入內容                                                                                                                                                | 主要旗標                                                                                                                                   | 本機與遠端 |
-| -------------------------- | ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ | ---------- |
-| `omniroute setup-codex`    | OpenAI Codex CLI        | `~/.codex/<name>.config.toml` — 每個相容的文字模型各一個設定檔（`codex --profile <name>`）                                                              | `--remote` `--api-key` `--only` `--dry-run` `--port` `--codex-home`                                                                        | 兩者       |
-| `omniroute setup-claude`   | Claude Code             | `~/.claude/profiles/<name>/settings.json` — 每個符合的模型各一個設定檔（`CLAUDE_CONFIG_DIR`）                                                           | `--remote` `--api-key` `--only` `--dry-run` `--port` `--claude-home`                                                                       | 兩者       |
-| `omniroute setup-opencode` | OpenCode（相容 OpenAI） | `~/.config/opencode/opencode.json` — 包含目錄中每個模型的 `omniroute` 提供者（`opencode -m omniroute/<model>`）                                         | `--remote` `--api-key` `--only` `--model` `--dry-run` `--port`                                                                             | 兩者       |
-| `omniroute setup-cline`    | Cline                   | `~/.cline/data/{globalState,secrets}.json`（CLI 模式）+ 輸出 VS Code 擴充功能設定                                                                       | `--remote` `--api-key` `--model` `--yes` `--dry-run` `--port` `--cline-dir`                                                                | 兩者       |
-| `omniroute setup-kilo`     | Kilo Code               | `~/.local/share/kilo/auth.json`（CLI）+ 若存在 VS Code `settings.json`，則將 `kilocode.*` 合併至其中                                                    | `--remote` `--api-key` `--model` `--yes` `--dry-run` `--port` `--auth-path` `--vscode-settings`                                            | 兩者       |
-| `omniroute setup-continue` | Continue / `cn` CLI     | `~/.continue/config.yaml` — `provider: openai` 模型，金鑰透過 `${{ secrets.OMNIROUTE_API_KEY }}` 提供                                                   | `--remote` `--api-key` `--only` `--dry-run` `--port` `--config-path`                                                                       | 兩者       |
-| `omniroute setup-cursor`   | Cursor                  | 不寫入任何內容 — 輸出應用程式內的操作步驟（Cursor 設定使用不透明的 SQLite）                                                                             | `--remote` `--api-key` `--only` `--port`                                                                                                   | 兩者       |
-| `omniroute setup-roo`      | Roo Code                | `~/.omniroute/roo-settings.json`（匯入文件）+ 若存在 VS Code `settings.json`，則設定 `roo-cline.autoImportSettingsPath`                                 | `--remote` `--api-key` `--model` `--yes` `--dry-run` `--port` `--import-path` `--vscode-settings`                                          | 兩者       |
-| `omniroute setup-crush`    | Crush                   | `~/.config/crush/crush.json` — `openai-compat` 提供者，金鑰透過 `$OMNIROUTE_API_KEY` 提供                                                               | `--remote` `--api-key` `--only` `--dry-run` `--port` `--config-path`                                                                       | 兩者       |
-| `omniroute setup-zed`      | Zed                     | `~/.config/zed/settings.json` — `openai_compatible.omniroute` 提供者（最多 25 個具工具能力的模型），金鑰透過 `$OMNIROUTE_API_KEY` 提供                  | `--remote` `--api-key` `--only` `--reset` `--dry-run` `--port` `--config-path`                                                             | 兩者       |
-| `omniroute setup-goose`    | Goose                   | `~/.config/goose/config.yaml`（`GOOSE_PROVIDER`/`OPENAI_HOST`/`GOOSE_MODEL`）+ 輸出環境變數設定範例                                                     | `--remote` `--api-key` `--model` `--yes` `--dry-run` `--port` `--config-path`                                                              | 兩者       |
-| `omniroute setup-aider`    | Aider                   | `~/.aider.conf.yml`（`openai-api-base` + `model: openai/<id>`）+ 輸出環境變數設定範例                                                                   | `--remote` `--api-key` `--model` `--yes` `--dry-run` `--port` `--config-path`                                                              | 兩者       |
-| `omniroute setup-qwen`     | Qwen Code               | `~/.qwen/settings.json` — V4 `modelProviders.openai` 陣列 + `~/.qwen/.env` 中的 `OMNIROUTE_API_KEY`                                                     | `--remote` `--api-key` `--model` `--yes` `--dry-run` `--port` `--config-path` `--env-path`                                                 | 兩者       |
-| `omniroute setup-5dive`    | 5dive（代理程式叢集）   | `$HOME` 下不寫入任何內容 — 透過 `5dive agent auth set` 寫入 5dive **驗證設定檔**（`/var/lib/5dive/auth-profiles/<name>/`）；僅限 root，在叢集主機上執行 | `--remote` `--api-key` `--model` `--auth-profile` `--agent` `--byo-provider` `--fivedive-bin` `--no-sudo` `--yes` `--dry-run` `--port`     | 兩者       |
-| `omniroute run <target>`   | 執行階段啟動（通用）    | 不寫入任何內容 — 使用正確的環境變數與引數產生 `claude`/`codex`/`aider`/`goose`/`opencode`/`qwen`/`gemini` 程序；Qwen 與 Gemini 使用暫時性的隔離主目錄   | `--remote` `--base-url` `--context` `--provider` `--model` `--api-key` `--api-key-env` `--dry-run` `--json` `--port` `--profile` `--token` | 兩者       |
-| `omniroute launch`         | Claude Code             | 不寫入任何內容 — 注入 `ANTHROPIC_BASE_URL`/`ANTHROPIC_AUTH_TOKEN` 後產生 `claude` 程序                                                                  | `--remote` `--api-key` `--token` `--profile` `--port`                                                                                      | 兩者       |
-| `omniroute launch-codex`   | OpenAI Codex CLI        | 不寫入任何內容 — 透過 `-c` 旗標注入 `omniroute` 提供者後產生 `codex` 程序                                                                               | `--remote` `--api-key` `--profile` (`-p`) `--port`                                                                                         | 兩者       |
+| 命令                       | 工具                          | 它寫了什麼                                                                                                                                    | 關鍵標誌                                                                                                                                   | 本地與遠端 |
+| -------------------------- | ----------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ | ---------- |
+| `omniroute setup-codex`    | OpenAI Codex CLI              | `~/.codex/<name>.config.toml` —每個相容文字模型一個設定檔 (`codex --profile <name>`)                                                          | `--remote` `--api-key` `--only` `--dry-run` `--port` `--codex-home`                                                                        | 兩個都     |
+| `omniroute setup-claude`   | Claude代碼                    | `~/.claude/profiles/<name>/settings.json` —每個匹配型號一個設定檔 (`CLAUDE_CONFIG_DIR`)                                                       | `--remote` `--api-key` `--only` `--dry-run` `--port` `--claude-home`                                                                       | 兩個都     |
+| `omniroute setup-opencode` | OpenCode （相容於 openai）    | `~/.config/opencode/opencode.json` — `omniroute`提供者與每個目錄模型 (`opencode -m omniroute/<model>`)                                        | `--remote` `--api-key` `--only` `--model` `--dry-run` `--port`                                                                             | 兩個都     |
+| `omniroute setup-cline`    | Cline                         | `~/.cline/data/{globalState,secrets}.json` （CLI模式） +列印VS代碼擴充設定                                                                    | `--remote` `--api-key` `--model` `--yes` `--dry-run` `--port` `--cline-dir`                                                                | 兩個都     |
+| `omniroute setup-kilo`     | 基洛程式碼                    | `~/.local/share/kilo/auth.json` (CLI) +將`kilocode.*`合併到VS代碼`settings.json`如果存在）                                                    | `--remote` `--api-key` `--model` `--yes` `--dry-run` `--port` `--auth-path` `--vscode-settings`                                            | 兩個都     |
+| `omniroute setup-continue` | 繼續/ `cn` CLI                | `~/.continue/config.yaml` — `provider: openai`型號，鑰匙透過`${{ secrets.OMNIROUTE_API_KEY }}`                                                | `--remote` `--api-key` `--only` `--dry-run` `--port` `--config-path`                                                                       | 兩個都     |
+| `omniroute setup-cursor`   | Cursor                        | —不會列印應用程式內步驟（Cursor配置是不透明的SQLite）                                                                                         | `--remote` `--api-key` `--only` `--port`                                                                                                   | 兩個都     |
+| `omniroute setup-roo`      | 袋鼠程式碼                    | `~/.omniroute/roo-settings.json` （導入文件）如果VS代碼`settings.json`存在，則+設定`roo-cline.autoImportSettingsPath`                         | `--remote` `--api-key` `--model` `--yes` `--dry-run` `--port` `--import-path` `--vscode-settings`                                          | 兩個都     |
+| `omniroute setup-crush`    | 壓碎                          | `~/.config/crush/crush.json` — `openai-compat`提供者，透過`$OMNIROUTE_API_KEY`密鑰                                                            | `--remote` `--api-key` `--only` `--dry-run` `--port` `--config-path`                                                                       | 兩個都     |
+| `omniroute setup-zed`      | Zed                           | `~/.config/zed/settings.json` — `openai_compatible.omniroute`提供者（≤ 25 支援工具的型號），透過`$OMNIROUTE_API_KEY`金鑰                      | `--remote` `--api-key` `--only` `--reset` `--dry-run` `--port` `--config-path`                                                             | 兩個都     |
+| `omniroute setup-goose`    | 鵝                            | `~/.config/goose/config.yaml` (`GOOSE_PROVIDER`/`OPENAI_HOST`/`GOOSE_MODEL`) +列印 env 配方                                                   | `--remote` `--api-key` `--model` `--yes` `--dry-run` `--port` `--config-path`                                                              | 兩個都     |
+| `omniroute setup-aider`    | 艾德爾                        | `~/.aider.conf.yml` (`openai-api-base` + `model: openai/<id>`) +列印 env 配方                                                                 | `--remote` `--api-key` `--model` `--yes` `--dry-run` `--port` `--config-path`                                                              | 兩個都     |
+| `omniroute setup-qwen`     | Qwen代碼                      | `~/.qwen/settings.json` — V4 `modelProviders.openai`數組+ `OMNIROUTE_API_KEY` in `~/.qwen/.env`                                               | `--remote` `--api-key` `--model` `--yes` `--dry-run` `--port` `--config-path` `--env-path`                                                 | 兩個都     |
+| `omniroute setup-gemini`   | Gemini CLI （原生Gemini API） | `~/.gemini/settings.json` — auth選擇與模型; `~/.gemini/.env` —金鑰、伺服器根和Gemini環境                                                      | `--remote` `--context` `--api-key` `--model` `--yes` `--dry-run` `--port` `--gemini-home` `--settings-path` `--env-path`                   | 兩個都     |
+| `omniroute setup-5dive`    | 5dive（代理艦隊）             | `$HOME` —下什麼都沒有寫5dive**身份驗證設定檔**（`/var/lib/5dive/auth-profiles/<name>/`）透過`5dive agent auth set`；僅 root，在艦隊主機上執行 | `--remote` `--api-key` `--model` `--auth-profile` `--agent` `--byo-provider` `--fivedive-bin` `--no-sudo` `--yes` `--dry-run` `--port`     | 兩個都     |
+| `omniroute setup-whycodes` | WhyCodes                      | WhyCodes `config.toml` (`[providers.omniroute]` + `[default_model]`);路徑是`$WHYCODES_HOME/config.toml`或`~/.whycodes/config.toml`            | `--remote` `--api-key` `--model` `--yes` `--dry-run` `--port` `--config-path`                                                              | 兩個都     |
+| `omniroute run <target>`   | 運行時啟動（通用）            | —沒有使用正確的 env 和 args 產生`claude`/`codex`/`aider`/`goose`/`opencode`/`qwen`/`gemini`/`whycodes` ； Qwen和Gemini使用臨時隔離住所        | `--remote` `--base-url` `--context` `--provider` `--model` `--api-key` `--api-key-env` `--dry-run` `--json` `--port` `--profile` `--token` | 兩個都     |
+| `omniroute launch`         | Claude代碼                    | 沒有—生成`claude`並注入`ANTHROPIC_BASE_URL`/`ANTHROPIC_AUTH_TOKEN`                                                                            | `--remote` `--api-key` `--token` `--profile` `--port`                                                                                      | 兩個都     |
+| `omniroute launch <tool>`  | 任何可啟動的工具              | 您自己的配置中沒有任何內容：私有臨時目錄中的每次啟動配置、會話令牌                                                                            | `--model` `--all-models` `--list` `--remote` `--port` `--api-key` `--profile` `--dry-run` `--json`                                         | 兩個都     |
+| `omniroute launch-codex`   | OpenAI Codex CLI              | 透過`-c`標誌注入`omniroute`提供程序， —不會產生`codex`                                                                                        | `--remote` `--api-key` `--profile` (`-p`) `--port`                                                                                         | 兩個都     |
 
-旗標注意事項（已在命令原始碼中驗證）：
+關於標誌的註解（在命令來源中驗證）：
 
-- `--remote <url>` — 從遠端 OmniRoute 擷取目錄（覆寫 `--port`
-  與作用中上下文）。`--api-key <key>` 提供該
-  伺服器的憑證（預設使用 `OMNIROUTE_API_KEY` 環境變數，或作用中上下文的權杖）。
-- `--only <patterns>` — 以逗號分隔的子字串；僅保留相符的模型 ID
-  （例如 `--only glm,kimi`）。可用於 `setup-codex`、`setup-claude`、
-  `setup-opencode`、`setup-continue`、`setup-cursor`、`setup-crush`、`setup-zed`。
-- `--dry-run` — 精確列印將要寫入的內容，而不變更
-  檔案系統。可用於所有 `setup-*` 命令，**但不包括** `setup-cursor`
-  （該命令從不寫入檔案）。
-- `--model <id>` — 對於沒有模型自動探索功能的工具，
-  此旗標為必填（或以互動方式選取）：Cline、Kilo、Roo、Goose、Qwen、Aider、5dive。這些工具
-  也接受 `--yes` 以進行非互動式執行（此時必須提供 `--model`）。
-  `setup-opencode` 接受 `--model`，以設定預設的頂層模型。
-- `omniroute run` 上的 `--model <id>` 會遵循資訊清單中各目標的連接方式
-  （`bin/cli/cli-manifest.mjs`）：**aider** 會收到 `--model openai/<id>`，而
-  **opencode** 會收到 `--model omniroute/<id>`（僅當 ID 尚未帶有該前綴時
-  才會新增前綴）；**qwen** 與 **gemini** 會收到未經修改的 ID；
-  **claude** 透過 `ANTHROPIC_MODEL` 接收，**goose** 透過 `GOOSE_MODEL` 接收，而
-  **codex** 則透過 `-c model_providers.omniroute.*` 引數接收。**Qwen 是唯一
-  強制要求 `--model` 的執行目標** — 未提供該旗標執行 `omniroute run qwen`
-  時，會以明確錯誤結束並傳回 `2`。
-- `--port <port>` — 本機 OmniRoute 連接埠（預設為 `20128`，設定 `--remote`
-  時會忽略）。存在於所有 `setup-*` 命令與兩個啟動器中。
-- `omniroute run` 結束碼：子 CLI 本身的結束碼會原樣
-  傳遞；`2` = 無效引數（不支援的目標、缺少必要的
-  `--model`、容器防護）；`127` = `PATH` 中找不到目標二進位檔；
-  `130`/`143`/`129` 表示啟動因 `SIGINT`/`SIGTERM`/`SIGHUP` 而結束；
-  `1` = 其他執行階段啟動失敗。
-- 兩個啟動器（`launch`、`launch-codex`）接受 `--profile <name>`，用以選取
-  由 `setup-claude` / `setup-codex` 寫入的設定檔，並接受要傳遞給
-  底層 `claude` / `codex` 二進位檔的引數。
+- `--remote <url>` —使用遠端OmniRoute （覆蓋`--port`和活動上下文）。 `--api-key <key>`提供該伺服器的憑證（預設為`OMNIROUTE_API_KEY`環境變量，或活動上下文的令牌）。
+- `--only <patterns>` —逗號分隔的子字串；僅保留符合的模型IDs （例如`--only glm,kimi`）。可用於`setup-codex`、 `setup-claude`、 `setup-opencode`、 `setup-continue`、 `setup-cursor`、 `setup-crush`、 `setup-zed`。
+- `--dry-run` —準確地列印將要寫入的內容，而無需觸及檔案系統。可用於每個`setup-*`指令**除了**`setup-cursor` （從不寫入檔案）。
+- 對於沒有模型自動發現功能的工具，需要`--model <id>` — （或以互動方式選擇）： Cline、 Kilo、 Roo、 Goose、 Qwen、 Gemini、 Aider、 5dive、 WhyCodes。這些工具也接受`--yes`進行非互動式運行（然後需要`--model`）。 `setup-opencode`採用`--model`設定預設的頂級模型。
+- `omniroute run`上的`--model <id>`遵循清單的每個目標連結 (`bin/cli/cli-manifest.mjs`)：**助理**接收`--model openai/<id>`和**開放程式碼**`--model omniroute/<id>` （僅當id尚未攜帶時才添加前綴）；**麴**和**雙子座**逐字接收 ID；**克勞德**透過`ANTHROPIC_MODEL`獲取，**鵝**通過`GOOSE_MODEL`,**原因碼**透過`-P omniroute -m <id>`和**法典**透過`-c model_providers.omniroute.*`參數。**Qwen是唯一硬需要`--model`的運行目標**— `omniroute run qwen`如果沒有它，則退出`2`並出現明確錯誤。
+- `--port <port>` —本地OmniRoute埠（預設`20128`，設定`--remote`時忽略）。出現在所有`setup-*`和兩個啟動器上。
+- `omniroute run`退出碼：子CLI自己的退出代碼逐字傳播； `2` =無效參數（不支援的目標、缺少必需的`--model`、容器防護）； `127` =目標`1`進位檔案不在`PATH`中； `130`/`143` = `129`當啟動由`SIGINT` `SIGTERM` `SIGHUP`
+- 兩個啟動器（`launch`、 `launch-codex`）接受`--profile <name>`來選擇由`setup-claude` / `setup-codex`編寫的配置文件，以及底層`claude` / `codex`二進位檔案的傳遞參數。
 
-設定流程也共用互動式選擇器：
+互動式選擇器也由設定食譜共用：
 
 ```bash
-# 從作用中的本機或遠端模型目錄選取模型，並設定目標。
+# Pick from the active local or remote model catalog and configure the target.
 omniroute configure claude
 omniroute configure opencode --provider glm
 omniroute configure qwen --model qwen/qwen3.8-max-preview --yes
+omniroute configure gemini
+omniroute configure whycodes
 ```
 
-`configure` 目前會委派給已針對 `codex`、`claude`、
-`opencode`、`qwen`、`aider`、`goose`、`cline`、`continue`、`kilo` 與 `5dive`
-測試過的設定流程。僅限 IDE、
-MITM 與僅提供指南的目錄項目仍使用明確的 `setup-*`/手動流程，且
-不會顯示為可啟動的目標。
+`configure`目前委託給`codex`、 `claude`、 `opencode`、 `qwen`、 `gemini`、 `aider`、 `goose`、 `cline`、 `continue`、 `kilo`、 `5dive`和`whycodes`的測試配方。僅 IDE、 MITM和僅指南目錄項目保留明確`setup-*`/手動流程，且不以可啟動目標呈現。
 
-> `setup-opencode` 是 OpenCode 的**輕量級 OpenAI 相容**整合。
-> 另有功能更豐富的外掛程式整合 — `omniroute setup opencode` — 會
-> 安裝 `@omniroute/opencode-plugin`。兩者是不同的命令；上表
-> 說明的是 `setup-opencode`。
+> `setup-opencode`是**輕量級 openai 相容**OpenCode整合。還有一個更豐富的插件整合— `omniroute setup opencode` —可以安裝`@omniroute/opencode-plugin`。它們是不同的命令；上表記錄了`setup-opencode`。
 >
-> 該外掛程式分為兩個套件，分別對應一個 OpenCode 主要版本，因為兩個
-> 載入器預期不同的進入點：
-> `@omniroute/opencode-plugin` 適用於 OpenCode v1，而
-> `@omniroute/opencode-plugin-v2` 適用於 OpenCode v2。v2 套件是新增的
-> （`0.1.0`），並遵循仍持續變動的主機合約，因此它會讀取
-> OpenCode 植入目錄草稿中的結構，而不是假設固定結構。
-> 將 `plugins` 項目新增至 `opencode.json` 即可安裝；`omniroute setup opencode`
-> 仍會安裝 v1 套件。選項與憑證查找順序請參閱
-> 套件 README。
+> 該插件有兩個包，每個OpenCode主要一個，因為兩個加載器期望不同的入口點： `@omniroute/opencode-plugin`用於OpenCode v1， `@omniroute/opencode-plugin-v2`用於OpenCode v2。 v2 套件是新的（`0.1.0`），並遵循仍在移動的主機合約，因此它將形狀OpenCode種子讀取到目錄草稿中，而不是假設一個。透過向`opencode.json`新增`plugins`條目來安裝它； `omniroute setup opencode`仍然安裝v1套件。選項和憑證查找順序位於包README。
 
 ---
 
@@ -227,72 +178,82 @@ omniroute launch                      # ← Claude Code 連線至遠端
 
 ---
 
-## 5dive 代理程式叢集
+## 5個潛水代理隊
 
-[5dive](https://5dive.ai) 執行由長時間運作的程式設計代理程式所組成的叢集，每個代理程式皆是在其各自 Unix 使用者帳號下執行的 systemd 單元。它本身並不是程式設計 CLI，因此 `omniroute run` 沒有任何可啟動的項目——`5dive` 是一個**僅供設定**的目標。
+[5dive](https://5dive.ai)運行一組長期運行的編碼代理，每個代理都是自己的 Unix 用戶下的 systemd 單元。 CLI本身並不是編碼，所以`omniroute run`沒有什麼可以啟動— `5dive`是一個**僅配置**目標。
 
 ```bash
 omniroute configure 5dive --model failover-demo --yes
 omniroute setup-5dive --model failover-demo --auth-profile omniroute --agent worker1
 ```
 
-這兩種形式都會寫入一個 5dive **驗證設定檔**，此後綁定至該設定檔的每個 `claude` 席位都會與 OmniRoute 通訊。此目標有三項特殊之處：
+兩種形式都寫一張5dive**身份驗證設定檔**，然後綁定到該設定檔的每個`claude`席位都會與OmniRoute進行對話。此目標具體有以下三點：
 
-- **它會以 root 身分在叢集主機上執行。** 5dive 的動作會操作本機 systemd 單元與由 root 擁有的狀態目錄；不支援遠端模式。當程序尚未以 root 身分執行時，此方案會透過 `sudo` 重新執行自身（`--no-sudo` 會停用此行為，改為印出命令）。
-- **除非端點是回環位址，否則必須使用 `https://`。** 代理程式的 API 金鑰會隨每個請求透過該 URL 傳送，而 5dive 會拒絕未加密的外部端點。私人 LAN 位址也不例外。
-- **每個席位自身固定的模型優先於設定檔。** 設定檔包含 `ANTHROPIC_DEFAULT_{OPUS,SONNET,HAIKU}_MODEL`，但仍固定至原廠模型 ID 的席位會在第一次互動時失敗，並顯示 _"所選模型發生問題"_。請傳入 `--agent <name>`（可重複指定）以一併固定席位；若未指定，方案會印出相關命令。
+- **它以 root 身分在艦隊主機上運行。** 5dive 的動詞作用在本地 systemd 單元和 root 擁有的狀態目錄；沒有遠端模式。當配方還不是 root 時，它會透過`sudo`重新執行（`--no-sudo`將其關閉並列印命令）。
+- **除非是環回，否則端點必須是`https://` 。**代理的API金鑰在每個請求上都依賴URL ，並且 5dive 拒絕明文的開箱端點。私有LAN位址也不例外。
+- **每個座椅各自的型號引腳均高於輪廓。**此設定檔帶有`ANTHROPIC_DEFAULT_{OPUS,SONNET,HAIKU}_MODEL`，但仍固定到庫存型號 ID 的座位在第一次轉動時失敗，並顯示_「所選型號有問題」_。透過`--agent <name>` （可重複）來固定座椅；當您不這樣做時，配方會列印該命令。
 
-API 金鑰會透過 **stdin**（`--api-key=-`）交給 5dive，因此絕不會出現在 `ps` 輸出中。
+API密鑰已交給 5dive**標準輸入**(`--api-key=-`)，因此它永遠不會出現在`ps`輸出中。
 
-將設定檔指向 OmniRoute **組合**而非單一模型，即可讓叢集獲得提供者容錯移轉能力：在
-[#11578](https://github.com/diegosouzapw/OmniRoute/issues/11578) 所記錄的執行過程中，主要端點在互動途中完全中斷後，代理程式仍透過備援端點完成其餘步驟，且未將中斷情況呈現給使用者。
-
----
-
-## 基礎 URL 慣例（哪些工具需要 `/v1`）
-
-OmniRoute 在 `/v1` 提供 OpenAI 介面、在根路徑提供 Anthropic 介面，
-並在 `/v1beta` 提供原生 Gemini 介面。每項整合都會設定為其工具
-所預期的形式（已在命令原始碼中驗證）：
-
-| 整合                                                                       | 寫入的基礎 URL | `/v1`？                                    |
-| -------------------------------------------------------------------------- | -------------- | ------------------------------------------ |
-| `setup-cline` (`openAiBaseUrl`)                                            | 根路徑         | 否 — Cline 會附加 `/v1/chat/completions`   |
-| `setup-goose` (`OPENAI_HOST`)                                              | 根路徑         | 否 — Goose 會附加路徑                      |
-| `setup-aider` (`OPENAI_API_BASE`)                                          | 根路徑         | 否 — LiteLLM 會附加 `/v1/chat/completions` |
-| `setup-kilo`、`setup-roo`、`setup-continue`、`setup-crush`、`setup-cursor` | 包含 `/v1`     | 是                                         |
-| `setup-zed` (`language_models.openai_compatible.omniroute.api_url`)        | 包含 `/v1`     | 是                                         |
-| `setup-claude` (`ANTHROPIC_BASE_URL`)、`launch`                            | 根路徑         | 否 — Claude Code 會附加 `/v1/messages`     |
-| `setup-codex`、`launch-codex` (`model_providers.omniroute.base_url`)       | 包含 `/v1`     | 是                                         |
-| `setup-qwen` (`modelProviders.openai[].baseUrl`)                           | 包含 `/v1`     | 是                                         |
-| `run gemini` (`GOOGLE_GEMINI_BASE_URL`)                                    | 根路徑         | 否 — SDK 會附加 `/v1beta/models/…`         |
-| `setup-5dive`（驗證設定檔中的 `ANTHROPIC_BASE_URL`）                       | 根路徑         | 否 — Claude Code 會附加 `/v1/messages`     |
+將個人資料指向OmniRoute**組合**使車隊提供者進行故障轉移的不是單一模型：當主要端點在[#11578](https://github.com/cheaper-inference/OmniRoute/issues/11578)上記錄的運行中中途發生硬故障時，代理完成了回退中的剩餘步驟，並且從未出現中斷。
 
 ---
 
-## 更新時保留原生相依套件：`--include=optional`
+## 基本URL約定（哪些工具需要`/v1`）
 
-當您使用 `omniroute update` 進行更新時（確認後，或搭配 `--apply`），
-OmniRoute 執行安裝時會內建使用 `--include=optional`：
+OmniRoute在`/v1`露出OpenAI表面，在根處Anthropic表面，並在`/v1beta`暴露本機Gemini表面。每個整合都連接到其工具期望的形式（在命令來源中驗證）：
+
+| 一體化                                                                     | 基礎URL編寫 | `/v1`?                                 |
+| -------------------------------------------------------------------------- | ----------- | -------------------------------------- |
+| `setup-cline` (`openAiBaseUrl`)                                            | 根          | 否 — Cline附加`/v1/chat/completions`   |
+| `setup-goose` (`OPENAI_HOST`)                                              | 根          | 否 — Goose 附加路徑                    |
+| `setup-aider` (`OPENAI_API_BASE`)                                          | 根          | 否 — LiteLLM附加`/v1/chat/completions` |
+| `setup-kilo`, `setup-roo`, `setup-continue`, `setup-crush`, `setup-cursor` | 與`/v1`     | 是的                                   |
+| `setup-zed` (`language_models.openai_compatible.omniroute.api_url`)        | 與`/v1`     | 是的                                   |
+| `setup-claude` (`ANTHROPIC_BASE_URL`), `launch`                            | 根          | 否 — Claude代碼附加`/v1/messages`      |
+| `setup-codex`, `launch-codex` (`model_providers.omniroute.base_url`)       | 與`/v1`     | 是的                                   |
+| `setup-qwen` (`modelProviders.openai[].baseUrl`)                           | 與`/v1`     | 是的                                   |
+| `run gemini` (`GOOGLE_GEMINI_BASE_URL`)                                    | 根          | 否 — SDK附加`/v1beta/models/…`         |
+| `setup-5dive` （身份驗證設定檔中的`ANTHROPIC_BASE_URL` ）                  | 根          | 否 — Claude代碼附加`/v1/messages`      |
+| `setup-whycodes` (`[providers.omniroute].base_url`)                        | 與`/v1`     | 是的 — WhyCodes發布`/chat/completions` |
+
+---
+
+## 保持本機依賴更新： `--include=optional`
+
+當您使用`omniroute update`更新時（確認後，或使用`--apply`）， OmniRoute會使用`--include=optional`運行安裝：
 
 ```bash
 npm install -g omniroute@latest --include=optional
 ```
 
-這**不是**您需要傳給 `omniroute update` 的旗標，而是更新程式一律會套用的選項。
-它可確保即使您的 npm 設定中已設置 `omit=optional`，`optionalDependencies`
-（`better-sqlite3`、`keytar`、`tls-client`、LLMLingua SLM 堆疊）仍會在更新後保留；
-否則，原生 SQLite 驅動程式與作業系統鑰匙圈繫結可能會在無提示的情況下遭到移除。
-若要預覽確切命令而不實際套用：
+這是**不是**您傳遞給`omniroute update` —標誌始終由更新程式套用。即使您的 npm 配置設定了`omit=optional` ，它也能保證`optionalDependencies` （`better-sqlite3`、 `keytar`、 `tls-client`、 LLMLingua SLM堆疊）在更新後繼續存在，否則會默默地刪除本機SQLite驅動程式和作業系統密鑰環綁定。要預覽確切的命令而不應用：
 
 ```bash
 omniroute update --dry-run
-# [試執行] 將會執行：npm install -g omniroute@latest --include=optional
+# [DRY RUN] Would run: npm install -g omniroute@latest --include=optional
 ```
 
-其他 `omniroute update` 旗標（已在原始碼中驗證）：`--check`（若已過期則以狀態碼 1
-結束）、`--apply`（不提示直接安裝）、`--changelog`、`--no-backup`、
-`--yes`。
+其他`omniroute update`標誌（在原始碼中驗證）： `--check` （如果過時則退出 1）、 `--apply` （安裝時不提示）、 `--changelog`、 `--no-backup`、 `--yes`、 `--rollback-on-failure` （見下文）。
+
+### 從失敗的更新中恢復： `--rollback-on-failure`
+
+`omniroute update --rollback-on-failure` （預設為關閉）安裝確切的新版本，如果無法證明它是健康的，則將先前的版本及其資料放回原處。當功能標誌`MANAGED_UPDATE_ROLLBACK_ENABLED`處於開啟狀態時，儀表板更新按鈕會執行相同的操作（請參閱[`FEATURE_FLAGS.md`](../reference/FEATURE_FLAGS.md) ）。關閉該選項或標誌後， `omniroute update`和儀表板的行為與先前完全相同。
+
+**支持：** Linux上的全域 npm 安裝，作為 CLI 管理的服務運行（`omniroute serve --daemon`， `DATA_DIR/server/`下的 pid 檔案）。**不支援**（更新保持了今天的流程，並有一條訊息說明原因）： Docker、 Electron、 Windows、從來源安裝、前台管理程式（沒有`--daemon` `omniroute serve` ）以及由 systemd 或 pm2 運行的服務。當另一個託管更新正在運行或磁碟無法保存快照時，在任何更改之前，受支援的主機都會被拒絕。
+
+它的作用（依序）：
+
+1. 預檢：檢查上面的內容、安裝的版本、服務環境（資料目錄、連接埠、無TLS）和可用磁碟空間。
+2. 啟動一個從包樹外部的副本運行的分離協調器，因為`npm install -g`取代了該樹。它採用獨佔鎖並將其狀態記錄在`DATA_DIR/managed-update/<operation id>/state.json`中。
+3. 停止服務，然後將`DATA_DIR` （不含`managed-update/`）和已安裝的套件複製到該操作目錄中。
+4. 執行`npm install -g omniroute@<exact version> --include=optional --legacy-peer-deps`，再次啟動服務並等待最多 3 分鐘以準備就緒。
+5. 就緒表示進程不是已停止的進程之一、磁碟上的目標版本以及`/api/health/ping`回答 200（它檢查SQLite）。舊進程的 200 永遠不算數。
+6. 如果失敗，它會停止候選者，將候選者的資料和失敗的包樹移到一邊（`candidate-data/`和`<package>.failed-<id>`；它們保留用於診斷，從不刪除），恢復快照一次，啟動以前的版本並以相同的方式證明它準備就緒。
+
+結果是`updated`、 `rolled-back` （退出 1，以前的版本再次運行）、 `manual-recovery` （退出 1）或`unsupported`之一。 `manual-recovery`之後快照被保留並且命令打印步驟；簡而言之：運行`omniroute stop`，將當前`DATA_DIR`內容移到一邊（不要刪除它們），將`DATA_DIR/managed-update/<operation id>/data-snapshot/`複製回來，如果需要的話重新安裝以前的版本（`npm install -g omniroute@<previous>`），然後`omniroute serve --daemon`。前一個套件的副本位於資料快照 (`previous-package/`) 旁邊。成功且乾淨回滾後，快照副本將被刪除；狀態檔案、日誌和保留的故障工件將保留。
+
+要了解的限制：交換包時服務會關閉，候選人會在其準備窗口期間回答實際流量。儀表板會話出現短暫中斷；該頁面保留最後一個已知階段，並在伺服器恢復後透過 id（`GET /api/system/version?operationId=<id>`，管理身份驗證）讀取最終結果。
 
 ---
 

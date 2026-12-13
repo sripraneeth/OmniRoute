@@ -9,6 +9,9 @@
  */
 
 import { BaseGuardrail, type GuardrailContext, type GuardrailResult } from "./base";
+import { isReservedComboName } from "@/lib/combos/autoNames";
+import { resolveStoredAutoCombo } from "@/lib/combos/storedAutoCombo";
+import { isBuiltInAutoRoute } from "@omniroute/open-sse/services/autoCombo/builtinCatalog";
 import { getSettings as defaultGetSettings } from "@/lib/db/settings";
 import { getResolvedModelCapabilities } from "@/lib/modelCapabilities";
 import { getProviderNodePrefixSync } from "@/lib/db/providers/nodePrefix";
@@ -192,14 +195,15 @@ export async function getComboVisionBridgeDecision(
     // 1. Try to find combo by exact name match. The normal Combo resolver also
     // accepts `combo/<name>` for combos stored under their bare name; keep the
     // Vision Bridge capability check on the same lookup path.
-    let combo = await getComboByName(model);
+    const isReservedModel = isReservedComboName(model);
+    let combo = isReservedModel ? await resolveStoredAutoCombo(model) : await getComboByName(model);
 
     if (!combo && model.startsWith("combo/")) {
       combo = await getComboByName(model.slice("combo/".length));
     }
 
     // 2. If no exact match, try model-combo mapping
-    if (!combo) {
+    if (!combo && !isReservedModel) {
       const mapping = await resolveComboForModel(model);
       if (!mapping) return "not-combo";
       const comboName = resolveVisionComboName(mapping);
@@ -327,6 +331,7 @@ export class VisionBridgeGuardrail extends BaseGuardrail {
     this.deps = options?.deps ?? {};
   }
 
+  /** Apply the configured vision bridge while preserving ordinary non-image content. */
   async preCall(payload: unknown, context: GuardrailContext): Promise<GuardrailResult<unknown>> {
     // 1. Check if disabled at guardrail level
     if (!this.enabled) {
@@ -350,7 +355,7 @@ export class VisionBridgeGuardrail extends BaseGuardrail {
     // does NOT currently filter models by vision capability, so without the
     // guardrail an image-bearing request assigned to a text-only model will
     // fail upstream with "does not support images".
-    const isAuto = model === "auto" || model.startsWith("auto/");
+    const isAuto = isBuiltInAutoRoute(model);
 
     // Declare before the conditional so they're available to the rest of preCall
     let forceVisionBridge = false;
@@ -371,13 +376,20 @@ export class VisionBridgeGuardrail extends BaseGuardrail {
         ? "process"
         : this.deps.resolveComboVisionDecision
           ? await this.deps.resolveComboVisionDecision(model)
-        : this.deps.checkModelHasComboMapping
-          ? (await this.deps.checkModelHasComboMapping(model))
-            ? "process"
-            : "skip"
-          : await getComboVisionBridgeDecision(model);
+          : this.deps.checkModelHasComboMapping
+            ? (await this.deps.checkModelHasComboMapping(model))
+              ? "process"
+              : "skip"
+            : await getComboVisionBridgeDecision(model);
 
-      if (comboVisionBridgeDecision === "skip") {
+      // #18008: "skip" = every step proven vision-capable. "process" (mixed, no forced
+      // bridge) also keeps raw images — combo dispatch filters text-only targets.
+      const usesRealComboResolver =
+        !this.deps.resolveComboVisionDecision && !this.deps.checkModelHasComboMapping;
+      if (
+        comboVisionBridgeDecision === "skip" ||
+        (comboVisionBridgeDecision === "process" && !forceVisionBridge && usesRealComboResolver)
+      ) {
         return { block: false };
       }
 
@@ -407,6 +419,13 @@ export class VisionBridgeGuardrail extends BaseGuardrail {
         ? body.input
         : null;
     if (!messages || messages.length === 0) {
+      return { block: false };
+    }
+
+    // The image-only router cannot qualify a destination for other attachments.
+    // Auto's compatibility pass checks every required modality (including after
+    // catalog expansion); let it keep the complete mixed request intact.
+    if (isAuto && detectMediaParts(messages).some((part) => part.kind !== "image")) {
       return { block: false };
     }
 
@@ -687,6 +706,7 @@ export class VisionBridgeGuardrail extends BaseGuardrail {
     const describeConfig = {
       ...config,
       model: describeModel,
+      signal: context.signal,
       prompt: composedPrompt,
       fetchImpl: undiciFetch as unknown as typeof fetch,
       ...(keyScope ? { keyScope } : {}),
@@ -772,12 +792,11 @@ export class VisionBridgeGuardrail extends BaseGuardrail {
       (allNull && comboVisionBridgeDecision === "process")
     ) {
       const totalImagesToReplace =
-        confirmedTextOnlyDirectTarget || noVisionCombo
-          ? imageParts.length
-          : descriptions.length;
+        confirmedTextOnlyDirectTarget || noVisionCombo ? imageParts.length : descriptions.length;
       for (let i = 0; i < totalImagesToReplace; i++) {
         if (descriptions[i] == null) {
-          descriptions[i] = `[Image ${i + 1}]: (unavailable — no vision-capable provider connected)`;
+          descriptions[i] =
+            `[Image ${i + 1}]: (unavailable — no vision-capable provider connected)`;
         }
       }
     }

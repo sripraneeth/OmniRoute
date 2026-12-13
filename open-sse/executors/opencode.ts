@@ -5,6 +5,8 @@ import {
   type ProviderCredentials,
 } from "./base.ts";
 import { PROVIDERS } from "../config/constants.ts";
+import { dropInjectedToolCalls } from "./opencodeInjectedToolFilter.ts";
+import { applyRelayHeaders, freeTierDispatchBase, relayEgressUrl } from "./opencodeRelay.ts";
 import { getModelTargetFormat, stripOpencodeModelPrefix } from "../config/providerModels.ts";
 import {
   injectReasoningContentForThinkingModel,
@@ -17,6 +19,7 @@ import {
   runWithProxyContext,
   noteRotationAccount,
   noteAddedWait,
+  proxyFetch,
   resolveProxyForRequest,
   type AddedWaitCause,
 } from "../utils/proxyFetch.ts";
@@ -32,6 +35,7 @@ import {
   resolveOpencodeCliDefaults,
 } from "../utils/opencodeHeaders.ts";
 import { projectOpencodeSessionBody } from "../utils/opencodeSessionIdentity.ts";
+import { applyOpencodeClaudeBeta } from "./opencodeClaudeBeta.ts";
 import { listForRequest, releaseRequestList } from "./opencodeAccountScope.ts";
 import { applyOpencodeToolNameLengthAliases } from "./toolNameLengthAlias.ts";
 import type { ScopedAccount, ScopedAccountHealth } from "./opencodeAccountScope.ts";
@@ -59,14 +63,19 @@ import {
   isOpencodeUserBlocked,
 } from "./opencodeGeoBlock.ts";
 import {
-  FREE_TIER_INFERENCE_BASE_URL,
+  applyZenResponsesAuth,
   attemptFor,
+  credentialBaseUrlOverride,
   isGatedFreeTierRequest,
+  isGoGeminiWire,
   isPremiumOpencodeModel,
   noteFreeTierOutcome,
+  opencodeEndpointUrl,
   prepareFreeTierRequest,
   rebuildJsonFromForcedStream,
-  surfaceFromBaseUrl,
+  resolveFreeTierCredential,
+  resolveGatedCredential,
+  surfaceForBaseUrls,
 } from "./opencodeFreeTierContract.ts";
 import {
   applyOpencodeOutputBudgetFloors,
@@ -74,6 +83,13 @@ import {
   isResponsesTerminalLine,
   normalizeMuseSparkFinishReason,
 } from "./opencodeMuseSpark.ts";
+import {
+  applyMuseSparkResponsesEffort,
+  dispatchWithMuseSparkMaxFallback,
+  parseDynamicMuseSparkEffort,
+  type HttpExecuteResult,
+} from "./opencodeMuseSparkEffort.ts";
+export { isUnsupportedReasoningEffortRejection } from "./opencodeMuseSparkEffort.ts";
 import { currentRequestContext, runInRequestContext } from "./opencodeRequestContext.ts";
 import {
   handleLoopFreeTierRefusal,
@@ -81,6 +97,16 @@ import {
   retryFreeTierRefusalWithObservedTools,
 } from "./opencodeFreeTierRetry.ts";
 import { withRequestShapeRetry } from "./opencodeRequestShape.ts";
+import {
+  MAX_TOOL_NAME_LEN,
+  clampResponsesCallId,
+  coerceResponsesArguments,
+  coerceResponsesOutput,
+  normalizeResponsesReasoningField,
+  normalizeResponsesTokenFields,
+  normalizeResponsesTools,
+} from "./opencodeResponsesFields.ts";
+import { probeFreeTierRefusalEgress } from "./opencodeFreeTierEgressProbe.ts";
 import { trimOversizedToolEnums } from "./opencodeEnumTrim.ts";
 
 // Re-exported: the free-model catalog moved to the contract module (it decides whether the
@@ -103,6 +129,7 @@ import { isProxyAvoided } from "../utils/proxyRefusalMemory.ts";
 import * as egressPacing from "./opencodeEgressThrottle.ts";
 import {
   isNetworkRotationSharedEgressGuardEnabled,
+  isProxyRefusalModelScopeEnabled,
   isProxySkipRecentlyFailedEnabled,
   isRotationAttributionEnabled,
   isOpencodeUserBlockedRotationEnabled,
@@ -110,10 +137,16 @@ import {
   isOpencodeRateLimited429EarlyStopEnabled,
   isOpencodeParkAndResumeEnabled,
   isOpencodePoolReselectEnabled,
+  isOpencodeFreeTierEgressProbeEnabled,
   isOpencodePublishedCatalogRoutingEnabled,
   isOpencodeV2ClientFingerprintEnabled,
 } from "@/shared/utils/featureFlags";
-import { setPublishedCatalogRoutingGate } from "../utils/opencodePublishedCatalog.ts";
+import {
+  getPublishedBaseUrl,
+  setPublishedCatalogFetch,
+  setPublishedCatalogRoutingGate,
+} from "../utils/opencodePublishedCatalog.ts";
+import { setToolSchemaMemoryGate } from "./opencodeToolObservation.ts";
 import { rotatesEgressOnQuotaRefusal } from "../config/providerErrorRules.ts";
 import {
   BURST_PARK_THRESHOLD,
@@ -141,6 +174,63 @@ export type { ScopedAccount as OpencodeAccountState };
 
 const EFFORT_LEVELS = ["none", "low", "high", "max"] as const;
 
+/** Whether `value` is a non-array, non-null object. */
+function isPlainRecord(value: unknown): value is Record<string, unknown> {
+  return !!value && typeof value === "object" && !Array.isArray(value);
+}
+
+/** Whether a Responses-API reasoning item carries plaintext in `content` or `summary`. */
+function hasReplayableReasoningText(item: Record<string, unknown>): boolean {
+  return [item.content, item.summary].some(
+    (parts) =>
+      Array.isArray(parts) &&
+      parts.some((part) => isPlainRecord(part) && typeof part.text === "string" && part.text !== "")
+  );
+}
+
+/**
+ * Whether a Responses-API `input` item should be kept, normalizing
+ * function_call/function_call_output entries in place as a side effect.
+ */
+function shouldKeepResponsesInputItem(item: unknown): boolean {
+  if (!item || typeof item !== "object" || Array.isArray(item)) return true;
+  const rec = item as Record<string, unknown>;
+  delete rec.encrypted_content;
+  delete rec.reasoning_encrypted_content;
+  // An opaque reasoning item means nothing to this upstream, but one with readable text is the
+  // replayed thinking DeepSeek rejects a turn without (#13031).
+  if (rec.type === "reasoning") return hasReplayableReasoningText(rec);
+  if (rec.type === "function_call") {
+    if (!rec.name || typeof rec.name !== "string" || (rec.name as string).trim() === "")
+      return false;
+    rec.name = (rec.name as string).trim().slice(0, MAX_TOOL_NAME_LEN);
+    rec.call_id = clampResponsesCallId(rec.call_id);
+    rec.arguments = coerceResponsesArguments(rec.arguments);
+    return true;
+  }
+  if (rec.type === "function_call_output") {
+    rec.call_id = clampResponsesCallId(rec.call_id);
+    rec.output = coerceResponsesOutput(rec.output);
+    return true;
+  }
+  return true;
+}
+
+/**
+ * Sanitize body for OpenAI Responses API endpoint (/responses) (PR #4145).
+ */
+export function sanitizeResponsesBody(body: Record<string, unknown>): void {
+  if (!body || typeof body !== "object") return;
+
+  normalizeResponsesTokenFields(body);
+  normalizeResponsesReasoningField(body);
+  normalizeResponsesTools(body);
+
+  if (Array.isArray(body.input)) {
+    body.input = body.input.filter(shouldKeepResponsesInputItem);
+  }
+}
+
 /**
  * Models on opencode-go that support effort-tier aliases. Each entry maps the
  * canonical base id to the set of effort suffixes the upstream supports.
@@ -156,8 +246,11 @@ const EFFORT_LEVELS = ["none", "low", "high", "max"] as const;
  *   grok-4.5 low/medium/high; hy3 none/low/high; kimi-k3 max;
  *   qwen3.6-plus / qwen3.7-max / qwen3.7-plus high/max;
  *   muse-spark-1.2-contributor minimal/low/medium/high/xhigh (no max)
- * - #12674 Muse Spark 1.3 Contributor: minimal/low/medium/high/xhigh (no max),
- *   verified via `opencode models opencode-go --refresh --verbose`
+ * - #12674 Muse Spark 1.3 Contributor: minimal/low/medium/high/xhigh verified
+ *   via `opencode models opencode-go --refresh --verbose`; #12687 adds `max`
+ *   as an explicit alias suffix — the wire tier is still sent verbatim and
+ *   falls back to xhigh only on the upstream's unsupported-effort 400 (see
+ *   dispatchWithMuseSparkMaxFallback).
  */
 const EFFORT_TIERS: Record<string, readonly string[]> = {
   "deepseek-v4-pro": EFFORT_LEVELS,
@@ -170,8 +263,8 @@ const EFFORT_TIERS: Record<string, readonly string[]> = {
   "qwen3.6-plus": ["high", "max"],
   "qwen3.7-max": ["high", "max"],
   "qwen3.7-plus": ["high", "max"],
+  "muse-spark-1.3-contributor": ["minimal", "low", "medium", "high", "xhigh", "max"],
   "muse-spark-1.2-contributor": ["minimal", "low", "medium", "high", "xhigh"],
-  "muse-spark-1.3-contributor": ["minimal", "low", "medium", "high", "xhigh"],
 };
 
 /**
@@ -189,7 +282,7 @@ export function parseEffortLevel(model: string): { baseModel: string; effort: st
       }
     }
   }
-  return null;
+  return parseDynamicMuseSparkEffort(m);
 }
 
 // #16798: the published-catalog surface lookup in providerModels.ts is client-reachable and
@@ -197,6 +290,11 @@ export function parseEffortLevel(model: string): { baseModel: string; effort: st
 // pipeline) hands it the OPENCODE_PUBLISHED_CATALOG_ROUTING_ENABLED reader. Unregistered
 // (client bundle) reads as off.
 setPublishedCatalogRoutingGate(isOpencodePublishedCatalogRoutingEnabled);
+// The catalog read goes through the proxy-aware transport; the module itself cannot import
+// it (client-reachable). The same flag also turns on the client's own x-opencode-* header
+// relay and the accepted tool-schema memory.
+setPublishedCatalogFetch(proxyFetch);
+setToolSchemaMemoryGate(isOpencodePublishedCatalogRoutingEnabled);
 
 /**
  * Resolves the registry `targetFormat` for a model, aliasing `provider` first.
@@ -269,7 +367,8 @@ export class OpencodeExecutor extends BaseExecutor {
     if (context) context.session = value;
     else this._sessionFallback = value;
   }
-  private _surface = () => surfaceFromBaseUrl(this.config?.baseUrl);
+  private _surface = (credentials?: ProviderCredentials | null) =>
+    surfaceForBaseUrls(credentials?.providerSpecificData?.baseUrl, this.config?.baseUrl);
 
   /** Free-tier retry context: the request-scoped contract state the retry helper needs. */
   private freeTierRetryCtx(input: ExecuteInput) {
@@ -277,7 +376,7 @@ export class OpencodeExecutor extends BaseExecutor {
     // request body, so read it back from there instead of a shared field.
     const attempt = attemptFor(input.body);
     return {
-      surface: this._surface(),
+      surface: this._surface(input.credentials),
       provider: this.provider,
       requestFormat: this._requestFormat,
       clientSession: this._clientSession,
@@ -294,12 +393,50 @@ export class OpencodeExecutor extends BaseExecutor {
   // Member health shared across requests on this alias, keyed by member id.
   // Each request still walks its own list (see `opencodeAccountScope.ts`).
   accountHealth = new Map<string, ScopedAccountHealth>();
+  // Explicit invalidation for view setters and request writeback.
+  #accountsVersion = 0;
+  // Cached live view of accounts getter. Invalidate when version changes.
+  #accountsCache: ScopedAccount[] | null = null;
+  // Cached version when #accountsCache was built.
+  #accountsCacheVersion = 0;
+  #accountsCacheStore: Map<string, ScopedAccountHealth> | null = null;
+  #accountsCacheSize = 0;
+  // Invalidate the accounts cache (call after any accountHealth mutation).
+  #invalidateAccountsCache(): void {
+    this.#accountsVersion++;
+    this.#accountsCache = null;
+    this.#accountsCacheVersion = 0;
+  }
   get accounts(): ScopedAccount[] {
     const store = this.accountHealth;
+    if (
+      this.#accountsCache &&
+      this.#accountsCacheVersion === this.#accountsVersion &&
+      this.#accountsCacheStore === store &&
+      this.#accountsCacheSize === store.size
+    ) {
+      // The public Map can be changed through retained references or replaced.
+      // Compare ordered membership in O(n), without rebuilding the live objects.
+      let index = 0;
+      let sameMembers = true;
+      for (const fingerprint of store.keys()) {
+        if (this.#accountsCache[index++]?.fingerprint !== fingerprint) {
+          sameMembers = false;
+          break;
+        }
+      }
+      if (sameMembers) return this.#accountsCache;
+    }
+    this.#accountsCacheStore = store;
+    this.#accountsCacheSize = store.size;
     // Cold parity with the historical default direct member (read-only).
     if (store.size === 0) {
-      return [{ fingerprint: "", cooldownUntil: 0, consecutiveFails: 0, proxy: null }];
+      const empty = [{ fingerprint: "", cooldownUntil: 0, consecutiveFails: 0, proxy: null }];
+      this.#accountsCache = empty;
+      this.#accountsCacheVersion = this.#accountsVersion;
+      return empty;
     }
+    const invalidate = () => this.#invalidateAccountsCache();
     const live = [...store.entries()].map(([fingerprint]) => ({
       fingerprint,
       get cooldownUntil() {
@@ -308,6 +445,7 @@ export class OpencodeExecutor extends BaseExecutor {
       set cooldownUntil(value: number) {
         const current = store.get(fingerprint) ?? { cooldownUntil: 0, consecutiveFails: 0 };
         store.set(fingerprint, { ...current, cooldownUntil: value });
+        invalidate();
       },
       get consecutiveFails() {
         return store.get(fingerprint)?.consecutiveFails ?? 0;
@@ -315,9 +453,12 @@ export class OpencodeExecutor extends BaseExecutor {
       set consecutiveFails(value: number) {
         const current = store.get(fingerprint) ?? { cooldownUntil: 0, consecutiveFails: 0 };
         store.set(fingerprint, { ...current, consecutiveFails: value });
+        invalidate();
       },
       proxy: null as ScopedAccount["proxy"],
     }));
+    this.#accountsCache = live;
+    this.#accountsCacheVersion = this.#accountsVersion;
     return live;
   }
   // Sleep used by the opt-in transient failover pause (#13615). Not `private`:
@@ -334,9 +475,10 @@ export class OpencodeExecutor extends BaseExecutor {
   private pickAccountWith(
     accounts: ScopedAccount[],
     isReady: (account: ScopedAccount) => boolean,
-    keyOfMember?: (account: ScopedAccount) => string | null
+    keyOfMember?: (account: ScopedAccount) => string | null,
+    model?: string | null
   ): ScopedAccount {
-    return pickRotatableAccount(accounts, this, isReady, keyOfMember);
+    return pickRotatableAccount(accounts, this, isReady, keyOfMember, model);
   }
 
   /** Snapshot entries for the attribution registry — ids already masked. */
@@ -368,12 +510,6 @@ export class OpencodeExecutor extends BaseExecutor {
   }
 
   /**
-   * Rewrite muse-spark's bogus `finish_reason:"length"` (see the
-   * normalizeMuseSparkFinishReason note) to `"stop"` on both streaming and
-   * non-streaming success responses. Non-muse-spark models pass through
-   * untouched.
-   */
-  /**
    * Hand a JSON caller a JSON body even though the free-tier contract forced the upstream
    * request to stream. A streaming caller, a refusal and an already-JSON body pass through.
    */
@@ -382,6 +518,7 @@ export class OpencodeExecutor extends BaseExecutor {
     result: ExecutorExecuteResult
   ): ExecutorExecuteResult {
     this.noteForcedStreamOutcome(input, result);
+    result = dropInjectedToolCalls(result, attemptFor(input.body)?.injectedToolNames);
     if (input.stream) return result;
     if (!(result instanceof Response)) {
       if (!("response" in result) || !result.response) return result;
@@ -543,7 +680,7 @@ export class OpencodeExecutor extends BaseExecutor {
         return withRequestShapeRetry(input, (i) => this.executeOnce(i));
       });
     } finally {
-      releaseRequestList(input.body, this.accountHealth);
+      releaseRequestList(input.body, this.accountHealth, () => this.#invalidateAccountsCache());
     }
   }
 
@@ -604,6 +741,7 @@ export class OpencodeExecutor extends BaseExecutor {
       // Opt-in pool re-selection on a per-address 429 (default off): one flag
       // read per request, like the attribution flag above — never in the loop.
       const poolReselectOn = isOpencodePoolReselectEnabled();
+      const freeTierEgressProbeOn = isOpencodeFreeTierEgressProbeEnabled(); // opt-in, default off
       // Resolver published by the chat layer when the ambient egress came from
       // a live connection pool (undefined otherwise). Read once per request.
       // The provider test is the quota-refusal scope, so an operator widening it
@@ -647,9 +785,14 @@ export class OpencodeExecutor extends BaseExecutor {
         // execute() in runWithProxyContext(proxyInfo.proxy, ...) before we run.
         // Only pin direct egress when no such context exists; otherwise let the
         // ambient proxy stand instead of clobbering it with the direct sentinel.
-        const dispatch = () => super.execute(input);
+        const dispatch = (effInput: ExecuteInput) =>
+          super.execute(effInput) as Promise<HttpExecuteResult>;
         const single = (await guardStall(
-          await (hasAmbientProxyContext() ? dispatch() : runWithDirectFetchContext(dispatch))
+          await (hasAmbientProxyContext()
+            ? dispatchWithMuseSparkMaxFallback(input, dispatch, parseEffortLevel)
+            : runWithDirectFetchContext(() =>
+                dispatchWithMuseSparkMaxFallback(input, dispatch, parseEffortLevel)
+              ))
         )) as HttpExecuteResult;
         const retryAfterRefusal = await retryFreeTierRefusalWithObservedTools(
           this.freeTierRetryCtx(input),
@@ -664,6 +807,38 @@ export class OpencodeExecutor extends BaseExecutor {
                 : runWithDirectFetchContext(() => super.execute(retryInput))
             ) as unknown as Promise<HttpExecuteResult>
         );
+        // Opt-in: a FreeTierError through a pool member probes one other member (never direct).
+        const singleEgress = freeTierEgressProbeOn
+          ? egressPacing.createAppliedEgressTracker(
+              relayEgressUrl(this.buildUrl(String(input.model ?? ""), Boolean(input.stream))),
+              resolveProxyForRequest
+            )
+          : null;
+        const probed =
+          singleEgress &&
+          (await probeFreeTierRefusalEgress(true, {
+            refusal: retryAfterRefusal ?? single,
+            account: accounts[0],
+            accounts,
+            keyOfMember: singleEgress.keyOfMember,
+            dispatch: async (proxy) =>
+              (await guardStall(
+                await runWithProxyContext(proxy, () =>
+                  super.execute({ ...input, skipUpstreamRetry: true })
+                )
+              )) as HttpExecuteResult,
+            recordRefused: () =>
+              void singleEgress.noteRefused(
+                accounts[0],
+                isProxySkipRecentlyFailedEnabled(),
+                "geo_blocked"
+              ),
+            log,
+            cid,
+          }));
+        if (probed) {
+          return this.finalizeForcedStream(input, this.normalizeMuseSparkResponse(input, probed));
+        }
         if (retryAfterRefusal) {
           await this.noteFreeTierRefusal(input, retryAfterRefusal.response, log);
           return this.finalizeForcedStream(
@@ -705,10 +880,6 @@ export class OpencodeExecutor extends BaseExecutor {
       // This loop only ever dispatches through super.execute() (the HTTP request
       // path), which always resolves the object-shaped arm of ExecutorExecuteResult
       // — the bare-Response arm belongs to web/scraping executors only (base.ts:290).
-      type HttpExecuteResult = Extract<
-        Awaited<ReturnType<BaseExecutor["execute"]>>,
-        { response: Response }
-      >;
       let lastResult: HttpExecuteResult | null = null;
       let lastSharedEgressError: unknown = null;
       const sharedEgressGuardEnabled = isNetworkRotationSharedEgressGuardEnabled();
@@ -723,10 +894,18 @@ export class OpencodeExecutor extends BaseExecutor {
       // through the accounts is the retry). Avoids an unbounded loop on a
       // persistently malformed upstream.
       const emptyRejectionBudget = accounts.length === 1 ? 1 : 0;
+      // Opt-in: off, nothing below names a model and quota refusals cover the whole egress.
+      const refusalModel = isProxyRefusalModelScopeEnabled() ? input.model : undefined;
       // Request-local: geo/transient + 429 no-replay keys, one last resort after a 429.
       const geoTriedProxyKeys = new Set<string>(),
         rateLimitedProxyKeys = new Set<string>(),
-        spare = egressPacing.lastResort429(accounts, this, geoTriedProxyKeys, rateLimitedProxyKeys);
+        spare = egressPacing.lastResort429ForModel(
+          refusalModel,
+          accounts,
+          this,
+          geoTriedProxyKeys,
+          rateLimitedProxyKeys
+        );
       // (PROXY_SKIP_RECENTLY_FAILED, default on): members the provider just refused
       // (received refusal or refused TCP probe) are skipped. =false = plain rotation.
       const skipRecentlyFailed = isProxySkipRecentlyFailedEnabled();
@@ -773,8 +952,9 @@ export class OpencodeExecutor extends BaseExecutor {
         return elapsed;
       };
       const appliedEgress = egressPacing.createAppliedEgressTracker(
-        this.buildUrl(String(input.model ?? ""), Boolean(input.stream)),
-        resolveProxyForRequest
+        relayEgressUrl(this.buildUrl(String(input.model ?? ""), Boolean(input.stream))),
+        resolveProxyForRequest,
+        refusalModel
       );
       const { readAppliedKey, keyOfMember, noteRefused } = appliedEgress;
 
@@ -786,14 +966,16 @@ export class OpencodeExecutor extends BaseExecutor {
           // stays eligible (preserves the plain round-robin first pick).
           const memberKey = keyOfMember(a);
           if (a.proxy === null) {
-            if (skipRecentlyFailed && isProxyAvoided(memberKey)) return false;
+            if (skipRecentlyFailed && isProxyAvoided(memberKey, undefined, refusalModel))
+              return false;
             return !directTried || geoTriedProxyKeys.size === 0;
           }
-          if (skipRecentlyFailed && isProxyAvoided(memberKey)) return false;
+          if (skipRecentlyFailed && isProxyAvoided(memberKey, undefined, refusalModel))
+            return false;
           const k = proxyKeyOf(a.proxy);
           return k !== null && !geoTriedProxyKeys.has(k) && !rateLimitedProxyKeys.has(k);
         };
-        let account = this.pickAccountWith(accounts, isProxiedCandidate, keyOfMember);
+        let account = this.pickAccountWith(accounts, isProxiedCandidate, keyOfMember, refusalModel);
         if (attributionOn) {
           const nowMs = Date.now();
           for (const a of accounts) {
@@ -891,7 +1073,7 @@ export class OpencodeExecutor extends BaseExecutor {
           requestPacing,
           account,
           isProxiedCandidate,
-          () => this.pickAccountWith(accounts, isProxiedCandidate, keyOfMember),
+          () => this.pickAccountWith(accounts, isProxiedCandidate, keyOfMember, refusalModel),
           input.signal,
           readAppliedKey
         );
@@ -914,16 +1096,19 @@ export class OpencodeExecutor extends BaseExecutor {
             accounts,
             isProxiedCandidate,
             (attemptSignal) =>
-              (async () =>
-                guardStall(
-                  await runWithProxyContext(account.proxy ?? reselectedProxy, () =>
+              (async () => {
+                const loopDispatch = (effInput: ExecuteInput) =>
+                  runWithProxyContext(account.proxy ?? reselectedProxy, () =>
                     super.execute({
-                      ...input,
+                      ...effInput,
                       skipUpstreamRetry: true,
-                      signal: attemptSignal ?? input.signal,
+                      signal: attemptSignal ?? effInput.signal,
                     })
-                  )
-                ) as Promise<HttpExecuteResult>)(),
+                  ) as Promise<HttpExecuteResult>;
+                return guardStall(
+                  await dispatchWithMuseSparkMaxFallback(input, loopDispatch, parseEffortLevel)
+                ) as Promise<HttpExecuteResult>;
+              })(),
             input.signal
           );
           if (outcome.kind !== "ok") {
@@ -1054,7 +1239,7 @@ export class OpencodeExecutor extends BaseExecutor {
                   {
                     execute: (i: ExecuteInput) =>
                       super.execute(i) as Promise<ExecutorExecuteResult & { response: Response }>,
-                    markSuccess: (a: ScopedAccount) => markSuccess(a),
+                    markSuccess: (a: ScopedAccount) => markSuccess(a, refusalModel),
                     sleep: parkSleepCounting,
                     accounts,
                     replayKeyOfMember: keyOfMember,
@@ -1211,7 +1396,25 @@ export class OpencodeExecutor extends BaseExecutor {
                     runWithProxyContext(account.proxy, () =>
                       super.execute({ ...retryInput, skipUpstreamRetry: true })
                     ) as Promise<HttpExecuteResult>,
-                  noteServed: (a) => noteResponseServed(a as typeof account),
+                  noteServed: (a) => noteResponseServed(a as typeof account, refusalModel),
+                  probe: () =>
+                    probeFreeTierRefusalEgress(freeTierEgressProbeOn, {
+                      refusal: result,
+                      account,
+                      accounts,
+                      keyOfMember,
+                      dispatch: async (proxy) =>
+                        (await guardStall(
+                          await runWithProxyContext(proxy, () =>
+                            super.execute({ ...input, skipUpstreamRetry: true })
+                          )
+                        )) as HttpExecuteResult,
+                      recordRefused: () =>
+                        void noteRefused(account, skipRecentlyFailed, "geo_blocked"),
+                      noteServed: (a) => markSuccess(a, refusalModel),
+                      log,
+                      cid,
+                    }),
                 }
               );
             }
@@ -1242,7 +1445,7 @@ export class OpencodeExecutor extends BaseExecutor {
             }
             // A 400 carrying a real error (or non-empty content): propagate
             // immediately, untouched — same as before this change.
-            markOutcome(account, result.response);
+            markOutcome(account, result.response, refusalModel);
             if (attributionOn && skippedCooldown.size > 0) {
               this.logSkippedCooldownAccounts(log, cid, skippedCooldown);
             }
@@ -1250,7 +1453,7 @@ export class OpencodeExecutor extends BaseExecutor {
           }
 
           egressPacing.observePacingSuccess(requestPacing, result.response.ok);
-          markOutcome(account, result.response);
+          markOutcome(account, result.response, refusalModel);
           if (attributionOn && skippedCooldown.size > 0) {
             this.logSkippedCooldownAccounts(log, cid, skippedCooldown);
           }
@@ -1296,33 +1499,25 @@ export class OpencodeExecutor extends BaseExecutor {
     credentials: ProviderCredentials | null = null
   ) {
     void urlIndex;
-    void credentials;
-
+    const surface = this._surface(credentials);
+    const customBase = credentialBaseUrlOverride(credentials?.providerSpecificData?.baseUrl);
+    // Off, unpublished or invalid: the registered base URL (or operator override).
+    // A gated free-tier request keeps the inference contract's constant and never consults the catalog.
     const base =
-      Boolean(model) && isGatedFreeTierRequest(this._surface(), this.provider, model)
-        ? FREE_TIER_INFERENCE_BASE_URL
-        : this.config.baseUrl;
-    switch (this._requestFormat) {
-      case "claude":
-        return `${base}/messages`;
-      case "openai-responses":
-        return `${base}/responses`;
-      case "gemini":
-        return `${base}/models/${model}:${stream ? "streamGenerateContent?alt=sse" : "generateContent"}`;
-      default:
-        return `${base}/chat/completions`;
-    }
+      Boolean(model) && isGatedFreeTierRequest(surface, this.provider, model)
+        ? freeTierDispatchBase()
+        : (customBase ?? getPublishedBaseUrl(this.provider, model) ?? this.config.baseUrl);
+    const requestFormat = this._requestFormat ?? resolveOpencodeTargetFormat(this.provider, model);
+    return opencodeEndpointUrl(requestFormat, surface, base, model, stream);
   }
 
   /**
-   * #12633: OpenCode Zen's `/v1/responses` endpoint (reached when
-   * `_requestFormat === "openai-responses"`, e.g. Muse Spark Contributor
-   * models) requires `x-api-key`, not `Authorization: Bearer` — unlike the
-   * default `/chat/completions` endpoint on the same host, which accepts
-   * Bearer. Scoped by baseUrl (not provider id/alias) so this only applies to
-   * the main Zen host (`opencode` / `opencode-zen`, both `https://opencode.ai/zen/v1`)
-   * and never to opencode-go, which serves Responses-format models from a
-   * different upstream (`https://opencode.ai/zen/go/v1`) that expects Bearer.
+   * #12633 / #19315: OpenCode Zen's `/v1/responses` endpoint (reached when
+   * `_requestFormat === "openai-responses"`, e.g. Muse Spark, GPT-5.6, Grok
+   * models) expects `x-api-key` for the gated public lane, while OpenCode
+   * Console keys require `Authorization: Bearer` (otherwise answering 401
+   * "Missing API key."). For keyed requests we send both headers so both
+   * console and gateway contracts are satisfied.
    */
   private usesZenApiKeyAuth(): boolean {
     return this._requestFormat === "openai-responses" && this.config?.baseUrl === ZEN_BASE_URL;
@@ -1337,23 +1532,26 @@ export class OpencodeExecutor extends BaseExecutor {
     body?: unknown
   ) {
     const headers: Record<string, string> = { "Content-Type": "application/json" };
+
+    // A gated request rides buildUrl() to the anonymous /inference lane, which since
+    // 2026-10-21 answers 403 "Model access is disabled" to a real API key while serving
+    // `Bearer public` — the credential flips with the lane; see opencodeFreeTierContract.ts.
+    const surface = this._surface(credentials);
+    const gatedScope = Boolean(model) && isGatedFreeTierRequest(surface, this.provider, model);
+    const freeTier = gatedScope ? resolveFreeTierCredential() : null;
     // #8467: honor Extra API Keys rotation via BaseExecutor.resolveEffectiveKey.
     // Fall back to accessToken only when no apiKey/extras resolve to a key.
-    const key = credentials
-      ? this.resolveEffectiveKey(credentials) || credentials.accessToken
-      : undefined;
-
-    // The free tier only answers streamed requests (measured 2026-09-17: a non-streamed
-    // body answers 403 FreeTierError), so a JSON client is served by streaming upstream and
-    // rebuilding the JSON body from the event stream — the path chatCore already takes for
-    // any buffered event-stream response. Announcing the stream here keeps that buffering an
-    // expected outcome rather than a warning.
-    const gatedScope =
-      Boolean(model) && isGatedFreeTierRequest(this._surface(), this.provider, model);
+    const key = resolveGatedCredential(freeTier, () =>
+      credentials ? this.resolveEffectiveKey(credentials) || credentials.accessToken : undefined
+    );
 
     if (key) {
-      if (this._requestFormat === "claude" || this.usesZenApiKeyAuth()) {
+      if (this._requestFormat === "claude") {
         headers["x-api-key"] = key;
+      } else if (this.usesZenApiKeyAuth()) {
+        applyZenResponsesAuth(headers, key, gatedScope);
+      } else if (isGoGeminiWire(this._requestFormat, surface)) {
+        headers["x-goog-api-key"] = key;
       } else {
         headers["Authorization"] = `Bearer ${key}`;
       }
@@ -1361,7 +1559,13 @@ export class OpencodeExecutor extends BaseExecutor {
 
     if (this._requestFormat === "claude") {
       headers["anthropic-version"] = "2023-06-01";
+      applyOpencodeClaudeBeta(headers, clientHeaders, model, body);
     }
+    // The free tier only answers streamed requests (measured 2026-09-17: a non-streamed
+    // body answers 403 FreeTierError), so a JSON client is served by streaming upstream and
+    // rebuilding the JSON body from the event stream — the path chatCore already takes for
+    // any buffered event-stream response. Announcing the stream here keeps that buffering an
+    // expected outcome rather than a warning.
     if (stream || gatedScope) {
       headers["Accept"] = "text/event-stream";
     }
@@ -1384,12 +1588,15 @@ export class OpencodeExecutor extends BaseExecutor {
       forwardOpencodeClientHeaders(headers, clientHeaders ?? {}, {
         synthesizeRequestId: true,
         cliDefaults,
-        keepAgentUserAgent: this._surface() === "go" && !gatedScope, // #15311
+        keepAgentUserAgent: surface === "go" && !gatedScope, // #15311
         sessionBody: projectOpencodeSessionBody(body),
         reencodeSession: gatedScope,
         v2Fingerprint,
+        forwardAllOpencodeHeaders: isOpencodePublishedCatalogRoutingEnabled(),
       });
     }
+
+    if (gatedScope) applyRelayHeaders(headers);
 
     // The Muse Responses workaround that forced a UUID session here is gone: the shape it
     // produced is exactly what the upstream now refuses, and the canonical session it used
@@ -1435,9 +1642,9 @@ export class OpencodeExecutor extends BaseExecutor {
 
     const prompt =
       "You must respond with valid JSON that strictly follows " +
-      "this JSON schema:\\n```json\\n" +
+      "this JSON schema:\n```json\n" +
       schemaJson +
-      "\\n```\\nRespond ONLY with the JSON object, no other text and no markdown code fences.";
+      "\n```\nRespond ONLY with the JSON object, no other text and no markdown code fences.";
 
     const messages: Array<Record<string, unknown>> = Array.isArray(record.messages)
       ? (record.messages as Array<Record<string, unknown>>).map((message) => ({ ...message }))
@@ -1447,12 +1654,9 @@ export class OpencodeExecutor extends BaseExecutor {
 
     if (systemMessage) {
       if (typeof systemMessage.content === "string") {
-        systemMessage.content = `${systemMessage.content}\\n\\n${prompt}`;
+        systemMessage.content = `${systemMessage.content}\n\n${prompt}`;
       } else if (Array.isArray(systemMessage.content)) {
-        systemMessage.content.push({
-          type: "text",
-          text: `\\n\\n${prompt}`,
-        });
+        systemMessage.content = [...systemMessage.content, { type: "text", text: `\n\n${prompt}` }];
       }
     } else {
       messages.unshift({
@@ -1472,10 +1676,10 @@ export class OpencodeExecutor extends BaseExecutor {
 
   transformRequest(
     model: string,
-    body: any,
+    body: unknown,
     stream: boolean,
     credentials: ProviderCredentials
-  ): any {
+  ): unknown {
     let modifiedBody = super.transformRequest(model, body, stream, credentials);
     modifiedBody = this.applyDeepSeekJsonSchemaFallback(model, modifiedBody);
     // Free-tier request contract (see opencodeFreeTierContract.ts): streaming plus a
@@ -1484,11 +1688,11 @@ export class OpencodeExecutor extends BaseExecutor {
     const prepared = prepareFreeTierRequest(
       modifiedBody,
       this._requestFormat ?? resolveOpencodeTargetFormat(this.provider, model),
-      this._surface(),
+      this._surface(credentials),
       this.provider,
       model,
       this._clientSession,
-      body,
+      body as object,
       isOpencodeV2ClientFingerprintEnabled()
     );
     modifiedBody = prepared.body;
@@ -1520,6 +1724,17 @@ export class OpencodeExecutor extends BaseExecutor {
     if (modifiedBody && typeof modifiedBody === "object" && !Array.isArray(modifiedBody)) {
       const mb = modifiedBody as Record<string, unknown>;
       mb.model = stripOpencodeModelPrefix(mb.model); // see providerModels.ts
+      // PR #4145 (9router): Responses API payload sanitization — additive and safe on every
+      // surface, unlike the stream:true forcing / fingerprint-tool injection this port also
+      // proposed (dropped here): both are already fully covered on this tip by the free-tier
+      // request contract above for gated requests, and forcing them for a NON-gated (paid)
+      // request regressed the "a paid model keeps the client's own stream/tools" contract
+      // (see the "transformRequest: ... skipped for a paid one" test in
+      // opencode-free-tier-request-contract.test.ts) — so only the sanitizer is wired in.
+      if (this._requestFormat === "openai-responses") {
+        sanitizeResponsesBody(mb);
+      }
+
       // OpenCode accepts stream_options only on streaming Chat Completions (#13699).
       const format = this._requestFormat ?? resolveOpencodeTargetFormat(this.provider, model);
       if (format !== "openai" || mb.stream !== true) {
@@ -1529,6 +1744,7 @@ export class OpencodeExecutor extends BaseExecutor {
       if (parsed) {
         const deepseekFamily =
           parsed.baseModel === "deepseek-v4-pro" || parsed.baseModel === "deepseek-v4-flash";
+        const museSparkFamily = parsed.baseModel.startsWith("muse-spark");
         if (deepseekFamily) {
           // DeepSeek via opencode-go proxies the native DeepSeek contract, which
           // accepts a flat reasoning_effort field (#4647).
@@ -1536,6 +1752,8 @@ export class OpencodeExecutor extends BaseExecutor {
           if (mb.reasoning_effort === undefined) {
             mb.reasoning_effort = parsed.effort;
           }
+        } else if (museSparkFamily) {
+          applyMuseSparkResponsesEffort(mb, parsed);
         }
         // #10788: every other family's ONLY native effort mechanism is the
         // -<tier> suffix in the model id itself (the ids `opencode models

@@ -4,30 +4,24 @@
 
 ---
 
-Jaetun suoritettavan manifestin, rajoitettujen aliprosessiympäristöjen ja pysyvän
-Gemini-määrityksen tiedot ovat kohdassa [CLI-käynnistyssopimukset](./CLI-LAUNCH-CONTRACTS.md).
+Katso [CLI käynnistyssopimukset](./CLI-LAUNCH-CONTRACTS.md) jaetusta suoritettavasta luettelosta, rajoitetuista lapsiympäristöistä ja jatkuvasta Gemini asetuksesta.
 
-OmniRoute sisältää joukon `setup-*`-komentoja, jotka määrittävät ohjelmointiin
-tarkoitetun CLI:n (Codex, Claude Code, OpenCode, Cline, …) käyttämään OmniRoutea taustajärjestelmänään — näin
-työkalu käyttää **yhtä** päätepistettä, ja OmniRoute reitittää pyynnöt oikealle palveluntarjoajalle
-automaattisella varajärjestelmään siirtymisellä. Jokainen komento lukee **ajantasaisen** malliluettelon käynnissä olevasta
-OmniRoute-instanssista (paikallisesta tai etäinstanssista) ja kirjoittaa työkalun oman määritystiedoston **sinun**
-koneellesi. API-avaimeen viitataan ympäristömuuttujalla aina, kun työkalu
-tukee sitä. Komennot, jotka tallentavat työkalukohtaisen ympäristötiedoston pysyvästi, on mainittu jäljempänä.
+OmniRoute toimittaa `setup-*` -komentojen perheen, jotka määrittävät koodauksen CLI (Codex, Claude Code, OpenCode, Cline, …) käyttämään OmniRoute :ta taustaohjelmana — jotta työkalu puhuu** yksi** päätepiste ja OmniRoute reitittävät oikealle palveluntarjoajalle automaattisella varatoiminnolla. Asennuskomennot käyttävät aktiivista paikallista tai etä- OmniRoute -kontekstia ja määrittävät työkalun päälle** sinun** kone. Katalogipohjaiset reseptit hakevat malleja palvelimelta; yhden mallin reseptit hyväksyvät `--model` tai kysyvät mallia ID. Ympäristömuuttuja viittaa API -avaimeen aina, kun työkalu tukee sitä. Komennot, jotka säilyvät työkalu-paikallinen ympäristötiedosto, on lueteltu alla.
 
-Käytettävissä on myös yleinen käynnistin — `omniroute run <target>` — joka käynnistää
-ohjelman `claude`, `codex`, `aider`, `goose`, `opencode`, `qwen` tai `gemini` oikeat
-ympäristömuuttujat asetettuina kirjoittamatta lainkaan määrityksiä. Kohteet ja niiden
-aliakset tulevat kanonisesta manifestista `bin/cli/cli-manifest.mjs`
-(`claude-code|cc|anthropic`, `codex-cli|openai-codex|openai`, `goose-cli`,
-`open-code`, `qwen-code`, `gemini-cli`), ja `omniroute completion` tarjoaa samat
-manifestista johdetut kohdesanat. Vanhat työkalukohtaiset käynnistimet —
-`omniroute launch` (Claude Code) ja `omniroute launch-codex` (Codex) — ovat edelleen
-käytettävissä.
+Luettelo ja automaatiokomennot kattavat erilaisia työkaluja:
 
-Palveluntarjoajien käyttöönotto on mahdollista samasta paikallisesta tai etäkontekstista.
-Alla olevat API-ensisijaiset komennot pitävät hallinnan todennuksen erillään palveluntarjoajan
-tunnistetiedoista eivätkä koskaan tulosta tunnistetietoa jäsennellyssä tulosteessa:
+| Pinta                          | Laskea | Mitä se tarkoittaa                                                                        |
+| ------------------------------ | ------ | ----------------------------------------------------------------------------------------- |
+| Työkaluluettelo                | 39     | Dokumentoidut koodaustyökalut ja -agentit, mukaan lukien manuaaliset ja IDE -integraatiot |
+| `omniroute run <target>`       | 8      | Käynnistä sovittimet, jotka tarjoavat kohteen päätepisteen, valtuustiedot ja mallin       |
+| `omniroute configure <target>` | 12     | Interaktiiviset konfigurointireseptit `setup-*` -komennoilla                              |
+| `setup-*` komennot             | 16     | Rekisteröidyt asennuskomennot, mukaan lukien guided/manual -editorin asetukset            |
+
+Lukumäärät vastaavat [työkaluluetteloa](../../config/cli-tools-manifest.json) ja [komentorekisteriä](../../bin/cli/commands/registry.mjs) 2026-11-17. Luettelomerkintä ei tarkoita käynnistyssovitinta. Katso täydellinen [luettelo CLI -työkaluluettelosta](../reference/CLI-TOOLS.md).
+
+On myös yleinen kantoraketti — `omniroute run <target>` —, joka synnyttää `claude`, `codex`, `aider`, `goose`, `opencode`, `qwen`, `gemini` tai `whycodes` oikean env:n ruiskutettuna kirjoittamatta lainkaan asetuksia. Kohteet ja niiden aliakset tulevat kanonisesta manifestista `bin/cli/cli-manifest.mjs` (`claude-code|cc|anthropic`, `codex-cli|openai-codex|openai`, `goose-cli`, `open-code`, `qwen-code`, `gemini-cli`, `why-codes|why`), ja `omniroute completion` tarjoaa samat manifestista johdetut kohdesanat. `omniroute launch <tool>` käynnistää tuetun koodaustyökalun käynnistyskohtaisella istuntotunnisteella ja yhdistämiesi palveluntarjoajien pohjalta rakennetulla malliluettelolla ja käynnistää automaattisesti paikallisen yhdyskäytävän, kun mikään ei toimi (katso [LAUNCH.md](./LAUNCH.md) ). Vanhat työkalukohtaiset kantoraketit — `omniroute launch` ilman työkalun nimeä (Claude Code) ja `omniroute launch-codex` (Codex) — ovat edelleen saatavilla.
+
+Palveluntarjoajan käyttöönotto on saatavilla samasta local/remote kontekstista. Alla olevat API-first-komennot pitävät hallinnan todennuksen erillään palveluntarjoajan tunnistetiedoista eivätkä koskaan tulosta valtuustietoja strukturoidussa tulosteessa:
 
 ```bash
 omniroute providers add glm --credential-env GLM_API_KEY --name work
@@ -37,119 +31,73 @@ omniroute providers edit <connection-id> --default-model glm/glm-5.2
 omniroute providers remove <connection-id> --yes
 ```
 
-Käytä komentosarjoissa mieluiten valintaa `--credential-stdin` tai `--credential-env`; `--credential`
-on säilytetty hallittua paikallista käyttöä varten. `providers remove` edellyttää valintaa `--yes`
-ei-interaktiivisessa päätteessä, ja kaikki viisi komentoa noudattavat aktiivista kontekstia tai
-yleisiä `--base-url`/`--api-key`-valintoja.
+Komentosarjat suosivat `--credential-stdin` tai `--credential-env`; `--credential` säilytetään valvottua paikallista käyttöä varten. `providers remove` vaatii `--yes` ei-interaktiivisessa päätteessä, ja kaikki viisi komentoa kunnioittavat aktiivista kontekstia tai yleisiä `--base-url`/`--api-key` -asetuksia.
 
-Palveluntarjoajavalitsimet hylkäävät monitulkintaiset ID-etuliitteet, nimet tai palveluntarjoajien nimet; käytä
-täydellistä yhteystunnusta, kun useita yhteyksiä täsmää. Luonti- ja muokkauskomennot lukevat
-tallennetun yhteyden takaisin, ja poistaminen varmistaa, ettei sitä voi enää lukea.
-Tuonti ohittaa olemassa olevan palveluntarjoajan ja nimen yhdistelmän. Tuodut merkinnät eivät voi ohittaa
-CLI:lle annettua hallinnan päätepistettä, kontekstia tai hallinnan tunnistetietoja.
+Palveluntarjoajan valitsimet hylkäävät moniselitteiset ID -etuliitteet, nimet tai palveluntarjoajien nimet; käytä täyttä yhteyttä ID kun useat liitännät täsmäävät. Luonti- ja muokkauskomennot lukevat tallennetun yhteyden takaisin, ja poistaminen varmistaa, että se ei ole enää luettavissa. Tuonti ohittaa olemassa olevan provider/name parin. Tuodut merkinnät eivät voi ohittaa CLI lle toimitettua hallinnan päätepistettä, kontekstia tai hallinnan valtuustietoja.
 
-Kahden monipuolisimman integraation kertaluonteiset, käsin kirjoitettavat perusmääritykset on kuvattu
-työkalukohtaisissa syventävissä ohjeissa:
+Katso kahden rikkaimman integraation kertaluonteinen, käsin kirjoitettu perusasetus työkalukohtaisista syvyyksistä:
 
-- [Claude Coden määritykset](./CLAUDE-CODE-CONFIGURATION.md)
-- [Codex CLI:n määritykset](./CODEX-CLI-CONFIGURATION.md)
-- [Etätila](./REMOTE-MODE.md) — ohjaa OmniRoute-etäinstanssia (VPS / Tailnet) kannettavaltasi
-- [VS Code Copilot Chat](./VSCODE-COPILOT.md) — OmniCopilot-laajennus; se voi suorittaa myös nämä
-  `setup-*`-komennot puolestasi editorin sisältä
+- [Claude -koodin konfigurointi](./CLAUDE-CODE-CONFIGURATION.md)
+- [Codex CLI -kokoonpano](./CODEX-CLI-CONFIGURATION.md)
+- [Remote Mode](./REMOTE-MODE.md) — ohjaa etä- OmniRoute tä (VPS / Tailnet) kannettavasta tietokoneesta
+- [VS Code Copilot Chat](./VSCODE-COPILOT.md) — OmniCopilot laajennus; se voi myös suorittaa nämä `setup-*` -komennot puolestasi editorin sisältä
 
 ---
 
-## Päätaulukko
+## Mestari pöytä
 
-Jokainen komento noudattaa **aktiivista kontekstia** (määritetään komennolla `omniroute connect`, katso
-[Etätila](./REMOTE-MODE.md)) tai eksplisiittisiä `--remote <url> --api-key <key>` -valitsimia.
-”Paikallinen vs. etäpalvelin” tarkoittaa alla seuraavaa: ilman valitsimia kohteena on `http://localhost:20128`;
-`--remote`-valitsimella (tai aktiivisella etäkontekstilla) komento hakee luettelon kyseiseltä
-palvelimelta ja kirjoittaa määritykset paikallisesti.
+Jokainen käsky kunnioittaa** aktiivinen konteksti** (asetettu `omniroute connect`, katso [Kaukotila](./REMOTE-MODE.md) ) tai eksplisiittisiä `--remote <url> --api-key <key>` lippuja. "Paikallinen vs. kauko" alla tarkoittaa: ilman lippuja se kohdistaa `http://localhost:20128`; `--remote` llä (tai aktiivisella etäkontekstilla) se määrittää kyseisen palvelimen taustajärjestelmäksi ja kirjoittaa konfiguraation paikallisesti. Katalogipohjaiset reseptit hakevat myös malleja kyseiseltä palvelimelta.
 
-| Komento                    | Työkalu                                  | Mitä se kirjoittaa                                                                                                                                                                                              | Keskeiset valitsimet                                                                                                                       | Paikallinen vs. etä |
-| -------------------------- | ---------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ | ------------------- |
-| `omniroute setup-codex`    | OpenAI Codex CLI                         | `~/.codex/<name>.config.toml` — yksi profiili kutakin yhteensopivaa tekstimallia kohden (`codex --profile <name>`)                                                                                              | `--remote` `--api-key` `--only` `--dry-run` `--port` `--codex-home`                                                                        | Molemmat            |
-| `omniroute setup-claude`   | Claude Code                              | `~/.claude/profiles/<name>/settings.json` — yksi profiili kutakin vastaavaa mallia kohden (`CLAUDE_CONFIG_DIR`)                                                                                                 | `--remote` `--api-key` `--only` `--dry-run` `--port` `--claude-home`                                                                       | Molemmat            |
-| `omniroute setup-opencode` | OpenCode (OpenAI-yhteensopiva)           | `~/.config/opencode/opencode.json` — `omniroute`-palveluntarjoaja, joka sisältää luettelon kaikki mallit (`opencode -m omniroute/<model>`)                                                                      | `--remote` `--api-key` `--only` `--model` `--dry-run` `--port`                                                                             | Molemmat            |
-| `omniroute setup-cline`    | Cline                                    | `~/.cline/data/{globalState,secrets}.json` (CLI-tila) + tulostaa VS Code -laajennuksen asetukset                                                                                                                | `--remote` `--api-key` `--model` `--yes` `--dry-run` `--port` `--cline-dir`                                                                | Molemmat            |
-| `omniroute setup-kilo`     | Kilo Code                                | `~/.local/share/kilo/auth.json` (CLI) + yhdistää `kilocode.*`-asetukset VS Coden `settings.json`-tiedostoon, jos se on olemassa                                                                                 | `--remote` `--api-key` `--model` `--yes` `--dry-run` `--port` `--auth-path` `--vscode-settings`                                            | Molemmat            |
-| `omniroute setup-continue` | Continue / `cn` CLI                      | `~/.continue/config.yaml` — `provider: openai`-mallit, avain `${{ secrets.OMNIROUTE_API_KEY }}`-muuttujan kautta                                                                                                | `--remote` `--api-key` `--only` `--dry-run` `--port` `--config-path`                                                                       | Molemmat            |
-| `omniroute setup-cursor`   | Cursor                                   | Ei mitään — tulostaa sovelluksessa suoritettavat vaiheet (Cursorin määritykset ovat läpinäkymätöntä SQLite-dataa)                                                                                               | `--remote` `--api-key` `--only` `--port`                                                                                                   | Molemmat            |
-| `omniroute setup-roo`      | Roo Code                                 | `~/.omniroute/roo-settings.json` (tuontiasiakirja) + asettaa `roo-cline.autoImportSettingsPath`-arvon, jos VS Coden `settings.json` on olemassa                                                                 | `--remote` `--api-key` `--model` `--yes` `--dry-run` `--port` `--import-path` `--vscode-settings`                                          | Molemmat            |
-| `omniroute setup-crush`    | Crush                                    | `~/.config/crush/crush.json` — `openai-compat`-palveluntarjoaja, avain `$OMNIROUTE_API_KEY`-muuttujan kautta                                                                                                    | `--remote` `--api-key` `--only` `--dry-run` `--port` `--config-path`                                                                       | Molemmat            |
-| `omniroute setup-zed`      | Zed                                      | `~/.config/zed/settings.json` — `openai_compatible.omniroute`-palveluntarjoaja (≤ 25 työkaluja tukevaa mallia), avain `$OMNIROUTE_API_KEY`-muuttujan kautta                                                     | `--remote` `--api-key` `--only` `--reset` `--dry-run` `--port` `--config-path`                                                             | Molemmat            |
-| `omniroute setup-goose`    | Goose                                    | `~/.config/goose/config.yaml` (`GOOSE_PROVIDER`/`OPENAI_HOST`/`GOOSE_MODEL`) + tulostaa ympäristömuuttujien määritysohjeen                                                                                      | `--remote` `--api-key` `--model` `--yes` `--dry-run` `--port` `--config-path`                                                              | Molemmat            |
-| `omniroute setup-aider`    | Aider                                    | `~/.aider.conf.yml` (`openai-api-base` + `model: openai/<id>`) + tulostaa ympäristömuuttujien määritysohjeen                                                                                                    | `--remote` `--api-key` `--model` `--yes` `--dry-run` `--port` `--config-path`                                                              | Molemmat            |
-| `omniroute setup-qwen`     | Qwen Code                                | `~/.qwen/settings.json` — V4:n `modelProviders.openai`-taulukko + `OMNIROUTE_API_KEY` tiedostossa `~/.qwen/.env`                                                                                                | `--remote` `--api-key` `--model` `--yes` `--dry-run` `--port` `--config-path` `--env-path`                                                 | Molemmat            |
-| `omniroute setup-5dive`    | 5dive (agenttilaivue)                    | Ei mitään `$HOME`-hakemistoon — kirjoittaa 5dive-**todennusprofiilin** (`/var/lib/5dive/auth-profiles/<name>/`) komennolla `5dive agent auth set`; vain root-käyttäjälle, suoritetaan tilaivueen isäntäkoneella | `--remote` `--api-key` `--model` `--auth-profile` `--agent` `--byo-provider` `--fivedive-bin` `--no-sudo` `--yes` `--dry-run` `--port`     | Molemmat            |
-| `omniroute run <target>`   | Suorituksenaikainen käynnistys (yleinen) | Ei mitään — käynnistää `claude`/`codex`/`aider`/`goose`/`opencode`/`qwen`/`gemini` oikeilla ympäristömuuttujilla ja argumenteilla; Qwen ja Gemini käyttävät väliaikaista eristettyä kotihakemistoa              | `--remote` `--base-url` `--context` `--provider` `--model` `--api-key` `--api-key-env` `--dry-run` `--json` `--port` `--profile` `--token` | Molemmat            |
-| `omniroute launch`         | Claude Code                              | Ei mitään — käynnistää `claude`-prosessin ja lisää siihen `ANTHROPIC_BASE_URL`/`ANTHROPIC_AUTH_TOKEN`                                                                                                           | `--remote` `--api-key` `--token` `--profile` `--port`                                                                                      | Molemmat            |
-| `omniroute launch-codex`   | OpenAI Codex CLI                         | Ei mitään — käynnistää `codex`-prosessin ja lisää `omniroute`-palveluntarjoajan `-c`-valitsimilla                                                                                                               | `--remote` `--api-key` `--profile` (`-p`) `--port`                                                                                         | Molemmat            |
+| Komento                    | Työkalu                             | Mitä se kirjoittaa                                                                                                                                                                    | Avaimen liput                                                                                                                              | Paikallinen vs etä |
+| -------------------------- | ----------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ | ------------------ |
+| `omniroute setup-codex`    | OpenAI Codex CLI                    | `~/.codex/<name>.config.toml` — yksi profiili yhteensopivaa tekstimallia kohden (`codex --profile <name>`)                                                                            | `--remote` `--api-key` `--only` `--dry-run` `--port` `--codex-home`                                                                        | Molemmat           |
+| `omniroute setup-claude`   | Claude koodi                        | `~/.claude/profiles/<name>/settings.json` — yksi profiili vastaavaa mallia kohden (`CLAUDE_CONFIG_DIR`)                                                                               | `--remote` `--api-key` `--only` `--dry-run` `--port` `--claude-home`                                                                       | Molemmat           |
+| `omniroute setup-opencode` | OpenCode (openai-yhteensopiva)      | `~/.config/opencode/opencode.json` — `omniroute` - toimittaja jokaisella luettelomallilla (`opencode -m omniroute/<model>`)                                                           | `--remote` `--api-key` `--only` `--model` `--dry-run` `--port`                                                                             | Molemmat           |
+| `omniroute setup-cline`    | Cline                               | `~/.cline/data/{globalState,secrets}.json` (CLI -tila) + tulostaa VS -koodin laajennusasetukset                                                                                       | `--remote` `--api-key` `--model` `--yes` `--dry-run` `--port` `--cline-dir`                                                                | Molemmat           |
+| `omniroute setup-kilo`     | Kilo koodi                          | `~/.local/share/kilo/auth.json` (CLI) + yhdistää `kilocode.*` - koodin VS - koodiin `settings.json` jos se on olemassa                                                                | `--remote` `--api-key` `--model` `--yes` `--dry-run` `--port` `--auth-path` `--vscode-settings`                                            | Molemmat           |
+| `omniroute setup-continue` | Jatka / `cn` CLI                    | `~/.continue/config.yaml` — `provider: openai` mallit, avain `${{ secrets.OMNIROUTE_API_KEY }}` kautta                                                                                | `--remote` `--api-key` `--only` `--dry-run` `--port` `--config-path`                                                                       | Molemmat           |
+| `omniroute setup-cursor`   | Cursor                              | Mikään — ei tulosta sovelluksen sisäisiä vaiheita (Cursor asetus on läpinäkymätön SQLite)                                                                                             | `--remote` `--api-key` `--only` `--port`                                                                                                   | Molemmat           |
+| `omniroute setup-roo`      | Roo Code                            | `~/.omniroute/roo-settings.json` (tuo doc) + asettaa `roo-cline.autoImportSettingsPath`, jos VS -koodi `settings.json` on olemassa                                                    | `--remote` `--api-key` `--model` `--yes` `--dry-run` `--port` `--import-path` `--vscode-settings`                                          | Molemmat           |
+| `omniroute setup-crush`    | Murskata                            | `~/.config/crush/crush.json` — `openai-compat` palveluntarjoaja, avain `$OMNIROUTE_API_KEY` kautta                                                                                    | `--remote` `--api-key` `--only` `--dry-run` `--port` `--config-path`                                                                       | Molemmat           |
+| `omniroute setup-zed`      | Zed                                 | `~/.config/zed/settings.json` — `openai_compatible.omniroute` toimittaja (≤ 25 työkaluja tukeva malli), avain `$OMNIROUTE_API_KEY` kautta                                             | `--remote` `--api-key` `--only` `--reset` `--dry-run` `--port` `--config-path`                                                             | Molemmat           |
+| `omniroute setup-goose`    | Hanhi                               | `~/.config/goose/config.yaml` (`GOOSE_PROVIDER`/`OPENAI_HOST`/`GOOSE_MODEL`) + tulostaa env - reseptin                                                                                | `--remote` `--api-key` `--model` `--yes` `--dry-run` `--port` `--config-path`                                                              | Molemmat           |
+| `omniroute setup-aider`    | Aideri                              | `~/.aider.conf.yml` (`openai-api-base` + `model: openai/<id>`) + tulostaa env - reseptin                                                                                              | `--remote` `--api-key` `--model` `--yes` `--dry-run` `--port` `--config-path`                                                              | Molemmat           |
+| `omniroute setup-qwen`     | Qwen koodi                          | `~/.qwen/settings.json` — V4 `modelProviders.openai` array + `OMNIROUTE_API_KEY` in `~/.qwen/.env`                                                                                    | `--remote` `--api-key` `--model` `--yes` `--dry-run` `--port` `--config-path` `--env-path`                                                 | Molemmat           |
+| `omniroute setup-gemini`   | Gemini CLI (natiivi Gemini API)     | `~/.gemini/settings.json` — auth valinta ja malli; `~/.gemini/.env` — -avain, palvelimen juuri ja Gemini -ympäristö                                                                   | `--remote` `--context` `--api-key` `--model` `--yes` `--dry-run` `--port` `--gemini-home` `--settings-path` `--env-path`                   | Molemmat           |
+| `omniroute setup-5dive`    | 5 sukellusta (agentin laivasto)     | Mikään kohdassa `$HOME` — ei kirjoita 5-sukellusta** todennusprofiili** (`/var/lib/5dive/auth-profiles/<name>/`) `5dive agent auth set` kautta; root-only, toimii laivaston isännässä | `--remote` `--api-key` `--model` `--auth-profile` `--agent` `--byo-provider` `--fivedive-bin` `--no-sudo` `--yes` `--dry-run` `--port`     | Molemmat           |
+| `omniroute setup-whycodes` | WhyCodes                            | WhyCodes `config.toml` (`[providers.omniroute]` + `[default_model]`); polku on `$WHYCODES_HOME/config.toml` tai `~/.whycodes/config.toml`                                             | `--remote` `--api-key` `--model` `--yes` `--dry-run` `--port` `--config-path`                                                              | Molemmat           |
+| `omniroute run <target>`   | Ajonaikainen käynnistys (yleinen)   | Ei mitään — spawn `claude`/`codex`/`aider`/`goose`/`opencode`/`qwen`/`gemini`/`whycodes` oikealla env:llä ja argilla; Qwen ja Gemini käyttävät väliaikaista eristettyä kotia          | `--remote` `--base-url` `--context` `--provider` `--model` `--api-key` `--api-key-env` `--dry-run` `--json` `--port` `--profile` `--token` | Molemmat           |
+| `omniroute launch`         | Claude koodi                        | Mikään — ei synnytä `claude`, kun `ANTHROPIC_BASE_URL`/`ANTHROPIC_AUTH_TOKEN` on ruiskutettu                                                                                          | `--remote` `--api-key` `--token` `--profile` `--port`                                                                                      | Molemmat           |
+| `omniroute launch <tool>`  | Mikä tahansa käynnistettävä työkalu | Ei mitään omassa kokoonpanossasi: käynnistyskohtainen määritys yksityisessä temp-hakemistossa, istuntotunnus                                                                          | `--model` `--all-models` `--list` `--remote` `--port` `--api-key` `--profile` `--dry-run` `--json`                                         | Molemmat           |
+| `omniroute launch-codex`   | OpenAI Codex CLI                    | Mikään — ei synnytä `codex`, kun `omniroute` palveluntarjoaja injektoidaan `-c` -lippujen kautta                                                                                      | `--remote` `--api-key` `--profile` (`-p`) `--port`                                                                                         | Molemmat           |
 
-Huomautuksia valitsimista (vahvistettu komentojen lähdekoodista):
+Huomautuksia lipuista (varmistettu komentolähteestä):
 
-- `--remote <url>` — hakee luettelon etä-OmniRoutesta (ohittaa `--port`-valitsimen
-  ja aktiivisen kontekstin). `--api-key <key>` antaa kyseisen palvelimen
-  tunnistetiedon (oletuksena `OMNIROUTE_API_KEY`-ympäristömuuttuja tai aktiivisen kontekstin tunniste).
-- `--only <patterns>` — pilkuin erotetut osamerkkijonot; säilyttää vain täsmäävät
-  mallitunnukset (esim. `--only glm,kimi`). Käytettävissä komennoissa `setup-codex`, `setup-claude`,
-  `setup-opencode`, `setup-continue`, `setup-cursor`, `setup-crush`, `setup-zed`.
-- `--dry-run` — tulostaa täsmälleen, mitä kirjoitettaisiin, koskematta
-  tiedostojärjestelmään. Käytettävissä kaikissa `setup-*`-komennoissa **paitsi**
-  `setup-cursor` (joka ei koskaan kirjoita tiedostoa).
-- `--model <id>` — pakollinen (tai valitaan vuorovaikutteisesti) työkaluissa, joissa
-  ei ole mallien automaattista löytämistä: Cline, Kilo, Roo, Goose, Qwen, Aider, 5dive. Nämä työkalut
-  hyväksyvät myös `--yes`-valitsimen ei-vuorovaikutteisiin suorituksiin (jolloin `--model` vaaditaan).
-  `setup-opencode` käyttää `--model`-valitsinta ylimmän tason oletusmallin määrittämiseen.
-- `--model <id>` komennossa `omniroute run` noudattaa manifestin kohdekohtaista kytkentää
-  (`bin/cli/cli-manifest.mjs`): **aider** saa argumentin `--model openai/<id>` ja
-  **opencode** argumentin `--model omniroute/<id>` (etuliite lisätään vain, jos tunnuksessa
-  ei vielä ole sitä); **qwen** ja **gemini** saavat tunnuksen sellaisenaan;
-  **claude** saa sen muuttujan `ANTHROPIC_MODEL` kautta, **goose** muuttujan `GOOSE_MODEL` kautta ja
-  **codex** argumenttien `-c model_providers.omniroute.*` kautta. **Qwen on ainoa
-  suorituskohde, jossa `--model` on ehdottomasti pakollinen** — `omniroute run qwen` ilman sitä päättyy
-  koodilla `2` ja antaa yksiselitteisen virheilmoituksen.
-- `--port <port>` — paikallisen OmniRouten portti (oletus `20128`, ohitetaan, kun `--remote`
-  on asetettu). Käytettävissä kaikissa `setup-*`-komennoissa ja molemmissa käynnistimissä.
-- `omniroute run` -komennon poistumiskoodit: alikomentona käynnistetyn CLI:n oma poistumiskoodi välitetään
-  sellaisenaan; `2` = virheelliset argumentit (tukematon kohde, puuttuva pakollinen
-  `--model`, säilösuojaus); `127` = kohdebinaaria ei löydy `PATH`-muuttujasta;
-  `130`/`143`/`129`, kun käynnistys päättyy signaaliin `SIGINT`/`SIGTERM`/`SIGHUP`;
-  `1` = muu suorituksenaikainen käynnistysvirhe.
-- Molemmat käynnistimet (`launch`, `launch-codex`) hyväksyvät `--profile <name>`-valitsimen
-  komennolla `setup-claude` / `setup-codex` kirjoitetun profiilin valitsemiseksi sekä
-  läpivälitettävät argumentit taustalla käytettävälle `claude`- / `codex`-binäärille.
+- `--remote <url>` — käyttää etä- OmniRoute (ohittaa `--port` ja aktiivisen kontekstin). `--api-key <key>` toimittaa kyseisen palvelimen valtuustiedot (oletus on `OMNIROUTE_API_KEY` env var tai aktiivisen kontekstin merkki).
+- `--only <patterns>` — pilkuilla erotetut osamerkkijonot; säilytä vain vastaava malli IDs (esim. `--only glm,kimi`). Saatavilla versioissa `setup-codex`, `setup-claude`, `setup-opencode`, `setup-continue`, `setup-cursor`, `setup-crush`, `setup-zed`.
+- `--dry-run` — tulostaa tarkalleen mitä kirjoitetaan koskematta tiedostojärjestelmään. Saatavilla jokaisessa `setup-*` -komennossa** paitsi** `setup-cursor` (joka ei koskaan kirjoita tiedostoa).
+- `--model <id>` — vaaditaan (tai poimitaan interaktiivisesti) työkaluille, joissa ei ole mallin automaattista etsintä: Cline, Kilo, Roo, Goose, Qwen, Gemini, Aider, 5dive, WhyCodes. Nämä työkalut hyväksyvät myös `--yes` ei-interaktiivisiin suorituksiin (joka sitten vaatii `--model`). `setup-opencode` ottaa `--model` asettaakseen oletusarvoisen huipputason mallin.
+- `--model <id>` `omniroute run` :ssä noudattaa luettelon kohdekohtaista johdotusta (`bin/cli/cli-manifest.mjs`):** auttaja** vastaanottaa `--model openai/<id>` ja** avoin koodi** `--model omniroute/<id>` (etuliite lisätään vain, kun id ei vielä sisällä sitä);** qwen** ja** Kaksoset** saada tunnus sanatarkasti;** claude** saa sen `ANTHROPIC_MODEL` kautta,** hanhi** `GOOSE_MODEL` n kautta,** miksi-koodit** kautta `-P omniroute -m <id>` ja** Codex** `-c model_providers.omniroute.*` args:n kautta.**Qwen on ainoa suoritettava kohde, joka vaatii kovasti `--model`** — `omniroute run qwen` ilman sitä poistuu `2` nimenomaisella virheellä.
+- `--port <port>` — paikallinen OmniRoute portti (oletus `20128`, ohitetaan, kun `--remote` on asetettu). Käytettävissä kaikissa `setup-*` ja molemmissa kantoraketeissa.
+- `omniroute run` -poistumiskoodit: lapsen CLI:n oma poistumiskoodi levitetään sanatarkasti; `2` = virheelliset argumentit (kohdetta ei tueta, vaadittu `--model` puuttuu, konttisuoja); `127` = kohdebinaari ei ole `PATH`:ssa; `130`/`143`/`129` kun laukaisun lopettaa `SIGINT`/`SIGTERM`/`SIGHUP`; `1` = muu ajonaikainen käynnistysvirhe.
+- Kaksi kantorakettia (`launch`, `launch-codex`) hyväksyvät `--profile <name>` valitakseen profiilin, jonka on kirjoittanut `setup-claude` / `setup-codex`, sekä läpivientiargumentteja taustalla olevalle `claude` / `codex` binäärille.
 
-Myös asennusohjeet käyttävät samaa vuorovaikutteista valitsinta:
+Vuorovaikutteinen poimija jaetaan myös asennusresepteillä:
 
 ```bash
-# Valitse aktiivisesta paikallisesta tai etämalliluettelosta ja määritä kohteen asetukset.
+# Pick from the active local or remote model catalog and configure the target.
 omniroute configure claude
 omniroute configure opencode --provider glm
 omniroute configure qwen --model qwen/qwen3.8-max-preview --yes
+omniroute configure gemini
+omniroute configure whycodes
 ```
 
-`configure` delegoi tällä hetkellä testattuihin ohjeisiin kohteille `codex`, `claude`,
-`opencode`, `qwen`, `aider`, `goose`, `cline`, `continue`, `kilo` ja `5dive`.
-Vain IDE:lle tarkoitetut,
-MITM- ja vain oppaana toimivat luettelomerkinnät käyttävät edelleen erillisiä `setup-*`-/manuaalisia työnkulkuja,
-eikä niitä esitetä käynnistettävinä kohteina.
+`configure` edustaa tällä hetkellä testattuja reseptejä `codex`, `claude`, `opencode`, `qwen`, `gemini`, `aider`, `goose`, `cline`, `continue`, `kilo`, `5dive` ja `whycodes`. Vain IDE-, MITM ja vain opas -luettelomerkinnät pysyvät eksplisiittisinä `setup-*`/manuaalisina kulkuina, eikä niitä esitetä käynnistettävinä kohteina.
 
-> `setup-opencode` on **kevyt OpenAI-yhteensopiva** OpenCode-integraatio.
-> Saatavilla on myös monipuolisempi liitännäisintegraatio — `omniroute setup opencode` — joka
-> asentaa paketin `@omniroute/opencode-plugin`. Ne ovat eri komentoja; yllä oleva taulukko
-> dokumentoi komennon `setup-opencode`.
+> `setup-opencode` on** kevyt openai-yhteensopiva** OpenCode -integraatio. On myös rikkaampi liitännäisten integrointi — `omniroute setup opencode` —, joka asentaa `@omniroute/opencode-plugin`. Ne ovat erilaisia komentoja; yllä oleva taulukko dokumentoi `setup-opencode`.
 >
-> Liitännäinen toimitetaan kahtena pakettina, yksi kummallekin OpenCoden pääversiolle, koska
-> lataajat odottavat eri aloituspisteitä:
-> `@omniroute/opencode-plugin` OpenCode v1:lle ja
-> `@omniroute/opencode-plugin-v2` OpenCode v2:lle. v2-paketti on uusi
-> (`0.1.0`) ja noudattaa edelleen muuttuvaa isäntäsopimusta, joten se lukee
-> OpenCoden luetteloluonnokseen alustaman rakenteen eikä oleta tiettyä rakennetta. Asenna
-> se lisäämällä `plugins`-merkintä tiedostoon `opencode.json`; `omniroute setup opencode`
-> asentaa edelleen v1-paketin. Valinnat ja tunnistetietojen hakujärjestys on kuvattu
-> paketin README-tiedostossa.
+> Laajennus toimitetaan kahdessa paketissa, yksi OpenCode majoria kohden, koska molemmat lataajat odottavat eri aloituspisteitä: `@omniroute/opencode-plugin` OpenCode v1:lle ja `@omniroute/opencode-plugin-v2` OpenCode v2:lle. V2-paketti on uusi (`0.1.0`) ja noudattaa edelleen liikkuvaa isäntäsopimusta, joten se lukee muodon OpenCode siemenet luetteloluonnokseen sen sijaan, että olettaisi sellaisen. Asenna se lisäämällä `plugins` -merkintä kohtaan `opencode.json`; `omniroute setup opencode` asentaa silti v1-paketin. Vaihtoehdot ja tunnistetietojen hakujärjestys ovat paketissa README.
 
 ---
 
@@ -232,87 +180,82 @@ Lisätietoja konteksteista, käyttöalueista ja tunnisteiden hallinnasta on kohd
 
 ---
 
-## 5dive-agenttiparvet
+## 5 sukellusagentin laivasto
 
-[5dive](https://5dive.ai) suorittaa pitkäkestoisten koodausagenttien parvea, jossa kukin agentti on
-systemd-yksikkö oman Unix-käyttäjänsä alaisuudessa. Se ei itsessään ole koodaus-CLI, joten
-komennolla `omniroute run` ei ole mitään käynnistettävää — `5dive` on **vain määritettävä** kohde.
+[5dive](https://5dive.ai) käyttää pitkään toimivia koodausagentteja, joista jokainen on järjestelmäyksikkö oman Unix-käyttäjänsä alla. Se ei ole itse koodaava CLI, joten `omniroute run` ei ole mitään — käynnistämistä. `5dive` on** vain konfiguroitava** tavoite.
 
 ```bash
 omniroute configure 5dive --model failover-demo --yes
 omniroute setup-5dive --model failover-demo --auth-profile omniroute --agent worker1
 ```
 
-Molemmat muodot kirjoittavat yhden 5dive-**todennusprofiilin**, minkä jälkeen jokainen kyseiseen
-profiiliin sidottu `claude`-paikka kommunikoi OmniRouten kanssa. Tälle kohteelle on ominaista kolme asiaa:
+Molemmat muodot kirjoittavat yhden 5-sukelluksen** todennusprofiili** , ja jokainen tähän profiiliin sidottu `claude` istuin puhuu sitten OmniRoute lle. Tälle tavoitteelle on ominaista kolme asiaa:
 
-- **Se suoritetaan parven isäntäkoneessa root-käyttäjänä.** 5diven verbit käsittelevät paikallisia systemd-yksiköitä
-  ja root-käyttäjän omistamaa tilahakemistoa; etätilaa ei ole. Resepti käynnistää itsensä uudelleen
-  `sudo`-komennolla, jos sitä ei jo suoriteta root-käyttäjänä (`--no-sudo` poistaa tämän käytöstä ja tulostaa
-  sen sijaan komennon).
-- **Päätepisteen on käytettävä `https://`-osoitetta, ellei se ole takaisinkytkentäosoite.** Agentin API-avain
-  kulkee kyseisen URL-osoitteen mukana jokaisessa pyynnössä, ja 5dive torjuu salaamattoman koneen ulkopuolisen päätepisteen.
-  Yksityinen LAN-osoite ei ole poikkeus.
-- **Kunkin paikan oma mallikiinnitys ohittaa profiilin.** Profiili sisältää arvon
-  `ANTHROPIC_DEFAULT_{OPUS,SONNET,HAIKU}_MODEL`, mutta vakiomallin tunnukseen edelleen kiinnitetty paikka
-  epäonnistuu ensimmäisellä vuorollaan ilmoituksella _"Valitussa mallissa on ongelma"_.
-  Anna `--agent <name>` (voidaan toistaa), jotta myös paikat kiinnitetään; resepti tulostaa
-  komennon, jos et tee niin.
+- **Se toimii laivaston isännässä root-palvelimena.** 5sukelluksen verbit vaikuttavat paikallisiin systemd-yksiköihin ja juuren omistamaan osavaltiohakemistoon; ei ole etäkäyttötilaa. Resepti suoritetaan uudelleen `sudo` kautta, kun se ei ole jo root (`--no-sudo` sammuttaa sen ja tulostaa komennon sen sijaan).
+- **Päätepisteen on oltava `https://` ellei se ole takaisinkytkentä.** Agentin API -avain ajaa URL tä jokaisessa pyynnössä, ja 5dive kieltäytyy tavallisesta laatikon ulkopuolisesta päätepisteestä. Yksityinen LAN osoite ei ole poikkeus.
+- **Jokaisen istuimen oma mallineula ylittää profiilin.** Profiilissa on `ANTHROPIC_DEFAULT_{OPUS,SONNET,HAIKU}_MODEL`, mutta istuin, joka on edelleen kiinnitetty osakemallitunnukseen, epäonnistuu ensimmäisessä käännöksessään _"Valitussa mallissa on ongelma"_. Ohita `--agent <name>` (toistettava) kiinnittääksesi myös istuimet; resepti tulostaa komennon, kun et sitä tee.
 
-API-avain annetaan 5divelle **vakiosyötteen** kautta (`--api-key=-`), joten se ei koskaan näy
-`ps`-tulosteessa.
+API -avain luovutetaan 5dive päälle** stdin** (`--api-key=-`), joten se ei koskaan näy `ps` tulosteessa.
 
-Kun profiili kohdistetaan yksittäisen mallin sijasta OmniRoute-**yhdistelmään**, parvi saa
-palveluntarjoajan vikasietoisen vaihdon: kun ensisijainen päätepiste kaatui kokonaan kesken vuoron
-kohteessa [#11578](https://github.com/diegosouzapw/OmniRoute/issues/11578) tallennetussa ajossa, agentti suoritti
-jäljellä olevat vaiheensa varapalvelussa eikä tuonut käyttökatkoa koskaan näkyviin.
+Profiilin osoittaminen OmniRoute merkkiin** yhdistelmä** Yksittäisen mallin sijasta laitekannan toimittajan vikasieto tapahtuu: kun ensisijainen päätepiste tyrehtyi [#11578](https://github.com/cheaper-inference/OmniRoute/issues/11578) ssä tallennetun ajon puolivälissä, agentti suoritti jäljellä olevat vaiheet varavaiheessa eikä koskaan selvinnyt katkosta.
 
 ---
 
-## Perus-URL-käytännöt (mitkä työkalut tarvitsevat `/v1`:n)
+## URL -perussopimukset (mitkä työkalut haluavat `/v1`)
 
-OmniRoute tarjoaa OpenAI-rajapinnan polussa `/v1`, Anthropic-rajapinnan juuressa
-ja natiivin Gemini-rajapinnan polussa `/v1beta`. Jokainen integraatio on määritetty työkalun
-odottamaan muotoon (vahvistettu komentojen lähdekoodista):
+OmniRoute paljastaa OpenAI pinnan kohdassa `/v1`, Anthropic -pinnan juuressa ja alkuperäisen Gemini -pinnan kohdassa `/v1beta`. Jokainen integraatio on kytketty muotoon, jonka sen työkalu odottaa (varmistettu komentolähteessä):
 
-| Integraatio                                                                | Kirjoitettava perus-URL | `/v1`?                                    |
-| -------------------------------------------------------------------------- | ----------------------- | ----------------------------------------- |
-| `setup-cline` (`openAiBaseUrl`)                                            | juuri                   | Ei — Cline lisää `/v1/chat/completions`   |
-| `setup-goose` (`OPENAI_HOST`)                                              | juuri                   | Ei — Goose lisää polun                    |
-| `setup-aider` (`OPENAI_API_BASE`)                                          | juuri                   | Ei — LiteLLM lisää `/v1/chat/completions` |
-| `setup-kilo`, `setup-roo`, `setup-continue`, `setup-crush`, `setup-cursor` | `/v1`:n kanssa          | Kyllä                                     |
-| `setup-zed` (`language_models.openai_compatible.omniroute.api_url`)        | `/v1`:n kanssa          | Kyllä                                     |
-| `setup-claude` (`ANTHROPIC_BASE_URL`), `launch`                            | juuri                   | Ei — Claude Code lisää `/v1/messages`     |
-| `setup-codex`, `launch-codex` (`model_providers.omniroute.base_url`)       | `/v1`:n kanssa          | Kyllä                                     |
-| `setup-qwen` (`modelProviders.openai[].baseUrl`)                           | `/v1`:n kanssa          | Kyllä                                     |
-| `run gemini` (`GOOGLE_GEMINI_BASE_URL`)                                    | juuri                   | Ei — SDK lisää `/v1beta/models/…`         |
-| `setup-5dive` (`ANTHROPIC_BASE_URL` todennusprofiilissa)                   | juuri                   | Ei — Claude Code lisää `/v1/messages`     |
+| Integrointi                                                                | Base URL kirjoitettu | `/v1`?                                        |
+| -------------------------------------------------------------------------- | -------------------- | --------------------------------------------- |
+| `setup-cline` (`openAiBaseUrl`)                                            | juuri                | Ei – Cline liittää `/v1/chat/completions`     |
+| `setup-goose` (`OPENAI_HOST`)                                              | juuri                | Ei – Goose liittää polun                      |
+| `setup-aider` (`OPENAI_API_BASE`)                                          | juuri                | Ei – LiteLLM liittää `/v1/chat/completions`   |
+| `setup-kilo`, `setup-roo`, `setup-continue`, `setup-crush`, `setup-cursor` | `/v1` kanssa         | Kyllä                                         |
+| `setup-zed` (`language_models.openai_compatible.omniroute.api_url`)        | `/v1` kanssa         | Kyllä                                         |
+| `setup-claude` (`ANTHROPIC_BASE_URL`), `launch`                            | juuri                | Ei — Claude -koodi liittää `/v1/messages`     |
+| `setup-codex`, `launch-codex` (`model_providers.omniroute.base_url`)       | `/v1` kanssa         | Kyllä                                         |
+| `setup-qwen` (`modelProviders.openai[].baseUrl`)                           | `/v1` kanssa         | Kyllä                                         |
+| `run gemini` (`GOOGLE_GEMINI_BASE_URL`)                                    | juuri                | Ei – SDK liittää `/v1beta/models/…`           |
+| `setup-5dive` (`ANTHROPIC_BASE_URL` todennusprofiilissa)                   | juuri                | Ei — Claude -koodi liittää `/v1/messages`     |
+| `setup-whycodes` (`[providers.omniroute].base_url`)                        | `/v1` kanssa         | Kyllä – WhyCodes lähettää `/chat/completions` |
 
 ---
 
-## Natiivien riippuvuuksien säilyttäminen päivityksessä: `--include=optional`
+## Natiiviversioiden pitäminen ajan tasalla: `--include=optional`
 
-Kun päivität komennolla `omniroute update` (vahvistamisen jälkeen tai käyttäen valitsinta `--apply`),
-OmniRoute suorittaa asennuksen sisäänrakennetulla valitsimella `--include=optional`:
+Kun päivität komennolla `omniroute update` (vahvistuksen jälkeen tai `--apply` llä), OmniRoute suorittaa asennuksen `--include=optional` llä, joka on kirjoitettu:
 
 ```bash
 npm install -g omniroute@latest --include=optional
 ```
 
-Tämä **ei** ole valitsin, joka annetaan komennolle `omniroute update` — päivittäjä käyttää sitä
-aina. Se takaa, että `optionalDependencies`-riippuvuudet (`better-sqlite3`, `keytar`,
-`tls-client`, LLMLingua SLM -pino) säilyvät päivityksessä, vaikka npm-määrityksissäsi
-olisi asetettu `omit=optional`, mikä muuten poistaisi natiivin SQLite-ajurin ja
-käyttöjärjestelmän avainnippusidoksen ilman ilmoitusta. Voit esikatsella tarkan komennon suorittamatta sitä:
+Tämä on** ei** lippu, jonka annat `omniroute update` — päivittäjä käyttää sitä aina. Se takaa, että `optionalDependencies` (`better-sqlite3`, `keytar`, `tls-client`, LLMLingua SLM pino) selviää päivityksestä, vaikka npm-konfiguraatiossasi olisi `omit=optional` asetettu, mikä muuten putoaisi hiljaa alkuperäisen SQLite ohjaimen ja käyttöjärjestelmän avaimenperän sidoksen. Tarkan komennon esikatselu ilman käyttöä:
 
 ```bash
 omniroute update --dry-run
-# [KUIVA-AJO] Suoritettaisiin: npm install -g omniroute@latest --include=optional
+# [DRY RUN] Would run: npm install -g omniroute@latest --include=optional
 ```
 
-Muut `omniroute update` -valitsimet (vahvistettu lähdekoodista): `--check` (poistumiskoodi 1, jos
-versio on vanhentunut), `--apply` (asenna ilman vahvistuspyyntöä), `--changelog`, `--no-backup`,
-`--yes`.
+Muut `omniroute update` -liput (varmistettu lähteessä): `--check` (poistumisosoite 1, jos se on vanhentunut), `--apply` (asenna ilman kehotusta), `--changelog`, `--no-backup`, `--yes`, `--rollback-on-failure` (katso alla).
+
+### Toipuminen epäonnistuneesta päivityksestä: `--rollback-on-failure`
+
+`omniroute update --rollback-on-failure` (oletuksena pois päältä) asentaa tarkalleen uuden version ja, jos sitä ei voida todistaa toimivaksi, palauttaa edellisen version ja sen tiedot. Kojelaudan päivityspainike tekee saman, kun ominaisuuslippu `MANAGED_UPDATE_ROLLBACK_ENABLED` on päällä (katso [`FEATURE_FLAGS.md`](../reference/FEATURE_FLAGS.md) ). Kun vaihtoehto tai lippu on pois päältä, `omniroute update` ja kojelauta toimivat täsmälleen kuten ennen.
+
+**Tuetut:** globaali npm-asennus Linux ssa, joka toimii CLI-hallittuna palveluna (`omniroute serve --daemon`, pid-tiedosto `DATA_DIR/server/` n alla).** Ei tuettu** (päivitys säilyttää tämän päivän kulkua, ja viesti kertoo miksi): Docker, Electron, Windows, asennukset lähteestä, etualalla oleva valvoja (`omniroute serve` ilman `--daemon`) ja systemd:n tai pm2:n suorittamat palvelut. Tuettu isäntä hylätään ennen kuin mikään muuttuu, kun toinen hallittu päivitys on käynnissä tai kun levy ei pysty tallentamaan tilannekuvaa.
+
+Mitä se tekee, järjestyksessä:
+
+1. Pre-flight: tarkistaa yllä olevan leikkauksen, asennetun version, palveluympäristön (tietohakemisto, portti, ei TLS) ja vapaan levytilan.
+2. Käynnistää irrotetun koordinaattorin, joka suoritetaan pakettipuun ulkopuolelta tulevasta kopiosta, koska `npm install -g` korvaa kyseisen puun. Se ottaa yksinomaisen lukon ja tallentaa tilan `DATA_DIR/managed-update/<operation id>/state.json` ssä.
+3. Pysäyttää palvelun ja kopioi sitten `DATA_DIR` (ilman `managed-update/`) ja asennetun paketin kyseiseen toimintahakemistoon.
+4. Suorittaa `npm install -g omniroute@<exact version> --include=optional --legacy-peer-deps`, käynnistää palvelun uudelleen ja odottaa jopa 3 minuuttia valmiutta.
+5. Valmius tarkoittaa prosessia, joka ei ole yksi pysäytetyistä, kohdeversio levyllä ja `/api/health/ping` vastaa 200 (se tarkistaa SQLite). Vanhan prosessin 200 ei koskaan laske.
+6. Jos tämä epäonnistuu, se pysäyttää ehdokkaan, siirtää ehdokkaan tiedot ja epäonnistuneen pakettipuun sivuun (`candidate-data/` ja `<package>.failed-<id>`; ne säilytetään diagnoosia varten, ei koskaan poisteta), palauttaa tilannevedoksen kerran, käynnistää edellisen version ja todistaa sen valmiiksi samalla tavalla.
+
+Tuloksena on jokin seuraavista: `updated`, `rolled-back` (exit 1, edellinen versio on taas käynnissä), `manual-recovery` (exit 1) tai `unsupported`. `manual-recovery` jälkeen tilannekuva säilyy ja komento tulostaa vaiheet; lyhyesti sanottuna: suorita `omniroute stop`, siirrä nykyinen `DATA_DIR` sisältö sivuun (älä poista niitä), kopioi `DATA_DIR/managed-update/<operation id>/data-snapshot/` takaisin, asenna edellinen versio tarvittaessa uudelleen (`npm install -g omniroute@<previous>`), sitten `omniroute serve --daemon`. Kopio edellisestä paketista on datavedoksen (`previous-package/`) vieressä. Onnistuessa ja puhtaan palautuksen yhteydessä tilannekuvakopiot poistetaan; tilatiedosto, lokit ja säilytetyt vika-artefaktit säilyvät.
+
+Tiedossa olevat rajoitukset: palvelu on poissa paketin vaihdon aikana ja ehdokas vastaa todelliseen liikenteeseen valmiusikkunansa aikana. Kojelautaistunto näkee lyhyen käyttökatkon; sivu säilyttää viimeisen tunnetun vaiheen ja lukee lopullisen tuloksen id:llä (`GET /api/system/version?operationId=<id>`, management auth), kun palvelin on palannut.
 
 ---
 

@@ -5,61 +5,79 @@
 ---
 
 > **Vir resnice:** `src/lib/compliance/`, `src/app/api/compliance/`
-> **Zadnja posodobitev:** 2026-06-28 — v3.8.40
 
-OmniRoute beleži skrbniška dejanja, dogodke preverjanja pristnosti, spremembe življenjskega cikla poverilnic ponudnikov in klice orodij MCP v revizijske tabele, podprte s SQLite. Ta stran opisuje, kaj se beleži, kje so podatki shranjeni, kako dolgo se hranijo, kako lahko ključi API onemogočijo beleženje in kako poizvedovati po podatkih.
+OmniRoute beleži skrbniška dejanja, dogodke preverjanja pristnosti, spremembe življenjskega cikla poverilnic ponudnika in klice orodja MCP v revizijske tabele, podprte s SQLite. Ta stran pokriva, kaj se beleži, kje živi, kako dolgo se hrani, kako se lahko ključi API odjavi in kako poizvedovati po podatkih.
 
-Implementacija je v `src/lib/compliance/index.ts` (T-43 — »Nadzor skladnosti«) in `src/lib/compliance/providerAudit.ts`. Revizijski zapisi nikoli ne sprožijo izjeme: ob kakršni koli napaki je klic tiho prezrt, zato revizijsko beleženje ne more prekiniti glavnega toka zahteve.
+Izvedba živi v `src/lib/compliance/index.ts` (T-43 — "Kontrole skladnosti") in `src/lib/compliance/providerAudit.ts`. Revizijski zapisi se nikoli ne vržejo: ob vsaki napaki se klic tiho pogoltne, tako da revizijsko beleženje ne more prekiniti glavnega toka zahteve.
 
 ## Kaj se beleži
 
 ### Skrbniški revizijski dogodki (`audit_log`)
 
-Vsak klic `logAuditEvent({ action, actor, target, details, ... })` ustvari eno vrstico. Nizi dejanj sledijo vzorcu `domain.verb` (ali `domain.verb.outcome`). Potrjene vrste dejanj v izvornem drevesu vključujejo:
+Vsak klic funkcije `logAuditEvent({ action, actor, target, details, ... })` ustvari
+eno vrstico. Nizi dejanj sledijo vzorcu
+`domain.verb` (ali `domain.verb.outcome`). Potrjene vrste dejanj v drevesu
+vključujejo:
 
-| Dejanje                              | Vir                                     |
-| ------------------------------------ | --------------------------------------- |
-| `auth.login.success`                 | `src/app/api/auth/login/route.ts`       |
-| `auth.login.failed`                  | `src/app/api/auth/login/route.ts`       |
-| `auth.login.locked`                  | `src/app/api/auth/login/route.ts`       |
-| `auth.login.error`                   | `src/app/api/auth/login/route.ts`       |
-| `auth.login.misconfigured`           | `src/app/api/auth/login/route.ts`       |
-| `auth.login.setup_required`          | `src/app/api/auth/login/route.ts`       |
-| `auth.logout.success`                | `src/app/api/auth/logout/route.ts`      |
-| `provider.credentials.created`       | `src/app/api/providers/route.ts`        |
-| `provider.credentials.updated`       | `src/app/api/providers/[id]/route.ts`   |
-| `provider.credentials.revoked`       | `src/app/api/providers/[id]/route.ts`   |
-| `provider.credentials.batch_revoked` | `src/app/api/providers/route.ts`        |
-| `sync.token.created`                 | `src/app/api/sync/tokens/route.ts`      |
-| `sync.token.revoked`                 | `src/app/api/sync/tokens/[id]/route.ts` |
-| `compliance.cleanup`                 | `src/lib/compliance/index.ts`           |
+| Dejanje                              | Vir                                      |
+| ------------------------------------ | ---------------------------------------- |
+| `auth.login.success`                 | `src/app/api/auth/login/route.ts`        |
+| `auth.login.failed`                  | `src/app/api/auth/login/route.ts`        |
+| `auth.login.locked`                  | `src/app/api/auth/login/route.ts`        |
+| `auth.login.error`                   | `src/app/api/auth/login/route.ts`        |
+| `auth.login.misconfigured`           | `src/app/api/auth/login/route.ts`        |
+| `auth.login.setup_required`          | `src/app/api/auth/login/route.ts`        |
+| `auth.logout.success`                | `src/app/api/auth/logout/route.ts`       |
+| `provider.credentials.created`       | `src/app/api/providers/route.ts`         |
+| `provider.credentials.updated`       | `src/app/api/providers/[id]/route.ts`    |
+| `provider.credentials.revoked`       | `src/app/api/providers/[id]/route.ts`    |
+| `provider.credentials.batch_revoked` | `src/app/api/providers/route.ts`         |
+| `sync.token.created`                 | `src/app/api/sync/tokens/route.ts`       |
+| `sync.token.revoked`                 | `src/app/api/sync/tokens/[id]/route.ts`  |
+| `compliance.cleanup`                 | `src/lib/compliance/index.ts`            |
+| `api_key.auth.touch`                 | `src/server/authz/policies/clientApi.ts` |
 
-Vsak vnos zajema `action`, `actor` (privzeto `"system"`), `target`, `details`/`metadata` (JSON), `ip_address`, `resource_type`, `status`, `request_id` in `timestamp`. Občutljivi ključi (`apiKey`, `accessToken`, `refreshToken`, `password`, vse, kar se ujema z `*token`/`*secret`/`*apikey`, itd.) se pred zapisom vrstice rekurzivno zakrijejo z `"[redacted]"`.
+Vsak vnos zajema `action`, `actor` (privzeto `"system"`), `target`,
+`details`/`metadata` (JSON), `ip_address`, `resource_type`, `status`,
+`request_id` in `timestamp`. Občutljivi ključi (`apiKey`, `accessToken`,
+`refreshToken`, `password`, vse, kar se ujema z vzorci `*token`/`*secret`/`*apikey`,
+itd.) se pred zapisom vrstice rekurzivno nadomestijo z vrednostjo `"[redacted]"`.
+
+Vrstice `api_key.auth.touch` beležijo uspešne bralne operacije metapodatkov
+ključev API in odkrivanja (GET/HEAD), ki nikoli ne dosežejo dnevnika zahtev:
+kateri ključ je bil uporabljen, kdaj in normalizirano pot; vnosi se združujejo
+in omejijo na 1.000 vrstic. Ključi z možnostjo `noLog` in okoljski ključ se
+preskočijo. IP-naslov in uporabniški agent klicatelja se dodata samo, ko je
+zastavica funkcije `API_KEY_AUDIT_CLIENT_DETAILS_ENABLED` vklopljena
+(privzeto je izklopljena).
 
 ### Klici orodij MCP (`mcp_tool_audit`)
 
-Vsak klic orodja MCP zapiše vrstico prek `open-sse/mcp-server/audit.ts`. Shema (iz `src/lib/db/migrations/002_mcp_a2a_tables.sql`):
+Vsak priklic orodja MCP zapiše vrstico prek
+`open-sse/mcp-server/audit.ts`. Shema (iz
+`src/lib/db/migrations/002_mcp_a2a_tables.sql`):
 
-| Stolpec          | Opombe                                |
-| ---------------- | ------------------------------------- |
-| `id`             | samodejno povečanje                   |
-| `tool_name`      | identifikator orodja MCP              |
-| `input_hash`     | sha256 vhoda (vsebina se ne shrani)   |
-| `output_summary` | kratek, skrajšan povzetek             |
-| `duration_ms`    | pretečeni čas                         |
-| `api_key_id`     | klicatelj (lahko je ničelna vrednost) |
-| `success`        | `1` / `0`                             |
-| `error_code`     | končna koda napake ob neuspehu        |
-| `created_at`     | časovni žig ISO                       |
+| Stolpec          | Opombe                                         |
+| ---------------- | ---------------------------------------------- |
+| `id`             | samodejno povečevanje                          |
+| `tool_name`      | identifikator orodja MCP                       |
+| `input_hash`     | sha256 vhodnih podatkov (vsebina se ne shrani) |
+| `output_summary` | kratek, skrajšan povzetek                      |
+| `duration_ms`    | pretečeni čas                                  |
+| `api_key_id`     | klicatelj (lahko `null`)                       |
+| `success`        | `1` / `0`                                      |
+| `error_code`     | končna koda napake ob neuspehu                 |
+| `created_at`     | časovni žig ISO                                |
 
-### Dnevniki zahtev/uporabe
+### Dnevniki zahtev / uporabe
 
-To so operativni telemetrijski podatki (in ne izključno skrbniška revizija), vendar uporabljajo isti postopek hrambe:
+To so operativni telemetrijski podatki (ne strogo skrbniški revizijski podatki),
+vendar uporabljajo isti cevovod za hrambo:
 
 - `usage_history` — zbirni podatki o uporabi za posamezno zahtevo
-- `call_logs` — celoten dnevniški zapis posamezne zahteve (velja omejitev števila vrstic, glejte spodaj)
-- `proxy_logs` — dnevnik prometa posredniškega strežnika (velja omejitev števila vrstic)
-- `request_detail_logs` — starejši podrobni dnevnik zahtev (še vedno se obrezuje, če je prisoten)
+- `call_logs` — celoten dnevnik posamezne zahteve (z omejitvijo števila vrstic, glejte spodaj)
+- `proxy_logs` — dnevnik prometa posredniškega strežnika (z omejitvijo števila vrstic)
+- `request_detail_logs` — podrobni podedovani dnevnik zahtev (če je prisoten, se še vedno obrezuje)
 
 ## Shema shranjevanja
 
@@ -112,32 +130,33 @@ tabelo `request_detail_logs` in lokalne artefakte zahtev v
 Privzete vrednosti so določene v `src/lib/logEnv.ts`
 (`DEFAULT_APP_LOG_RETENTION_DAYS = 7`, `DEFAULT_CALL_LOG_RETENTION_DAYS = 7`).
 
-## Izključitev `noLog` (za posamezen ključ API)
+## `noLog` Opt-Out (na ključ API )
 
-Ključe API je mogoče označiti tako, da se promet njihovih nadaljnjih klicev ne
-beleži. Oznaka je shranjena v tabeli `api_keys` (`no_log INTEGER DEFAULT 0`) in
-se zrcali v množico v pomnilniku za hitre poizvedbe na kritični poti.
+ključe API je mogoče označiti z zastavico, tako da se njihov nadaljnji klicni promet ne beleži. Zastavica živi v tabeli `api_keys` (`no_log INTEGER DEFAULT 0`) in se zrcali v nabor v pomnilniku za iskanje po vročih poteh.
 
 ```bash
-# Ustvarite ključ brez beleženja (zahtevano je skrbniško preverjanje pristnosti)
+# Create a no-log key (management auth required)
 curl -X POST http://localhost:20128/api/keys \
   -H "Cookie: auth_token=..." \
   -H "Content-Type: application/json" \
   -d '{"name": "Privacy key", "noLog": true}'
 ```
 
-Pomožne funkcije (`src/lib/compliance/index.ts`):
+Pomočniki (`src/lib/compliance/index.ts`):
 
-- `setNoLog(apiKeyId, true|false)` — vklopi ali izklopi vnos v pomnilniku
-- `isNoLog(apiKeyId)` — preveri se na poti zahteve; če vnos ni na voljo, uporabi
-  predpomnjeno branje vrednosti `api_keys.no_log` z veljavnostjo 30 s
-- `NO_LOG_API_KEY_IDS` (okoljska spremenljivka, vrednosti ločene z vejicami) —
-  ob zagonu se vnaprej naloži v množico v pomnilniku; uporabno, kadar stolpca ne
-  morete spreminjati neposredno
+- `setNoLog(apiKeyId, true|false)` — preklop vnosa v pomnilniku
+- `isNoLog(apiKeyId)` — preverjeno na poti zahteve; pade nazaj na 30 s predpomnjeno branje iz `api_keys.no_log`
+- `NO_LOG_API_KEY_IDS` (env, ločeno z vejicami) — vnaprej naložen v nabor v pomnilniku ob zagonu; uporabno, ko ne morete neposredno preklopiti stolpca
 
-`noLog` **ne** vpliva na skrbniške revizijske dogodke (prijave, spremembe
-ponudnikov, klice orodij MCP itd.) — izključiti je mogoče le beleženje prometa
-posameznih zahtev.
+Administrativni revizijski dogodki (prijava, spremembe ponudnika, klici orodja MCP itd.) so** ne** vpliva `noLog` — samo beleženje prometa na zahtevo je onemogočeno.
+
+### Zavrnitev na zahtevo (`x-omniroute-no-log`)
+
+Odjemalec lahko izloči eno samo zahtevo za sklepanje iz obstojnosti koristne obremenitve, ne da bi ustvaril namenski ključ. Na zahtevo pošljite `x-omniroute-no-log: true` (sprejeta sta tudi `1` in `yes`, ne razlikujeta med velikimi in malimi črkami). Velja za vsako družinsko pot klepeta, ki teče skozi upravljalnik klepeta: zaključki klepeta, odgovori, sporočila, zaključki in pot, združljiva z Gemini. Vrstica dnevnika klicev je še vedno zapisana s časovnim žigom, modelom, ponudnikom, statusom, trajanjem in številom žetonov, vendar so `request_body`, `response_body`, povzetki zahtev in artefakti cevovoda izpuščeni.
+
+Glava je ORed z zastavico ključa: ključ brez dnevnika ostane brez dnevnika ne glede na glavo in glava ne more znova omogočiti beleženja za ključ brez dnevnika. Glava se odstrani, preden se zahteva posreduje navzgor.
+
+Ta glava je** ne** onemogočite ekstrakcijo pomnilnika ali semantični predpomnilnik. Zraven pošljite `x-omniroute-no-memory: true` in `x-omniroute-no-cache: true`, ko tudi zahteva ne sme obdržati vsebine v teh podsistemih.
 
 ## REST API
 

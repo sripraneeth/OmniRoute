@@ -16,51 +16,50 @@ Tá OmniRoute MCP ionsuite. Tosaigh é le:
 omniroute --mcp
 ```
 
-Nó tríd an iompar open-sse:
+Nó tríd an iompar sse oscailte:
 
 ```bash
-# Iompar HTTP insruthaithe (port 20130)
-omniroute --dev  # Tosaíonn MCP go huathoibríoch ar an gcríochphointe /mcp
+# Streamable HTTP transport (default port 20128, in-process on the dashboard server)
+omniroute                                          # start the dashboard server
+omniroute mcp enable --transport streamable-http   # from another shell; HTTP is off by default
+# Client endpoint: http://localhost:20128/api/mcp/stream
+# stdio: omniroute --mcp
 ```
 
-Bíonn na hiompair HTTP (`sse` / `streamable-http`, arna soláthar laistigh den phróiseas ag freastalaí an deais)
-díchumasaithe de réir réamhshocraithe agus roimhe seo níorbh fhéidir iad a scoránú ach ón leathanach `/dashboard/mcp`. Ó v3.8.51 ar aghaidh
-tá na cumais chéanna ag an CLI:
+Tá na hiompair HTTP (`sse` / `streamable-http`, a bhfreastalaíonn an freastalaí deais orthu in-phróiseála) múchta de réir réamhshocraithe agus ní raibh siad in ann ach scoránaigh ón leathanach `/dashboard/mcp` amháin roimhe seo. Mar v3.8.51 tá paireacht ag an CLI :
 
 ```bash
-omniroute mcp status                                  # cumasaithe/ar líne, iompar, líon uirlisí
+omniroute mcp status                                  # enabled/online, transport, tool count
 omniroute mcp enable [--transport stdio|sse|streamable-http]
 omniroute mcp disable
-omniroute mcp restart                                 # athshocraíonn sé seisiúin ghníomhacha sse/streamable-http
+omniroute mcp restart                                 # resets active sse/streamable-http sessions
 ```
 
-Déanann `mcp enable`/`mcp disable` iarratas PATCH ar an socrú céanna `mcpEnabled` (agus, go roghnach, `mcpTransport`)
-a scoránaíonn an deais trí `/api/settings`. Glaonn `mcp restart` ar `POST /api/mcp/restart`: dúnann sé
-seisiúin ghníomhacha `sse`/`streamable-http` ionas go n-ath-thúsaítear go glan iad leis an gcéad iarratas eile, seolann sé
-`409` ar ais má tá MCP díchumasaithe, agus `501` don iompar `stdio` (is leis na cliaint stdio a bhfo-phróiseas
-féin — níl aon hanla laistigh den phróiseas ann lena atosú).
+`mcp enable`/`mcp disable` PATCH an `mcpEnabled` céanna (agus go roghnach `mcpTransport`) ag socrú an deais scoránaigh trí `/api/settings`. glaonna `mcp restart` `POST /api/mcp/restart`: deora sé síos seisiúin `sse`/`streamable-http` gníomhach agus mar sin ath-thionscnaíonn an chéad iarratas eile go glan, filleann `409` má tá MCP díchumasaithe, agus `501` le haghaidh an iompair `stdio` (tá a bhfophróiseas féin ag cliaint stdio — níl aon láimhseáil in-phróiseas le atosú).
 
 ## Iompar
 
-Nochtaíonn an freastalaí MCP trí iompar, go léir bunaithe ar an mbonn chruthaitheoir céanna `createMcpServer()`:
+Nochtann an freastalaí MCP trí iompar, gach ceann acu le tacaíocht ón monarcha `createMcpServer()` céanna:
 
-| Iompar            | An áit                                      | Cathain le húsáid                                                  |
-| :---------------- | :------------------------------------------ | :----------------------------------------------------------------- |
-| `stdio`           | `open-sse/mcp-server/server.ts`             | Comhtháthuithe IDE (Claude Desktop, Cursor, srl.)                  |
-| `sse`             | `POST/GET /api/mcp/sse` trí `httpTransport` | Cliaint brabhsálaí/oibríochtaí a dteastaíonn sruth imeachtaí uathu |
-| `streamable-http` | `POST/GET/DELETE /api/mcp/stream`           | Cliaint HTTP il-seisiún (`mcp-session-id` ceanntásc)               |
+| Iompar            | Cá                                           | Cathain a úsáid                                          |
+| :---------------- | :------------------------------------------- | :------------------------------------------------------- |
+| `stdio`           | `open-sse/mcp-server/server.ts`              | comhtháthú IDE (Claude Desktop, Cursor, etc.)            |
+| `sse`             | `POST/GET /api/mcp/sse` tríd `httpTransport` | cliaint Browser/agent a dteastaíonn sruth imeachta uathu |
+| `streamable-http` | `POST/GET/DELETE /api/mcp/stream`            | Cliaint HTTP ilseisiún (ceanntásc `mcp-session-id` )     |
 
-Roghnaítear an t-iompar HTTP gníomhach (`sse` nó `streamable-http') le socrúchán `mcpTransport`. Nuair a athraítear iompair, dúnann sé seisiúin reatha ar an iompar eile.
+Roghnaíonn an suíomh `mcpTransport` iompar gníomhach HTTP (`sse` nó `streamable-http`). Dúnann malartú iompair na seisiúin atá ann cheana féin ar an iompar eile.
 
-### Rochtain iargúlta (tearmann scóip an bhainistíochta)
+### Cianrochtain (bainistigh seachbhóthar scóip)
 
-Tá `/api/mcp/*` sa tairm `LOCAL_ONLY` (`src/server/authz/routeGuard.ts`) - de réir réamhshocraithe, ní féidir ach freastraitheoirí traschlasta (`localhost`, `127.0.0.1`, `::1`) teacht air. Ó v3.8.2, is féidir le cliaint nach iad iad féin traschlasta ceangal má chuireann siad `Authorization: Bearer <api-key>` i láthair a bhfuil an scóip `manage` ag an eochair. Is é seo an t-aon bhealach le teagmháil a dhéanamh leis an bhfreastalaí iargúlta MCP trí tunel, seachfhreastalaí cumhdaigh, óstainm poiblí.
+Tá `/api/mcp/*` sa chiseal LOCAL_ONLY (`src/server/authz/routeGuard.ts`). Aithníonn an garda bealaigh lúb ar ais agus piaraí LAN príobháideacha iontaofa. Is féidir le cliaint eile na hiompróirí a bhaint amach nuair a bhíonn an seachbhóthar `/api/mcp/` cumraithe cumasaithe agus cuireann siad `Authorization: Bearer <api-key>` i láthair le `mcp:connect`, `manage` nó `admin`. Féadfaidh seisiún fíordheimhnithe ar an deais an seachbhóthar seo a shásamh freisin.
+
+I gcás cliant iargúlta MCP amháin, deonaigh `mcp:connect` móide scóip na n-uirlisí a theastaíonn uaidh; mar shampla, ceadaíonn `mcp:connect` agus `read:health` nascadh agus glaoch `omniroute_get_health`. Ní údaraíonn raon feidhme an cheangail amháin oibríochtaí uirlisí. Tá seiceálacha raon feidhme uirlisí éigeantach le haghaidh eochracha HTTP/SSE gan `manage` nó `admin`, beag beann ar `OMNIROUTE_MCP_ENFORCE_SCOPES`.
 
 ```bash
-# Deonaigh scóip bainistíochta: oscail an leathanach Eochracha API sa deais agus cuir go bhfuil
-# "Rochtain Bhainistíochta" air san eochair, nó POST scopes:["manage"] agus tú ag cruthú.
+# Create an OmniRoute key with mcp:connect and the required tool scopes.
+# A key with manage or admin also passes the remote route gate.
 
-# Ansin ceangail ó chliant iargúlta MCP:
+# Then connect from a remote MCP client:
 curl -i \
   -H "Host: your-public-host.example" \
   -H "Authorization: Bearer sk-…" \
@@ -70,7 +69,17 @@ curl -i \
   https://your-public-host.example/api/mcp/stream
 ```
 
-Filleann eochair nach bhfuil scóip bainistíochta aici (nó gan Bearer) `403 LOCAL_ONLY`. Ní féidir an t-iarmhír comharsanachta `/api/cli-tools/runtime/*` a sheachbhóthar go feasach - féach [Tairmeanna Cosanta Acmhainní — Marcáil Tharmainn Scóip Bainistíochta](../security/ROUTE_GUARD_TIERS.md#manage-scope-carve-out).
+Tugann cliant seachtrach nach bhfuil in ann an seachbhóthar cumasaithe a shásamh ar ais `403 LOCAL_ONLY`. Má dhíchumasaítear `localOnlyManageScopeBypassEnabled` nó má bhaintear an réimír `/api/mcp/`, díchumasaítear an rochtain sheachtrach sin fiú i gcás eochair bhainistíochta. Ní féidir an réimír sibling `/api/cli-tools/runtime/*` a sheachbhóthar d'aon ghnó — féach [Route Guard Tiers — Bainistigh-scóip carve-out](../security/ROUTE_GUARD_TIERS.md#manage-scope-carve-out).
+
+### Bailíochtú tionscnaimh
+
+Tar éis fíordheimhnithe, tá a cheanntásc `Origin` bailíochtaithe ag gach iarratas chun `/api/mcp/*` — an iompair agus na bealaí bainistíochta ar nós `status`, `tools`, `audit` agus `restart` —, is cuma cad é an glaoiteoir (eochair API, CLI chomhartha, seisiún deais, nó loopback gan ainm le logáil isteach faoi mhíchumas). Is é seo an chosaint DNS-athcheangail a éilíonn an tsonraíocht MCP Streamable HTTP.
+
+- **Gan ceanntásc `Origin`** → ceadaithe. Ní sheolann na cliaint OmniRoute CLI, SDK agus IDE ceann.
+- **Ceadaithe `Origin`** → `localhost`, `127.0.0.1` nó `[::1]` ar aon chalafort, nó de bhunadh poiblí OmniRoute féin: `OMNIROUTE_PUBLIC_BASE_URL` / `NEXT_PUBLIC_BASE_URL` / `NEXT_PUBLIC_APP_URL`, tionscnamh seolta ar aghaidh seachfhreastalaí iontaofa (`OMNIROUTE_TRUST_PROXY`, nuair nach bhfuil bonn URL socraithe), nó óstach díreach loopback/LAN IP. Ní chuireann an ceanntásc `Host` ina aonar riamh muinín as bunús.
+- **Aon `Origin` eile , lena n-áirítear `null`** → `403` le comhlacht earráide JSON-RPC: `id: null`, `error.code: -32000`, `error.data.code: "INVALID_ORIGIN"`. Glactar fós le seisiún deais a thaispeánann comhartha CSRF bailí, mar a scríobhann deais eile.
+
+Riachtanais cliant MCP brabhsálaí taobh thiar de seachfhreastalaí droim ar ais `OMNIROUTE_PUBLIC_BASE_URL`; níl aon chead-liosta ann do bhunús eile. Ní dhéantar réamheitilt CORS (`OPTIONS`) a sheiceáil le Bunús; is é an t-iarratas a leanas.
 
 ## Cumraíocht IDE
 
@@ -100,19 +109,19 @@ Cursor, Cline, agus socrú cliaint MCP comhoiriúnach.
 
 ## Uirlisí Casta (11) — Céim 2
 
-| Uirlis                             | Scóip                                | Cur Síos                                                                                                     |
-| :--------------------------------- | :----------------------------------- | :----------------------------------------------------------------------------------------------------------- |
-| `omniroute_simulate_route`         | `read:health`, `read:combos`         | Insamhladh ródaithe tirim le crann titim-siar                                                                |
-| `omniroute_set_budget_guard`       | `write:budget`                       | Buiséad seisiúin le gníomh díghrádaithe/coisc/foláirimh                                                      |
-| `omniroute_set_routing_strategy`   | `write:combos`                       | Nuashonraigh straitéis combo ag am rite (tosaíocht/meáite/uathoibríoch/srl.)                                 |
-| `omniroute_set_resilience_profile` | `write:resilience`                   | Cuir i bhfeidhm réamhshocrú athléimneachta `ionsaitheach` / `cothrom` / `coimeádach`                         |
-| `omniroute_test_combo`             | `execute:completions`, `read:combos` | Tástáil bheo ar gach soláthróir i gcombo ag úsáid glao fíor-uasshrutha                                       |
-| `omniroute_get_provider_metrics`   | `read:health`                        | Méadracht in aghaidh an tsoláthróra le latency p50/p95/p99 agus staid scoradáin chiorcaid                    |
-| `omniroute_best_combo_for_task`    | `read:combos`, `read:health`         | Mol combo de réir chineál tasc le srianta buiséid/latency                                                    |
-| `omniroute_explain_route`          | `read:health`, `read:usage`          | Mínigh cén fáth ar ródaíodh iarratas chuig soláthróir (fachtóirí scórála + titim-siar)                       |
-| `omniroute_get_session_snapshot`   | `read:usage`                         | Léargas iomlán seisiúin: costas, comharthaí, samhlacha/soláthróirí is fearr, earráidí, garda buiséid         |
-| `omniroute_db_health_check`        | `read:health`, `write:resilience`    | Diagnóisigh (agus deisigh go roghnach) sruth bunachair shonraí cosúil le tagairtí combo briste / ró-eangacha |
-| `omniroute_sync_pricing`           | `pricing:write`                      | Sync sonraí praghsála ó fhoinsí seachtracha (LiteLLM); tacaíonn sé le `dryRun`                               |
+| Uirlis                             | Scóip                                | Cur síos                                                                                                                |
+| :--------------------------------- | :----------------------------------- | :---------------------------------------------------------------------------------------------------------------------- |
+| `omniroute_simulate_route`         | `read:health`, `read:combos`         | Insamhladh ródúcháin tirim-rith le crann cúl-ais                                                                        |
+| `omniroute_set_budget_guard`       | `write:budget`                       | Buiséad an tseisiúin le gníomh degrade/block/alert                                                                      |
+| `omniroute_set_routing_strategy`   | `write:combos`                       | Nuashonraigh straitéis teaglama ag am rite (priority/weighted/auto/etc.)                                                |
+| `omniroute_set_resilience_profile` | `write:resilience`                   | Cuir réamhshocrú athléimneachta `aggressive` / `balanced` / `conservative` i bhfeidhm                                   |
+| `omniroute_test_combo`             | `execute:completions`, `read:combos` | Tástáil bheo ar gach soláthraí i teaglama ag baint úsáide as fíorghlao réamhtheachtacha                                 |
+| `omniroute_get_provider_metrics`   | `read:health`                        | Méadracht in aghaidh an tsoláthraí le latency p50/p95/p99 agus staid scoradáin chiorcaid                                |
+| `omniroute_best_combo_for_task`    | `read:combos`, `read:health`         | Mol teaglama de réir cineáil taisc le srianta budget/latency                                                            |
+| `omniroute_explain_route`          | `read:health`, `read:usage`          | Mínigh cén fáth ar cuireadh iarratas ar aghaidh chuig soláthraí (fachtóirí scórála + fallbacks)                         |
+| `omniroute_get_session_snapshot`   | `read:usage`                         | Léiriú den seisiún iomlán: costas, comharthaí, barr models/providers, earráidí, garda buiséid                           |
+| `omniroute_db_health_check`        | `read:health`, `write:resilience`    | Diagnóisigh (agus go roghnach uathdheisiú) sruth an bhunachar sonraí cosúil le teaglama briste / sraitheanna dílleachta |
+| `omniroute_sync_pricing`           | `pricing:write`                      | Sioncronaigh sonraí praghsála ó fhoinsí seachtracha (LiteLLM); tacaíonn `dryRun`                                        |
 
 ## Uirlisí Taisce (2)
 
@@ -123,54 +132,40 @@ Cursor, Cline, agus socrú cliaint MCP comhoiriúnach.
 
 ## Uirlisí Comhbhrú (13)
 
-| Uirlis                              | Scóip               | Cur Síos                                                                                                                                           |
-| :---------------------------------- | :------------------ | :------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `omniroute_compression_status`      | `read:compression`  | Socruithe comhbhrú, achoimre anailísíochta, agus staitisticí feasach-taisce (ionchuimsíonn sé meiteashonraí `analytics.mcpDescriptionCompression`) |
-| `omniroute_compression_configure`   | `write:compression` | Cumraigh modh comhbhrú, tairseach, cóimheas sprice, caomhnú córas-leid, scorán comhbhrú tuairisc MCP                                               |
-| `omniroute_set_compression_engine`  | `write:compression` | Roghnaigh an t-inneall gníomhach (off/caveman/rtk/stacked) agus déine Caveman/RTK                                                                  |
-| `omniroute_list_compression_combos` | `read:compression`  | Liostaigh combos comhbhrú ainmnithe agus a bpíblínte innill                                                                                        |
-| `omniroute_compression_combo_stats` | `read:compression`  | Anailísíocht grúpáilte de réir combo comhbhrú agus innill                                                                                          |
-| `omniroute_ccr_store`               | `write:compression` | Stóráil ábhar aonraithe-ghlaoiteora sa stóras CCR cuimhne-teoranta agus fill marcóir móide tagairt `ccr://`                                        |
-| `omniroute_ccr_retrieve`            | `read:compression`  | Aisghabh ábhar CCR go hiomlán nó le modhanna ceann, eireaball, línte, grep, agus staitisticí                                                       |
-| `omniroute_ccr_inspect`             | `read:compression`  | Scrúdaigh meiteashonraí CCR úinéireachta-ghlaoiteora gan ábhar a thabhairt ar ais                                                                  |
-| `omniroute_ccr_list`                | `read:compression`  | Liostaigh meiteashonraí págánaithe do bhlocanna CCR úinéireachta-ghlaoiteora                                                                       |
-| `omniroute_ccr_delete`              | `write:compression` | Scrios bloc CCR úinéireachta-ghlaoiteora                                                                                                           |
-| `omniroute_ccr_stats`               | `read:compression`  | Tuairiscigh úsáid chuimhne scóip-ghlaoiteora, cuntair shaolré, agus teorainneacha stórais                                                          |
-| `omniroute_rtk_discover`            | `read:compression`  | Faigh amach torann athfhillteach i samplaí aschuir RTK rogha-iontrála                                                                              |
-| `omniroute_rtk_learn`               | `read:compression`  | Gine dréacht scagaire RTK in-athbhreithnithe ó shamplaí rogha-iontrála                                                                             |
+| Uirlis                              | Scóip               | Cur síos                                                                                                                                                     |
+| :---------------------------------- | :------------------ | :----------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `omniroute_compression_status`      | `read:compression`  | Socruithe comhbhrú, achoimre anailísíochta, agus staitisticí ar an eolas faoi thaisce (lena n-áirítear meiteashonraí `analytics.mcpDescriptionCompression` ) |
+| `omniroute_compression_configure`   | `write:compression` | Cumraigh mód comhbhrú, tairseach, cóimheas sprice, caomhnú pras córais, scorán comhbhrú tuairisc MCP                                                         |
+| `omniroute_set_compression_engine`  | `write:compression` | Roghnaigh an t-inneall gníomhach (off/caveman/rtk/stacked) agus an déine Caveman/RTK                                                                         |
+| `omniroute_list_compression_combos` | `read:compression`  | Liostaigh combos comhbhrú ainmnithe agus a bpíblínte innill                                                                                                  |
+| `omniroute_compression_combo_stats` | `read:compression`  | Analytics grúpáilte de réir teaglama comhbhrú agus inneall                                                                                                   |
+| `omniroute_ccr_store`               | `write:compression` | Stóráil inneachar atá aonraithe ag an nglaoiteoir sa stór CCR i gcuimhne ar an teorainn agus seol ar ais marcóir móide tagairt `ccr://`                      |
+| `omniroute_ccr_retrieve`            | `read:compression`  | Aisghabh ábhar CCR ina iomláine nó le modhanna cloigne, eireaball, línte, grep, agus stats                                                                   |
+| `omniroute_ccr_inspect`             | `read:compression`  | Iniúchadh meiteashonraí CCR atá faoi úinéireacht an ghlaoiteora gan inneachar a sheoladh ar ais                                                              |
+| `omniroute_ccr_list`                | `read:compression`  | Liostaigh meiteashonraí uimhrithe maidir le bloic CCR atá faoi úinéireacht an ghlaoiteora                                                                    |
+| `omniroute_ccr_delete`              | `write:compression` | Scrios bloc CCR atá faoi úinéireacht an ghlaoiteora                                                                                                          |
+| `omniroute_ccr_stats`               | `read:compression`  | Tuairiscigh úsáid chuimhne a bhfuil scóip an té a ghlaoigh uirthi, cuntair saolré, agus teorainneacha stórais                                                |
+| `omniroute_rtk_discover`            | `read:compression`  | Faigh amach torann athfhillteach i samplaí aschuir RTK rogha an diúltaithe                                                                                   |
+| `omniroute_rtk_learn`               | `read:compression`  | Gin dréacht scagaire RTK inathbhreithnithe ó shamplaí rogha an diúltaithe                                                                                    |
 
-Níl iontrálacha CCR ach i gcuimhne agus imíonn siad ar atosú. Tá gach bloc teoranta do 2 MiB, gach
-príomh-áiritheoir go 16 MiB, agus an stóras domhanda go 64 MiB. Is é 24 uair an TTL réamhshocraithe
-d'iontrálacha (uasmhéid seacht lá). Tá aisghabháil iomlán MCP teoranta do 256 KiB; fanann bloic níos mó
-ar fáil trí na modhanna raon agus grep. Tá stóráil, aisghabháil, liostú, cigireacht, scriosadh, agus
-staitisticí aonraithe ag príomh-áiritheoir eochair-API fíordheimhnithe. Tá hashes agus meiteashonraí
-méide in iontrálacha iniúchta, riamh ábhar.
+Úsáideann iontrálacha CCR stór dhá chiseal: sraith te i gcuimhne le tacaíocht, ar amanna rite neamh-scamall áitiúil, ag sraith durable SQLite (`ccr_blocks`, ar aghaidh de réir réamhshocraithe) mar sin maireann bloc díshealbhú nó atosú go dtí go n-imíonn a TTL amach — ach amháin bloic os cionn 512 KB, amanna rite scamall agus `COMPRESSION_CCR_DURABLE_STORE=false`, a fhanann cuimhne. Is í an scríbhneoireacht bhuan an iarracht is fearr: caitear é agus 1,000 scríobhann ar feitheamh cheana féin, agus logáiltear SQLite teipthe, ní dhéantar é a aisghabháil, ionas go gcailltear an bloc ar atosú. Tá gach bloc teoranta do 2 MiB, gach príomhoide go 16 MiB, agus an siopa domhanda go 64 MiB. Réamhshocrú iontrálacha chuig TTL 24 uair (seacht lá ar a mhéad). Tá aisghabháil iomlán MCP teoranta do 256 KiB; tá bloic níos mó fós ar fáil trí na modhanna raoin agus grep. Tá stóráil, aisghabháil, liostú, cigireacht, scriosadh, agus stats leithlisithe ag an bpríomhoide API-eochair fhíordheimhnithe. Tá hashes agus meiteashonraí méide i dtaifid iniúchta, ní ábhar iad. Tá sonraí os comhair an oibreora (an dá mharcóir, réamhriachtanais na gcliant, `codemode:false`, scopes per-tool, uimhriú, agus maitrís dhiagnóiseach) ina gcónaí in [Innill Chomhbhrú → Réamhriachtanais / treoir oibreora](../compression/COMPRESSION_ENGINES.md#prerequisites--operator-guide-ccr--session-dedup).
 
-Tuairiscíonn `omniroute_compression_status` comhbhrú tuairisc MCP ar leithligh faoi
-`analytics.mcpDescriptionCompression`. Is meastacháin mhéid-mheiteashonraí iad na luachanna sin do
-thuairiscí inliostaithe MCP (`tools`, `prompts`, `resources`, agus `resourceTemplates`); ní
-admhálacha úsáide soláthróra iad agus tá siad marcáilte le `source: "mcp_metadata_estimate"`.
+tuairiscíonn `omniroute_compression_status` comhbhrú tuairisc MCP ar leithligh faoi `analytics.mcpDescriptionCompression`. Is meastacháin ar mhéid meiteashonraí iad na luachanna sin le haghaidh tuairiscí inliostaithe MCP (`tools`, `prompts`, `resources`, agus `resourceTemplates`); ní admhálacha úsáide soláthraithe iad agus tá siad marcáilte le `source: "mcp_metadata_estimate"`.
 
-### Scagaire Crann Inrochtaineachta MCP (v3.8.0)
+### MCP Scagaire Crann Inrochtaineachta (v3.8.0)
 
-Ar leithligh ó na huirlisí comhbhrú thuas, ionchuimsíonn OmniRoute scagaire iar-fhorghníomhaithe a
-chomhbhrúíonn **torthaí uirlisí** na n-uirlisí brabhsálaí/inrochtaineachta MCP sula dtuigtear iad don
-ghníomhaire. Ní uirlis é an scagaire seo féin — ritheann sé go trédhearcach ar aon toradh uirlise a
-ionchuimsíonn téacs crann-inrochtaineachta nó scáthán-brabhsálaí foclach (≥2000 carachtar).
+Ar leithligh ó na huirlisí comhbhrú thuas, folaíonn OmniRoute scagaire iar-fhorghníomhaithe a chomhbhrúigh an** torthaí uirlisí** na n-uirlisí MCP browser/accessibility sula gcuirtear ar ais chuig an ngníomhaire iad. Ní uirlis é an scagaire seo féin — ritheann sé go trédhearcach ar aon toradh uirlise ina bhfuil téacs inrochtaineachta briathartha nó téacs brabhsálaí (≥ 2000 chars).
 
 Príomh-iompraíochtaí:
 
-- Comhthiteann ≥30 líne deirfiúr athfhillteach as a chéile in achoimre ceann + eireaball
+- Laghdaíonn ≥ 30 líne siblín as a chéile arís agus arís eile go hachomair eireaball ceann +
 - Caomhnaíonn sé ancairí `[ref=eXX]` a theastaíonn ó Playwright/computer-use
-- Gearrann sé go crua téacs an-mhór (>50,000 carachtar) le leid loingseoireachta
-- Coigilteas ionchais: **60–80%** ar ualaí scáthán-brabhsálaí
+- Téacs atá ró-mhór le teascán crua (> 50,000 charn) le leid loingseoireachta
+- Coigilteas ionchais:** 60–80%** ar uaslódálacha seat brabhsálaí
 
-Cumraíocht: `compression.mcpAccessibility` i socruithe domhanda (imirce 056).
-Cur i bhfeidhm: `open-sse/services/compression/engines/mcpAccessibility/`.
-Doiciméid iomlána: [Innill Chomhbhrú — Scagaire Crann Inrochtaineachta MCP](../compression/COMPRESSION_ENGINES.md#mcp-accessibility-tree-filter).
+Cumraíocht: `compression.mcpAccessibility` i suíomhanna domhanda (imirce 056). Cur i bhfeidhm: `open-sse/services/compression/engines/mcpAccessibility/`. Doiciméid iomlána: [Innill Chomhbhrú — MCP Inrochtaineacht Crann Scagaire](../compression/COMPRESSION_ENGINES.md#mcp-accessibility-tree-filter).
 
-Féach [Innill Chomhbhrú](../compression/COMPRESSION_ENGINES.md) agus [Comhbhrú RTK](../compression/RTK_COMPRESSION.md) le haghaidh
-an tsamhail chomhbhrú rite atá taobh thiar de na huirlisí seo.
+Féach [Innill Chomhbhrú](../compression/COMPRESSION_ENGINES.md) agus [Comhbhrú RTK](../compression/RTK_COMPRESSION.md) le haghaidh an tsamhail chomhbhrú ama rite taobh thiar de na huirlisí seo.
 
 ## Uirlisí 1Proxy (3)
 
@@ -281,85 +276,71 @@ Tá iompar SSE agus HTTP in-stream cosnaithe go dtí go ndéantar an freastalaí
 
 ## Fíordheimhniú & Scóip
 
-Léann glaonna uirlisí MCP teaghráin scóipe ón nglaoiteoir. Tá an tseiceáil sin ar cheann de thrí ainmspás neamhspleácha. Ní hionann pas ó sheiceálaí amháin agus pas ó na cinn eile. Tá na rialacha in [Trí ainmspás scóipe](#three-scope-namespaces).
-Tá catalóg na n-uirlisí in [Scóip uirlisí MCP](#mcp-tool-scopes).
+Léann glaonna uirlis MCP teaghráin scóip ón nglaoiteoir. Tá an tseiceáil sin ar cheann de thrí ainmspás neamhspleácha. Ní pas ó sheiceálaí amháin é pas ón gceann eile. [Trí ainmspás raon feidhme](#three-scope-namespaces) atá sna rialacha . Is éard atá sa chatalóg uirlisí ná [scopes uirlisí MCP](#mcp-tool-scopes).
 
-### Trí ainmspás scóipe
+### Trí ainmspás scóip
 
-Is trí dheontas éagsúla iad `manage` ar eochair API, `read:compression` ar uirlis MCP, agus `read` ar chomhartha rochtana `oma_live_…`. Faigheann glaoiteoirí a sheolann comhartha rochtana `read` chuig bealach bainistíochta a dhéanann athrú HTTP 403:
-`Access token scope 'read' is insufficient; 'write' required.`
-Is é `scopeSatisfies` an rang sin. Ní théann sé i gcomhairle leis an tábla MCP, agus ní théann meaitseálaí MCP i gcomhairle leis.
+Is trí dheontas éagsúla iad `manage` ar eochair API, `read:compression` ar uirlis MCP, agus `read` ar chomhartha rochtana `oma_live_…`. Faigheann glaoiteoirí a sheolann comhartha rochtana `read` chuig bealach bainistíochta sóchán HTTP 403 `Access token scope 'read' is insufficient; 'write' required.` Is é an céim sin `scopeSatisfies`. Ní théann sé i gcomhairle leis an tábla MCP, agus ní théann an matcher MCP i gcomhairle leis.
 
-| Ainmspás                  | Dintiúr                                                      | Seiceálaí                      | An méid a cheadaíonn pas                                              |
-| :------------------------ | :----------------------------------------------------------- | :----------------------------- | :-------------------------------------------------------------------- |
-| Bainistíocht eochrach API | `api_keys.scopes`                                            | `hasManageScope`               | REST bainistíochta don eochair Bearer sin                             |
-| Breisiúchán eochrach API  | an t-eagar céanna, teaghrán beacht amháin                    | an cúntóir atá ainmnithe thíos | An cumas amháin sin                                                   |
-| Scóip uirlisí MCP         | an t-eagar céanna, nó MCP `_meta`, nó `OMNIROUTE_MCP_SCOPES` | `scopeMatches`                 | An uirlis sin, a luaithe a bhíonn forfheidhmiú ar siúl                |
-| Comhartha rochtana        | `oma_live_…`                                                 | `scopeSatisfies`               | An bealach bainistíochta a éilíonn a mhodh agus a chonair an rang sin |
+| Ainmspás                 | Dintiúir                                                                      | seiceálaí                      | Ceadaíonn pas                                                       |
+| :----------------------- | :---------------------------------------------------------------------------- | :----------------------------- | :------------------------------------------------------------------ |
+| Bainistíocht eochair API | `api_keys.scopes`                                                             | `hasManageScope`               | Bainistíocht REST don eochair Iompróir sin                          |
+| breiseán eochair API     | eagar céanna, teaghrán cruinn amháin                                          | an cúntóir atá ainmnithe thíos | Níl ach an cumas amháin sin                                         |
+| scóip uirlisí MCP        | eagar céanna, eile MCP `_meta` (HTTP/SSE amháin), eile `OMNIROUTE_MCP_SCOPES` | `scopeMatches`                 | An uirlis sin, a luaithe a bheidh forfheidhmiú curtha i gcrích      |
+| Comhartha rochtana       | `oma_live_…`                                                                  | `scopeSatisfies`               | An bealach bainistíochta a éilíonn a modh agus a cosán an chéim sin |
 
-Clúdaítear eisiúint gach dintiúir in
-[Fíordheimhniú Bainistíochta](../guides/MANAGEMENT-AUTH.md).
+Tá mionú gach dintiúr clúdaithe sa [Fhíordheimhniú Bainistíochta](../guides/MANAGEMENT-AUTH.md).
 
-#### Scóip eochrach API
+#### Scóipeanna eochair-API
 
-Freastalaíonn eagar amháin `api_keys.scopes` ar dhá chúram. Úsáideann siad feidhmeanna éagsúla.
+Cothaíonn eagar amháin `api_keys.scopes` dhá phost. Úsáideann siad feidhmeanna éagsúla.
 
-**REST bainistíochta.** Is iad `manage` agus `admin` baill
-`MANAGEMENT_API_KEY_SCOPES` (`src/shared/constants/managementScopes.ts`).
-Is é `hasManageScope` a údaraíonn bealaí bainistíochta don eochair sin. Tá cumas bainistíochta ag `admin` ar na bealaí sin. Ní hionann an focal `admin` anseo agus rang an chomhartha rochtana, agus ní leathnaíonn sé ina scóip uirlisí MCP.
+**REST.** Is iad `manage` agus `admin` baill `MANAGEMENT_API_KEY_SCOPES` (`src/shared/constants/managementScopes.ts`). Is é `hasManageScope` a údaraíonn bealaí bainistíochta don eochair sin. tá `admin` in ann bainistíocht a dhéanamh ar na bealaí sin. Ní hé an focal `admin` anseo an chéim chomhartha rochtana agus ní leathnaíonn sé isteach i scóip uirlisí MCP.
 
-**Teaghráin bhreise.** Is tástáil bhallraíochta bheacht gach ceann acu, agus fanann gach ceann acu lasmuigh de `MANAGEMENT_API_KEY_SCOPES`.
+**Teaghráin breiseán.** Is tástáil bhallraíochta chruinn gach ceann acu, agus fanann gach ceann acu lasmuigh `MANAGEMENT_API_KEY_SCOPES`.
 
-| Scóip                          | An méid a cheadaíonn pas                                                                                                                                                             |
-| :----------------------------- | :----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `mcp:connect`                  | An t-eisceacht LOCAL_ONLY neamh-loopback `/api/mcp/` amháin (`hasMcpConnectOrManageScope`). Gabhann eochair le `manage` nó `admin` tríd an eisceacht sin fós.                        |
-| `self:usage`                   | `GET /api/v1/me/status` don eochair seo (`src/app/api/v1/me/status/route.ts`). Cuireann `POST /api/keys` an scóip seo leis tráth cruthaithe (`normalizeSelfServiceScopesForCreate`). |
-| `self:account-quota`           | Cuótaí cuntais réamhtheachtacha laistigh den phálasta stádais sin (`src/lib/usage/apiKeySelfService.ts`). Éilíonn an bealach stádais `self:usage` fós.                               |
-| `policy:bypass-provider-quota` | Scipeálann glaonna tátail na heochrach seo polasaí chuóta an tsoláthraí (`hasProviderQuotaBypassScope` in `src/sse/handlers/chat.ts`).                                               |
+| Raon feidhme                   | Ceadaíonn pas                                                                                                                                                            |
+| :----------------------------- | :----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `mcp:connect`                  | An neamh-lúb `/api/mcp/` LOCAL_ONLY carve-out amháin (`hasMcpConnectOrManageScope`). Gabhann eochair le `manage` nó `admin` go fóill.                                    |
+| `self:usage`                   | `GET /api/v1/me/status` don eochair seo (`src/app/api/v1/me/status/route.ts`). Cuireann `POST /api/keys` an scóip seo le create (`normalizeSelfServiceScopesForCreate`). |
+| `self:account-quota`           | Cuótaí cuntais in aghaidh srutha taobh istigh den pálasta stádais sin (`src/lib/usage/apiKeySelfService.ts`). Tá `self:usage` fós ag teastáil don bhealach stádais .     |
+| `policy:bypass-provider-quota` | Scipeáil glaonna tátal na heochrach seo an polasaí cuóta soláthraí (`hasProviderQuotaBypassScope` in `src/sse/handlers/chat.ts`).                                        |
 
 #### Meaitseáil
 
-Is í an chatalóg an tábla faoi [Scóip uirlisí MCP](#mcp-tool-scopes). Ná caith le `MCP_SCOPE_LIST` in `src/shared/constants/mcpScopes.ts` mar an gcatalóg sin:
-is é an fo-thacar clóscríofa bunaidh é. Fógraíonn uirlisí níos déanaí scóip bhreise taobh leis (`read:notion`, `read:skills`, `read:local-corpus`, agus an chuid eile den tábla).
+Is é an catalóg an tábla faoi [scopes uirlis MCP](#mcp-tool-scopes). Ná caith `MCP_SCOPE_LIST` in `src/shared/constants/mcpScopes.ts` mar an chatalóg sin: is é an fothacar clóscríofa bunaidh é. Dearbhaíonn uirlisí níos déanaí scóip bhreise in aice leis (`read:notion`, `read:skills`, `read:local-corpus`, agus an chuid eile den tábla).
 
-Ceadaíonn `evaluateToolScopes` in `open-sse/mcp-server/scopeEnforcement.ts` glao nuair a mheaitseálann gach scóip riachtanach scóip dheonaithe éigin:
+Ceadaíonn `evaluateToolScopes` in `open-sse/mcp-server/scopeEnforcement.ts` glao nuair a mheaitseálann gach scóip riachtanach le raon feidhme a deonaíodh:
 
-- Meaitseálann `*` gach scóip riachtanach.
-- Meaitseálann scóip dheonaithe a chríochnaíonn le `*` scóip riachtanach a thosaíonn leis an réimír roimh an réiltín. Meaitseálann `read:*` `read:compression`.
-- Ní mheaitseálann gach scóip dheonaithe eile ach an teaghrán riachtanach comhionann.
+- meaitseálann `*` gach scóip riachtanach.
+- Meaitseálann scóip dheonaithe a chríochnaíonn le `*` raon feidhme riachtanach a thosaíonn leis an réimír roimh an réalta. meaitseálann `read:*` `read:compression`.
+- Ní mheaitseálann gach scóip eile a dheonaítear ach an teaghrán comhionann a theastaíonn.
 
-Teipeann ar eochair arb iad `["manage"]` a scóip `scopeMatches` a shásamh do `read:compression`.
-Teipeann an glao céanna i gcás `admin`, `mcp:connect`, `read`, agus `write` nuair is iad sin na teaghráin dheonaithe amháin. Níl aon ordlathas i measc scóip uirlisí MCP seachas an `*` deiridh.
+Teipeann `scopeMatches` le haghaidh `read:compression` ar eochair a bhfuil a scóip `["manage"]`. Teipeann ar an nglao céanna le haghaidh `admin`, `mcp:connect`, `read`, agus `write` nuair is iad sin na teaghráin amháin a deonaíodh. Níl aon ordlathas i measc scopes uirlisí MCP níos faide ná an `*` trailing.
 
-Bíonn an forfheidhmiú múchta mura bhfuil `OMNIROUTE_MCP_ENFORCE_SCOPES=true` (réamhshocrú
-`false`). Fad is atá sé múchta, ceadaíonn `evaluateToolScopes` an glao agus scipeálann sé an chatalóg. Fad is atá sé ar siúl, úsáideann HTTP `api_keys.scopes` na heochrach Bearer mar `authInfo` (féach [Ceangal scóipe HTTP de réir eochrach](#per-key-http-scope-binding-7895)).
-Nuair nach réitítear aon scóip eochrach, téann an tacar deonaithe ar aghaidh chuig MCP `_meta`, agus ansin chuig `OMNIROUTE_MCP_SCOPES`.
+Cumasaíonn `OMNIROUTE_MCP_ENFORCE_SCOPES=true` forfheidhmiú ar fud an domhain (réamhshocraithe `false`). Tá forfheidhmiú éigeantach freisin aon uair a réitíonn HTTP/SSE scóip na heochrach ó `authInfo` agus nuair a bhíonn easpa `manage` nó `admin`, lena n-áirítear iarratais a dhéantar thar loopback. Sna sreafaí atá fágtha, rialaíonn an bhratach dhomhanda cibé an seiceálann `evaluateToolScopes` an catalóg. ceanglaíonn HTTP/SSE `api_keys.scopes` eochair an Iompróra le `authInfo` neamhspleách ar an mbratach sin (féach [Per-key ceangailteach raon feidhme HTTP](#per-key-http-scope-binding-7895) ). Nuair nach réitíonn eochairscóip, titfidh an tacar deonaithe go MCP `_meta` (onóir amháin do ghlaoiteoirí HTTP/SSE, taobh istigh de chomhthéacs HTTP auth; déantar neamhaird ar `_meta` an ghlaoiteora stdio toisc go rialaíonn an cliant é agus ní iompraíonn sé aon aitheantas in aghaidh an ghlaoiteora), ansin `OMNIROUTE_MCP_SCOPES`.
 
-#### Scóip chomharthaí rochtana
+#### Scóip chomhartha rochtana
 
-Iompraíonn comharthaí `oma_live_…` (`src/lib/accessTokens/scopes.ts`) `read`, `write`, nó `admin`. Is rang é `scopeSatisfies`: clúdaíonn `admin` `write` agus `read`, agus clúdaíonn `write` `read`. Ní chlúdaíonn scóip anaithnide aon rud.
+iompraíonn comharthaí `oma_live_…` (`src/lib/accessTokens/scopes.ts`) `read`, `write`, nó `admin`. Is céim é `scopeSatisfies` : clúdaíonn `admin` `write` agus `read`, agus clúdaíonn `write` `read`. Ní chlúdaíonn scóip anaithnid rud ar bith.
 
-Déanann `evaluateAccessTokenAuth` (`src/server/authz/accessTokenAuth.ts`) an rang sin a chur i gcomparáid le `inferRequiredScope` (`src/server/authz/accessScopes.ts`):
+Déanann `evaluateAccessTokenAuth` (`src/server/authz/accessTokenAuth.ts`) an chéim sin i gcomparáid le `inferRequiredScope` (`src/server/authz/accessScopes.ts`):
 
-- Éilíonn `GET`, `HEAD`, agus `OPTIONS` `read`.
+- Teastaíonn `GET`, `HEAD`, agus `OPTIONS` `read`.
 - Éilíonn gach modh eile `write`.
-- Éilíonn conairí in `ADMIN_SCOPE_PREFIXES` `admin` do gach modh. Tá `/api/mcp` ar an liosta sin, mar sin ní féidir le comhartha rochtana `write` dromchla HTTP MCP a ghlaoch fós.
-- Ní éilíonn conairí in `ADMIN_MUTATION_PREFIXES` `admin` ach amháin le haghaidh athruithe.
-- Ní éilíonn conairí in `ADMIN_MUTATION_EXACT_PATHS` (`/api/settings`,
-  `/api/settings/require-login`) `admin` ach amháin le haghaidh athruithe, agus ar an gconair bheacht sin amháin — coimeádann fo-bhealaí eile `/api/settings/*` `write`.
+- Teastaíonn `admin` le haghaidh cosáin i `ADMIN_SCOPE_PREFIXES` le haghaidh gach modha. Tá `/api/mcp` ar an liosta sin, mar sin ní féidir glaoch ar chomhartha rochtana `write` fós ar an dromchla MCP HTTP.
+- Ní theastaíonn `admin` ach amháin le haghaidh sócháin amháin le haghaidh cosáin i `ADMIN_MUTATION_PREFIXES`.
+- Ní éilíonn cosáin i `ADMIN_MUTATION_EXACT_PATHS` (`/api/settings`, `/api/settings/require-login`) `admin` ach amháin le haghaidh sócháin, agus ar an gcosán cruinn sin amháin coinníonn — fo-bhealaí eile `/api/settings/*` `write`.
 
-`PATCH /api/keys/{id}` is sóchán é agus níl sé ar na liostaí riaracháin sin, mar sin faigheann comhartha `read` 403
-`Níl raon feidhme an chomhartha rochtana 'read' leordhóthanach; tá 'write' riachtanach.`
-Comhlíonann comhartha rochtana `write` nó `admin` riachtanais an bhealaigh sin. Téann JWT an deais, comhartha machine-id CLI an loopback, agus eochair API le `manage` nó `admin` trí bhrainsí eile agus ní chuireann an rang seo srian orthu.
+Is sóchán é `PATCH /api/keys/{id}` agus níl sé ar na liostaí riaracháin sin, mar sin faigheann comhartha `read` 403 `Access token scope 'read' is insufficient; 'write' required.` Sásaíonn comhartha rochtana `write` nó `admin` an bealach sin. Glacann painéal JWT, an comhartha meaisín-id loopback CLI, agus eochair API le `manage` nó `admin` brainsí eile agus ní cúngaítear iad ag an gcéim seo.
 
-Ní bhíonn ach an geata bainistíochta sáraithe ag comhartha rochtana a éiríonn leis in `scopeSatisfies` le haghaidh `/api/mcp`. Ritheann glaonna uirlise `scopeMatches` fós i gcoinne raonta feidhme eochracha API. Ní ionchur é rang an chomhartha rochtana do `scopeMatches`.
+Níl ach an geata bainistíochta glanta ag comhartha rochtana a théann thar `scopeSatisfies` do `/api/mcp`. Ritheann glaonna uirlisí `scopeMatches` fós i gcoinne scóip eochair-API. Ní ionchur chuig `scopeMatches` é an t-ainm comhartha rochtana.
 
-### Raonta feidhme uirlisí MCP
+### scóip uirlisí MCP
 
-Tá forfheidhmiú raonta feidhme láraithe in `open-sse/mcp-server/scopeEnforcement.ts`.
-Teastaíonn raonta feidhme sonracha ó gach uirlis:
+Tá raon feidhme forfheidhmithe láraithe in `open-sse/mcp-server/scopeEnforcement.ts`. Tá scóip shonracha ag teastáil ó gach uirlis:
 
-| Raon                  | Uirlisí                                                                                                                                                                        |
+| Raon feidhme          | Uirlisí                                                                                                                                                                        |
 | :-------------------- | :----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `read:health`         | `get_health`, `get_provider_metrics`, `simulate_route`, `explain_route`, `best_combo_for_task`, `db_health_check`                                                              |
 | `read:combos`         | `list_combos`, `get_combo_metrics`, `simulate_route`, `best_combo_for_task`, `test_combo`                                                                                      |
@@ -392,38 +373,38 @@ Teastaíonn raonta feidhme sonracha ó gach uirlis:
 | `read:plugins`        | `plugin_list`, `plugin_executions`                                                                                                                                             |
 | `write:plugins`       | `plugin_scan`, `plugin_install`, `plugin_uninstall`, `plugin_activate`, `plugin_deactivate`, `plugin_configure`                                                                |
 | `read:obsidian`       | 13 uirlis léite — `obsidian_list_vault`, `obsidian_read_note`, `obsidian_search_simple`, `obsidian_search_structured`, `obsidian_get_periodic_note`, `obsidian_sync_status`, … |
-| `write:obsidian`      | 9 n-uirlis scríofa — `obsidian_write_note`, `obsidian_append_note`, `obsidian_patch_note`, `obsidian_move_note`, `obsidian_delete_note`, `obsidian_sync_trigger`, …            |
+| `write:obsidian`      | 9 uirlisí scríobh — `obsidian_write_note`, `obsidian_append_note`, `obsidian_patch_note`, `obsidian_move_note`, `obsidian_delete_note`, `obsidian_sync_trigger`, …             |
 | `read:local-corpus`   | `local_corpus_search`, `local_corpus_read`, `local_corpus_status`                                                                                                              |
 
-Tacaítear le scóipeanna saoróige: deonaíonn `read:*` gach scóip léite, agus deonaíonn `*` rochtain iomlán.
+Tacaítear le scopes saoróg: tugann `read:*` cead do gach scóip léite, tugann `*` rochtain iomlán.
 
-### `mcp:connect` — cumas cúng bealaigh (#7895)
+### cumas caolbhealaigh `mcp:connect` — (#7895)
 
-Chun iompar HTTP/SSE MCP (`/api/mcp/*`) a bhaint amach ó sheoladh nach seoladh lúbais é, teastaíonn eisceacht LOCAL_ONLY `/api/mcp/` (féach `docs/security/ROUTE_GUARD_TIERS.md`). Go stairiúil, níor ghlac an eisceacht sin ach le heochair API ag a raibh scóip iomlán `manage`/`admin` — rochtain a bhí róleathan do ghlaoiteoir nach gá dó ach cumarsáid a dhéanamh le MCP. Easpórtálann `src/shared/constants/managementScopes.ts` anois `MCP_CONNECT_SCOPE = "mcp:connect"`: scóip bhreise chúnga (de réir an fhasaigh chéanna le `SELF_USAGE_SCOPE`) nach n-údaraíonn ACH seachaint `/api/mcp/` in `src/server/authz/policies/management.ts` — ní dheonaíonn sí rochtain ar aon bhealach bainistíochta eile agus coinnítear í d'aon ghnó LASMUIGH de `MANAGEMENT_API_KEY_SCOPES`. Gabhann eochair ag a bhfuil `manage`/`admin` tríd an eisceacht fós gan athrú; is rogha eile ar phribhléid níos ísle é `mcp:connect` do ghlaoiteoirí cianda MCP-amháin, agus déantar é a sheiceáil trí `hasMcpConnectOrManageScope()`.
+Chun an HTTP/SSE MCP transport (`/api/mcp/*`) a bhaint amach ón taobh amuigh loopback nó an LAN iontaofa a theastaíonn an `/api/mcp/` LOCAL_ONLY carve-out (féach `docs/security/ROUTE_GUARD_TIERS.md`). Go stairiúil níor ghlac an carve-out ach eochair iomlán `manage`/`admin` -scope API — ró-leathan do ghlaoiteoir nach gá dó ach labhairt MCP. Onnmhairíonn `src/shared/constants/managementScopes.ts` anois `MCP_CONNECT_SCOPE = "mcp:connect"`: breiseán, raon feidhme cúng (fasach céanna le `SELF_USAGE_SCOPE`) a údaraíonn ONLY seachbhóthar `/api/mcp/` i `src/server/authz/policies/management.ts` — ní thugann sé aon rochtain eile ar bhealaí bainistíochta agus a choinnítear d’aon ghnó OUT de `MANAGEMENT_API_KEY_SCOPES`. Gabhann sealúchas eochrach `manage`/`admin` an carve-amach gan athrú; Is rogha eile le pribhléid níos ísle é `mcp:connect` do ghlaoiteoirí cianda MCP amháin, arna sheiceáil trí `hasMcpConnectOrManageScope()`.
 
-### Ceangal scóipe HTTP de réir eochrach (#7895)
+### Ceangailteach scóip HTTP per-key (#7895)
 
-Thar HTTP/SSE, réitíonn `open-sse/mcp-server/httpTransport.ts` fíorluach `api_keys.scopes` an ghlaoiteora anois trí `resolveMcpCallerAuthInfo()` (`open-sse/mcp-server/httpAuthContext.ts`) agus cuireann sé ar aghaidh é chuig `transport.handleRequest(req, { authInfo })` de chuid SDK MCP, ionas go léiríonn `extra.authInfo.scopes` a shroicheann gach glao uirlise scóipeanna na heochrach Bearer féin. Thug `resolveCallerScopeContext()` in `scopeEnforcement.ts` tús áite cheana féin do `authInfo` thar `_meta` agus cúltaca na timpeallachta `OMNIROUTE_MCP_SCOPES` — ní dhéanann sé seo ach an chéad fhoinse sin, an fhoinse is airde tosaíochta, a líonadh; ní raibh sonraí á soláthar di roimhe seo thar HTTP. Nuair nach réitítear aon eochair API (gan ceanntásc nó le heochair neamhbhailí), fanann `authInfo` mar `undefined` agus téann an réiteach ar aghaidh chuig an slabhra `meta`/timpeallachta atá ann cheana gan athrú. Níl aon aitheantas de réir glaoiteora ag stdio (féach `mcpCallerIdentity.ts`) agus ní dhéantar difear dó — fanann sé ar an slabhra cúltaca `_meta`/timpeallachta.
+Thar HTTP/SSE, réitíonn `open-sse/mcp-server/httpTransport.ts` fíor- `api_keys.scopes` an ghlaoiteora trí `resolveMcpCallerAuthInfo()` (`open-sse/mcp-server/httpAuthContext.ts`) anois agus cuireann sé ar aghaidh chuig `transport.handleRequest(req, { authInfo })` an MCP SDK, agus mar sin léiríonn `extra.authInfo.scopes` gach glao uirlise scóip an Iompróra féin. Thug `scopeEnforcement.ts`'s `resolveCallerScopeContext()` tosaíocht do `authInfo` cheana féin thar an `_meta` agus `OMNIROUTE_MCP_SCOPES` env fallback — ní léiríonn sé seo ach an chéad fhoinse is airde tosaíochta, nach raibh á chothú roimhe seo thar HTTP. Nuair nach réitíonn aon eochair API (gan ceanntásc, eochair neamhbhailí), fanann `authInfo` `undefined` agus titeann an taifeach tríd go dtí an slabhra `meta`/env atá ann cheana féin gan athrú. Níl aon chéannacht in aghaidh an ghlaoiteora ag stdio (féach `mcpCallerIdentity.ts`) agus ní chuireann ceangal in aghaidh na heochrach — isteach air ní scipeann sé an chéim `_meta` (ní thugtar onóir `_meta` ach taobh istigh de chomhthéacs HTTP auth, #15159) agus réitíonn sé ón eochair env `OMNIROUTE_MCP_SCOPES` amháin.
 
-**Cuirtear forfheidhmiú i bhfeidhm go héigeantach do ghlaoiteoirí HTTP/SSE a bhfuil scóip chúng acu, beag beann ar `OMNIROUTE_MCP_ENFORCE_SCOPES`.** Níl sé sábháilte `OMNIROUTE_MCP_ENFORCE_SCOPES` a bheith réamhshocraithe mar `false` ach amháin don sreabhadh áitiúil/stdio d'oibreoir aonair, áit nach bhfuil aon aitheantas de réir glaoiteora ann lena scópáil. Cuireann `open-sse/mcp-server/server.ts::withScopeEnforcement()` forfheidhmiú scóipe de réir uirlise ar siúl go neamhchoinníollach (`shouldForceScopeEnforcement()` in `scopeEnforcement.ts`) aon uair a réitigh `resolveCallerScopeContext()` `source === "authInfo"` (is é sin, fíorcheanntásc HTTP Authorization de réir eochrach, HTTP/SSE-amháin) AGUS nach bhfuil scóip iomlán `manage`/`admin` ag an eochair sin. Dúnann sé seo an bhearna ina bhféadfadh eochair nach raibh aici ACH an scóip chúng sheachanta `mcp:connect` — a bhfuil cur síos uirthi thuas mar scóip nach n-údaraíonn aon rud seachas eisceacht LOCAL_ONLY `/api/mcp/` — gach uirlis MCP a agairt murach sin a luaithe a chumasódh oibreoir rochtain MCP chianda/neamhlúbais, díreach toisc go soláthraítear `OMNIROUTE_MCP_ENFORCE_SCOPES` mar `false` de réir réamhshocraithe. Coinníonn eochair iomlán `manage`/`admin` thar HTTP, agus gach glaoiteoir stdio/áitiúil, an t-iompar reatha atá rialaithe ag `OMNIROUTE_MCP_ENFORCE_SCOPES` gan athrú.
+**Cuirtear iallach ar ghlaoiteoirí scóip chaol HTTP/SSE beag beann ar `OMNIROUTE_MCP_ENFORCE_SCOPES`.** Déanann `open-sse/mcp-server/server.ts::withScopeEnforcement()` forfheidhmiú scóip in aghaidh an uirlis ar siúl gan choinníoll (`shouldForceScopeEnforcement()` in `scopeEnforcement.ts`) aon uair a réitíonn `resolveCallerScopeContext()` `source === "authInfo"` (.i. fíorcheannteideal údaraithe HTTP per-eochair, HTTP/SSE-only) AND níl scóip iomlán `manage`/`admin` ag an eochair sin. Dúnann sé seo an bhearna ina bhféadfadh eochair-shealbhú ONLY an scóip sheachbhóthar caol `mcp:connect` — doiciméadaithe thuas mar rud nach n-údaraítear aon rud ach an `/api/mcp/` LOCAL_ONLY carve-out — a agairt ar shlí eile gach uirlis MCP nuair a chumasaigh oibreoir rochtain remote/non-loopback MCP, go simplí toisc go raibh longa `OMNIROUTE_MCP_ENFORCE_SCOPES` `false` mar réamhshocrú. Coinníonn eochair `manage`/`admin` thar HTTP, glaoiteoirí stdio agus sreafaí HTTP gan per-eochair `authInfo` iompar na brataí domhanda. Ní dhíolmhaíonn Localhost glaoiteoir HTTP a bhfuil scóip eochracha caola aige ón tseiceáil éigeantach.
 
 ---
 
-## Athróga Timpeallachta
+## Athróga Comhshaoil
 
-| Athróg                                  | Réamhshocrú                             | Cuspóir                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
-| :-------------------------------------- | :-------------------------------------- | :----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `OMNIROUTE_BASE_URL`                    | `http://localhost:20128`                | URL bonn a úsáideann an freastalaí MCP agus é ag glaoch ar APIanna inmheánacha OmniRoute                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
-| `OMNIROUTE_API_KEY`                     | (folamh)                                | Eochair API a chuirtear ar aghaidh mar `Authorization: Bearer` chuig glaonna API inmheánacha                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
-| `OMNIROUTE_MCP_ENFORCE_SCOPES`          | `false` (ní chumasaíonn ach `"true"` é) | Nuair a chumasaítear é, diúltaíonn scóip atá ar iarraidh glaonna uirlisí agus logálann siad `scope_denied:<reason>` sa loga iniúchta. Cuirtear forfheidhmiú i bhfeidhm FREISIN beag beann ar an mbratach seo d’aon ghlaoiteoir HTTP/SSE a réitítear ó cheanntásc Authorization in aghaidh na heochrach (`source === "authInfo"`) nach bhfuil scóip iomlán `manage`/`admin` aige — m.sh. eochair nach bhfuil aici ach scóip sheachanta chúng `mcp:connect` — mar sin níl an réamhshocrú seo sábháilte ach amháin don sreabhadh áitiúil/stdio d’oibreoir aonair, agus ní do chianrochtain neamh-loopback riamh |
-| `OMNIROUTE_MCP_SCOPES`                  | (folamh)                                | Liosta ceadaithe scóp, deighilte le camóga, a mheastar a bheith “ar fáil” de réir réamhshocraithe (úsáidtear é nuair nach soláthraíonn an glaoiteoir a scóip féin)                                                                                                                                                                                                                                                                                                                                                                                                                                           |
-| `OMNIROUTE_MCP_COMPRESS_DESCRIPTIONS`   | (gan socrú = ann)                       | Nuair a shocraítear é go `0/false/off/no`, díchumasaítear comhbhrú tuairiscí MCP tráth an chlárúcháin                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
-| `OMNIROUTE_MCP_DESCRIPTION_COMPRESSION` | (gan socrú = ann)                       | Ailias malartach don scorán céanna thuas                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
-| `OMNIROUTE_MCP_FETCH_TIMEOUT_MS`        | `10000`                                 | Buiséad tobscortha do léamha bainistíochta inmheánacha (sláinte, athléimneacht, teaglamaí, cuóta, úsáid)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
-| `OMNIROUTE_MCP_UPSTREAM_TIMEOUT_MS`     | `60000`                                 | Buiséad tobscortha do leannlusanna a fhanann le soláthraí (`route_request`, `web_search`, `web_fetch`)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
-| `MCP_TOOL_DENY`                         | (gan socrú = gan scagaire)              | Ainmneacha uirlisí, deighilte le camóga, atá le baint ó `tools/list` (laghdú ar chairdinéalacht uirlisí — féach thíos)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
-| `MCP_TOOL_ALLOW`                        | (gan socrú = gan scagaire)              | Ainmneacha uirlisí scartha le camóga le coinneáil go heisiach (mód liosta ceadaithe — féach thíos)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
-| `DATA_DIR`                              | `~/.omniroute`                          | Scríobhtar an comhad buille croí chuig `${DATA_DIR}/runtime/mcp-heartbeat.json`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
+| Athróg                                  | Réamhshocrú                             | Cuspóir                                                                                                                                                                                                                                                                                    |
+| :-------------------------------------- | :-------------------------------------- | :----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `OMNIROUTE_BASE_URL`                    | `http://localhost:20128`                | Base URL a úsáideann an freastalaí MCP nuair a ghlaonn sé OmniRoute inmheánach APIs                                                                                                                                                                                                        |
+| `OMNIROUTE_API_KEY`                     | (folamh)                                | eochair API curtha ar aghaidh mar `Authorization: Bearer` chuig glaonna inmheánacha API                                                                                                                                                                                                    |
+| `OMNIROUTE_MCP_ENFORCE_SCOPES`          | `false` (ní chumasaíonn ach `"true"` é) | Cumasaíonn sé seiceálacha domhanda maidir le raon feidhme uirlisí; logáil séanadh `scope_denied:<reason>`. Cuirtear seiceálacha i bhfeidhm i gcónaí do ghlaoiteoirí HTTP/SSE le `authInfo` per-key in easnamh `manage`/`admin`, fiú thar loopback. Úsáideann sreafaí eile an bhratach seo. |
+| `OMNIROUTE_MCP_SCOPES`                  | (folamh)                                | Liosta cheadaithe camóg-scartha de raon feidhme a mheastar a bheith "ar fáil" de réir réamhshocraithe (a úsáidtear nuair nach soláthraíonn an glaoiteoir a scóip féin)                                                                                                                     |
+| `OMNIROUTE_MCP_COMPRESS_DESCRIPTIONS`   | (unset = ar aghaidh)                    | Nuair a shocraítear go `0/false/off/no`, díchumasaítear comhbhrú tuairisc MCP ag am clárúcháin                                                                                                                                                                                             |
+| `OMNIROUTE_MCP_DESCRIPTION_COMPRESSION` | (unset = ar aghaidh)                    | Ailias mhalartach don scorán céanna thuas                                                                                                                                                                                                                                                  |
+| `OMNIROUTE_MCP_FETCH_TIMEOUT_MS`        | `10000`                                 | Léann buiséad toirmiscthe don bhainistíocht inmheánach (sláinte, athléimneacht, teaglama, cuóta, úsáid)                                                                                                                                                                                    |
+| `OMNIROUTE_MCP_UPSTREAM_TIMEOUT_MS`     | `60000`                                 | Tobscoir buiséad le haghaidh leannlusanna a fhanann ar sholáthraí (`route_request`, `web_search`, `web_fetch`)                                                                                                                                                                             |
+| `MCP_TOOL_DENY`                         | (díshuiteáil = gan scagaire)            | Ainmneacha uirlisí atá deighilte le camóg le titim ó `tools/list` (tool-cardinality reduction — féach thíos)                                                                                                                                                                               |
+| `MCP_TOOL_ALLOW`                        | (díshuiteáil = gan scagaire)            | Ainmneacha uirlisí camógdheighilte le coinneáil go heisiach (modh liosta ceada — féach thíos)                                                                                                                                                                                              |
+| `DATA_DIR`                              | `~/.omniroute`                          | Scríobhtar comhad heartbeat chuig `${DATA_DIR}/runtime/mcp-heartbeat.json`                                                                                                                                                                                                                 |
 
 ---
 

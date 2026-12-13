@@ -199,6 +199,12 @@ export function isResolvableBuiltinAutoId(modelStr: string): boolean {
   return isRecognizedBuiltinAuto(modelStr, suffix);
 }
 
+/** Whether the request ID belongs to the built-in router, regardless of case. */
+export function isBuiltInAutoRoute(model: string): boolean {
+  const id = model.toLowerCase();
+  return id === "auto" || isResolvableBuiltinAutoId(id);
+}
+
 /** The `(variant, spec)` pair `createBuiltinAutoCombo` hands to the virtual factory. */
 export type BuiltinAutoMaterialization = {
   variant: AutoVariant | undefined;
@@ -286,4 +292,15 @@ export async function createBuiltinAutoCombo(
   virtualCombo.name = modelStr;
   virtualCombo.id = modelStr;
   return virtualCombo;
+}
+
+export async function projectBuiltinAutoCandidates(
+  modelStr: string,
+  suffix: string,
+  prepared: PreparedVirtualAutoComboInputs
+) {
+  const request = resolveBuiltinAutoMaterialization(modelStr, suffix);
+  if (!request) throw new Error(`Unknown built-in auto combo: ${modelStr}`);
+  const { projectVirtualAutoCandidatesFromPrepared } = await import("./candidateProjection.ts");
+  return projectVirtualAutoCandidatesFromPrepared(prepared, request.variant, request.spec);
 }

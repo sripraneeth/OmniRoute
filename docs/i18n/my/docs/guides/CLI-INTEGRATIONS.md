@@ -4,31 +4,24 @@
 
 ---
 
-မျှဝေထားသော executable manifest၊ ကန့်သတ်ထားသည့် child environment များနှင့် အမြဲတမ်းသိမ်းဆည်းထားသော
-Gemini setup အကြောင်းကို [CLI စတင်ခြင်းဆိုင်ရာ သဘောတူညီချက်များ](./CLI-LAUNCH-CONTRACTS.md) တွင် ကြည့်ပါ။
+မျှဝေထားသော executable manifest၊ ကန့်သတ်ထားသော ကလေးပတ်ဝန်းကျင်များနှင့် ဆက်တိုက် Gemini စနစ်ထည့်သွင်းခြင်းအတွက် [CLI စတင်ခြင်းစာချုပ်များကို](./CLI-LAUNCH-CONTRACTS.md) ကြည့်ပါ။
 
-OmniRoute တွင် coding CLI (Codex, Claude Code, OpenCode, Cline, …) ကို
-၎င်း၏ backend အဖြစ် OmniRoute အသုံးပြုရန် စီစဉ်ပေးသည့် `setup-*` command မျိုးစုံ ပါဝင်သည် — ထို့ကြောင့်
-tool သည် endpoint **တစ်ခုတည်း** နှင့် ဆက်သွယ်ပြီး OmniRoute က သင့်တော်သော provider ထံသို့
-အလိုအလျောက် အရန်ပြောင်းသုံးခြင်းဖြင့် လမ်းကြောင်းခွဲပေးသည်။ Command တစ်ခုစီသည် လည်ပတ်နေသော
-OmniRoute (local သို့မဟုတ် remote) မှ **လက်ရှိအသုံးပြုနေသော** model catalog ကို ဖတ်ပြီး
-tool ကိုယ်ပိုင် config file ကို **သင့်** စက်ပေါ်တွင် ရေးသားသည်။ Tool က ပံ့ပိုးသည့်နေရာတိုင်းတွင်
-API key ကို environment variable ဖြင့် ရည်ညွှန်းထားသည်။ Tool-local environment file ကို
-အမြဲတမ်းသိမ်းဆည်းသော command များကို အောက်တွင် မှတ်သားဖော်ပြထားသည်။
+OmniRoute OmniRoute ၎င်း၏ နောက်ကွယ်မှ — အဖြစ် အသုံးပြုရန် CLI (Codex, Claude Code, OpenCode, Cline, …) ကို configure လုပ်သည့် `setup-*` command မိသားစုတစ်စုကို ပို့ဆောင်ပေးသောကြောင့် tool နှင့် စကားပြောပါသည်။** တစ်ခု** အဆုံးမှတ်နှင့် OmniRoute လမ်းကြောင်းများသည် အလိုအလျောက်ပြန်ယူခြင်းဖြင့် မှန်ကန်သောပံ့ပိုးပေးသူထံ လမ်းကြောင်းများ။ စနစ်ထည့်သွင်းခြင်း ညွှန်ကြားချက်များသည် သင်၏ အသက်ဝင်နေသော ဒေသန္တရ သို့မဟုတ် အဝေးထိန်း OmniRoute အကြောင်းအရာကို အသုံးပြုပြီး ကိရိယာကို ပေါ်တွင် ပုံစံသတ်မှတ်ပါ။** သင်၏** စက်။ ကတ်တလောက်အခြေခံ ချက်ပြုတ်နည်းများ ဆာဗာမှ မော်ဒယ်များကို ရယူပါ။ မော်ဒယ်တစ်ခုတည်း ချက်ပြုတ်နည်းများသည် `--model` လက်ခံသည် သို့မဟုတ် မော်ဒယ် ID အတွက် အချက်ပေးသည်။ API သော့ကို ကိရိယာက ပံ့ပိုးပေးသည့် နေရာတိုင်းတွင် ပတ်ဝန်းကျင် ကိန်းရှင်တစ်ခုက ရည်ညွှန်းသည်။ ကိရိယာ-စက်တွင်းပတ်ဝန်းကျင် ဖိုင်ကို ဆက်ရှိနေစေသည့် အမိန့်များကို အောက်တွင် မှတ်သားထားသည်။
 
-မည်သည့် config ကိုမျှ မရေးသားဘဲ မှန်ကန်သော env ကို ထည့်သွင်းကာ
-`claude`, `codex`, `aider`, `goose`, `opencode`, `qwen` သို့မဟုတ် `gemini` ကို စတင်ပေးသည့်
-ယေဘုယျ launcher — `omniroute run <target>` — လည်း ရှိသည်။ Target များနှင့် ၎င်းတို့၏
-alias များကို မူရင်း manifest ဖြစ်သော `bin/cli/cli-manifest.mjs` မှ ရယူသည်
-(`claude-code|cc|anthropic`, `codex-cli|openai-codex|openai`, `goose-cli`,
-`open-code`, `qwen-code`, `gemini-cli`)၊ ထို့အပြင် `omniroute completion` ကလည်း
-တူညီသော manifest မှ ဆင်းသက်လာသည့် target စကားလုံးများကို ပေးသည်။ ယခင် tool အလိုက် launcher များဖြစ်သော —
-`omniroute launch` (Claude Code) နှင့် `omniroute launch-codex` (Codex) — ကိုလည်း
-ဆက်လက်အသုံးပြုနိုင်သည်။
+ကတ်တလောက်နှင့် အလိုအလျောက်စနစ်ဆိုင်ရာ ညွှန်ကြားချက်များသည် မတူညီသော ကိရိယာအစုံအလင်ကို အကျုံးဝင်သည်-
 
-တူညီသော local/remote context မှ provider မိတ်ဆက်ထည့်သွင်းခြင်းကိုလည်း ပြုလုပ်နိုင်သည်။ အောက်ပါ
-API-first command များသည် စီမံခန့်ခွဲမှု authentication ကို provider
-credential များနှင့် သီးခြားထားပြီး structured output ထဲတွင် credential တစ်ခုကိုမျှ မဖော်ပြပါ။
+| အပေါ်ယံ                        | ရေတွက်ပါ။ | ဘာကို ဆိုလိုတာလဲ။                                                                                |
+| ------------------------------ | --------- | ------------------------------------------------------------------------------------------------ |
+| Tool catalog                   | 39        | manual နှင့် IDE ပေါင်းစည်းမှုများအပါအဝင် မှတ်တမ်းတင်ထားသော ကုဒ်ရေးကိရိယာများနှင့် အေးဂျင့်များ  |
+| `omniroute run <target>`       | 8         | ပစ်မှတ်၏ အဆုံးမှတ်၊ အထောက်အထားများနှင့် မော်ဒယ်ကို ပံ့ပိုးပေးသည့် အဒက်တာများကို စတင်ပါ။          |
+| `omniroute configure <target>` | 12        | `setup-*` အမိန့်များဖြင့် ကျောထောက်နောက်ခံပြုထားသော အပြန်အလှန်ဖွဲ့စည်းမှုပုံစံ ချက်ပြုတ်နည်းများ |
+| `setup-*` အမိန့်များ           | 16        | guided/manual တည်းဖြတ်စနစ်ထည့်သွင်းခြင်းအပါအဝင် မှတ်ပုံတင်ထားသော စနစ်ထည့်သွင်းမှုအမိန့်များ      |
+
+အရေအတွက်များသည် 2026-11-17 တွင် [tool manifest](../../config/cli-tools-manifest.json) နှင့် [command registry ကို](../../bin/cli/commands/registry.mjs) ရောင်ပြန်ဟပ်ပါသည်။ ကက်တလောက်ဝင်ရောက်မှုသည် လွှင့်တင်သည့်ဒက်တာအား ရည်ညွှန်းခြင်းမဟုတ်ပါ။ စာရင်းအပြည့်အစုံအတွက် [CLI tool ကတ်တလောက်ကို](../reference/CLI-TOOLS.md) ကြည့်ပါ။
+
+မည်သည့် config ကိုမျှ မရေးဘဲ `claude`, `codex`, `aider`, `goose`, `opencode`, `qwen`, `gemini` သို့မဟုတ် `whycodes` ညာဘက် env တွင် ထိုးထည့်ထားသော generic launcher — `omniroute run <target>` — လည်း ရှိပါသည်။ ပစ်မှတ်များနှင့် ၎င်းတို့၏အမည်တူများသည် canonical manifest `bin/cli/cli-manifest.mjs` (`claude-code|cc|anthropic`, `codex-cli|openai-codex|openai`, `goose-cli`, `open-code`, `qwen-code`, `gemini-cli`, `why-codes|why`) နှင့် `omniroute completion` တူညီသောထင်ရှားပေါ်လွင်သည့် ပစ်မှတ်စကားလုံးများကို ပေးဆောင်သည်။ `omniroute launch <tool>` စတင်သည့် စက်ရှင် တိုကင်တစ်ခုနှင့် သင်ချိတ်ဆက်ထားသော ဝန်ဆောင်မှုပေးသူများထံမှ တည်ဆောက်ထားသော မော်ဒယ်စာရင်းတစ်ခုဖြင့် ပံ့ပိုးပေးထားသော ကုဒ်ရေးကိရိယာကို စတင်ပြီး အဘယ်သူမျှမလည်ပတ်သောအခါတွင် စက်တွင်းတံခါးပေါက်ကို အလိုအလျောက်စတင်သည် ( [LAUNCH.md](./LAUNCH.md) ကြည့်ပါ)။ တူးလ်အမည် (Claude Code) နှင့် `omniroute launch-codex` (Codex) — မပါသော — `omniroute launch` ၏ အမွေအနှစ်များသည် ဆက်လက်တည်ရှိနေပါသည်။
+
+ဝန်ဆောင်မှုပေးသူ စတင်အသုံးပြုခြင်းကို တူညီသော local/remote အကြောင်းအရာမှ ရရှိနိုင်သည်။ အောက်ဖော်ပြပါ API-ပထမညွှန်ကြားချက်များသည် စီမံခန့်ခွဲမှုအထောက်အထားစိစစ်ခြင်းအား ပံ့ပိုးပေးသူအထောက်အထားများနှင့် သီးခြားခွဲထားကာ ဖွဲ့စည်းတည်ဆောက်ထားသည့်အထွက်တွင် အထောက်အထားကို ဘယ်သောအခါမှ မပုံနှိပ်ပါ-
 
 ```bash
 omniroute providers add glm --credential-env GLM_API_KEY --name work
@@ -38,120 +31,73 @@ omniroute providers edit <connection-id> --default-model glm/glm-5.2
 omniroute providers remove <connection-id> --yes
 ```
 
-Script များအတွက် `--credential-stdin` သို့မဟုတ် `--credential-env` ကို ဦးစားပေးအသုံးပြုပါ။
-`--credential` ကို ထိန်းချုပ်ထားသော local အသုံးပြုမှုအတွက် ဆက်လက်ထားရှိသည်။ Non-interactive
-terminal တစ်ခုတွင် `providers remove` သည် `--yes` လိုအပ်ပြီး command ငါးခုစလုံးက
-လက်ရှိအသုံးပြုနေသော context သို့မဟုတ် global `--base-url`/`--api-key` option များကို လိုက်နာသည်။
+script များအတွက် `--credential-stdin` သို့မဟုတ် `--credential-env` ကို နှစ်သက်သည်။ `--credential` ထိန်းချုပ်ထားသော ဒေသတွင်းအသုံးပြုမှုအတွက် ထိန်းသိမ်းထားသည်။ `providers remove` အပြန်အလှန်အကျိုးသက်ရောက်မှုမရှိသော terminal တွင် `--yes` လိုအပ်ပြီး ညွှန်ကြားချက်ငါးခုစလုံးသည် တက်ကြွသောအကြောင်းအရာ သို့မဟုတ် ကမ္ဘာလုံးဆိုင်ရာ `--base-url`/`--api-key` ရွေးချယ်မှုများကို ဂုဏ်ပြုပါသည်။
 
-Provider selector များသည် မရှင်းလင်းသော ID prefix များ၊ အမည်များ သို့မဟုတ် provider အမည်များကို
-လက်မခံပါ။ Connection အများအပြားနှင့် ကိုက်ညီနေပါက connection ID အပြည့်အစုံကို အသုံးပြုပါ။
-ဖန်တီးခြင်းနှင့် ပြင်ဆင်ခြင်း command များသည် သိမ်းဆည်းထားသော connection ကို ပြန်ဖတ်ပြီး၊
-ဖယ်ရှားခြင်းသည် ၎င်းကို ထပ်မံဖတ်ရှု၍မရတော့ကြောင်း စစ်ဆေးအတည်ပြုသည်။
-Import လုပ်ရာတွင် ရှိနှင့်ပြီးသော provider/name အတွဲကို ကျော်သွားသည်။ Import လုပ်ထားသော entry များသည်
-CLI သို့ ပေးထားသော စီမံခန့်ခွဲမှု endpoint၊ context သို့မဟုတ် စီမံခန့်ခွဲမှု credential များကို
-အစားထိုး၍မရပါ။
+ပံ့ပိုးပေးသူရွေးချယ်သူများသည် မရှင်းလင်းသော ID ရှေ့ဆက်များ၊ အမည်များ သို့မဟုတ် ဝန်ဆောင်မှုပေးသူအမည်များကို ငြင်းပယ်သည်၊ ချိတ်ဆက်မှုများစွာနှင့် ကိုက်ညီသောအခါတွင် အပြည့်အဝချိတ်ဆက်မှု ID အသုံးပြုပါ။ သိမ်းဆည်းထားသော ချိတ်ဆက်မှုကို ပြန်ဖတ်ပြီး ညွှန်ကြားချက်များကို ဖန်တီးပြီး တည်းဖြတ်ခြင်းဖြင့် ၎င်းကို ဖတ်ရှု၍မရတော့ကြောင်း ဖယ်ရှားကြောင်း အတည်ပြုသည်။ တင်သွင်းမှုသည် ရှိပြီးသား provider/name အတွဲကို ကျော်သွားသည်။ တင်သွင်းထားသည့်အရာများသည် CLI သို့ပေးဆောင်သော စီမံခန့်ခွဲမှုအဆုံးမှတ်၊ အကြောင်းအရာ သို့မဟုတ် စီမံခန့်ခွဲမှုအထောက်အထားများကို အစားထိုး၍မရပါ။
 
-လုပ်ဆောင်ချက်အကြွယ်ဝဆုံး integration နှစ်ခု၏ တစ်ကြိမ်သာ ပြုလုပ်ရသော ကိုယ်တိုင်ရေးသားထားသည့် အခြေခံ setup အတွက်
-tool တစ်ခုချင်းစီဆိုင်ရာ အသေးစိတ်လမ်းညွှန်များကို ကြည့်ပါ။
+အချမ်းသာဆုံးပေါင်းစပ်မှုနှစ်ခု၏ တစ်ကြိမ်၊ လက်ဖြင့်ရေးထားသော အခြေခံတည်ဆောက်မှုအတွက်၊ per-tool deep dives ကိုကြည့်ပါ-
 
-- [Claude Code စီစဉ်သတ်မှတ်ခြင်း](./CLAUDE-CODE-CONFIGURATION.md)
-- [Codex CLI စီစဉ်သတ်မှတ်ခြင်း](./CODEX-CLI-CONFIGURATION.md)
-- [Remote Mode](./REMOTE-MODE.md) — သင့် laptop မှ remote OmniRoute (VPS / Tailnet) ကို ထိန်းချုပ်အသုံးပြုပါ
-- [VS Code Copilot Chat](./VSCODE-COPILOT.md) — OmniCopilot extension ဖြစ်ပြီး editor အတွင်းမှ
-  ဤ `setup-*` command များကိုလည်း သင့်အတွက် လုပ်ဆောင်ပေးနိုင်သည်
+- [Claude ကုဒ်ဖွဲ့စည်းမှု](./CLAUDE-CODE-CONFIGURATION.md)
+- [Codex CLI ဖွဲ့စည်းမှု](./CODEX-CLI-CONFIGURATION.md)
+- [အဝေးထိန်းမုဒ်](./REMOTE-MODE.md) — သင့်လက်ပ်တော့မှ အဝေးထိန်း OmniRoute (VPS / Tailnet) မောင်းနှင်ပါ။
+- [VS Code Copilot Chat](./VSCODE-COPILOT.md) — the OmniCopilot extension; ၎င်းသည် တည်းဖြတ်သူအတွင်းမှ သင့်အတွက် ဤ `setup-*` command များကိုလည်း လုပ်ဆောင်နိုင်သည်။
 
 ---
 
-## အဓိကဇယား
+## မာစတာစားပွဲ
 
-Command တိုင်းသည် **လက်ရှိအသုံးပြုနေသော context** (`omniroute connect` ဖြင့် သတ်မှတ်သည်၊
-[အဝေးထိန်းမုဒ်](./REMOTE-MODE.md) ကို ကြည့်ပါ) သို့မဟုတ် တိတိကျကျ သတ်မှတ်ထားသော `--remote <url> --api-key <key>` flag များကို လိုက်နာသည်။
-အောက်တွင် ဖော်ပြထားသော "Local နှင့် remote" ဆိုသည်မှာ—flag များ မပါရှိပါက `http://localhost:20128` ကို ပစ်မှတ်ထားပြီး၊
-`--remote` (သို့မဟုတ် လက်ရှိအသုံးပြုနေသော remote context) ပါရှိပါက ထို server မှ catalog ကို ရယူပြီး config ကို local တွင် ရေးသားသည်ဟု ဆိုလိုသည်။
+အမိန့်တိုင်းကို လေးစားတယ်။** တက်ကြွသောအကြောင်းအရာ** ( `omniroute connect` ဖြင့်သတ်မှတ်ပါ၊ [အဝေးထိန်းမုဒ်ကို](./REMOTE-MODE.md) ကြည့်ပါ) သို့မဟုတ် ပြတ်သားသော `--remote <url> --api-key <key>` အလံများ။ အောက်ဖော်ပြပါ "Local vs remote" ဆိုသည်မှာ `http://localhost:20128` ပစ်မှတ်ထားခြင်းမရှိသော အလံမရှိသော၊ `--remote` (သို့မဟုတ် အသက်ဝင်နေသော အဝေးထိန်းအကြောင်းအရာတစ်ခု) ဖြင့် ၎င်းသည် ၎င်းဆာဗာအား နောက်ခံအဖြစ် သတ်မှတ်ပြီး config ကို စက်တွင်း၌ ရေးသားသည်။ Catalog-based ချက်ပြုတ်နည်းများသည်လည်း ထိုဆာဗာမှ မော်ဒယ်များကို ရယူပါသည်။
 
-| အမိန့်                     | ကိရိယာ                       | ရေးသားသည့်အရာ                                                                                                                                                                                         | အဓိက flags                                                                                                                                 | Local နှင့် remote |
-| -------------------------- | ---------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ | ------------------ |
-| `omniroute setup-codex`    | OpenAI Codex CLI             | `~/.codex/<name>.config.toml` — တွဲဖက်အသုံးပြုနိုင်သော text model တစ်ခုစီအတွက် profile တစ်ခု (`codex --profile <name>`)                                                                               | `--remote` `--api-key` `--only` `--dry-run` `--port` `--codex-home`                                                                        | နှစ်မျိုးလုံး      |
-| `omniroute setup-claude`   | Claude Code                  | `~/.claude/profiles/<name>/settings.json` — ကိုက်ညီသော model တစ်ခုစီအတွက် profile တစ်ခု (`CLAUDE_CONFIG_DIR`)                                                                                         | `--remote` `--api-key` `--only` `--dry-run` `--port` `--claude-home`                                                                       | နှစ်မျိုးလုံး      |
-| `omniroute setup-opencode` | OpenCode (openai-compatible) | `~/.config/opencode/opencode.json` — catalog model အားလုံးပါဝင်သည့် `omniroute` provider (`opencode -m omniroute/<model>`)                                                                            | `--remote` `--api-key` `--only` `--model` `--dry-run` `--port`                                                                             | နှစ်မျိုးလုံး      |
-| `omniroute setup-cline`    | Cline                        | `~/.cline/data/{globalState,secrets}.json` (CLI mode) + VS Code extension settings များကို ဖော်ပြပေးသည်                                                                                               | `--remote` `--api-key` `--model` `--yes` `--dry-run` `--port` `--cline-dir`                                                                | နှစ်မျိုးလုံး      |
-| `omniroute setup-kilo`     | Kilo Code                    | `~/.local/share/kilo/auth.json` (CLI) + ရှိနေပါက VS Code `settings.json` ထဲသို့ `kilocode.*` ကို ပေါင်းထည့်သည်                                                                                        | `--remote` `--api-key` `--model` `--yes` `--dry-run` `--port` `--auth-path` `--vscode-settings`                                            | နှစ်မျိုးလုံး      |
-| `omniroute setup-continue` | Continue / `cn` CLI          | `~/.continue/config.yaml` — `provider: openai` models၊ key ကို `${{ secrets.OMNIROUTE_API_KEY }}` မှတစ်ဆင့် ရယူသည်                                                                                    | `--remote` `--api-key` `--only` `--dry-run` `--port` `--config-path`                                                                       | နှစ်မျိုးလုံး      |
-| `omniroute setup-cursor`   | Cursor                       | မည်သည့်အရာကိုမျှ မရေးပါ — app အတွင်း လုပ်ဆောင်ရမည့်အဆင့်များကို ဖော်ပြပေးသည် (Cursor config သည် မမြင်နိုင်သော SQLite ဖြစ်သည်)                                                                         | `--remote` `--api-key` `--only` `--port`                                                                                                   | နှစ်မျိုးလုံး      |
-| `omniroute setup-roo`      | Roo Code                     | `~/.omniroute/roo-settings.json` (import doc) + VS Code `settings.json` ရှိပါက `roo-cline.autoImportSettingsPath` ကို သတ်မှတ်ပေးသည်                                                                   | `--remote` `--api-key` `--model` `--yes` `--dry-run` `--port` `--import-path` `--vscode-settings`                                          | နှစ်မျိုးလုံး      |
-| `omniroute setup-crush`    | Crush                        | `~/.config/crush/crush.json` — `openai-compat` provider၊ key ကို `$OMNIROUTE_API_KEY` မှတစ်ဆင့် ရယူသည်                                                                                                | `--remote` `--api-key` `--only` `--dry-run` `--port` `--config-path`                                                                       | နှစ်မျိုးလုံး      |
-| `omniroute setup-zed`      | Zed                          | `~/.config/zed/settings.json` — `openai_compatible.omniroute` provider (tool အသုံးပြုနိုင်သော model ≤ 25 ခု)၊ key ကို `$OMNIROUTE_API_KEY` မှတစ်ဆင့် ရယူသည်                                           | `--remote` `--api-key` `--only` `--reset` `--dry-run` `--port` `--config-path`                                                             | နှစ်မျိုးလုံး      |
-| `omniroute setup-goose`    | Goose                        | `~/.config/goose/config.yaml` (`GOOSE_PROVIDER`/`OPENAI_HOST`/`GOOSE_MODEL`) + env သတ်မှတ်နည်းကို ဖော်ပြပေးသည်                                                                                        | `--remote` `--api-key` `--model` `--yes` `--dry-run` `--port` `--config-path`                                                              | နှစ်မျိုးလုံး      |
-| `omniroute setup-aider`    | Aider                        | `~/.aider.conf.yml` (`openai-api-base` + `model: openai/<id>`) + env သတ်မှတ်နည်းကို ဖော်ပြပေးသည်                                                                                                      | `--remote` `--api-key` `--model` `--yes` `--dry-run` `--port` `--config-path`                                                              | နှစ်မျိုးလုံး      |
-| `omniroute setup-qwen`     | Qwen Code                    | `~/.qwen/settings.json` — V4 `modelProviders.openai` array + `~/.qwen/.env` ထဲရှိ `OMNIROUTE_API_KEY`                                                                                                 | `--remote` `--api-key` `--model` `--yes` `--dry-run` `--port` `--config-path` `--env-path`                                                 | နှစ်မျိုးလုံး      |
-| `omniroute setup-5dive`    | 5dive (agent fleet)          | `$HOME` အောက်တွင် ဘာမျှမရှိ — `5dive agent auth set` မှတစ်ဆင့် 5dive **auth profile** (`/var/lib/5dive/auth-profiles/<name>/`) တစ်ခု ရေးသားသည်။ root သီးသန့်ဖြစ်ပြီး fleet host ပေါ်တွင် လုပ်ဆောင်သည် | `--remote` `--api-key` `--model` `--auth-profile` `--agent` `--byo-provider` `--fivedive-bin` `--no-sudo` `--yes` `--dry-run` `--port`     | နှစ်မျိုးလုံး      |
-| `omniroute run <target>`   | Runtime စတင်ခြင်း (ယေဘုယျ)   | ဘာမျှမရှိ — မှန်ကန်သော env နှင့် args များဖြင့် `claude`/`codex`/`aider`/`goose`/`opencode`/`qwen`/`gemini` ကို လုပ်ဆောင်သည်။ Qwen နှင့် Gemini သည် ယာယီ သီးခြားခွဲထားသော home ကို အသုံးပြုသည်        | `--remote` `--base-url` `--context` `--provider` `--model` `--api-key` `--api-key-env` `--dry-run` `--json` `--port` `--profile` `--token` | နှစ်မျိုးလုံး      |
-| `omniroute launch`         | Claude Code                  | ဘာမျှမရှိ — `ANTHROPIC_BASE_URL`/`ANTHROPIC_AUTH_TOKEN` ကို ထည့်သွင်းပြီး `claude` ကို လုပ်ဆောင်သည်                                                                                                   | `--remote` `--api-key` `--token` `--profile` `--port`                                                                                      | နှစ်မျိုးလုံး      |
-| `omniroute launch-codex`   | OpenAI Codex CLI             | ဘာမျှမရှိ — `-c` flag များမှတစ်ဆင့် `omniroute` provider ကို ထည့်သွင်းပြီး `codex` ကို လုပ်ဆောင်သည်                                                                                                   | `--remote` `--api-key` `--profile` (`-p`) `--port`                                                                                         | နှစ်မျိုးလုံး      |
+| အမိန့်ပေးသည်။              | ကိရိယာ                              | ဘာရေးလဲ။                                                                                                                                                                          | သော့အလံများ                                                                                                                                | Local vs အဝေးထိန်း |
+| -------------------------- | ----------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ | ------------------ |
+| `omniroute setup-codex`    | OpenAI Codex CLI                    | လိုက်ဖက်ညီသော စာသားမော်ဒယ်တစ်ခုအတွက်`~/.codex/<name>.config.toml` — ပရိုဖိုင်တစ်ခု (`codex --profile <name>`)                                                                     | `--remote` `--api-key` `--only` `--dry-run` `--port` `--codex-home`                                                                        | နှစ်မျိုးလုံး      |
+| `omniroute setup-claude`   | Claude ကုဒ်                         | လိုက်ဖက်သော မော်ဒယ်တစ်ခုလျှင်`~/.claude/profiles/<name>/settings.json` — ပရိုဖိုင်တစ်ခု (`CLAUDE_CONFIG_DIR`)                                                                     | `--remote` `--api-key` `--only` `--dry-run` `--port` `--claude-home`                                                                       | နှစ်မျိုးလုံး      |
+| `omniroute setup-opencode` | OpenCode (openai-compatible)        | ကက်တလောက်မော်ဒယ်တိုင်း (`opencode -m omniroute/<model>`) နှင့်`~/.config/opencode/opencode.json` — `omniroute` ဝန်ဆောင်မှုပေးသူ                                                   | `--remote` `--api-key` `--only` `--model` `--dry-run` `--port`                                                                             | နှစ်မျိုးလုံး      |
+| `omniroute setup-cline`    | Cline                               | `~/.cline/data/{globalState,secrets}.json` (CLI မုဒ်) + VS ကုဒ် တိုးချဲ့ဆက်တင်များကို ပရင့်ထုတ်သည်။                                                                               | `--remote` `--api-key` `--model` `--yes` `--dry-run` `--port` `--cline-dir`                                                                | နှစ်မျိုးလုံး      |
+| `omniroute setup-kilo`     | ကီလိုကုဒ်                           | `~/.local/share/kilo/auth.json` (CLI) + `kilocode.*` VS Code `settings.json` သို့ ပေါင်းစည်းသည်။                                                                                  | `--remote` `--api-key` `--model` `--yes` `--dry-run` `--port` `--auth-path` `--vscode-settings`                                            | နှစ်မျိုးလုံး      |
+| `omniroute setup-continue` | ဆက်ရန် / `cn` CLI                   | `~/.continue/config.yaml` — `provider: openai` models, key via `${{ secrets.OMNIROUTE_API_KEY }}`                                                                                 | `--remote` `--api-key` `--only` `--dry-run` `--port` `--config-path`                                                                       | နှစ်မျိုးလုံး      |
+| `omniroute setup-cursor`   | Cursor                              | — အက်ပ်အတွင်း အဆင့်များကို ပရင့်ထုတ်ခြင်း မရှိပါ (Cursor config သည် opaque SQLite ဖြစ်သည်)                                                                                        | `--remote` `--api-key` `--only` `--port`                                                                                                   | နှစ်မျိုးလုံး      |
+| `omniroute setup-roo`      | Roo Code                            | `~/.omniroute/roo-settings.json` (import doc) + VS Code `settings.json` ရှိလျှင် `roo-cline.autoImportSettingsPath` သတ်မှတ်သည်။                                                   | `--remote` `--api-key` `--model` `--yes` `--dry-run` `--port` `--import-path` `--vscode-settings`                                          | နှစ်မျိုးလုံး      |
+| `omniroute setup-crush`    | နှိပ်စက်သည်။                        | `~/.config/crush/crush.json` — `openai-compat` provider, key via `$OMNIROUTE_API_KEY`                                                                                             | `--remote` `--api-key` `--only` `--dry-run` `--port` `--config-path`                                                                       | နှစ်မျိုးလုံး      |
+| `omniroute setup-zed`      | Zed                                 | `~/.config/zed/settings.json` — `openai_compatible.omniroute` ဝန်ဆောင်မှုပေးသူ (≤ 25 ကိရိယာ-စွမ်းဆောင်နိုင်သော မော်ဒယ်များ)၊ `$OMNIROUTE_API_KEY` မှတစ်ဆင့် သော့                  | `--remote` `--api-key` `--only` `--reset` `--dry-run` `--port` `--config-path`                                                             | နှစ်မျိုးလုံး      |
+| `omniroute setup-goose`    | ဘဲငန်း                              | `~/.config/goose/config.yaml` (`GOOSE_PROVIDER`/`OPENAI_HOST`/`GOOSE_MODEL`) + env ချက်နည်းကို ရိုက်နှိပ်သည်။                                                                     | `--remote` `--api-key` `--model` `--yes` `--dry-run` `--port` `--config-path`                                                              | နှစ်မျိုးလုံး      |
+| `omniroute setup-aider`    | အကူအညီပေးသူ                         | `~/.aider.conf.yml` (`openai-api-base` + `model: openai/<id>`) + env ချက်နည်းကို ရိုက်နှိပ်သည်။                                                                                   | `--remote` `--api-key` `--model` `--yes` `--dry-run` `--port` `--config-path`                                                              | နှစ်မျိုးလုံး      |
+| `omniroute setup-qwen`     | Qwen ကုဒ်                           | `~/.qwen/settings.json` — V4 `modelProviders.openai` array + `OMNIROUTE_API_KEY` in `~/.qwen/.env`                                                                                | `--remote` `--api-key` `--model` `--yes` `--dry-run` `--port` `--config-path` `--env-path`                                                 | နှစ်မျိုးလုံး      |
+| `omniroute setup-gemini`   | Gemini CLI (ဇာတိ Gemini API)        | `~/.gemini/settings.json` — auth ရွေးချယ်မှုနှင့် မော်ဒယ်၊ `~/.gemini/.env` — သော့၊ ဆာဗာ root နှင့် Gemini ပတ်ဝန်းကျင်                                                            | `--remote` `--context` `--api-key` `--model` `--yes` `--dry-run` `--port` `--gemini-home` `--settings-path` `--env-path`                   | နှစ်မျိုးလုံး      |
+| `omniroute setup-5dive`    | 5 ငုပ် (အေးဂျင့်ရေယာဉ်)             | `$HOME` — အောက်မှာ ဘာမှ 5dive ရေးမထားပါ။** auth profile** (`/var/lib/5dive/auth-profiles/<name>/`) `5dive agent auth set` မှတဆင့် ; root-only၊ သင်္ဘော host ပေါ်တွင်အလုပ်လုပ်သည်။ | `--remote` `--api-key` `--model` `--auth-profile` `--agent` `--byo-provider` `--fivedive-bin` `--no-sudo` `--yes` `--dry-run` `--port`     | နှစ်မျိုးလုံး      |
+| `omniroute setup-whycodes` | WhyCodes                            | WhyCodes `config.toml` (`[providers.omniroute]` + `[default_model]`); လမ်းကြောင်းသည် `$WHYCODES_HOME/config.toml` သို့မဟုတ် `~/.whycodes/config.toml` ဖြစ်သည်။                    | `--remote` `--api-key` `--model` `--yes` `--dry-run` `--port` `--config-path`                                                              | နှစ်မျိုးလုံး      |
+| `omniroute run <target>`   | Runtime launch (ယေဘုယျအားဖြင့်)     | — spawn `claude`/`codex`/`aider`/`goose`/`opencode`/`qwen`/`gemini`/`whycodes` ညာဘက် env နှင့် args; Qwen နှင့် Gemini ယာယီ သီးခြားနေအိမ်ကို အသုံးပြုသည်။                         | `--remote` `--base-url` `--context` `--provider` `--model` `--api-key` `--api-key-env` `--dry-run` `--json` `--port` `--profile` `--token` | နှစ်မျိုးလုံး      |
+| `omniroute launch`         | Claude ကုဒ်                         | — spawns `claude` နှင့် `ANTHROPIC_BASE_URL`/`ANTHROPIC_AUTH_TOKEN` ထိုးထည့်လိုက်သည်                                                                                              | `--remote` `--api-key` `--token` `--profile` `--port`                                                                                      | နှစ်မျိုးလုံး      |
+| `omniroute launch <tool>`  | လွှင့်တင်နိုင်သော မည်သည့်ကိရိယာမဆို | သင့်ကိုယ်ပိုင် config တွင် ဘာမှမရှိပါ- သီးသန့် temp dir တွင် launch တစ်ကြိမ် config၊ session token တစ်ခု                                                                          | `--model` `--all-models` `--list` `--remote` `--port` `--api-key` `--profile` `--dry-run` `--json`                                         | နှစ်မျိုးလုံး      |
+| `omniroute launch-codex`   | OpenAI Codex CLI                    | Nothing — spawns `codex` with the `omniroute` provider injected via `-c` flags                                                                                                    | `--remote` `--api-key` `--profile` (`-p`) `--port`                                                                                         | နှစ်မျိုးလုံး      |
 
-flag များနှင့်ပတ်သက်သော မှတ်ချက်များ (command source တွင် အတည်ပြုပြီးဖြစ်သည်):
+အလံများအတွက် မှတ်စုများ (အမိန့်တော်ရင်းမြစ်တွင် အတည်ပြုထားသည်)
 
-- `--remote <url>` — အဝေးရှိ OmniRoute တစ်ခုမှ catalog ကို ရယူသည် (`--port`
-  နှင့် လက်ရှိအသုံးပြုနေသော context ကို အစားထိုးလွှမ်းမိုးသည်)။ `--api-key <key>` သည် ထို
-  server အတွက် credential ကို ပေးသည် (`OMNIROUTE_API_KEY` env var သို့မဟုတ် လက်ရှိ context ၏ token ကို မူလသတ်မှတ်ချက်အဖြစ် အသုံးပြုသည်)။
-- `--only <patterns>` — ကော်မာဖြင့်ခွဲထားသော substring များဖြစ်ပြီး ကိုက်ညီသော model ID များကိုသာ
-  ထားရှိသည် (ဥပမာ `--only glm,kimi`)။ `setup-codex`, `setup-claude`,
-  `setup-opencode`, `setup-continue`, `setup-cursor`, `setup-crush`, `setup-zed` တို့တွင် အသုံးပြုနိုင်သည်။
-- `--dry-run` — filesystem ကို မပြောင်းလဲဘဲ ရေးသားမည့်အရာကို အတိအကျ
-  ပရင့်ထုတ်သည်။ `setup-cursor` (ဖိုင်တစ်ခုကိုမျှ မရေးပါ) မှအပ `setup-*` command အားလုံးတွင်
-  အသုံးပြုနိုင်သည်။
-- `--model <id>` — model ကို အလိုအလျောက်ရှာဖွေနိုင်ခြင်းမရှိသော tool များဖြစ်သည့်
-  Cline, Kilo, Roo, Goose, Qwen, Aider, 5dive အတွက် လိုအပ်သည် (သို့မဟုတ် အပြန်အလှန်ရွေးချယ်သည်)။ ထို tool များသည်
-  အပြန်အလှန်မဟုတ်သော လုပ်ဆောင်မှုများအတွက် `--yes` ကိုလည်း လက်ခံသည် (ထိုအခါ `--model` လိုအပ်သည်)။
-  `setup-opencode` သည် မူလအသုံးပြုမည့် ထိပ်ဆုံးအဆင့် model ကို သတ်မှတ်ရန် `--model` ကို လက်ခံသည်။
-- `omniroute run` ပေါ်ရှိ `--model <id>` သည် manifest ၏ target အလိုက် ချိတ်ဆက်ပုံ
-  (`bin/cli/cli-manifest.mjs`) ကို လိုက်နာသည်။ **aider** သည် `--model openai/<id>` ကို ရရှိပြီး
-  **opencode** သည် `--model omniroute/<id>` ကို ရရှိသည် (id တွင် သက်ဆိုင်ရာ prefix မပါရှိမှသာ
-  prefix ကို ထည့်သည်)။ **qwen** နှင့် **gemini** သည် id ကို မပြောင်းလဲဘဲ ရရှိသည်။
-  **claude** သည် `ANTHROPIC_MODEL` မှတစ်ဆင့်၊ **goose** သည် `GOOSE_MODEL` မှတစ်ဆင့်၊
-  **codex** သည် `-c model_providers.omniroute.*` args မှတစ်ဆင့် ရရှိသည်။ **Qwen သည် `--model` ကို
-  မဖြစ်မနေလိုအပ်သည့် တစ်ခုတည်းသော run target ဖြစ်သည်** — ၎င်းမပါဘဲ `omniroute run qwen` ကို လုပ်ဆောင်ပါက
-  ရှင်းလင်းသော error တစ်ခုနှင့်အတူ `2` ဖြင့် ထွက်သည်။
-- `--port <port>` — ဒေသတွင်း OmniRoute port (မူလသတ်မှတ်ချက် `20128` ဖြစ်ပြီး `--remote`
-  သတ်မှတ်ထားသည့်အခါ လျစ်လျူရှုသည်)။ `setup-*` အားလုံးနှင့် launcher နှစ်ခုလုံးတွင် ပါရှိသည်။
-- `omniroute run` ၏ exit code များ — child CLI ၏ ကိုယ်ပိုင် exit code ကို
-  မပြောင်းလဲဘဲ ဆက်လက်ပို့ပေးသည်။ `2` = မမှန်ကန်သော argument များ (မပံ့ပိုးသော target၊ လိုအပ်သည့်
-  `--model` ပျောက်ဆုံးခြင်း၊ container guard)၊ `127` = target binary သည် `PATH` ထဲတွင် မရှိခြင်း၊
-  `130`/`143`/`129` = စတင်လုပ်ဆောင်မှုကို `SIGINT`/`SIGTERM`/`SIGHUP` ဖြင့် အဆုံးသတ်ခြင်း၊
-  `1` = အခြား runtime စတင်မှု ချို့ယွင်းခြင်း။
-- launcher နှစ်ခု (`launch`, `launch-codex`) သည် `setup-claude` / `setup-codex` မှ
-  ရေးသားထားသော profile တစ်ခုကို ရွေးရန် `--profile <name>` ကို လက်ခံသည့်အပြင် အောက်ခံ
-  `claude` / `codex` binary အတွက် pass-through args များကိုလည်း လက်ခံသည်။
+- `--remote <url>` — အဝေးထိန်း OmniRoute သုံးသည် ( `--port` နှင့် တက်ကြွသောအကြောင်းအရာကို အစားထိုးသည်)။ `--api-key <key>` သည် ထိုဆာဗာအတွက် အထောက်အထားကို ပံ့ပိုးပေးသည် ( `OMNIROUTE_API_KEY` env var သို့ မူရင်းအတိုင်း သို့မဟုတ် အသက်ဝင်နေသော အကြောင်းအရာ၏ တိုကင်)။
+- `--only <patterns>` — ကော်မာ-ခြားထားသော စာကြောင်းများ; ကိုက်ညီသော မော်ဒယ် IDs သာ ထားရှိပါ (ဥပမာ `--only glm,kimi`)။ `setup-codex`, `setup-claude`, `setup-opencode`, `setup-continue`, `setup-cursor`, `setup-crush`, `setup-zed` တွင်ရနိုင်သည်။
+- `--dry-run` — ဖိုင်စနစ်ကို မထိဘဲ ရေးထားသည့် အတိအကျကို ပရင့်ထုတ်ပါ။ `setup-*` အမိန့်တိုင်းတွင် ရနိုင်သည်။** မှလွဲ** `setup-cursor` (ဖိုင်ကို ဘယ်တော့မှ မရေးဘူး)။
+- မော်ဒယ် အလိုအလျောက် ရှာဖွေတွေ့ရှိမှု မရှိသော ကိရိယာများအတွက်`--model <id>` — (သို့မဟုတ် အပြန်အလှန်အားဖြင့် ရွေးသည်) လိုအပ်သည်- Cline, Kilo, Roo, Goose, Qwen, Gemini, Aider, 5dive, WhyCodes. အဆိုပါကိရိယာများသည် အပြန်အလှန်တုံ့ပြန်မှုမရှိသောလုပ်ဆောင်မှုများအတွက် `--yes` လက်ခံသည် (ထို့နောက် `--model` လိုအပ်သည်)။ `setup-opencode` သည် မူရင်း ထိပ်တန်းအဆင့် မော်ဒယ်ကို သတ်မှတ်ရန် `--model` ယူသည်။
+- `--model <id>` တွင် `omniroute run` မန်နီးဖက်စ်၏ ပစ်မှတ်တစ်ခုစီ ဝိုင်ယာကြိုး (`bin/cli/cli-manifest.mjs`) ကို လိုက်နာသည်။** ကူညီသူ** `--model openai/<id>` နှင့် လက်ခံသည်။** opencode** `--model omniroute/<id>` (id သည် ၎င်းကို မသယ်ဆောင်ရသေးသည့်အချိန်တွင်သာ ရှေ့ဆက်ကို ပေါင်းထည့်သည်);** qwen** နှင့်** မေထုန်** id verbatim ကိုလက်ခံပါ။** claude** `ANTHROPIC_MODEL` မှတဆင့်ရယူသည်** ဘဲငန်း** `GOOSE_MODEL` မှတဆင့်၊** အဘယ်ကြောင့်ကုဒ်များ** `-P omniroute -m <id>` မှတဆင့်၊ နှင့်** codex** `-c model_providers.omniroute.*` args မှတဆင့်။**Qwen သည် `--model` လိုအပ်သော တစ်ခုတည်းသော ပြေးပစ်မှတ်ဖြစ်သည်။** — `omniroute run qwen` ရှင်းလင်းပြတ်သားသောအမှားတစ်ခုဖြင့် `2` မှထွက်သည်။
+- `--port <port>` — ဒေသဆိုင်ရာ OmniRoute ပို့တ် (မူလ `20128`၊ `--remote` သတ်မှတ်သည့်အခါ လျစ်လျူရှုထားသည်)။ `setup-*` နှင့် launchers နှစ်ခုစလုံးတွင် တင်ပြပါ။
+- `omniroute run` ထွက်ပေါက်ကုဒ်များ- ကလေး CLI၏ကိုယ်ပိုင်ထွက်ပေါက်ကုဒ်ကို စကားလုံးဖြင့် ဖြန့်ဝေထားသည်။ `2` = မမှန်ကန်သော အကြောင်းပြချက်များ (ပံ့ပိုးမထားသော ပစ်မှတ်၊ လိုအပ်သော `--model` ပျောက်နေခြင်း၊ ကွန်တိန်နာစောင့်); `127` = ပစ်မှတ် binary သည် `PATH` တွင်မရှိပါ။ ပစ်လွှတ်ခြင်းကို `SIGINT`/`143`/`SIGHUP` ဖြင့် အဆုံးသတ်သောအခါ `130`/`SIGTERM`/`129` ; `1` = အခြား runtime လွှင့်တင်မှု မအောင်မြင်ပါ။
+- အရင်းခံ `claude` / `codex` binary အတွက် `setup-claude` / `setup-codex` နှင့် pass-through args တို့ကို ရွေးချယ်ရန် launchers နှစ်ခု (`launch`, `launch-codex`) သည် `--profile <name>` လက်ခံသည်။
 
-အပြန်အလှန်ရွေးချယ်သည့် picker ကို setup recipe များကလည်း မျှဝေအသုံးပြုသည်:
+အပြန်အလှန်အကျိုးသက်ရောက်မှုရွေးချယ်မှုအား စနစ်ထည့်သွင်းမှုချက်ပြုတ်နည်းများမှလည်း မျှဝေထားသည်-
 
 ```bash
-# လက်ရှိအသုံးပြုနေသော ဒေသတွင်း သို့မဟုတ် အဝေးရှိ model catalog မှ ရွေးချယ်ပြီး target ကို စီစဉ်သတ်မှတ်ပါ။
+# Pick from the active local or remote model catalog and configure the target.
 omniroute configure claude
 omniroute configure opencode --provider glm
 omniroute configure qwen --model qwen/qwen3.8-max-preview --yes
+omniroute configure gemini
+omniroute configure whycodes
 ```
 
-လက်ရှိတွင် `configure` သည် `codex`, `claude`,
-`opencode`, `qwen`, `aider`, `goose`, `cline`, `continue`, `kilo`, နှင့် `5dive` အတွက် စမ်းသပ်ပြီးသော recipe များထံ လွှဲပေးသည်။
-IDE သီးသန့်၊
-MITM နှင့် လမ်းညွှန်သီးသန့် catalog entry များသည် သီးခြား `setup-*`/လက်ဖြင့် လုပ်ဆောင်ရသော flow များအဖြစ် ဆက်လက်ရှိနေပြီး
-စတင်လုပ်ဆောင်နိုင်သော target များအဖြစ် ဖော်ပြမထားပါ။
+`configure` currently delegates to the tested recipes for `codex`, `claude`, `opencode`, `qwen`, `gemini`, `aider`, `goose`, `cline`, `continue`, `kilo`, `5dive`, and `whycodes`. IDE-only, MITM, and guide-only catalog entries remain explicit `setup-*`/manual flows and are not presented as launchable targets.
 
-> `setup-opencode` သည် **ပေါ့ပါးသော openai-compatible** OpenCode ပေါင်းစည်းမှုဖြစ်သည်။
-> ပိုမိုပြည့်စုံသော plugin ပေါင်းစည်းမှုတစ်ခုလည်း ရှိသည် — `omniroute setup opencode` — ၎င်းသည်
-> `@omniroute/opencode-plugin` ကို ထည့်သွင်းပေးသည်။ ၎င်းတို့သည် မတူညီသော command များဖြစ်သည်။ အထက်ပါဇယားတွင်
-> `setup-opencode` ကို မှတ်တမ်းတင်ထားသည်။
+> `setup-opencode` သည်** ပေါ့ပါးသော openai နှင့်လိုက်ဖက်သည်။** OpenCode ပေါင်းစပ်မှု။ `@omniroute/opencode-plugin` ထည့်သွင်းသည့် ပိုမိုကြွယ်ဝသော plugin ပေါင်းစည်းမှု — `omniroute setup opencode` — လည်း ရှိပါသည်။ ၎င်းတို့သည် မတူညီသော အမိန့်များဖြစ်သည်။ အပေါ်က ဇယားက စာရွက်စာတမ်း `setup-opencode`။
 >
-> OpenCode major တစ်ခုစီအတွက် package တစ်ခုစီဖြင့် plugin ကို package နှစ်ခုအဖြစ် ထုတ်ပေးထားသည်။ အကြောင်းမှာ loader နှစ်ခုက
-> မတူညီသော entrypoint များကို မျှော်လင့်သောကြောင့်ဖြစ်သည်။
-> OpenCode v1 အတွက် `@omniroute/opencode-plugin` နှင့်
-> OpenCode v2 အတွက် `@omniroute/opencode-plugin-v2` ဖြစ်သည်။ v2 package သည် အသစ်ဖြစ်ပြီး
-> (`0.1.0`) အပြောင်းအလဲများ ဆက်လက်ရှိနေသေးသော host contract ကို လိုက်နာသောကြောင့် ပုံစံတစ်ခုကို ကြိုတင်ယူဆမည့်အစား
-> catalog draft ထဲသို့ OpenCode က ထည့်ပေးသော ပုံစံကို ဖတ်သည်။
-> ၎င်းကို ထည့်သွင်းရန် `opencode.json` ထဲသို့ `plugins` entry တစ်ခု ထည့်ပါ။ `omniroute setup opencode` သည်
-> v1 package ကိုသာ ဆက်လက်ထည့်သွင်းသည်။ Option များနှင့် credential ရှာဖွေသည့် အစီအစဉ်ကို
-> package README တွင် ဖော်ပြထားသည်။
+> ပလပ်အင်သည် OpenCode အဓိကတစ်ခုလျှင် ပက်ကေ့ခ်ျနှစ်ခုဖြင့် လာပါသည်။ loader နှစ်ခုသည် မတူညီသော entrypoints များကို မျှော်လင့်ထားသောကြောင့်ဖြစ်သည်- `@omniroute/opencode-plugin` for OpenCode v1 နှင့် OpenCode v2 အတွက် `@omniroute/opencode-plugin-v2` ။ v2 ပက်ကေ့ဂျ်သည် အသစ် (`0.1.0`) ဖြစ်ပြီး ရွေ့လျားနေဆဲဖြစ်သော အိမ်ရှင်စာချုပ်ကို လိုက်နာသောကြောင့် ၎င်းသည် တစ်ခုယူဆရမည့်အစား OpenCode မျိုးစေ့ပုံစံကို ကတ်တလောက်အကြမ်းတွင် ဖတ်သည်။ `opencode.json` သို့ `plugins` entry ကို ပေါင်းထည့်ခြင်းဖြင့် ၎င်းကို ထည့်သွင်းပါ။ `omniroute setup opencode` v1 အထုပ်ကို ထည့်သွင်းနေသေးသည်။ ရွေးချယ်စရာများနှင့် အထောက်အထားရှာဖွေမှုအမှာစာ README အထုပ်တွင်ရှိသည်။
 
 ---
 
@@ -232,72 +178,82 @@ Context များ၊ scope များနှင့် token စီမံခ�
 
 ---
 
-## 5dive agent အုပ်စုများ
+## ရေငုပ်အေးဂျင့်ရေယာဉ် ၅ စီး
 
-[5dive](https://5dive.ai) သည် အချိန်ကြာမြင့်စွာ အလုပ်လုပ်နေသော coding agent အုပ်စုတစ်ခုကို လည်ပတ်ပေးပြီး agent တစ်ခုစီသည် ၎င်း၏ကိုယ်ပိုင် Unix user အောက်ရှိ systemd unit တစ်ခုဖြစ်သည်။ ၎င်းကိုယ်တိုင်က coding CLI မဟုတ်သောကြောင့် `omniroute run` ဖြင့် စတင်ရန် မည်သည့်အရာမျှ မရှိပါ — `5dive` သည် **configure-only** target တစ်ခုဖြစ်သည်။
+[5dive သည်](https://5dive.ai) နှစ်ရှည်လများ ကုဒ်လုပ်ထားသော အေးဂျင့်များစွာကို လုပ်ဆောင်ထားပြီး တစ်ခုစီသည် ၎င်း၏ကိုယ်ပိုင် Unix အသုံးပြုသူအောက်ရှိ systemd ယူနစ်တစ်ခုစီဖြစ်သည်။ ၎င်းသည် CLI ကိုယ်တိုင်ကုဒ်ဆွဲခြင်းမဟုတ်ပါ၊ ထို့ကြောင့် `omniroute run` အတွက် — `5dive` ကိုဖွင့်ရန်ဘာမျှမရှိပါ။** configure-သပ်သပ်** ပစ်မှတ်။
 
 ```bash
 omniroute configure 5dive --model failover-demo --yes
 omniroute setup-5dive --model failover-demo --auth-profile omniroute --agent worker1
 ```
 
-ပုံစံနှစ်မျိုးလုံးသည် 5dive **auth profile** တစ်ခုကို ရေးပေးပြီး ထို profile နှင့် ချိတ်ထားသော `claude` seat အားလုံးသည် ထို့နောက် OmniRoute နှင့် ဆက်သွယ်ပါမည်။ ဤ target အတွက် သီးခြားဖြစ်သော အချက်သုံးချက်ရှိသည်-
+ပုံစံနှစ်မျိုးစလုံးကို 5dive တစ်ခုစီရေးပါ။** auth profile** ပြီးတော့ `claude` ထိုင်ခုံတိုင်းက အဲဒီပရိုဖိုင်နဲ့ ချိတ်ပြီး OmniRoute နဲ့ စကားပြောတယ်။ ဤပန်းတိုင်အတွက် သီးခြားအချက်သုံးချက်ရှိပါသည်။
 
-- **၎င်းသည် fleet host ပေါ်တွင် root အဖြစ် လည်ပတ်သည်။** 5dive ၏ verb များသည် local systemd unit များနှင့် root ပိုင်ဆိုင်သော state dir တစ်ခုအပေါ် လုပ်ဆောင်သောကြောင့် remote mode မရှိပါ။ root မဖြစ်သေးသည့်အခါ recipe သည် `sudo` မှတစ်ဆင့် ပြန်လည် execute လုပ်သည် (`--no-sudo` သည် ယင်းကို ပိတ်ပြီး အစားထိုးအနေဖြင့် command ကို ထုတ်ပြသည်)။
-- **Loopback မဟုတ်ပါက endpoint သည် `https://` ဖြစ်ရမည်။** Agent ၏ API key သည် request တိုင်းတွင် ထို URL မှတစ်ဆင့် ပါသွားပြီး 5dive သည် စက်ပြင်ပသို့ plaintext ဖြင့် ဆက်သွယ်သည့် endpoint ကို လက်မခံပါ။ Private LAN address သည်လည်း ခြွင်းချက်မဟုတ်ပါ။
-- **Seat တစ်ခုစီ၏ ကိုယ်ပိုင် model pin သည် profile ထက် ဦးစားပေးအဆင့်မြင့်သည်။** Profile တွင် `ANTHROPIC_DEFAULT_{OPUS,SONNET,HAIKU}_MODEL` ပါဝင်သော်လည်း stock model id တစ်ခုနှင့် pin လုပ်ထားဆဲ seat သည် ၎င်း၏ ပထမဆုံး turn တွင် _"ရွေးချယ်ထားသော model တွင် ပြဿနာရှိနေသည်"_ ဟူသော စာသားဖြင့် မအောင်မြင်ပါ။ Seat များကိုပါ pin လုပ်ရန် `--agent <name>` (ထပ်ခါတလဲလဲ သုံးနိုင်သည်) ကို ပေးပါ၊ မပေးပါက recipe သည် command ကို ထုတ်ပြပါမည်။
+- **၎င်းသည် root အနေဖြင့် ရေတပ်အိမ်ရှင်ပေါ်တွင် အလုပ်လုပ်သည်။** 5dive ၏ကြိယာများသည် local systemd ယူနစ်များနှင့် root-owned state dir များပေါ်တွင်လုပ်ဆောင်သည်။ အဝေးထိန်းမုဒ် မရှိပါ။ root မလုပ်ရသေးသည့်အခါ ချက်နည်းသည် `sudo` မှတဆင့် ပြန်လည်လုပ်ဆောင်သည် (`--no-sudo` ၎င်းကို ပိတ်ပြီး ၎င်းအစား command ကို print ထုတ်သည်)။
+- **loopback မဖြစ်ပါက အဆုံးမှတ်သည် `https://` ဖြစ်ရပါမည်။** အေးဂျင့်၏ API သော့သည် တောင်းဆိုမှုတိုင်းတွင် ထို URL စီးစေပြီး 5dive သည် plaintext off-box endpoint ကို ငြင်းပယ်သည်။ သီးသန့် LAN လိပ်စာသည် ခြွင်းချက်မဟုတ်ပါ။
+- **ထိုင်ခုံတစ်ခုစီ၏ ကိုယ်ပိုင်မော်ဒယ် pin သည် ပရိုဖိုင်ထက် ကျော်လွန်ပါသည်။** ပရိုဖိုင်တွင် `ANTHROPIC_DEFAULT_{OPUS,SONNET,HAIKU}_MODEL` ပါရှိသည်၊ သို့သော် စတော့မော်ဒယ် id တွင် ချိတ်ထားဆဲ ထိုင်ခုံတစ်ခုသည် _"ရွေးချယ်ထားသော မော်ဒယ်အတွက် ပြဿနာရှိနေသည်"_ ဖြင့် ၎င်း၏ပထမအလှည့်တွင် မအောင်မြင်ပါ။ ထိုင်ခုံများကို ချိတ်ရန် `--agent <name>` (ထပ်တလဲလဲလုပ်နိုင်သော) ကိုဖြတ်ပါ။ သင်မလုပ်သည့်အခါ စာရွက်သည် command ကို print ထုတ်သည်။
 
-API key ကို **stdin** (`--api-key=-`) မှတစ်ဆင့် 5dive ထံ လွှဲပေးသောကြောင့် ၎င်းသည် `ps` output တွင် လုံးဝပေါ်လာမည်မဟုတ်ပါ။
+API သော့ကို 5dive တွင် ပေးအပ်သည်။** stdin** (`--api-key=-`) ထို့ကြောင့် ၎င်းသည် `ps` အထွက်တွင် ဘယ်တော့မှ မပေါ်ပါ။
 
-Profile ကို model တစ်ခုတည်းအစား OmniRoute **combo** တစ်ခုသို့ ညွှန်ခြင်းဖြင့် fleet provider failover ကို ရရှိစေသည်။ [#11578](https://github.com/diegosouzapw/OmniRoute/issues/11578) တွင် မှတ်တမ်းတင်ထားသော run အတွင်း primary endpoint သည် turn တစ်ခု၏ အလယ်တွင် လုံးဝ ရပ်တန့်သွားသောအခါ agent သည် ကျန်ရှိသော အဆင့်များကို fallback ပေါ်တွင် ပြီးဆုံးစေခဲ့ပြီး ပြတ်တောက်မှုကို အသုံးပြုသူထံ မဖော်ပြခဲ့ပါ။
-
----
-
-## Base URL သတ်မှတ်ချက်များ (`/v1` ကို လိုအပ်သည့် ကိရိယာများ)
-
-OmniRoute သည် OpenAI မျက်နှာပြင်ကို `/v1` တွင်၊ Anthropic မျက်နှာပြင်ကို root တွင်၊
-နှင့် မူရင်း Gemini မျက်နှာပြင်ကို `/v1beta` တွင် ဖော်ထုတ်ပေးသည်။ ပေါင်းစည်းမှုတစ်ခုစီကို
-၎င်း၏ကိရိယာက မျှော်လင့်ထားသည့် ပုံစံအတိုင်း ချိတ်ဆက်သတ်မှတ်ထားသည် (command source တွင် အတည်ပြုပြီးဖြစ်သည်):
-
-| ပေါင်းစည်းမှု                                                              | ရေးသားသတ်မှတ်ထားသည့် Base URL | `/v1` ပါသလား?                                                       |
-| -------------------------------------------------------------------------- | ----------------------------- | ------------------------------------------------------------------- |
-| `setup-cline` (`openAiBaseUrl`)                                            | root                          | မပါ — Cline က `/v1/chat/completions` ကို နောက်ဆက်တွဲပေါင်းထည့်သည်   |
-| `setup-goose` (`OPENAI_HOST`)                                              | root                          | မပါ — Goose က path ကို နောက်ဆက်တွဲပေါင်းထည့်သည်                     |
-| `setup-aider` (`OPENAI_API_BASE`)                                          | root                          | မပါ — LiteLLM က `/v1/chat/completions` ကို နောက်ဆက်တွဲပေါင်းထည့်သည် |
-| `setup-kilo`, `setup-roo`, `setup-continue`, `setup-crush`, `setup-cursor` | `/v1` နှင့်အတူ                | ပါသည်                                                               |
-| `setup-zed` (`language_models.openai_compatible.omniroute.api_url`)        | `/v1` နှင့်အတူ                | ပါသည်                                                               |
-| `setup-claude` (`ANTHROPIC_BASE_URL`), `launch`                            | root                          | မပါ — Claude Code က `/v1/messages` ကို နောက်ဆက်တွဲပေါင်းထည့်သည်     |
-| `setup-codex`, `launch-codex` (`model_providers.omniroute.base_url`)       | `/v1` နှင့်အတူ                | ပါသည်                                                               |
-| `setup-qwen` (`modelProviders.openai[].baseUrl`)                           | `/v1` နှင့်အတူ                | ပါသည်                                                               |
-| `run gemini` (`GOOGLE_GEMINI_BASE_URL`)                                    | root                          | မပါ — SDK က `/v1beta/models/…` ကို နောက်ဆက်တွဲပေါင်းထည့်သည်         |
-| `setup-5dive` (auth profile အတွင်းရှိ `ANTHROPIC_BASE_URL`)                | root                          | မပါ — Claude Code က `/v1/messages` ကို နောက်ဆက်တွဲပေါင်းထည့်သည်     |
+ပရိုဖိုင်ကို OmniRoute တွင်ညွှန်ပြသည်။** ပေါင်းစပ်** မော်ဒယ်တစ်ခုတည်းမဟုတ်ဘဲ သင်္ဘောဝန်ဆောင်မှုပေးသူ ပျက်ကွက်မှုကို ရရှိစေသည်- မူလအဆုံးမှတ်သည် [#11578](https://github.com/cheaper-inference/OmniRoute/issues/11578) တွင် မှတ်တမ်းတင်ထားသော လည်ပတ်မှုတွင် အလှည့်အပြောင်းတွင် ခက်ခက်ခဲခဲ ကျဆင်းသွားသောအခါ၊ အေးဂျင့်သည် ၎င်း၏ကျန်ရှိသော အဆင့်များကို လှည့်ပြန်ခြင်းတွင် ပြီးမြောက်ခဲ့ပြီး မည်သည့်အခါမျှ ပြတ်တောက်မှုကို မတွေ့ခဲ့ရပါ။
 
 ---
 
-## Update လုပ်စဉ် native dependencies များကို ထိန်းသိမ်းထားခြင်း: `--include=optional`
+## အခြေခံ URL သဘောတူညီချက်များ (မည်သည့်ကိရိယာများက `/v1` လိုချင်သည်)
 
-`omniroute update` ဖြင့် update လုပ်သည့်အခါ (အတည်ပြုပြီးနောက် သို့မဟုတ် `--apply` ဖြင့်)
-OmniRoute သည် `--include=optional` ကို မူလကတည်းက ထည့်သွင်းထားသော install command ကို လုပ်ဆောင်သည်။
+OmniRoute OpenAI မျက်နှာပြင်ကို `/v1` တွင်၊ အမြစ်ရှိ Anthropic မျက်နှာပြင်နှင့် `/v1beta` တွင် မူရင်း Gemini မျက်နှာပြင်ကို ဖော်ထုတ်သည်။ ပေါင်းစည်းမှုတစ်ခုစီကို ၎င်း၏တူးလ်က မျှော်လင့်ထားသည့်ပုံစံသို့ ကြိုးတပ်ထားသည် (အမိန့်ပေးသည့်ရင်းမြစ်တွင် အတည်ပြုထားသည်)
+
+| ပေါင်းစည်းမှု                                                              | အခြေခံ URL လို့ရေးထားတယ်။ | `/v1`?                                                      |
+| -------------------------------------------------------------------------- | ------------------------- | ----------------------------------------------------------- |
+| `setup-cline` (`openAiBaseUrl`)                                            | အမြစ်                     | မဟုတ်ပါ — Cline `/v1/chat/completions` ထပ်ထည့်သည်။          |
+| `setup-goose` (`OPENAI_HOST`)                                              | အမြစ်                     | မဟုတ်ဘူး - Goose က လမ်းကြောင်းကို ပေါင်းတယ်။                |
+| `setup-aider` (`OPENAI_API_BASE`)                                          | အမြစ်                     | မဟုတ်ပါ — LiteLLM `/v1/chat/completions` ထပ်ထည့်သည်။        |
+| `setup-kilo`, `setup-roo`, `setup-continue`, `setup-crush`, `setup-cursor` | `/v1` နှင့်               | ဟုတ်ကဲ့                                                     |
+| `setup-zed` (`language_models.openai_compatible.omniroute.api_url`)        | `/v1` နှင့်               | ဟုတ်ကဲ့                                                     |
+| `setup-claude` (`ANTHROPIC_BASE_URL`), `launch`                            | အမြစ်                     | မဟုတ်ပါ — Claude ကုဒ်သည် `/v1/messages` နောက်ဆက်တွဲဖြစ်သည်။ |
+| `setup-codex`, `launch-codex` (`model_providers.omniroute.base_url`)       | `/v1` နှင့်               | ဟုတ်ကဲ့                                                     |
+| `setup-qwen` (`modelProviders.openai[].baseUrl`)                           | `/v1` နှင့်               | ဟုတ်ကဲ့                                                     |
+| `run gemini` (`GOOGLE_GEMINI_BASE_URL`)                                    | အမြစ်                     | မဟုတ်ပါ — SDK သည် `/v1beta/models/…` ပေါင်းထည့်သည်။         |
+| auth profile ရှိ`setup-5dive` (`ANTHROPIC_BASE_URL` )                      | အမြစ်                     | မဟုတ်ပါ — Claude ကုဒ်သည် `/v1/messages` နောက်ဆက်တွဲဖြစ်သည်။ |
+| `setup-whycodes` (`[providers.omniroute].base_url`)                        | `/v1` နှင့်               | ဟုတ်ကဲ့ — WhyCodes ပို့စ်များ `/chat/completions`           |
+
+---
+
+## အပ်ဒိတ်တွင် ဇာတိဌာနခွဲများကို ဆက်လက်ထားရှိပါ- `--include=optional`
+
+`omniroute update` ဖြင့် အပ်ဒိတ်လုပ်သောအခါ (အတည်ပြုပြီးနောက်၊ သို့မဟုတ် `--apply` ဖြင့်)၊ OmniRoute ထည့်သွင်းထားသော `--include=optional` ဖြင့် လုပ်ဆောင်သည်-
 
 ```bash
 npm install -g omniroute@latest --include=optional
 ```
 
-၎င်းသည် `omniroute update` သို့ သင်ပေးပို့ရမည့် flag **မဟုတ်ပါ** — updater က
-အမြဲတမ်း အလိုအလျောက် အသုံးပြုသည်။ သင်၏ npm config တွင် `omit=optional` သတ်မှတ်ထားလျှင်ပင်
-`optionalDependencies` (`better-sqlite3`, `keytar`, `tls-client`,
-LLMLingua SLM stack) များသည် update အပြီးတွင် ဆက်လက်ရှိနေမည်ဟု အာမခံပေးသည်။
-မဟုတ်ပါက native SQLite driver နှင့် OS-keyring binding တို့ကို မည်သည့်သတိပေးချက်မျှမရှိဘဲ
-ဖယ်ရှားသွားမည်ဖြစ်သည်။ အမှန်တကယ် မလုပ်ဆောင်ဘဲ command အတိအကျကို ကြိုတင်ကြည့်ရှုရန်-
+ဒါက** မဟုတ်ဘူး** `omniroute update` — သို့ သင်ဖြတ်သွားသော အလံတစ်ခုသည် ၎င်းကို အပ်ဒိတ်လုပ်သူမှ အမြဲတမ်း အသုံးပြုထားသည်။ သင်၏ npm config တွင် `omit=optional` သတ်မှတ်ထားသော်လည်း ၎င်းသည် `optionalDependencies` (`better-sqlite3`၊ `keytar`၊ `tls-client`၊ LLMLingua SLM stack ) ကို အာမခံသည်၊ ၎င်းသည် မူလ SQLite driver နှင့် OS-keyring binding ကို တိတ်တဆိတ် လွှတ်ချသွားမည်ဖြစ်သည်။ အသုံးမပြုဘဲ အတိအကျ command ကို အစမ်းကြည့်ရန်-
 
 ```bash
 omniroute update --dry-run
-# [DRY RUN] လုပ်ဆောင်မည့် command: npm install -g omniroute@latest --include=optional
+# [DRY RUN] Would run: npm install -g omniroute@latest --include=optional
 ```
 
-အခြား `omniroute update` flag များ (source တွင် အတည်ပြုပြီးဖြစ်သည်)- `--check` (ဗားရှင်းဟောင်းနေပါက
-exit 1 ပြန်ပေးသည်)၊ `--apply` (အတည်ပြုချက်မတောင်းဘဲ install လုပ်သည်)၊ `--changelog`၊ `--no-backup`၊
-`--yes`။
+အခြား `omniroute update` အလံများ (ရင်းမြစ်တွင် အတည်ပြုထားသည်): `--check` (ခေတ်နောက်ကျပါက ထွက်ပေါက် 1)၊ `--apply` (စာမပြဘဲ ထည့်သွင်းပါ)၊ `--changelog`၊ `--no-backup`၊ `--yes`၊ `--rollback-on-failure` (အောက်တွင်ကြည့်ပါ)။
+
+### မအောင်မြင်သောအပ်ဒိတ်မှ ပြန်လည်ရယူနေသည်- `--rollback-on-failure`
+
+`omniroute update --rollback-on-failure` (မူလအားဖြင့် ပိတ်သည်) သည် အတိအကျဗားရှင်းအသစ်ကို ထည့်သွင်းပြီး ကျန်းမာကြောင်း သက်သေမပြနိုင်ပါက ယခင်ဗားရှင်းနှင့် ၎င်း၏ဒေတာကို ပြန်ထည့်သည်။ အင်္ဂါရပ်အလံ `MANAGED_UPDATE_ROLLBACK_ENABLED` ကိုဖွင့်ထားသောအခါ ဒက်ရှ်ဘုတ်အပ်ဒိတ်ခလုတ်သည် အလားတူလုပ်ဆောင်သည် ( [`FEATURE_FLAGS.md`](../reference/FEATURE_FLAGS.md) ကြည့်ပါ)။ ရွေးချယ်ခွင့် သို့မဟုတ် အလံပိတ်ခြင်းဖြင့်၊ `omniroute update` နှင့် ဒက်ရှ်ဘုတ်သည် ယခင်ကဲ့သို့ အတိအကျ လုပ်ဆောင်သည်။
+
+**ပံ့ပိုးထားသည်-** Linux တွင် ကမ္ဘာလုံးဆိုင်ရာ npm ထည့်သွင်းခြင်း CLI စီမံခန့်ခွဲသည့်ဝန်ဆောင်မှု (`omniroute serve --daemon`၊ `DATA_DIR/server/` အောက်တွင် pid ဖိုင်)။** မထောက်ခံပါ။** (အပ်ဒိတ်သည် အဘယ်ကြောင့်ဆိုသော် မက်ဆေ့ခ်ျဖြင့် ယနေ့စီးဆင်းမှုကို ထိန်းသိမ်းထားသည်)- Docker, Electron, Windows, ရင်းမြစ်မှ တပ်ဆင်မှုများ၊ အောက်ခြေကြီးကြပ်ရေးမှူး (`omniroute serve` မပါဘဲ `--daemon`) နှင့် systemd သို့မဟုတ် pm2 ဖြင့် လုပ်ဆောင်သည့် ဝန်ဆောင်မှုများ။ အခြားသော စီမံထားသောအပ်ဒိတ်များ လုပ်ဆောင်နေချိန် သို့မဟုတ် ဒစ်ခ်မှ လျှပ်တစ်ပြက်ရိုက်ချက် မထိန်းထားနိုင်သည့်အခါ ပံ့ပိုးပေးထားသော လက်ခံသူအား ငြင်းဆိုထားသည်။
+
+အစီအစဉ်အရ၊
+
+1. ပျံသန်းမှုအကြို- အထက်ဖြတ်တောက်မှု၊ ထည့်သွင်းထားသောဗားရှင်း၊ ဝန်ဆောင်မှုပတ်ဝန်းကျင် (ဒေတာလမ်းညွှန်၊ ဆိပ်ကမ်း၊ TLS) နှင့် အခမဲ့ဒစ်ခ်နေရာကို စစ်ဆေးပါ။
+2. `npm install -g` ထိုသစ်ပင်ကို အစားထိုးသောကြောင့် အထုပ်အပင်အပြင်ဘက် မိတ္တူမှလည်ပတ်သော သီးခြားညှိနှိုင်းရေးမှူးကို စတင်သည်။ ၎င်းသည် သီးသန့်သော့ခတ်မှုကို ရယူပြီး ၎င်း၏အခြေအနေကို `DATA_DIR/managed-update/<operation id>/state.json` ဖြင့် မှတ်တမ်းတင်သည်။
+3. ဝန်ဆောင်မှုကို ရပ်လိုက်ပြီး `DATA_DIR` ( `managed-update/` မပါဘဲ) နှင့် ထည့်သွင်းထားသော ပက်ကေ့ခ်ျကို ထိုလုပ်ငန်းဆောင်တာလမ်းညွှန်တွင် ကူးယူပါ။
+4. `npm install -g omniroute@<exact version> --include=optional --legacy-peer-deps` လုပ်ဆောင်ပြီး ဝန်ဆောင်မှုကို ပြန်စပြီး အဆင်သင့်ဖြစ်ရန် ၃ မိနစ်အထိ စောင့်ပါ။
+5. အဆင်သင့်ဆိုသည်မှာ ရပ်တန့်ထားသည့်အရာများထဲမှတစ်ခုမဟုတ်သော လုပ်ငန်းစဉ်တစ်ခု၊ disk ပေါ်ရှိပစ်မှတ်ဗားရှင်းနှင့် `/api/health/ping` 200 ကိုဖြေဆိုခြင်း (၎င်းသည် SQLite စစ်ဆေးသည်)။ လုပ်ငန်းစဉ်ဟောင်းတစ်ခု၏ ၂၀၀ သည် မည်သည့်အခါမျှ မရေတွက်ပါ။
+6. အကယ်၍ အဆင်မပြေပါက၊ ကိုယ်စားလှယ်လောင်းအား ရပ်လိုက်သည်၊ ကိုယ်စားလှယ်လောင်း၏ဒေတာကို ရွှေ့ပြီး မအောင်မြင်သော အထုပ်သစ်ပင်ဘေးတွင် (`candidate-data/` နှင့် `<package>.failed-<id>`၊ ၎င်းတို့ကို ရောဂါရှာဖွေရန်အတွက် သိမ်းဆည်းထားသည်၊ ဘယ်သောအခါမှ မဖျက်ပါ)၊ လျှပ်တစ်ပြက်ဓာတ်ပုံကို တစ်ကြိမ်ပြန်လည်ပြုလုပ်သည်၊ ယခင်ဗားရှင်းကို စတင်ကာ အလားတူနည်းလမ်းဖြင့် အဆင်သင့်ဖြစ်နေကြောင်း သက်သေပြပါသည်။
+
+ရလဒ်မှာ `updated`, `rolled-back` (ထွက်ပေါက် 1၊ ယခင်ဗားရှင်းကို ပြန်လည်ပတ်နေသည်)၊ `manual-recovery` (ထွက်ပေါက် 1) သို့မဟုတ် `unsupported` ဖြစ်သည်။ `manual-recovery` ပြီးနောက် လျှပ်တစ်ပြက်ရိုက်ချက်အား ထိန်းသိမ်းထားပြီး command သည် အဆင့်များကို print ထုတ်ပါသည်။ အတိုချုံးပြောရရင် `omniroute stop` run ပါ၊ လက်ရှိ `DATA_DIR` အကြောင်းအရာတွေကို ဘေးကနေ ရွှေ့ပါ (၎င်းတို့ကို မဖျက်ပါနှင့်) `DATA_DIR/managed-update/<operation id>/data-snapshot/` ပြန်ကူးပါ၊ လိုအပ်ပါက ယခင်ဗားရှင်းကို ပြန်လည်ထည့်သွင်းပါ (`npm install -g omniroute@<previous>`)၊ ထို့နောက် `omniroute serve --daemon`။ ယခင်အထုပ်၏မိတ္တူသည် ဒေတာလျှပ်တစ်ပြက် (`previous-package/`) ဘေးတွင်ရှိသည်။ အောင်မြင်မှု နှင့် သန့်ရှင်းသော နောက်ပြန်ဆွဲမှုတွင် လျှပ်တစ်ပြက် မိတ္တူများကို ဖယ်ရှားသည်။ နိုင်ငံတော် ဖိုင်၊ မှတ်တမ်းများနှင့် သိမ်းဆည်းထားသည့် မအောင်မြင်သော အရာများ တည်ရှိနေပါသည်။
+
+အကြောင်းသိရန် ကန့်သတ်ချက်များ- အထုပ်ကို လဲလှယ်နေစဉ် ဝန်ဆောင်မှု ကျသွားပြီး ကိုယ်စားလှယ်သည် ၎င်း၏ အဆင်သင့် ဝင်းဒိုးအတွင်း မှန်ကန်သော အသွားအလာကို ဖြေကြားပေးပါသည်။ ဒက်ရှ်ဘုတ် စက်ရှင်သည် တိုတောင်းသော ပြတ်တောက်မှုကို မြင်သည်။ စာမျက်နှာသည် နောက်ဆုံးသိထားသောအဆင့်ကို ထိန်းသိမ်းထားပြီး ဆာဗာပြန်ရောက်သည်နှင့် နောက်ဆုံးရလဒ်ကို id (`GET /api/system/version?operationId=<id>`, management auth) ဖြင့် ဖတ်သည်။
 
 ---
 

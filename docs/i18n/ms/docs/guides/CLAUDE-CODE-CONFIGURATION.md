@@ -25,26 +25,78 @@ omniroute launch --profile glm52  # Claude Code menggunakan glm/glm-5.2 melalui 
 
 ---
 
-## Cara Claude Code bersambung ke get laluan
+## Cara Kod Claude menyambung ke get laluan
 
-Claude Code berkomunikasi dengan **Anthropic Messages API** dan dihalakan ke titik akhir
-tersuai menggunakan pemboleh ubah persekitaran (ia tidak mempunyai bendera `--base-url`):
+Claude Code bercakap**Anthropic Mesej API** dan dihalakan pada titik akhir tersuai dengan pembolehubah persekitaran (ia tidak mempunyai bendera `--base-url` ):
 
-| Pemboleh ubah                                | Tujuan                                                                                                    |
-| -------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
-| `ANTHROPIC_BASE_URL`                         | URL akar get laluan (Claude Code menambahkan `/v1/messages`). **Tiada akhiran `/v1`.**                    |
-| `ANTHROPIC_AUTH_TOKEN`                       | Dihantar sebagai `Authorization: Bearer …` — gunakan token akses / kunci API OmniRoute anda               |
-| `ANTHROPIC_API_KEY`                          | Alternatif: dihantar sebagai `x-api-key`. Jika kedua-duanya ditetapkan, `ANTHROPIC_AUTH_TOKEN` diutamakan |
-| `ANTHROPIC_MODEL`                            | Paksa model tertentu (mengatasi pilihan lalai pemilih `/model`)                                           |
-| `CLAUDE_CODE_ENABLE_GATEWAY_MODEL_DISCOVERY` | `1` → pemilih `/model` asli menyenaraikan model `claude*`/`anthropic*` daripada `/v1/models`              |
-| `CLAUDE_CODE_MAX_OUTPUT_TOKENS`              | Hadkan token output bagi setiap respons (cth. `65536`)                                                    |
-| `CLAUDE_CODE_AUTO_COMPACT_WINDOW`            | Ambang token untuk pemadatan automatik                                                                    |
+| Pembolehubah                                 | Tujuan                                                                                                |
+| -------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
+| `ANTHROPIC_BASE_URL`                         | Akar gerbang URL ( Kod Claude ditambah `/v1/messages`).** Tiada akhiran `/v1`.**                      |
+| `ANTHROPIC_AUTH_TOKEN`                       | Dihantar sebagai `Authorization: Bearer …` — gunakan token akses OmniRoute / kunci API anda           |
+| `ANTHROPIC_API_KEY`                          | Alternatif: dihantar sebagai `x-api-key`. Jika kedua-duanya ditetapkan, `ANTHROPIC_AUTH_TOKEN` menang |
+| `ANTHROPIC_MODEL`                            | Paksa model tertentu (mengatasi lalai pemilih `/model` )                                              |
+| `CLAUDE_CODE_ENABLE_GATEWAY_MODEL_DISCOVERY` | `1` → pemilih `/model` asli menyenaraikan model `claude*`/`anthropic*` daripada `/v1/models`          |
+| `CLAUDE_CODE_MAX_OUTPUT_TOKENS`              | Hadkan token keluaran setiap respons (cth `65536`)                                                    |
+| `CLAUDE_CODE_AUTO_COMPACT_WINDOW`            | Ambang token untuk pemadatan automatik                                                                |
 
-> Pemboleh ubah persekitaran dibaca **sekali sahaja semasa permulaan** — mulakan semula Claude Code selepas mengubahnya.
+> Env vars dibaca** sekali pada permulaan** — mulakan semula Kod Claude selepas menukarnya.
 
-`omniroute launch` menetapkan kesemuanya untuk anda: ia menentukan URL asas + token
-daripada konteks aktif (jadi `omniroute connect <vps>` kemudian `omniroute launch`
-terus berfungsi), menjalankan pemeriksaan kesihatan pelayan, dan melaksanakan `claude`.
+Untuk bukti kelayakan yang berputar dan bukannya rentetan tetap, tetapkan `apiKeyHelper` dalam `~/.claude/settings.json` kepada perintah yang mencetak bukti kelayakan semasa kepada stdout. Kod Claude menyimpan cache outputnya selama lima minit secara lalai (`CLAUDE_CODE_API_KEY_HELPER_TTL_MS` mengatasinya) dan menghantar nilai dalam kedua-dua `Authorization: Bearer` dan `x-api-key`. Skrip mesti mencetak bukti kelayakan dan tiada apa-apa lagi — sepanduk di samping ia gagal pembantu pada v2.1.227 +.
+
+Beginilah cara Entra ID SSO berfungsi: `scripts/cli/omniroute-sso.mjs token` mencetak token akses Entra jangka pendek yang OmniRoute sahkan dan bukannya kunci API. Lihat [`docs/security/ENTRA_SSO.md`](../security/ENTRA_SSO.md).
+
+`omniroute launch` menetapkan semua ini untuk anda: ia menyelesaikan token URL + asas daripada konteks aktif (jadi `omniroute connect <vps>` kemudian `omniroute launch` hanya berfungsi), memeriksa kesihatan pelayan dan eksekutif `claude`.
+
+---
+
+## Atribusi penggunaan: sesi dan projek
+
+OmniRoute mengumpulkan setiap permintaan kunci API ke dalam** sesi ejen** dan rekod yang** projek** setiap sesi diusahakan ( jadual `agent_sessions` ), jadi penggunaan dan kos boleh dilaporkan setiap ahli pasukan, setiap projek dan setiap sesi.
+
+Apa yang direkodkan tanpa sebarang persediaan pelanggan:
+
+| Padang    | Sumber                                                                                                                                                          |
+| --------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Sesi      | pengepala `x-claude-code-session-id` (nilai yang sama seperti `metadata.user_id.session_id`), stabil setiap sesi                                                |
+| Projek    | Kod Claude baris `Primary working directory:` menghantar mesej persekitarannya; folder worktree di bawah `.claude/worktrees/` selesaikan kepada nama repositori |
+| Cawangan  | `Current branch:` dari status git Kod Claude dihantar dengan mesej pertama                                                                                      |
+| Pelanggan | `user-agent` (`claude-cli/<version>`)                                                                                                                           |
+
+Codex (`<environment_context><cwd>`) dan OpenCode (`x-opencode-session`) diiktiraf dengan cara yang sama. Kunci dengan** tiada log** didayakan simpan hanya id sesi dan medan projek yang dibekalkan pengepala; tiada apa-apa yang dibaca daripada gesaan (laluan, cawangan) disimpan.
+
+### Menamakan projek secara eksplisit (disyorkan)
+
+Direktori kerja berbeza antara mesin, jadi repositori yang sama boleh muncul di bawah laluan yang berbeza. Hantar projek secara eksplisit sebaliknya: Kod Claude menambah sebarang pengepala yang disenaraikan dalam `ANTHROPIC_CUSTOM_HEADERS` pada setiap permintaan model dan OmniRoute membaca dua daripadanya:
+
+| Pengepala                  | Nilai                                                                            |
+| -------------------------- | -------------------------------------------------------------------------------- |
+| `x-omniroute-project`      | Nama projek, cth `omniroute`                                                     |
+| `x-omniroute-project-repo` | Alat kawalan jauh yang dinormalkan, cth `github.com/cheaper-inference/OmniRoute` |
+
+Kedua-duanya hanya dibaca untuk atribusi; mereka tidak pernah dimajukan kepada pembekal huluan.
+
+`ANTHROPIC_CUSTOM_HEADERS` dibaca sekali pada permulaan, dan fail tetapan menyimpan nilai literal, jadi hitungkannya apabila Kod Claude dilancarkan. Tambahkan ini pada `~/.zshrc` atau `~/.bashrc` dan teruskan memulakan `claude` dari folder projek:
+
+```bash
+claude() {
+  local common name repo
+  if common=$(git rev-parse --path-format=absolute --git-common-dir 2>/dev/null); then
+    case $common in
+      */.git) name=$(basename "$(dirname "$common")") ;;  # repository name, also in worktrees
+      *) name=$(basename "$common" .git) ;;                # bare repository (/srv/foo.git)
+    esac
+    repo=$(git remote get-url origin 2>/dev/null \
+      | sed -E 's#^[a-zA-Z][a-zA-Z0-9+.-]*://([^@/]*@)?##; s#^[^@/]+@([^:]+):#\1/#; s|[?#].*$||; s#\.git$##')
+  else
+    name=$(basename "$PWD")                                # not a git repository: folder name
+  fi
+  ANTHROPIC_CUSTOM_HEADERS="${ANTHROPIC_CUSTOM_HEADERS:+${ANTHROPIC_CUSTOM_HEADERS}
+}x-omniroute-project: ${name}${repo:+
+x-omniroute-project-repo: ${repo}}" command claude "$@"
+}
+```
+
+Ungkapan `sed` menanggalkan sebarang bukti kelayakan, rentetan pertanyaan dan serpihan yang dibenamkan dalam URL jauh dan pengepala yang sudah ada dalam `ANTHROPIC_CUSTOM_HEADERS` disimpan. sambungan IDE melancarkan Kod Claude tanpa shell anda, jadi sesi mereka kembali ke direktori kerja.
 
 ---
 
@@ -235,30 +287,22 @@ bendera tambahan diperlukan. Atasi tetapan ini bagi setiap pelaksanaan dengan `-
 
 ---
 
-## Penyelesaian masalah
+## Menyelesaikan masalah
 
-**Claude Code mengabaikan get laluan** — pastikan `ANTHROPIC_BASE_URL` **tidak
-mengandungi `/v1`** dan mulakan semula `claude` (persekitaran dibaca sekali sahaja semasa permulaan). `omniroute launch`
-menguruskan perkara ini untuk anda.
+**Kod Claude mengabaikan pintu masuk** — confirm `ANTHROPIC_BASE_URL` ada** tiada `/v1`** dan mulakan semula `claude` (env dibaca sekali pada permulaan). `omniroute launch` mengendalikan ini untuk anda.
 
-**Pemilih `/model` kosong / model get laluan tiada** — memerlukan Claude Code
-v2.1.219+ dan `CLAUDE_CODE_ENABLE_GATEWAY_MODEL_DISCOVERY=1`. Hanya ID model `claude*` /
-`anthropic*` muncul dalam pemilih; paksa mana-mana model lain dengan
-`ANTHROPIC_MODEL=<id>` (inilah yang dilakukan oleh profil).
+**`/model` picker kosong / tiada model get laluan** — memerlukan Kod Claude v2.1.219 + dan `CLAUDE_CODE_ENABLE_GATEWAY_MODEL_DISCOVERY=1`. Hanya `claude*` / `anthropic*` model IDs muncul dalam pemilih; memaksa mana-mana model lain dengan `ANTHROPIC_MODEL=<id>` (inilah yang dilakukan oleh profil).
 
-**`400 Ambiguous model 'claude-…'`** — Claude Code sentiasa menghantar ID model
-**tanpa awalan** (contohnya `claude-opus-4-8`), jadi apabila kedua-dua penyedia Claude Code (`cc/…`) dan
-Claude (`claude/…`) disambungkan, ID tanpa awalan sepadan dengan dua laluan dan
-OmniRoute enggan membuat andaian. Betulkannya dengan salah satu cara: tetapkan ID berawalan dengan
-`ANTHROPIC_MODEL=cc/claude-opus-4-8`, atau dayakan **Utamakan Claude Code untuk
-model Claude tanpa awalan** — togol pada halaman penyedia Claude, atau
-`OMNIROUTE_PREFER_CLAUDE_CODE_FOR_UNPREFIXED_CLAUDE_MODELS=true` (dimatikan secara lalai;
-lihat [Persekitaran](../reference/ENVIRONMENT.md)) — yang menghalakan ID `claude-*` tanpa awalan
-kepada Claude Code. Awalan penyedia yang dinyatakan secara jelas sentiasa diutamakan.
+**`400 Ambiguous model 'claude-…'`** — Claude Kod sentiasa dihantar** unprefixed** model IDs (cth `claude-opus-4-8`), jadi apabila kedua-dua pembekal Kod Claude (`cc/…`) dan Claude (`claude/…`) disambungkan, id kosong sepadan dengan dua laluan dan OmniRoute enggan meneka. Betulkan sama ada cara: sematkan id awalan dengan `ANTHROPIC_MODEL=cc/claude-opus-4-8`, atau dayakan** Lebih suka Kod Claude untuk model Claude tidak ditetapkan** — togol pada halaman pembekal Claude, atau `OMNIROUTE_PREFER_CLAUDE_CODE_FOR_UNPREFIXED_CLAUDE_MODELS=true` (lalai dimatikan; lihat [Persekitaran](../reference/ENVIRONMENT.md) ) — yang mengarahkan `claude-*` IDs ke Claude Kod sebaliknya. Awalan penyedia eksplisit sentiasa menang.
 
-**Ralat pengesahan** — profil tidak menyimpan sebarang token. Gunakan `omniroute launch --profile`
-(menyuntikkannya) atau eksport `ANTHROPIC_AUTH_TOKEN`.
+**"mod auto ... sesi ini tidak layak" (permintaan pengelas dibilkan)** — dalam mod auto Kod Claude meminta pelayan menyemak tindakan dalam permintaan modelnya sendiri ( [Anthropic docs](https://code.claude.com/docs/en/auto-mode-classifier-billing) ). Itu memerlukan nilai `anthropic-beta` `dangerous-tool-use-2026-09-03` dan medan badan `safeguards` untuk mencapai Anthropic sebagai pasangan, dan `safeguard_results` ditambah IDs penggunaan alat huluan untuk kembali tidak berubah. OmniRoute melakukan ini apabila permintaan dihalakan ke penyedia `claude` asli atau ke nod `anthropic-compatible-*`, distrim atau tidak (pengawal regresi: `tests/integration/claude-auto-mode-classifier-e2e.test.ts`). Sasaran lain tidak boleh mengembalikan semakan, jadi Kod Claude kembali kepada permintaan pengelasnya sendiri dan menunjukkan notis:
 
-**Profil tidak terasing** — setiap profil mempunyai `CLAUDE_CONFIG_DIR` yang berbeza;
-sahkan `echo $CLAUDE_CONFIG_DIR` dalam sesi menghala ke
-`~/.claude/profiles/<name>`.
+- model pada penyedia bukan Anthropic, atau kombo yang mendarat pada satu;
+- nod geganti serasi Claude-Code (`anthropic-compatible-cc-*`), yang membina semula badan permintaan dan tidak membawa `safeguards`;
+- OmniRoute yang lebih lama yang mendahului beta yang disenaraikan dibenarkan, atau versi Kod Claude di bawah yang disenaraikan halaman Anthropic untuk sesi get laluan.
+
+Jalankan `/status` dalam Claude Kod: the** Pelayan mod auto** baris membaca `Enabled` semasa semakan pelayan aktif. Sama ada permintaan tersebut dibilkan diputuskan oleh Anthropic, bukan oleh OmniRoute.
+
+**Ralat pengesahan** — profil tidak memegang token. Gunakan `omniroute launch --profile` (menyuntikkannya) atau eksport `ANTHROPIC_AUTH_TOKEN`.
+
+**Profil tidak diasingkan** — setiap profil ialah `CLAUDE_CONFIG_DIR` yang berbeza; sahkan `echo $CLAUDE_CONFIG_DIR` di dalam mata sesi di `~/.claude/profiles/<name>`.

@@ -29,6 +29,8 @@ export const USAGE_SUPPORTED_PROVIDERS: readonly string[] = [
   "anthropic",
   "cursor",
   "qoder",
+  "qwenwork",
+  "qwenwork-enterprise",
   "kimi-coding",
   "kimi-coding-apikey",
   "glm",
@@ -40,6 +42,7 @@ export const USAGE_SUPPORTED_PROVIDERS: readonly string[] = [
   "minimax",
   "minimax-cn",
   "crof",
+  "mistral",
   "clinepass",
   "nanogpt",
   "nan",
@@ -47,6 +50,9 @@ export const USAGE_SUPPORTED_PROVIDERS: readonly string[] = [
   // + top-up credits (GET https://api.apmix.ai/v1/usage, Bearer key)
   "apmix",
   "deepseek",
+  // StepFun account balance (GET /v1/accounts; see usage/stepfun.ts — the
+  // base-URL override selects China vs international platform)
+  "stepfun",
   "moonshot",
   "kimi",
   "xiaomi-mimo",
@@ -86,6 +92,7 @@ export const USAGE_SUPPORTED_PROVIDERS: readonly string[] = [
   "command-code",
   "conol-web",
   "cnl",
+  "synthetic",
   "syntx",
   "stx",
   // Alibaba Coding Plan triple-window quota (#9603 UI gap — fetcher existed, list entry missing)
@@ -94,10 +101,17 @@ export const USAGE_SUPPORTED_PROVIDERS: readonly string[] = [
   "qwen-cloud-token-plan",
   // AgentRouter (New-API) console balance quota (consoleApiKey + newApiUserId)
   "agentrouter",
+  // TokenRouter wallet + per-key quota (optional Management Key in consoleApiKey)
+  "tokenrouter",
   // Kilo Code personal USD balance (GET /api/profile/balance, existing OAuth token)
   "kilocode",
+  // MegaBrain plan session + weekly limits (GET /api/profile/limits, OAuth token or mb-v1 key)
+  "megabrain",
+  "mb",
   // OpenRouter key limits + account credits (GET /api/v1/key + /api/v1/credits)
   "openrouter",
+  // Muse Code has no live quota endpoint; its fetcher surfaces persisted subscription metadata.
+  "muse-code",
   // LLM Gateway DevPass allowance (GET /v1/key → monthly + weekly premium)
   "llmgateway",
   // Lyceum credit balance (GET /api/v2/external/billing/credits)
@@ -109,4 +123,12 @@ export const USAGE_SUPPORTED_PROVIDERS: readonly string[] = [
   "cpl",
   // Cloudflare Workers AI daily neurons vs the 10k/day free allocation (needs Analytics: Read)
   "cloudflare-ai",
+  // xKiro daily free-token quota (GET /v1/usage → free_tokens; wallet ignored)
+  "xkiro",
+  // Zed Hosted Models USD credit (optional Orb billing portal link)
+  "zed-hosted",
+  // Groq rate-limit headers (requests per day + tokens per minute)
+  "groq",
+  // Vercel AI Gateway credit balance (GET /v1/credits)
+  "vercel-ai-gateway",
 ];

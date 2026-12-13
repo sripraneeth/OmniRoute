@@ -10,57 +10,56 @@
 
 ## መጫን
 
-OmniRoute MCP አብሮ የተካተተ ነው። በሚከተለው ያስጀምሩት፦
+OmniRoute MCP አብሮገነብ ነው። ጀምር በ:
 
 ```bash
 omniroute --mcp
 ```
 
-ወይም በ open-sse ማጓጓዣ፦
+ወይም በክፍት-ሴ ትራንስፖርት በኩል፡-
 
 ```bash
-# HTTP የዥረት ማጓጓዣ (ወደብ 20130)
-omniroute --dev  # MCP በ /mcp መጨረሻ ነጥብ ላይ በራስ-ሰር ይጀምራል
+# Streamable HTTP transport (default port 20128, in-process on the dashboard server)
+omniroute                                          # start the dashboard server
+omniroute mcp enable --transport streamable-http   # from another shell; HTTP is off by default
+# Client endpoint: http://localhost:20128/api/mcp/stream
+# stdio: omniroute --mcp
 ```
 
-የHTTP ማጓጓዣዎቹ (`sse` / `streamable-http`፣ በዳሽቦርድ ሰርቨሩ ሂደት ውስጥ የሚቀርቡ) በነባሪነት
-የተሰናከሉ ሲሆኑ፣ ከዚህ ቀደም ሊበሩና ሊጠፉ የሚችሉት ከ`/dashboard/mcp` ገጽ ብቻ ነበር። ከ v3.8.51
-ጀምሮ CLI ተመሳሳይ ችሎታ አለው፦
+HTTP ማጓጓዣዎች (`sse` / `streamable-http`፣ በሂደት በዳሽቦርድ አገልጋይ የቀረቡ) በነባሪነት ጠፍተዋል እና ከዚህ ቀደም ከ `/dashboard/mcp` ገጽ ብቻ ተለዋወጡ። ከ v3.8.51 ጀምሮ CLI እኩልነት አለው፡-
 
 ```bash
-omniroute mcp status                                  # የነቃ/መስመር ላይ፣ ማጓጓዣ፣ የመሣሪያዎች ብዛት
+omniroute mcp status                                  # enabled/online, transport, tool count
 omniroute mcp enable [--transport stdio|sse|streamable-http]
 omniroute mcp disable
-omniroute mcp restart                                 # ንቁ የ sse/streamable-http ክፍለ-ጊዜዎችን ዳግም ያስጀምራል
+omniroute mcp restart                                 # resets active sse/streamable-http sessions
 ```
 
-`mcp enable`/`mcp disable` ዳሽቦርዱ በ`/api/settings` በኩል የሚያበራውንና የሚያጠፋውን ተመሳሳይ `mcpEnabled`
-(እንደ አማራጭ `mcpTransport`ንም) ቅንብር PATCH ያደርጋሉ። `mcp restart` `POST /api/mcp/restart`ን ይጠራል፦ ቀጣዩ
-ጥያቄ ከንጹሕ ሁኔታ ዳግም እንዲጀምር ንቁ የ`sse`/`streamable-http` ክፍለ-ጊዜዎችን ያቋርጣል፣
-MCP ከተሰናከለ `409`ን፣ ለ`stdio` ማጓጓዣ ደግሞ `501`ን ይመልሳል (የstdio ደንበኞች የራሳቸውን
-ንዑስ ሂደት ያስተዳድራሉ — ዳግም ለማስጀመር በሂደት ውስጥ ያለ መያዣ የለም)።
+`mcp enable`/`mcp disable` PATCH ተመሳሳይ `mcpEnabled` (እና እንደ አማራጭ `mcpTransport`) ዳሽቦርዱን በ `/api/settings` በኩል ማቀናበር። `mcp restart` `POST /api/mcp/restart` ይደውላል፡ ንቁ `sse`/`streamable-http` ክፍለ ጊዜዎችን ያፈርሳል ስለዚህ የሚቀጥለው ጥያቄ በንጽህና እንደገና ይጀምራል፣ MCP ከተሰናከለ `409` ይመለሳል እና `501` ለ `stdio` ትራንስፖርት (የስቲዲዮ ደንበኞች የራሳቸው ንዑስ ፕሮሰስ አላቸው — እንደገና ለመጀመር በሂደት ላይ ያለ እጀታ የለውም)።
 
-## ማጓጓዣዎች
+## መጓጓዣዎች
 
-የMCP ሰርቨሩ ሦስት ማጓጓዣዎችን ያቀርባል፤ ሁሉም በተመሳሳዩ `createMcpServer()` ፋብሪካ የሚደገፉ ናቸው፦
+MCP አገልጋይ ሶስት ማጓጓዣዎችን ያጋልጣል፣ ሁሉም በተመሳሳይ `createMcpServer()` ፋብሪካ ይደገፋሉ
 
-| ማጓጓዣ              | የሚገኝበት ቦታ                                    | መቼ እንደሚጠቀሙበት                                  |
-| :---------------- | :------------------------------------------- | :-------------------------------------------- |
-| `stdio`           | `open-sse/mcp-server/server.ts`              | የIDE ውህደቶች (Claude Desktop፣ Cursor፣ ወዘተ)      |
-| `sse`             | `POST/GET /api/mcp/sse` በ`httpTransport` በኩል | የክስተት ዥረት ለሚያስፈልጋቸው የአሳሽ/ወኪል ደንበኞች            |
-| `streamable-http` | `POST/GET/DELETE /api/mcp/stream`            | ባለብዙ-ክፍለ ጊዜ HTTP ደንበኞች (`mcp-session-id` ራስጌ) |
+| መጓጓዣ              | የት                                            | መቼ መጠቀም                                       |
+| :---------------- | :-------------------------------------------- | :-------------------------------------------- |
+| `stdio`           | `open-sse/mcp-server/server.ts`               | IDE ውህደቶች (Claude ዴስክቶፕ፣ Cursor፣ ወዘተ.)        |
+| `sse`             | `POST/GET /api/mcp/sse` በ `httpTransport` በኩል | የክስተት ዥረት የሚያስፈልጋቸው Browser/agent ደንበኞች       |
+| `streamable-http` | `POST/GET/DELETE /api/mcp/stream`             | ባለብዙ ክፍለ ጊዜ HTTP ደንበኞች (`mcp-session-id` ርዕስ) |
 
-ገቢር የHTTP ማጓጓዣው (`sse` ወይም `streamable-http`) በ`mcpTransport` ቅንብር ይመረጣል። ማጓጓዣዎችን መቀየር በሌላው ማጓጓዣ ላይ ያሉ ክፍት ክፍለ ጊዜዎችን ይዘጋል።
+ንቁ HTTP ማጓጓዣ (`sse` ወይም `streamable-http`) በ `mcpTransport` መቼት ይመረጣል። ማጓጓዣ መቀየር በሌላኛው መጓጓዣ ላይ ያሉትን ነባር ክፍለ ጊዜዎች ይዘጋል።
 
-### የርቀት መዳረሻ (`manage` ወሰንን ማለፍ)
+### የርቀት መዳረሻ (የማስተዳደር-ወሰን ማለፊያ)
 
-`/api/mcp/*` በLOCAL_ONLY ደረጃ (`src/server/authz/routeGuard.ts`) ውስጥ ነው—በነባሪነት የloopback አስተናጋጆች (`localhost`፣ `127.0.0.1`፣ `::1`) ብቻ ሊደርሱበት ይችላሉ። ከv3.8.2 ጀምሮ፣ የ`manage` ወሰን ያለው ቁልፍ የያዘ `Authorization: Bearer <api-key>` ካቀረቡ የloopback ያልሆኑ ደንበኞች መገናኘት ይችላሉ። በዋሻ፣ reverse proxy ወይም ይፋዊ hostname በኩል የርቀት MCP ሰርቨሩን ለመድረስ ይህ ብቸኛው መንገድ ነው።
+`/api/mcp/*` በ LOCAL_ONLY ደረጃ (`src/server/authz/routeGuard.ts`) ውስጥ ነው። የመንገድ ጠባቂው መልሶ መመለስን እና የታመኑ የግል-ላን አቻዎችን ያውቃል። የተዋቀረው `/api/mcp/` ማለፊያ ሲነቃ ሌሎች ደንበኞች ወደ መጓጓዣዎቹ መድረስ ይችላሉ እና `Authorization: Bearer <api-key>` ከ `mcp:connect`፣ `manage` ወይም `admin` ጋር ያቀርባሉ። የተረጋገጠ የዳሽቦርድ ክፍለ ጊዜ ይህንን ማለፊያ ሊያረካ ይችላል።
+
+ለርቀት MCP-ብቻ ደንበኛ `mcp:connect` እና የሚፈልጓቸውን መሳሪያዎች ወሰን ይስጡ። ለምሳሌ፣ `mcp:connect` እና `read:health` የመገናኘት እና የመደወል ፍቃድ `omniroute_get_health`. የግንኙነት ወሰን ብቻውን የመሳሪያ ስራዎችን አይፈቅድም. የ `OMNIROUTE_MCP_ENFORCE_SCOPES` ምንም ይሁን ምን የመሳሪያ-ወሰን ቼኮች ለ HTTP/SSE ቁልፎች ያለ `manage` ወይም `admin` ግዴታ ናቸው።
 
 ```bash
-# የmanage ወሰን ይስጡ፦ የዳሽቦርዱን API Keys ገጽ ከፍተው
-# በቁልፉ ላይ "Management Access"ን ያብሩ፣ ወይም ሲፈጥሩ POST scopes:["manage"] ያድርጉ።
+# Create an OmniRoute key with mcp:connect and the required tool scopes.
+# A key with manage or admin also passes the remote route gate.
 
-# ከዚያ ከርቀት MCP ደንበኛ ይገናኙ፦
+# Then connect from a remote MCP client:
 curl -i \
   -H "Host: your-public-host.example" \
   -H "Authorization: Bearer sk-…" \
@@ -70,7 +69,17 @@ curl -i \
   https://your-public-host.example/api/mcp/stream
 ```
 
-የ`manage` ወሰን የሌለው ቁልፍ (ወይም Bearer አለመኖር) `403 LOCAL_ONLY`ን ይመልሳል። ጎን ለጎን ያለው ቅድመ ቅጥያ `/api/cli-tools/runtime/*` ሆን ተብሎ ሊታለፍ የማይችል ነው—[የRoute Guard ደረጃዎች — የ`manage` ወሰን ልዩ ሁኔታ](../security/ROUTE_GUARD_TIERS.md#manage-scope-carve-out)ን ይመልከቱ።
+የነቃውን ማለፊያ ማርካት የማይችል የውጭ ደንበኛ `403 LOCAL_ONLY` ይመልሳል። `localOnlyManageScopeBypassEnabled` ማሰናከል ወይም የ `/api/mcp/` ቅድመ ቅጥያውን ማስወገድ ያንን የውጭ መስመር ለአስተዳደር ቁልፍ እንኳን እንዳይደርስ ያሰናክላል። የወንድም እህት ቅድመ ቅጥያ `/api/cli-tools/runtime/*` ሆን ተብሎ ሊታለፍ የማይችል ነው — [የመንገድ ጠባቂ ደረጃዎችን ተመልከት — ወሰን ቀረፃን አስተዳድር።](../security/ROUTE_GUARD_TIERS.md#manage-scope-carve-out)
+
+### የመነሻ ማረጋገጫ
+
+ከማረጋገጫ በኋላ፣ ማጓጓዣዎቹን እና የአስተዳደር መንገዶችን እንደ `status`፣ `tools`፣ `audit` እና `restart` — ያሉ የማኔጅመንት መንገዶችን `/api/mcp/*` — ለመጠየቅ የሚቀርብ ማንኛውም `Origin` የደዋዩ ምንም ይሁን ምን (API key፣ CLI token፣ ዳሽቦርድ ክፍለ ጊዜ፣ ወይም ማንነቱ ያልታወቀ ምልልስ ከመግባት ተሰናክሏል) የተረጋገጠ ነው። ይህ የ MCP Streamable HTTP spec የሚያስፈልገው የዲ ኤን ኤስ መልሶ ማገናኘት ጥበቃ ነው።
+
+- **`Origin` ራስጌ የለም።** → ተፈቅዷል. የ OmniRoute CLI፣ SDK እና IDE ደንበኞች አንድ አይልኩም።
+- **የተፈቀደ `Origin`** → `localhost`፣ `127.0.0.1` ወይም `[::1]` በማንኛውም ወደብ ላይ፣ ወይም የ OmniRoute የራሱ የህዝብ ምንጭ `OMNIROUTE_PUBLIC_BASE_URL` / `NEXT_PUBLIC_BASE_URL` / `NEXT_PUBLIC_APP_URL`፣ የታመነ የተገላቢጦሽ ተኪ የተላለፈ መነሻ (`OMNIROUTE_TRUST_PROXY`፣ ምንም መሰረት URL ሳይዘጋጅ ብቻ)፣ ወይም ቀጥተኛ loopback/LAN IP አስተናጋጅ። የ `Host` ራስጌ ብቻውን መነሻው ታማኝ አያደርገውም።
+- **ሌላ ማንኛውም `Origin`፣ `null` ን ጨምሮ** → `403` ከ JSON-RPC የስህተት አካል ጋር `id: null`, `error.code: -32000`, `error.data.code: "INVALID_ORIGIN"`. ልክ የሆነ CSRF ቶከንን የሚያቀርብ ዳሽቦርድ ክፍለ ጊዜ ተቀባይነት አለው፣ እንደሌሎች ዳሽቦርድ ይጽፋል።
+
+ከተገላቢጦሽ ፕሮክሲ ጀርባ የሚያገለግል የአሳሽ MCP ደንበኛ `OMNIROUTE_PUBLIC_BASE_URL` ያስፈልገዋል። ለሌሎች መነሻዎች የተፈቀደ ዝርዝር የለም። CORS ቅድመ በረራ (`OPTIONS`) መነሻው የተረጋገጠ አይደለም፤ የሚከተለው ጥያቄ ነው።
 
 ## IDE ውቅረት
 
@@ -120,55 +129,42 @@ curl -i \
 | `omniroute_cache_stats` | `read:cache`  | የትርጉማዊ መሸጎጫ፣ የጥያቄ መሸጎጫ እና የidempotency ስታቲስቲክስ |
 | `omniroute_cache_flush` | `write:cache` | መሸጎጫን በአጠቃላይ ወይም በፊርማ/ሞዴል ያጽዱ                  |
 
-## የማመቅ መሣሪያዎች (13)
+## የማመቂያ መሳሪያዎች (13)
 
-| መሣሪያ                                | የፈቃድ ወሰኖች           | መግለጫ                                                                                                  |
-| :---------------------------------- | :------------------ | :---------------------------------------------------------------------------------------------------- |
-| `omniroute_compression_status`      | `read:compression`  | የማመቅ ቅንብሮች፣ የትንታኔ ማጠቃለያ እና መሸጎጫን ያገናዘቡ ስታቲስቲክሶች (`analytics.mcpDescriptionCompression` ዲበ-ውሂብን ያካትታል) |
-| `omniroute_compression_configure`   | `write:compression` | የማመቅ ሁነታን፣ ገደብን፣ የዒላማ ሬሾን፣ የስርዓት ጥያቄ ጥበቃን እና የMCP መግለጫ ማመቅ መቀያየሪያን ያዋቅሩ                               |
-| `omniroute_set_compression_engine`  | `write:compression` | ንቁውን ሞተር (off/caveman/rtk/stacked) እና የCaveman/RTK ጥንካሬን ይምረጡ                                         |
-| `omniroute_list_compression_combos` | `read:compression`  | ስም የተሰጣቸውን የማመቅ ጥምረቶች እና የሞተር ቧንቧ መስመሮቻቸውን ይዘርዝሩ                                                      |
-| `omniroute_compression_combo_stats` | `read:compression`  | በማመቅ ጥምረት እና በሞተር የተመደቡ ትንታኔዎች                                                                        |
-| `omniroute_ccr_store`               | `write:compression` | በጠሪ የተለየ ይዘትን ገደብ ባለው የማስታወሻ ውስጥ CCR ማከማቻ ያከማቹ እና ምልክት ከ`ccr://` ማጣቀሻ ጋር ይመልሱ                         |
-| `omniroute_ccr_retrieve`            | `read:compression`  | የCCR ይዘትን ሙሉ በሙሉ ወይም በhead፣ tail፣ lines፣ grep እና stats ሁነታዎች ሰርስረው ያውጡ                                |
-| `omniroute_ccr_inspect`             | `read:compression`  | ይዘቱን ሳይመልሱ በጠሪው ባለቤትነት የተያዘውን የCCR ዲበ-ውሂብ ይመርምሩ                                                       |
-| `omniroute_ccr_list`                | `read:compression`  | በጠሪው ባለቤትነት ለተያዙ የCCR ብሎኮች በገጽ የተከፋፈለ ዲበ-ውሂብን ይዘርዝሩ                                                   |
-| `omniroute_ccr_delete`              | `write:compression` | በጠሪው ባለቤትነት የተያዘ የCCR ብሎክን ይሰርዙ                                                                       |
-| `omniroute_ccr_stats`               | `read:compression`  | በጠሪ ወሰን ያለውን የማስታወሻ አጠቃቀም፣ የሕይወት ዑደት ቆጣሪዎችን እና የማከማቻ ገደቦችን ሪፖርት ያድርጉ                                  |
-| `omniroute_rtk_discover`            | `read:compression`  | በፈቃደኝነት በተካተቱ የRTK ውጤት ናሙናዎች ውስጥ ተደጋጋሚ ጫጫታን ያግኙ                                                       |
-| `omniroute_rtk_learn`               | `read:compression`  | በፈቃደኝነት ከተካተቱ ናሙናዎች ሊገመገም የሚችል የRTK ማጣሪያ ረቂቅ ይፍጠሩ                                                     |
+| መሳሪያ                                | ወሰኖች                | መግለጫ                                                                                                |
+| :---------------------------------- | :------------------ | :-------------------------------------------------------------------------------------------------- |
+| `omniroute_compression_status`      | `read:compression`  | የማመቂያ ቅንጅቶች፣ የትንታኔ ማጠቃለያ እና መሸጎጫ የሚያውቁ ስታቲስቲክስ ( `analytics.mcpDescriptionCompression` ሜታዳታን ያካትታል) |
+| `omniroute_compression_configure`   | `write:compression` | የማመቅ ሁነታን አዋቅር፣ ደፍ፣ ዒላማ ሬሾ፣ በስርአት ፈጣን ጥበቃ፣ MCP መግለጫ የማመቅ መቀያየር                                      |
+| `omniroute_set_compression_engine`  | `write:compression` | የነቃውን ሞተር (off/caveman/rtk/stacked) እና Caveman/RTK ጥንካሬን ይምረጡ                                       |
+| `omniroute_list_compression_combos` | `read:compression`  | የተሰየሙ የማመቂያ ጥንብሮች እና የሞተር ቧንቧ መስመሮቻቸው ይዘርዝሩ                                                         |
+| `omniroute_compression_combo_stats` | `read:compression`  | ትንታኔዎች በማመቅ ጥምር እና ሞተር ተመድበው                                                                        |
+| `omniroute_ccr_store`               | `write:compression` | የደዋይ-ነጠላ ይዘትን በተከለከለው የማህደረ ትውስታ CCR መደብር ውስጥ ያከማቹ እና ምልክት ማድረጊያ እና የ `ccr://` ማጣቀሻ ይመልሱ            |
+| `omniroute_ccr_retrieve`            | `read:compression`  | CCR ይዘትን ሙሉ በሙሉ ወይም በጭንቅላት፣ ጅራት፣ መስመሮች፣ grep እና ስታቲስቲክስ ሁነታዎች ያውጡ                                   |
+| `omniroute_ccr_inspect`             | `read:compression`  | ይዘትን ሳይመልሱ የደዋይ ባለቤትነት ያለው CCR ሜታዳታ ይፈትሹ                                                            |
+| `omniroute_ccr_list`                | `read:compression`  | በጠዋቂ ባለቤትነት የተያዙ CCR ብሎኮች ፔጃኒዝድ ሜታዳታ ይዘርዝሩ                                                          |
+| `omniroute_ccr_delete`              | `write:compression` | የደዋይ ባለቤት የሆነ CCR ብሎክን ሰርዝ                                                                          |
+| `omniroute_ccr_stats`               | `read:compression`  | የደዋይ-ወሰን የማህደረ ትውስታ አጠቃቀምን፣ የህይወት ዑደት ቆጣሪዎችን እና የማከማቻ ገደቦችን ሪፖርት ያድርጉ                               |
+| `omniroute_rtk_discover`            | `read:compression`  | መርጦ መግባት RTK ውፅዓት ናሙናዎች ውስጥ ተደጋጋሚ ጫጫታ ያግኙ                                                           |
+| `omniroute_rtk_learn`               | `read:compression`  | ከመርጦ መግቢያ ናሙናዎች ሊገመገም የሚችል RTK ማጣሪያ ረቂቅ ይፍጠሩ                                                        |
 
-የCCR ግቤቶች በማስታወሻ ውስጥ ብቻ የሚቆዩ ሲሆን ዳግም ሲጀመር ይጠፋሉ። እያንዳንዱ ብሎክ እስከ 2 MiB፣ እያንዳንዱ
-principal እስከ 16 MiB፣ እና አጠቃላይ ማከማቻው እስከ 64 MiB የተገደበ ነው። የግቤቶች ነባሪ TTL 24 ሰዓት ነው (ከፍተኛው
-ሰባት ቀናት)። ሙሉ የMCP ሰርስሮ ማውጣት እስከ 256 KiB የተገደበ ነው፤ ትላልቅ ብሎኮች በክልል
-እና grep ሁነታዎች በኩል እንደተገኙ ይቆያሉ። ማከማቸት፣ ሰርስሮ ማውጣት፣ መዘርዘር፣ መመርመር፣ መሰረዝ እና ስታቲስቲክስ በ
-ማንነቱ የተረጋገጠው API-key principal ተለይተው ይጠበቃሉ። የኦዲት መዝገቦች hashes እና የመጠን ዲበ-ውሂብን ይይዛሉ፤ ይዘትን ፈጽሞ አይይዙም።
+CCR ግቤቶች ባለ ሁለት ደረጃ ሱቅ ይጠቀማሉ፡ ሙቅ ውስጠ-ማህደረ ትውስታ ደረጃ የሚደገፍ፣ በአካባቢው ከደመና ውጭ በሚደረጉ ሩጫዎች ላይ፣ ዘላቂ በሆነ SQLite ደረጃ (`ccr_blocks`፣ በነባሪ) ስለዚህ አንድ ብሎክ ከ KB— TTL ድረስ `COMPRESSION_CCR_DURABLE_STORE=false` እንደገና እስኪጀምር ድረስ ይቀጥላል። ዘላቂው ፅሁፍ ምርጥ ጥረት ነው፡ 1,000 ፅሁፎች በመጠባበቅ ላይ እያሉ ይወድቃል፣ እና ያልተሳካ SQLite ፅሁፍ ገብቷል እንጂ እንደገና አልተሞከረም፣ ስለዚህ እንደገና ሲጀመር ብሎክ ይጠፋል። እያንዳንዱ ብሎክ በ2 MiB፣እያንዳንዱ ርእሰመምህር በ16 MiB፣እና አለምአቀፍ መደብር በ64 MiB የተገደበ ነው። ግቤቶች ነባሪ የ24-ሰዓት TTL (ቢበዛ ሰባት ቀናት)። ሙሉ MCP ሰርስሮ ማውጣት በ 256 KiB የተገደበ ነው; ትላልቅ ብሎኮች በክልል እና በግሬፕ ሁነታዎች ይገኛሉ። ማከማቻ፣ ሰርስሮ ማውጣት፣ መዘርዘር፣ ፍተሻ፣ መሰረዝ እና ስታቲስቲክስ በተረጋገጠው የኤፒአይ-ቁልፍ ርእሰ መምህር ተለይተዋል። የኦዲት መዝገቦች ሃሽ እና መጠን ሜታዳታ ይይዛሉ፣ በጭራሽ ይዘት የላቸውም። ኦፕሬተር ፊት ለፊት የተቀመጡ ዝርዝሮች (ሁለቱ ማርከሮች፣ የደንበኛ ቅድመ ሁኔታዎች፣ `codemode:false`፣ በመሳሪያ ስፔሻሊስቶች፣ ፓጂኒሽኖች እና የምርመራ ማትሪክስ) በ [Compression Engines → ቅድመ ተፈላጊዎች/ኦፕሬተር መመሪያ](../compression/COMPRESSION_ENGINES.md#prerequisites--operator-guide-ccr--session-dedup) ውስጥ ይኖራሉ።
 
-`omniroute_compression_status` የMCP መግለጫ መጭመቅን በተናጠል በ
-`analytics.mcpDescriptionCompression` ስር ያሳውቃል። እነዚህ ዋጋዎች ለMCP ሊዘረዘሩ የሚችሉ
-መግለጫዎች (`tools`፣ `prompts`፣ `resources` እና `resourceTemplates`) የሜታዳታ መጠን ግምቶች ናቸው፤ የአቅራቢ አጠቃቀም
-ደረሰኞች አይደሉም፣ እንዲሁም `source: "mcp_metadata_estimate"` ተብለው ምልክት ተደርጎባቸዋል።
+`omniroute_compression_status` MCP መግለጫ መጭመቅን በ `analytics.mcpDescriptionCompression` ስር ዘግቧል። እነዚያ እሴቶች ለ MCP ሊዘረዘሩ የሚችሉ መግለጫዎች (`tools`, `prompts`, `resources` እና `resourceTemplates`) የሜታዳታ መጠን ግምቶች ናቸው; የአቅራቢዎች መጠቀሚያ ደረሰኞች አይደሉም እና በ `source: "mcp_metadata_estimate"` ምልክት የተደረገባቸው ናቸው.
 
-### MCP የተደራሽነት ዛፍ ማጣሪያ (v3.8.0)
+### MCP ተደራሽነት ዛፍ ማጣሪያ (v3.8.0)
 
-ከላይ ካሉት የመጭመቂያ መሣሪያዎች በተለየ፣ OmniRoute የMCP አሳሽ/ተደራሽነት መሣሪያዎችን
-**የመሣሪያ ውጤቶች** ወደ ወኪሉ ከመመለሳቸው በፊት የሚጨምቅ ከአፈጻጸም በኋላ የሚሠራ ማጣሪያን ያካትታል።
-ይህ ማጣሪያ ራሱ መሣሪያ አይደለም — ረጅም የተደራሽነት-ዛፍ ወይም የአሳሽ-ቅጽበታዊ ገጽታ ጽሑፍ (≥2000 ቁምፊዎች)
-በያዘ በማንኛውም የመሣሪያ ውጤት ላይ በግልጽነት ሳይታይ ይሠራል።
+ከላይ ካሉት የማመቂያ መሳሪያዎች የተለየ፣ OmniRoute ከአፈፃፀም በኋላ የሚጨመቅ ማጣሪያን ያካትታል** የመሳሪያ ውጤቶች** የ MCP browser/accessibility መሳሪያዎች ወደ ተወካዩ ከመመለሳቸው በፊት. ይህ ማጣሪያ ራሱ — መሳሪያ አይደለም የቃል ተደራሽነት-ዛፍ ወይም የአሳሽ ቅጽበታዊ ጽሑፍ (≥ 2000 chars) በያዘ በማንኛውም መሳሪያ ውጤት ላይ በግልፅ ይሰራል።
 
-ዋና ባህሪያት፦
+ቁልፍ ባህሪዎች
 
-- በተከታታይ የተደጋገሙ ≥30 የተመሳሳይ ደረጃ መስመሮችን ወደ መጀመሪያ + መጨረሻ ማጠቃለያ ይቀንሳል
-- ለPlaywright/የኮምፒውተር-አጠቃቀም የሚያስፈልጉ `[ref=eXX]` መልህቆችን ይጠብቃል
-- ከመጠን በላይ የሆነ ጽሑፍን (>50,000 ቁምፊዎች) ከአሰሳ ፍንጭ ጋር በግድ ይቆርጣል
-- የሚጠበቀው ቁጠባ፦ በአሳሽ ቅጽበታዊ ገጽታ የውሂብ ጭነቶች ላይ **60–80%**
+- ≥ 30 ተከታታይ ተደጋጋሚ ወንድም እህት መስመሮችን ወደ ራስ + ጅራት ማጠቃለያ ሰብስብ
+- በ Playwright/computer-use የሚፈለጉ `[ref=eXX]` መልህቆችን ይጠብቃል።
+- ጠንካራ-መጠን ያለ ጽሑፍ (> 50,000 chars) ከአሰሳ ፍንጭ ጋር ይቆርጣል
+- የሚጠበቁ ቁጠባዎች፡-** 60-80%** በአሳሽ ቅጽበተ-ፎቶ ጭነት ላይ
 
-ውቅር፦ በዓለም አቀፍ ቅንብሮች ውስጥ `compression.mcpAccessibility` (ፍልሰት 056)።
-ትግበራ፦ `open-sse/services/compression/engines/mcpAccessibility/`።
-ሙሉ ሰነዶች፦ [የመጭመቂያ ሞተሮች — MCP የተደራሽነት ዛፍ ማጣሪያ](../compression/COMPRESSION_ENGINES.md#mcp-accessibility-tree-filter)።
+ውቅር `compression.mcpAccessibility` በአለምአቀፍ መቼቶች (ፍልሰት 056)። ትግበራ `open-sse/services/compression/engines/mcpAccessibility/`. ሙሉ ሰነዶች [፡ የማመቂያ ሞተርስ — MCP ተደራሽነት ዛፍ ማጣሪያ](../compression/COMPRESSION_ENGINES.md#mcp-accessibility-tree-filter) ።
 
-ከእነዚህ መሣሪያዎች በስተጀርባ ያለውን የአሂድ ጊዜ መጭመቂያ ሞዴል ለማወቅ [የመጭመቂያ ሞተሮች](../compression/COMPRESSION_ENGINES.md) እና [RTK መጭመቂያ](../compression/RTK_COMPRESSION.md)ን
-ይመልከቱ።
+ከእነዚህ መሳሪያዎች በስተጀርባ ላለው የአሂድ ጊዜ መጭመቂያ ሞዴል [Compression Engines](../compression/COMPRESSION_ENGINES.md) እና [RTK Compression](../compression/RTK_COMPRESSION.md) ይመልከቱ።
 
 ## 1Proxy መሳሪያዎች (3)
 
@@ -288,208 +284,137 @@ MCP አገልጋዩ በቅንብሮች (`mcpEnabled`) ውስጥ እስኪነቃ 
 
 ---
 
-## ማረጋገጫ እና የፈቃድ ወሰኖች
+## ማረጋገጫ እና ወሰን
 
-የMCP መሣሪያ ጥሪዎች የፈቃድ ወሰን ሕብረቁምፊዎችን ከጠሪው ያነባሉ። ይህ ማረጋገጫ ከሦስት
-እርስ በርሳቸው ነጻ ከሆኑ የስያሜ ክልሎች አንዱ ነው። በአንዱ ፈታሽ ማለፍ በሌሎቹ ማለፍ አይደለም።
-ደንቦቹ [ሦስት የፈቃድ ወሰን ስያሜ ክልሎች](#three-scope-namespaces) ውስጥ ይገኛሉ።
-የመሣሪያዎቹ ካታሎግ [የMCP መሣሪያ ፈቃድ ወሰኖች](#mcp-tool-scopes) ነው።
+MCP መሣሪያ ጥሪዎች ከደዋዩ የወሰን ሕብረቁምፊዎችን ያንብቡ። ያ ቼክ ከሦስቱ ገለልተኛ የስም ቦታዎች አንዱ ነው። ከአንዱ ፈታሽ ማለፍ ከሌሎቹ ማለፍ አይደለም። ደንቦቹ [ሶስት ወሰን የስም ቦታዎች](#three-scope-namespaces) ናቸው. የመሳሪያው ካታሎግ [MCP የመሳሪያ ወሰን](#mcp-tool-scopes) ነው።
 
-### ሦስት የፈቃድ ወሰን ስያሜ ክልሎች
+### ሶስት ወሰን የስም ቦታዎች
 
-በAPI ቁልፍ ላይ ያለው `manage`፣ በMCP መሣሪያ ላይ ያለው `read:compression` እና በ
-`oma_live_…` የመዳረሻ ቶከን ላይ ያለው `read` ሦስት የተለያዩ ፈቃዶች ናቸው። `read`
-የመዳረሻ ቶከንን ወደ ለውጥ የሚያደርግ የአስተዳደር መስመር የሚልኩ ጠሪዎች HTTP 403
-`Access token scope 'read' is insufficient; 'write' required.` ያገኛሉ።
-ያ ደረጃ `scopeSatisfies` ነው። የMCP ሰንጠረዡን አያጣቅስም፣ እንዲሁም የMCP
-አዛማጁ ያንን አያጣቅስም።
+`manage` በ API ቁልፍ፣ `read:compression` በ MCP መሳሪያ ላይ፣ እና `read` በ `oma_live_…` መዳረሻ ቶከን ላይ ሶስት የተለያዩ ድጋፎች ናቸው። የ `read` መዳረሻ ማስመሰያ ወደ ሚውቴሽን የአስተዳደር መንገድ የላኩ ደዋዮች HTTP 403 `Access token scope 'read' is insufficient; 'write' required.` ያገኛሉ ያ ደረጃ `scopeSatisfies` ነው። የ MCP ጠረጴዛን አያማክርም, እና MCP ተዛማጅ አያማክረውም.
 
-| የስያሜ ክልል           | ማረጋገጫ                                                     | ፈታሽ              | ማለፍ የሚፈቅደው                                       |
-| :----------------- | :-------------------------------------------------------- | :--------------- | :----------------------------------------------- |
-| የAPI ቁልፍ አስተዳደር    | `api_keys.scopes`                                         | `hasManageScope` | ለዚያ Bearer ቁልፍ የአስተዳደር REST                      |
-| ተጨማሪ የAPI ቁልፍ ፈቃድ  | ተመሳሳዩ ድርድር፣ አንድ ትክክለኛ ሕብረቁምፊ                              | ከታች የተሰየመው ረዳት   | ያንን አንድ ችሎታ ብቻ                                   |
-| የMCP መሣሪያ ፈቃድ ወሰኖች | ተመሳሳዩ ድርድር፣ ካልሆነ MCP `_meta`፣ ካልሆነ `OMNIROUTE_MCP_SCOPES` | `scopeMatches`   | አስገዳጅነቱ ከነቃ በኋላ ያንን መሣሪያ                         |
-| የመዳረሻ ቶከን          | `oma_live_…`                                              | `scopeSatisfies` | የስልቱ እና የዱካው መስፈርት ያንን ደረጃ የሚፈልግበትን የአስተዳደር መስመር |
+| የስም ቦታ          | ምስክርነት                                                              | አረጋጋጭ            | ማለፊያ ይፈቅዳል                                |
+| :-------------- | :------------------------------------------------------------------ | :--------------- | :---------------------------------------- |
+| ኤፒአይ-ቁልፍ አስተዳደር | `api_keys.scopes`                                                   | `hasManageScope` | ለዛ ተሸካሚ ቁልፍ አስተዳደር REST                   |
+| ኤፒአይ-ቁልፍ ተጨማሪ   | ተመሳሳይ ድርድር ፣ አንድ ትክክለኛ ሕብረቁምፊ                                       | ከታች የተጠቀሰው ረዳት   | አንድ ችሎታ ብቻ                                |
+| MCP የመሳሪያ ወሰኖች  | ተመሳሳይ ድርድር፣ ሌላ MCP `_meta` (HTTP/SSE ብቻ)፣ ሌላ `OMNIROUTE_MCP_SCOPES` | `scopeMatches`   | ያ መሳሪያ፣ አንዴ ማስፈጸሚያ ከበራ                    |
+| የመዳረሻ ማስመሰያ     | `oma_live_…`                                                        | `scopeSatisfies` | ዘዴው እና መንገዱ ያንን ደረጃ የሚያስፈልገው የአስተዳደር መንገድ |
 
-እያንዳንዱን ማረጋገጫ ስለማመንጨት
-[የአስተዳደር ማረጋገጫ](../guides/MANAGEMENT-AUTH.md) ውስጥ ተብራርቷል።
+እያንዳንዱን የምስክር ወረቀት ማውጣት [በአስተዳደር ማረጋገጫ](../guides/MANAGEMENT-AUTH.md) ውስጥ ተሸፍኗል።
 
-#### የAPI ቁልፍ ፈቃድ ወሰኖች
+#### የኤፒአይ-ቁልፍ ወሰኖች
 
-አንድ `api_keys.scopes` ድርድር ሁለት ተግባራትን ያገለግላል። የተለያዩ ፈንክሽኖችን ይጠቀማሉ።
+አንድ `api_keys.scopes` ድርድር ሁለት ስራዎችን ይመገባል። የተለያዩ ተግባራትን ይጠቀማሉ.
 
-**የአስተዳደር REST።** `manage` እና `admin` የ
-`MANAGEMENT_API_KEY_SCOPES` (`src/shared/constants/managementScopes.ts`) አባላት ናቸው።
-`hasManageScope` ለዚያ ቁልፍ የአስተዳደር መስመሮችን ፈቃድ የሚሰጠው ነው። `admin`
-በእነዚያ መስመሮች ላይ የአስተዳደር ችሎታ አለው። እዚህ ላይ `admin` የሚለው ቃል
-የመዳረሻ ቶከን ደረጃ አይደለም፣ እንዲሁም ወደ MCP መሣሪያ ፈቃድ ወሰኖች አይስፋፋም።
+**አስተዳደር REST.** `manage` እና `admin` የ `MANAGEMENT_API_KEY_SCOPES` (`src/shared/constants/managementScopes.ts`) አባላት ናቸው። `hasManageScope` ለዚያ ቁልፍ የአስተዳደር መንገዶችን የፈቀደው ነው። `admin` በእነዚያ መንገዶች ላይ ማስተዳደር የሚችል ነው። እዚህ ላይ `admin` የሚለው ቃል የመዳረሻ-ቶከን ደረጃ አይደለም እና ወደ MCP መሣሪያ ወሰን አይስፋፋም።
 
-**ተጨማሪ ሕብረቁምፊዎች።** እያንዳንዱ ትክክለኛ የአባልነት ፍተሻ ሲሆን፣ እያንዳንዱም
-ከ`MANAGEMENT_API_KEY_SCOPES` ውጭ ይቆያል።
+**ተጨማሪ ሕብረቁምፊዎች.** እያንዳንዱ ትክክለኛ የአባልነት ፈተና ነው፣ እና እያንዳንዱ ከ `MANAGEMENT_API_KEY_SCOPES` ውጭ ይቆያል።
 
-| የፈቃድ ወሰን                       | ማለፍ የሚፈቅደው                                                                                                                                                   |
-| :----------------------------- | :----------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `mcp:connect`                  | ለnon-loopback `/api/mcp/` LOCAL_ONLY ልዩ ሁኔታ ብቻ (`hasMcpConnectOrManageScope`)። `manage` ወይም `admin` ያለው ቁልፍ አሁንም ያንን ልዩ ሁኔታ ያልፋል።                            |
-| `self:usage`                   | ለዚህ ቁልፍ `GET /api/v1/me/status` (`src/app/api/v1/me/status/route.ts`)። `POST /api/keys` በመፍጠር ጊዜ ይህን የፈቃድ ወሰን ይጨምራል (`normalizeSelfServiceScopesForCreate`)። |
-| `self:account-quota`           | በዚያ የሁኔታ ጭነት ውስጥ ያሉ የላይኛው ምንጭ መለያ ኮታዎች (`src/lib/usage/apiKeySelfService.ts`)። የሁኔታ መስመሩ አሁንም `self:usage` ይፈልጋል።                                            |
-| `policy:bypass-provider-quota` | የዚህ ቁልፍ የኢንፈረንስ ጥሪዎች የአቅራቢ ኮታ ፖሊሲውን ያልፋሉ (`hasProviderQuotaBypassScope` በ`src/sse/handlers/chat.ts` ውስጥ)።                                                    |
+| ወሰን                            | ማለፊያ ይፈቅዳል                                                                                                                                             |
+| :----------------------------- | :----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `mcp:connect`                  | ሉፕባክ ያልሆነው `/api/mcp/` LOCAL_ONLY የተቀረጸው ብቻ (`hasMcpConnectOrManageScope`)። `manage` ወይም `admin` ያለው ቁልፍ አሁንም ያንን ቀረጻ ያልፋል።                            |
+| `self:usage`                   | `GET /api/v1/me/status` ለዚህ ቁልፍ (`src/app/api/v1/me/status/route.ts`). `POST /api/keys` ይህንን ወሰን በፍጠር (`normalizeSelfServiceScopesForCreate`) ላይ ያክላል። |
+| `self:account-quota`           | በዚያ የሁኔታ ክፍያ (`src/lib/usage/apiKeySelfService.ts`) ውስጥ ያሉ የወራጅ መለያ ኮታዎች። የሁኔታ መንገዱ አሁንም `self:usage` ያስፈልገዋል።                                         |
+| `policy:bypass-provider-quota` | የዚህ ቁልፍ ፍንጭ ጥሪዎች የአቅራቢ-ኮታ ፖሊሲን ዝለል (`hasProviderQuotaBypassScope` in `src/sse/handlers/chat.ts`)።                                                      |
 
 #### ማዛመድ
 
-ካታሎጉ [የMCP መሣሪያ ፈቃድ ወሰኖች](#mcp-tool-scopes) ስር ያለው ሰንጠረዥ ነው። በ
-`src/shared/constants/mcpScopes.ts` ውስጥ ያለውን `MCP_SCOPE_LIST` እንደዚያ ካታሎግ
-አይቁጠሩት፤ እሱ የመጀመሪያው አይነት-የተወሰነ ንዑስ ስብስብ ነው። በኋላ የተጨመሩ መሣሪያዎች ከእሱ ጎን ተጨማሪ የፈቃድ ወሰኖችን
-ያውጃሉ (`read:notion`፣ `read:skills`፣ `read:local-corpus` እና የቀረውን ሰንጠረዥ)።
+ካታሎግ በ [MCP የመሳሪያ](#mcp-tool-scopes) ወሰን ስር ያለው ሰንጠረዥ ነው። በ `src/shared/constants/mcpScopes.ts` ውስጥ `MCP_SCOPE_LIST` እንደዚያ ካታሎግ አትያዙ፡ ዋናው የተተየበው ንዑስ ስብስብ ነው። በኋላ መሳሪያዎች ከጎኑ ያሉትን ተጨማሪ ወሰኖች ያውጃሉ (`read:notion`፣ `read:skills`፣ `read:local-corpus` እና የቀረው የሰንጠረዡ ክፍል)።
 
-በ`open-sse/mcp-server/scopeEnforcement.ts` ውስጥ ያለው `evaluateToolScopes` እያንዳንዱ
-የሚፈለግ የፈቃድ ወሰን ከተሰጠ የፈቃድ ወሰን ጋር ሲዛመድ ጥሪውን ይፈቅዳል፦
+`evaluateToolScopes` በ `open-sse/mcp-server/scopeEnforcement.ts` ውስጥ እያንዳንዱ አስፈላጊ ወሰን ከተወሰነ ወሰን ጋር ሲዛመድ ጥሪን ይፈቅዳል።
 
-- `*` ከእያንዳንዱ የሚፈለግ የፈቃድ ወሰን ጋር ይዛመዳል።
-- በ`*` የሚያበቃ የተሰጠ የፈቃድ ወሰን፣ ከኮከቢቱ በፊት ባለው
-  ቅድመ ቅጥያ የሚጀምር የሚፈለግ የፈቃድ ወሰንን ያዛምዳል። `read:*` ከ`read:compression` ጋር ይዛመዳል።
-- ሌላ ማንኛውም የተሰጠ የፈቃድ ወሰን የሚዛመደው ከእሱ ጋር ፍጹም ተመሳሳይ ከሆነው የሚፈለግ ሕብረቁምፊ ጋር ብቻ ነው።
+- `*` ከእያንዳንዱ አስፈላጊ ወሰን ጋር ይዛመዳል።
+- በ `*` የሚያልቅ የተሰጠ ወሰን ከኮከቡ በፊት ባለው ቅድመ ቅጥያ የሚጀምረው ከሚፈለገው ወሰን ጋር ይዛመዳል። `read:*` ግጥሚያዎች `read:compression`.
+- እያንዳንዱ ሌላ የተፈቀደ ወሰን የሚዛመደው ከተፈለገው ሕብረቁምፊ ጋር ብቻ ነው።
 
-የፈቃድ ወሰኖቹ `["manage"]` የሆኑ ቁልፍ ለ`read:compression` የ`scopeMatches` ፍተሻን ይወድቃል።
-እነዚህ ብቻ የተሰጡ ሕብረቁምፊዎች ሲሆኑ፣ ተመሳሳዩ ጥሪ ለ`admin`፣ `mcp:connect`፣ `read` እና `write`
-ይወድቃል። ከመጨረሻው `*` በስተቀር በMCP መሣሪያ ፈቃድ ወሰኖች መካከል ደረጃ ተዋረድ የለም።
+ስፋቱ ዝቃ የሆነ ቁልፍ `["manage"]` ለ `read:compression` `scopeMatches` ። ተመሳሳይ ጥሪ ለ `admin`፣ `mcp:connect`፣ `read` እና `write` እነዚያ ብቸኛ የተሰጡ ሕብረቁምፊዎች ሲሆኑ አይሳካም። ከ `*` በላይ MCP መሣሪያ ወሰን መካከል ተዋረድ የለም።
 
-`OMNIROUTE_MCP_ENFORCE_SCOPES=true` ካልሆነ በቀር አስገዳጅነቱ ጠፍቷል (ነባሪው
-`false`)። ጠፍቶ ሳለ፣ `evaluateToolScopes` ጥሪውን ይፈቅዳል እና
-ካታሎጉን ይዘላል። ነቅቶ ሳለ፣ HTTP የBearer ቁልፉን `api_keys.scopes` እንደ
-`authInfo` ይጠቀማል ([ለእያንዳንዱ ቁልፍ የHTTP ፈቃድ ወሰን ማስተሳሰር](#per-key-http-scope-binding-7895)ን ይመልከቱ)።
-ምንም የቁልፍ ፈቃድ ወሰኖች ካልተፈቱ፣ የተሰጠው ስብስብ ወደ MCP `_meta`፣ ከዚያም
-ወደ `OMNIROUTE_MCP_SCOPES` ይተላለፋል።
+`OMNIROUTE_MCP_ENFORCE_SCOPES=true` በአለም አቀፍ ደረጃ ማስፈጸሚያን ያስችላል (ነባሪ `false`)። HTTP/SSE ከ `authInfo` የቁልፉን ወሰን ሲፈታ እና ቁልፉ `manage` ወይም `admin` በማይጎድልበት ጊዜ ማስፈጸሚያም ግዴታ ነው፣ በ loopback የተደረጉ ጥያቄዎችን ጨምሮ። በቀሪዎቹ ፍሰቶች ውስጥ፣ ዓለም አቀፋዊ ባንዲራ `evaluateToolScopes` ካታሎጉን መፈተሽ አለመቻሉን ይቆጣጠራል። HTTP/SSE የተሸካሚውን ዝኪ ከዚ `authInfo` ጋር `api_keys.scopes` ከዚ ባንዲራ ጋር ያገናኛል ( [የፐር-ቁልፍ HTTP scope bindingን](#per-key-http-scope-binding-7895) ይመልከቱ)። ምንም የቁልፍ ወሰኖች ካልተፈቱ፣ የተሰጠው ስብስብ ወደ MCP `_meta` (የተከበረው ለ HTTP/SSE ደዋዮች ብቻ፣ በ HTTP auth አውድ ውስጥ፣ የ stdio ደዋይ `_meta` ችላ ይባላል ደንበኛው ስለሚቆጣጠረው እና የደዋይ ማንነት ስለሌለው)፣ ከዚያ `OMNIROUTE_MCP_SCOPES`።
 
-#### የመዳረሻ ቶከን ፈቃድ ወሰኖች
+#### የመዳረሻ-ቶከን ወሰኖች
 
-`oma_live_…` ቶከኖች (`src/lib/accessTokens/scopes.ts`) `read`፣ `write`
-ወይም `admin` ይይዛሉ። `scopeSatisfies` ደረጃ ነው፦ `admin` `write`ን እና `read`ን ይሸፍናል፣ እና
-`write` `read`ን ይሸፍናል። ያልታወቁ የፈቃድ ወሰኖች ምንም አይሸፍኑም።
+`oma_live_…` tokens (`src/lib/accessTokens/scopes.ts`) `read`፣ `write` ወይም `admin` ያዙ። `scopeSatisfies` ደረጃ ነው `admin` `write` እና `read` ይሸፍናል እና `write` `read` ይሸፍናል። ያልታወቁ መጠኖች ምንም ነገር አይሸፍኑም።
 
-`evaluateAccessTokenAuth` (`src/server/authz/accessTokenAuth.ts`) ያንን
-ደረጃ ከ`inferRequiredScope` (`src/server/authz/accessScopes.ts`) ጋር ያነጻጽራል፦
+`evaluateAccessTokenAuth` (`src/server/authz/accessTokenAuth.ts`) ያንን ደረጃ ከ `inferRequiredScope` (`src/server/authz/accessScopes.ts`) ጋር ያወዳድራል
 
-- `GET`፣ `HEAD` እና `OPTIONS` `read` ይፈልጋሉ።
-- ሌሎች ሁሉም ስልቶች `write` ይፈልጋሉ።
-- በ`ADMIN_SCOPE_PREFIXES` ውስጥ ያሉ ዱካዎች ለእያንዳንዱ ስልት `admin` ይፈልጋሉ። `/api/mcp`
-  በዚያ ዝርዝር ላይ ስላለ፣ `write` የመዳረሻ ቶከን አሁንም የMCP HTTP
-  በይነገጽን መጥራት አይችልም።
-- በ`ADMIN_MUTATION_PREFIXES` ውስጥ ያሉ ዱካዎች `admin` የሚፈልጉት ለለውጦች ብቻ ነው።
-- በ`ADMIN_MUTATION_EXACT_PATHS` (`/api/settings`,
-  `/api/settings/require-login`) ውስጥ ያሉ ዱካዎች `admin` የሚፈልጉት ለለውጦች ብቻ እና በዚያ
-  ትክክለኛ ዱካ ላይ ብቻ ነው — ሌሎች የ`/api/settings/*` ንዑስ መስመሮች `write`ን እንደያዙ ይቆያሉ።
+- `GET`፣ `HEAD` እና `OPTIONS` `read` ያስፈልጋቸዋል።
+- ማንኛውም ሌላ ዘዴ `write` ያስፈልገዋል.
+- በ `ADMIN_SCOPE_PREFIXES` ውስጥ ያሉ መንገዶች ለእያንዳንዱ ዘዴ `admin` ያስፈልጋቸዋል። `/api/mcp` በዚያ ዝርዝር ውስጥ አለ፣ ስለዚህ የ `write` መዳረሻ ማስመሰያ አሁንም የ MCP HTTP ወለል መደወል አይችልም።
+- በ `ADMIN_MUTATION_PREFIXES` ውስጥ ያሉ መንገዶች `admin` ለሚውቴሽን ብቻ ያስፈልጋቸዋል።
+- በ `ADMIN_MUTATION_EXACT_PATHS` (`/api/settings`፣ `/api/settings/require-login`) ውስጥ ያሉ ዱካዎች `admin` ለሚውቴሽን ብቻ ይፈልጋሉ፣ እና በትክክለኛው መንገድ ላይ ብቻ — ሌሎች `/api/settings/*` ንዑስ-መስመሮች `write` ይጠብቃሉ።
 
-`PATCH /api/keys/{id}` ለውጥ የሚያደርግ ክዋኔ ሲሆን በእነዚያ የአስተዳዳሪ ዝርዝሮች ውስጥ የለም፤ ስለዚህ
-የ`read` ቶከን 403 ይቀበላል፦
-`Access token scope 'read' is insufficient; 'write' required.`
-የ`write` ወይም `admin` መዳረሻ ቶከን የዚያን ራውት መስፈርት ያሟላል። የዳሽቦርድ JWT፣
-የloopback CLI machine-id ቶከን እና `manage` ወይም `admin` ያለው API ቁልፍ
-በሌሎች ቅርንጫፎች ያልፋሉ፣ እና በዚህ ደረጃ አይገደቡም።
+`PATCH /api/keys/{id}` ሚውቴሽን ነው እና በእነዚያ የአስተዳዳሪ ዝርዝሮች ውስጥ የለም፣ ስለዚህ የ `read` ማስመሰያ 403 `Access token scope 'read' is insufficient; 'write' required.` A `write` ወይም `admin` የመዳረሻ ማስመሰያ ያንን መንገድ ያሟላል። ዳሽቦርድ JWT፣ loopback CLI machine-id token እና `manage` ወይም `admin` ያለው API ቁልፍ ሌሎች ቅርንጫፎችን ይወስዳሉ እና በዚህ ማዕረግ አይጠበቡም።
 
-ለ`/api/mcp` የ`scopeSatisfies` ማረጋገጫን ያለፈ መዳረሻ ቶከን
-የአስተዳደር መግቢያ ገደቡን ብቻ ነው ያለፈው። የመሳሪያ ጥሪዎች አሁንም የAPI ቁልፍ
-ስኮፖችን በ`scopeMatches` ያረጋግጣሉ። የመዳረሻ ቶከኑ ደረጃ ለ`scopeMatches` ግብዓት
-አይደለም።
+`scopeSatisfies` ለ `/api/mcp` የሚያልፍ የመዳረሻ ማስመሰያ የአስተዳደር በርን ብቻ አጽድቷል። የመሳሪያ ጥሪዎች አሁንም `scopeMatches` ከኤፒአይ-ቁልፍ ወሰኖች ጋር ያካሂዳሉ። የመዳረሻ-ቶከን ደረጃ ለ `scopeMatches` ግቤት አይደለም።
 
-### የMCP መሳሪያ ስኮፖች
+### MCP የመሳሪያ ወሰኖች
 
-የስኮፕ ማስፈጸሚያ በ`open-sse/mcp-server/scopeEnforcement.ts` ውስጥ የተማከለ ነው።
-እያንዳንዱ መሳሪያ የተወሰኑ ስኮፖችን ይፈልጋል፦
+የወሰን ማስፈጸሚያ በ `open-sse/mcp-server/scopeEnforcement.ts` ውስጥ የተማከለ ነው። እያንዳንዱ መሣሪያ የተወሰኑ ልኬቶችን ይፈልጋል-
 
-| ወሰን                   | መሣሪያዎች                                                                                                                                                                          |
-| :-------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `read:health`         | `get_health`, `get_provider_metrics`, `simulate_route`, `explain_route`, `best_combo_for_task`, `db_health_check`                                                               |
-| `read:combos`         | `list_combos`, `get_combo_metrics`, `simulate_route`, `best_combo_for_task`, `test_combo`                                                                                       |
-| `write:combos`        | `switch_combo`, `set_routing_strategy`                                                                                                                                          |
-| `read:quota`          | `check_quota`                                                                                                                                                                   |
-| `read:usage`          | `cost_report`, `get_session_snapshot`, `explain_route`                                                                                                                          |
-| `read:models`         | `list_models_catalog`                                                                                                                                                           |
-| `execute:completions` | `route_request`, `test_combo`                                                                                                                                                   |
-| `execute:search`      | `web_search`, `x_search`, `web_fetch`                                                                                                                                           |
-| `write:budget`        | `set_budget_guard`                                                                                                                                                              |
-| `write:resilience`    | `set_resilience_profile`, `db_health_check`                                                                                                                                     |
-| `pricing:write`       | `sync_pricing`                                                                                                                                                                  |
-| `read:cache`          | `cache_stats`                                                                                                                                                                   |
-| `write:cache`         | `cache_flush`                                                                                                                                                                   |
-| `read:compression`    | `compression_status`, `list_compression_combos`, `compression_combo_stats`                                                                                                      |
-| `write:compression`   | `compression_configure`, `set_compression_engine`                                                                                                                               |
-| `read:proxies`        | `oneproxy_fetch`, `oneproxy_rotate`, `oneproxy_stats`                                                                                                                           |
-| `read:notion`         | `notion_search`, `notion_get_page`, `notion_list_block_children`, `notion_query_database`, `notion_get_database`                                                                |
-| `write:notion`        | `notion_append_blocks`                                                                                                                                                          |
-| `read:memory`         | `memory_search`                                                                                                                                                                 |
-| `write:memory`        | `memory_add`, `memory_clear`                                                                                                                                                    |
-| `read:skills`         | `skills_list`, `skills_executions`                                                                                                                                              |
-| `write:skills`        | `skills_enable`                                                                                                                                                                 |
-| `execute:skills`      | `skills_execute`                                                                                                                                                                |
-| `read:catalog`        | `agent_skills_list`, `agent_skills_get`, `agent_skills_coverage`                                                                                                                |
-| `read:tools`          | `omniroute_tool_search`                                                                                                                                                         |
-| `read:radar`          | `omniroute_radar_catalog`                                                                                                                                                       |
-| `read:gamification`   | `gamification_profile`, `gamification_rank`, `gamification_leaderboard`, `gamification_badges`, `gamification_servers`, `gamification_anomalies`                                |
-| `write:gamification`  | `gamification_invite`, `gamification_transfer`                                                                                                                                  |
-| `read:plugins`        | `plugin_list`, `plugin_executions`                                                                                                                                              |
-| `write:plugins`       | `plugin_scan`, `plugin_install`, `plugin_uninstall`, `plugin_activate`, `plugin_deactivate`, `plugin_configure`                                                                 |
-| `read:obsidian`       | 13 የማንበቢያ መሣሪያዎች — `obsidian_list_vault`, `obsidian_read_note`, `obsidian_search_simple`, `obsidian_search_structured`, `obsidian_get_periodic_note`, `obsidian_sync_status`, … |
-| `write:obsidian`      | 9 የመጻፊያ መሣሪያዎች — `obsidian_write_note`, `obsidian_append_note`, `obsidian_patch_note`, `obsidian_move_note`, `obsidian_delete_note`, `obsidian_sync_trigger`, …                 |
-| `read:local-corpus`   | `local_corpus_search`, `local_corpus_read`, `local_corpus_status`                                                                                                               |
+| ወሰን                   | መሳሪያዎች                                                                                                                                                                         |
+| :-------------------- | :----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `read:health`         | `get_health`, `get_provider_metrics`, `simulate_route`, `explain_route`, `best_combo_for_task`, `db_health_check`                                                              |
+| `read:combos`         | `list_combos`, `get_combo_metrics`, `simulate_route`, `best_combo_for_task`, `test_combo`                                                                                      |
+| `write:combos`        | `switch_combo`, `set_routing_strategy`                                                                                                                                         |
+| `read:quota`          | `check_quota`                                                                                                                                                                  |
+| `read:usage`          | `cost_report`, `get_session_snapshot`, `explain_route`                                                                                                                         |
+| `read:models`         | `list_models_catalog`                                                                                                                                                          |
+| `execute:completions` | `route_request`, `test_combo`                                                                                                                                                  |
+| `execute:search`      | `web_search`, `x_search`, `web_fetch`                                                                                                                                          |
+| `write:budget`        | `set_budget_guard`                                                                                                                                                             |
+| `write:resilience`    | `set_resilience_profile`, `db_health_check`                                                                                                                                    |
+| `pricing:write`       | `sync_pricing`                                                                                                                                                                 |
+| `read:cache`          | `cache_stats`                                                                                                                                                                  |
+| `write:cache`         | `cache_flush`                                                                                                                                                                  |
+| `read:compression`    | `compression_status`, `list_compression_combos`, `compression_combo_stats`                                                                                                     |
+| `write:compression`   | `compression_configure`, `set_compression_engine`                                                                                                                              |
+| `read:proxies`        | `oneproxy_fetch`, `oneproxy_rotate`, `oneproxy_stats`                                                                                                                          |
+| `read:notion`         | `notion_search`, `notion_get_page`, `notion_list_block_children`, `notion_query_database`, `notion_get_database`                                                               |
+| `write:notion`        | `notion_append_blocks`                                                                                                                                                         |
+| `read:memory`         | `memory_search`                                                                                                                                                                |
+| `write:memory`        | `memory_add`, `memory_clear`                                                                                                                                                   |
+| `read:skills`         | `skills_list`, `skills_executions`                                                                                                                                             |
+| `write:skills`        | `skills_enable`                                                                                                                                                                |
+| `execute:skills`      | `skills_execute`                                                                                                                                                               |
+| `read:catalog`        | `agent_skills_list`, `agent_skills_get`, `agent_skills_coverage`                                                                                                               |
+| `read:tools`          | `omniroute_tool_search`                                                                                                                                                        |
+| `read:radar`          | `omniroute_radar_catalog`                                                                                                                                                      |
+| `read:gamification`   | `gamification_profile`, `gamification_rank`, `gamification_leaderboard`, `gamification_badges`, `gamification_servers`, `gamification_anomalies`                               |
+| `write:gamification`  | `gamification_invite`, `gamification_transfer`                                                                                                                                 |
+| `read:plugins`        | `plugin_list`, `plugin_executions`                                                                                                                                             |
+| `write:plugins`       | `plugin_scan`, `plugin_install`, `plugin_uninstall`, `plugin_activate`, `plugin_deactivate`, `plugin_configure`                                                                |
+| `read:obsidian`       | 13 መሳሪያዎችን ያንብቡ — `obsidian_list_vault`, `obsidian_read_note`, `obsidian_search_simple`, `obsidian_search_structured`, `obsidian_get_periodic_note`, `obsidian_sync_status`, … |
+| `write:obsidian`      | 9 መሳሪያዎችን ፃፍ — `obsidian_write_note`፣ `obsidian_append_note`፣ `obsidian_patch_note`፣ `obsidian_move_note`፣ `obsidian_delete_note`፣ `obsidian_sync_trigger`፣…                   |
+| `read:local-corpus`   | `local_corpus_search`, `local_corpus_read`, `local_corpus_status`                                                                                                              |
 
-Wildcard ወሰኖች ይደገፋሉ፦ `read:*` ሁሉንም የማንበብ ወሰኖች ይፈቅዳል፣ `*` ደግሞ ሙሉ መዳረሻ ይፈቅዳል።
+Wildcard scopes ይደገፋሉ `read:*` ሁሉንም የንባብ ወሰን ይሰጣል፣ `*` ሙሉ መዳረሻን ይሰጣል።
 
-### `mcp:connect` — የተገደበ የመስመር ችሎታ (#7895)
+### `mcp:connect` — ጠባብ መንገድ ችሎታ (#7895)
 
-ከ loopback ውጭ ወደ HTTP/SSE MCP ማጓጓዣ (`/api/mcp/*`) ለመድረስ
-የ`/api/mcp/` LOCAL_ONLY ልዩ ፈቃድ ያስፈልጋል (`docs/security/ROUTE_GUARD_TIERS.md`ን ይመልከቱ)። ከዚህ በፊት
-ይህ ልዩ ፈቃድ ሙሉ `manage`/`admin`-scope API key ብቻ ይቀበል ነበር — MCPን ብቻ
-ማግኘት ለሚፈልግ ጠሪ ይህ ከሚያስፈልገው በላይ ሰፊ ነበር። `src/shared/constants/managementScopes.ts` አሁን
-`MCP_CONNECT_SCOPE = "mcp:connect"`ን ወደ ውጭ ያቀርባል፦ ይህ ተጨማሪ እና የተገደበ ወሰን (`SELF_USAGE_SCOPE`ን እንደ ቀዳሚ ምሳሌ የሚከተል)
-በ`src/server/authz/policies/management.ts` ውስጥ ያለውን የ`/api/mcp/` ማለፊያ ብቻ ይፈቅዳል — ሌላ
-ምንም የአስተዳደር መስመር መዳረሻ አይሰጥም፣ እና ሆን ተብሎ ከ`MANAGEMENT_API_KEY_SCOPES` ውጭ ተደርጓል። `manage`/`admin`
-ያለው ቁልፍ አሁንም ልዩ ፈቃዱን ምንም ሳይቀየር ያልፋል፤ `mcp:connect` ለርቀት MCP-ብቻ ጠሪዎች
-ዝቅተኛ መብት ያለው አማራጭ ሲሆን፣ በ`hasMcpConnectOrManageScope()` በኩል ይፈተሻል።
+ከውጪ loopback ወይም ከታመነው LAN HTTP/SSE MCP መጓጓዣ (`/api/mcp/*`) መድረስ `/api/mcp/` LOCAL_ONLY ፈልሳፊ ያስፈልገዋል ( `docs/security/ROUTE_GUARD_TIERS.md` ይመልከቱ)። ከታሪክ አኳያ ያ ቀረጻ የተቀበለችው ሙሉ `manage`/`admin` -scope API ቁልፍ — ለጠሪው በጣም ሰፊ ነው MCP ማውራት ብቻ ያስፈልገዋል። `src/shared/constants/managementScopes.ts` አሁን ወደ ውጭ ይላካል `MCP_CONNECT_SCOPE = "mcp:connect"`: ተጨማሪ፣ ጠባብ ስፋት ( `SELF_USAGE_SCOPE` ጋር ተመሳሳይ ነው) ONLY በ `src/server/authz/policies/management.ts` — ውስጥ `/api/mcp/` ማለፊያን የሚፈቅድ ሌላ የአስተዳደር-መንገድ መዳረሻ አይሰጥም እና ሆን ተብሎ OUT of `MANAGEMENT_API_KEY_SCOPES` ይጠበቃል። `manage`/`admin` የያዘ ቁልፍ አሁንም ቅርጹን ሳይለወጥ ያልፋል። `mcp:connect` ለርቀት MCP-ብቻ ደዋዮች ዝቅተኛ መብት አማራጭ ነው፣ በ `hasMcpConnectOrManageScope()` የተረጋገጠ።
 
-### በየቁልፉ የHTTP ወሰን ማስተሳሰር (#7895)
+### በየቁልፍ HTTP ወሰን ማሰሪያ (#7895)
 
-በHTTP/SSE ላይ፣ `open-sse/mcp-server/httpTransport.ts` አሁን የጠሪውን እውነተኛ
-`api_keys.scopes` በ`resolveMcpCallerAuthInfo()` (`open-sse/mcp-server/httpAuthContext.ts`) በኩል ይፈታል፣
-እና ወደ MCP SDK `transport.handleRequest(req, { authInfo })` ያስተላልፈዋል፤ ስለዚህ
-ወደ እያንዳንዱ የመሣሪያ ጥሪ የሚደርሰው `extra.authInfo.scopes` የBearer ቁልፉን የራሱን ወሰኖች ያንጸባርቃል።
-በ`scopeEnforcement.ts` ውስጥ ያለው `resolveCallerScopeContext()` ቀድሞውኑ `authInfo`ን ከ
-`_meta` እና `OMNIROUTE_MCP_SCOPES` env የመጠባበቂያ አማራጭ በላይ ቅድሚያ ይሰጥ ነበር — ይህ ለውጥ ከዚህ ቀደም
-በHTTP ላይ ውሂብ ያልተሰጠውን የመጀመሪያና ከፍተኛ ቅድሚያ ያለውን ምንጭ ብቻ ይሞላል። ምንም API key በማይፈታበት ጊዜ
-(ራስጌ ከሌለ፣ ቁልፉ ልክ ካልሆነ)፣ `authInfo` `undefined` ሆኖ ይቆያል፣ እና መፍታቱ ወደ
-ነባሩ `meta`/env ተከታታይ የመጠባበቂያ አማራጭ ምንም ሳይቀየር ይወርዳል። stdio በየጠሪው የተለየ ማንነት የለውም
-(`mcpCallerIdentity.ts`ን ይመልከቱ) እና አይነካም — በ`_meta`/env የመጠባበቂያ አማራጭ ተከታታይ ላይ ይቆያል።
+በ HTTP/SSE፣ `open-sse/mcp-server/httpTransport.ts` አሁን የደዋዩን ትክክለኛ `api_keys.scopes` በ `resolveMcpCallerAuthInfo()` (`open-sse/mcp-server/httpAuthContext.ts`) ፈትቶ ወደ MCP SDK `transport.handleRequest(req, { authInfo })` ያስተላልፋል፣ ስለዚህ `extra.authInfo.scopes` ለእያንዳንዱ የመሳሪያ ጥሪ መድረስ የተሸካሚውን ቁልፍ የራሱን ወሰን ያንፀባርቃል። `scopeEnforcement.ts`'s `resolveCallerScopeContext()` አስቀድሞ ለ `authInfo` ቅድሚያ ሰጥቷል `_meta` እና `OMNIROUTE_MCP_SCOPES` env fallback — ይህ የመጀመሪያውን፣ ከፍተኛ ቅድሚያ የሚሰጠውን ምንጭ ብቻ ይሞላል፣ ይህም ቀደም ሲል ከ HTTP በላይ ያልተመገበ ነው። ምንም API ቁልፍ ሲፈታ (ራስጌ የለም፣ ልክ ያልሆነ ቁልፍ) `authInfo` `undefined` ይቆያል እና መፍታት ወደ ነባሩ `meta`/env ሰንሰለት ያልተለወጠ ነው። stdio የጠሪው ማንነት የለውም ( `mcpCallerIdentity.ts` ይመልከቱ) እና በያንዳንዱ ቁልፍ ማሰሪያ — ያልተነካ ነው `_meta` ደረጃውን ያልፋል (`_meta` የተከበረው HTTP auth አውድ ውስጥ ብቻ ነው፣ #15159) እና ከ `OMNIROUTE_MCP_SCOPES` env ቁልፍ ብቻውን ይፈታል።
 
-**የ`OMNIROUTE_MCP_ENFORCE_SCOPES` ዋጋ ምንም ይሁን ምን፣ በጠባብ ወሰን ላላቸው የHTTP/SSE ጠሪዎች ማስፈጸሙ በግድ ይነቃል።**
-`OMNIROUTE_MCP_ENFORCE_SCOPES` በነባሪነት `false` መሆኑ ደህንነቱ የተጠበቀው
-የሚገደብበት የተለየ የጠሪ ማንነት ለሌለበት የአካባቢ/stdio ነጠላ-ኦፕሬተር ፍሰት ብቻ ነው።
-`open-sse/mcp-server/server.ts::withScopeEnforcement()` በ`scopeEnforcement.ts` ውስጥ ባለው
-`shouldForceScopeEnforcement()` አማካኝነት የእያንዳንዱን መሣሪያ ወሰን ማስፈጸም
-ያለምንም ቅድመ ሁኔታ ያነቃል፤ ይህም `resolveCallerScopeContext()`
-`source === "authInfo"`ን በፈታ ቁጥር (ማለትም እውነተኛ በየቁልፉ የHTTP Authorization ራስጌ፣ HTTP/SSE-ብቻ) እና ያ
-ቁልፍ ሙሉ `manage`/`admin` ወሰን በሌለው ጊዜ ነው። ይህ፣ አንድ ኦፕሬተር
-የርቀት/non-loopback MCP መዳረሻን ካነቃ በኋላ፣ `OMNIROUTE_MCP_ENFORCE_SCOPES` በነባሪነት
-`false` ሆኖ ስለሚቀርብ ብቻ፣ ከላይ ከ`/api/mcp/` LOCAL_ONLY ልዩ ፈቃድ በቀር ምንም እንደማይፈቅድ
-የተመዘገበውን ጠባብ የ`mcp:connect` ማለፊያ ወሰን ብቻ የያዘ ቁልፍ ሁሉንም MCP መሣሪያዎች
-ሊጠራ ይችል የነበረበትን ክፍተት ይዘጋል። በHTTP ላይ ሙሉ `manage`/`admin` ቁልፍ፣ እና እያንዳንዱ
-የstdio/አካባቢ ጠሪ፣ በ`OMNIROUTE_MCP_ENFORCE_SCOPES` የሚቆጣጠረውን ነባር ባህሪ ሳይቀየር ይይዛሉ።
+**`OMNIROUTE_MCP_ENFORCE_SCOPES` ምንም ይሁን ምን ማስፈጸሚያ በጠባብ ወሰን HTTP/SSE ጠሪዎች ላይ ይገደዳል።** `open-sse/mcp-server/server.ts::withScopeEnforcement()` የየመሳሪያ ወሰን ማስፈጸሚያ ያለምንም ቅድመ ሁኔታ ይለውጣል (`shouldForceScopeEnforcement()` in `scopeEnforcement.ts`) በማንኛውም ጊዜ `resolveCallerScopeContext()` `source === "authInfo"` ሲፈታ (ማለትም እውነተኛ በያንዳንዱ ቁልፍ HTTP የፈቃድ ራስጌ፣ HTTP/SSE-only) AND ያ ቁልፉ ሙሉ `manage`/`admin` ወሰን አይይዝም። ይህ ክፍተቱን የሚዘጋው ከላይ — ጠባብ `mcp:connect` ማለፊያ ወሰን ONLY በሰነድ የተመዘገበው ምንም ነገር ባለመፍቀድ `/api/mcp/` LOCAL_ONLY ፈልጎ ማውጣት — አንድ ጊዜ ኦፕሬተርን MCP remote/non-loopback መድረስን ካነቃቀቁ በስተቀር `OMNIROUTE_MCP_ENFORCE_SCOPES` MCP በነባሪነት ስለሚልክ ነው `false` የ `manage`/`admin` ቁልፍ HTTP በላይ፣ ስቴዲዮ ደዋዮች እና HTTP ያለእያንዳንዱ ቁልፍ `authInfo` የሚፈሰው የአለም ባንዲራ ባህሪ ነው። Localhost ጠባብ የቁልፍ ወሰኖች ያለው HTTP ደዋይ ከግዴታ ቼክ ነፃ አያደርገውም።
 
 ---
 
 ## የአካባቢ ተለዋዋጮች
 
-| ተለዋዋጭ                                   | ነባሪ                         | ዓላማ                                                                                                                                                                                                                                                                                                                                                                                                                 |
-| :-------------------------------------- | :-------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `OMNIROUTE_BASE_URL`                    | `http://localhost:20128`    | የMCP አገልጋዩ የOmniRoute ውስጣዊ APIዎችን ሲጠራ የሚጠቀምበት መሠረታዊ URL                                                                                                                                                                                                                                                                                                                                                             |
-| `OMNIROUTE_API_KEY`                     | (ባዶ)                        | ወደ ውስጣዊ API ጥሪዎች እንደ `Authorization: Bearer` የሚተላለፍ API ቁልፍ                                                                                                                                                                                                                                                                                                                                                         |
-| `OMNIROUTE_MCP_ENFORCE_SCOPES`          | `false` (`"true"` ብቻ ያነቃዋል) | ሲነቃ፣ የጎደሉ የፈቃድ ወሰኖች የመሣሪያ ጥሪዎችን ይከለክላሉ፣ እና `scope_denied:<reason>`ን በኦዲት ምዝግብ ውስጥ ይመዘግባሉ። ሙሉ የ`manage`/`admin` ፈቃድ ወሰን ከሌለው፣ ለእያንዳንዱ ቁልፍ ከተዘጋጀ የAuthorization ራስጌ (`source === "authInfo"`) ለሚለይ ማንኛውም የHTTP/SSE ጠሪ፣ የዚህ ጠቋሚ ዋጋ ምንም ይሁን ምን ማስፈጸሙ እንዲሁ በግድ ይነቃል — ለምሳሌ፣ ጠባቡን የ`mcp:connect` ማለፊያ የፈቃድ ወሰን ብቻ የያዘ ቁልፍ — ስለዚህ ይህ ነባሪ ለአካባቢያዊ/stdio የአንድ ኦፕሬተር ፍሰት ብቻ ደህንነቱ የተጠበቀ ነው፤ ለርቀት loopback ላልሆነ መዳረሻ ፈጽሞ አይደለም |
-| `OMNIROUTE_MCP_SCOPES`                  | (ባዶ)                        | በነባሪነት «የሚገኙ» ተብለው የሚታሰቡ በኮማ የተለዩ የፈቃድ ወሰኖች ዝርዝር (ጠሪው የራሱን የፈቃድ ወሰኖች በማያቀርብበት ጊዜ ጥቅም ላይ ይውላል)                                                                                                                                                                                                                                                                                                                       |
-| `OMNIROUTE_MCP_COMPRESS_DESCRIPTIONS`   | (ካልተዋቀረ = ነቅቷል)             | ወደ `0/false/off/no` ሲዋቀር፣ በምዝገባ ጊዜ የMCP መግለጫ መጭመቅን ያሰናክላል                                                                                                                                                                                                                                                                                                                                                           |
-| `OMNIROUTE_MCP_DESCRIPTION_COMPRESSION` | (ካልተዋቀረ = ነቅቷል)             | ከላይ ላለው ተመሳሳይ መቀያየሪያ አማራጭ ቅጽል ስም                                                                                                                                                                                                                                                                                                                                                                                    |
-| `OMNIROUTE_MCP_FETCH_TIMEOUT_MS`        | `10000`                     | ለውስጣዊ የአስተዳደር ንባቦች (health፣ resilience፣ combos፣ quota፣ usage) የማቋረጫ ጊዜ በጀት                                                                                                                                                                                                                                                                                                                                          |
-| `OMNIROUTE_MCP_UPSTREAM_TIMEOUT_MS`     | `60000`                     | አቅራቢን ለሚጠብቁ ሽግግሮች (`route_request`፣ `web_search`፣ `web_fetch`) የማቋረጫ ጊዜ በጀት                                                                                                                                                                                                                                                                                                                                         |
-| `MCP_TOOL_DENY`                         | (ካልተዋቀረ = ማጣሪያ የለም)         | ከ`tools/list` የሚወገዱ በኮማ የተለዩ የመሣሪያ ስሞች (የመሣሪያ ብዛት ቅነሳ — ከታች ይመልከቱ)                                                                                                                                                                                                                                                                                                                                                  |
-| `MCP_TOOL_ALLOW`                        | (ካልተዋቀረ = ማጣሪያ የለም)         | ብቻቸውን እንዲቆዩ በኮማ የተለያዩ የመሣሪያ ስሞች (የፍቀድ-ዝርዝር ሁነታ — ከታች ይመልከቱ)                                                                                                                                                                                                                                                                                                                                                         |
-| `DATA_DIR`                              | `~/.omniroute`              | የልብ ምት ፋይሉ ወደ `${DATA_DIR}/runtime/mcp-heartbeat.json` ይጻፋል                                                                                                                                                                                                                                                                                                                                                         |
+| ተለዋዋጭ                                   | ነባሪ                               | ዓላማ                                                                                                                                                                                   |
+| :-------------------------------------- | :-------------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `OMNIROUTE_BASE_URL`                    | `http://localhost:20128`          | Base URL የ MCP አገልጋይ OmniRoute ውስጣዊ APIs ሲደውል ይጠቀማል                                                                                                                                   |
+| `OMNIROUTE_API_KEY`                     | (ባዶ)                              | API ቁልፍ እንደ `Authorization: Bearer` ወደ ውስጣዊ API ጥሪዎች ተላልፏል                                                                                                                            |
+| `OMNIROUTE_MCP_ENFORCE_SCOPES`          | `false` ( `"true"` ብቻ ነው የሚያስችለው) | አለምአቀፍ የመሳሪያ-ወሰን ፍተሻዎችን ያነቃል; መካድ log `scope_denied:<reason>`. ቼኮች ሁል ጊዜ ለ HTTP/SSE ደዋዮች የሚተገበረው በአንድ-ቁልፍ `authInfo` `manage`/`admin` የጎደለው ነው፣በተደጋጋሚም ቢሆን። ሌሎች ፍሰቶች ይህንን ባንዲራ ይጠቀማሉ። |
+| `OMNIROUTE_MCP_SCOPES`                  | (ባዶ)                              | በነባሪነት "ይገኛሉ" ተብለው የሚታሰቡ ወሰኖች በነባሪ ሰረዝ የተለዩ (ደዋዩ የራሱን ወሰን በማይሰጥበት ጊዜ ጥቅም ላይ ይውላል)                                                                                                     |
+| `OMNIROUTE_MCP_COMPRESS_DESCRIPTIONS`   | ( = አታስጀምር)                       | ወደ `0/false/off/no` ሲዋቀር፣ በምዝገባ ጊዜ MCP መግለጫ መጭመቅን ያሰናክላል                                                                                                                              |
+| `OMNIROUTE_MCP_DESCRIPTION_COMPRESSION` | ( = አታስጀምር)                       | ከላይ ላለው ተመሳሳይ መቀያየር ተለዋጭ ቅጽል ስም                                                                                                                                                       |
+| `OMNIROUTE_MCP_FETCH_TIMEOUT_MS`        | `10000`                           | ለውስጣዊ አስተዳደር ንባቦችን ያቋርጡ (ጤና ፣ የመቋቋም ችሎታ ፣ ጥምር ፣ ኮታ ፣ አጠቃቀም)                                                                                                                           |
+| `OMNIROUTE_MCP_UPSTREAM_TIMEOUT_MS`     | `60000`                           | በአቅራቢ (`route_request`, `web_search`, `web_fetch`) ላይ ለሚጠብቁ ሆፕስ በጀትን አስወግድ                                                                                                            |
+| `MCP_TOOL_DENY`                         | ( = ምንም ማጣሪያ አታስወግድ)              | በነጠላ ሰረዝ የተለዩ የመሳሪያ ስሞች ከ `tools/list` የሚጣሉ (የመሳሪያ-ካርዲናሊቲ ቅነሳ — ከዚህ በታች ይመልከቱ)                                                                                                        |
+| `MCP_TOOL_ALLOW`                        | ( = ምንም ማጣሪያ አታስወግድ)              | በነጠላ ሰረዝ የተለዩ የመሳሪያ ስሞች በብቸኝነት እንዲቆዩ (ፍቀድ-ዝርዝር ሁነታ — ከዚህ በታች ይመልከቱ)                                                                                                                   |
+| `DATA_DIR`                              | `~/.omniroute`                    | የልብ ምት ፋይል ለ `${DATA_DIR}/runtime/mcp-heartbeat.json` ተጽፏል                                                                                                                            |
 
 ---
 

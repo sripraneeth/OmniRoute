@@ -8,7 +8,7 @@
  */
 
 import { getOrCreateBootstrapToken, peekBootstrapToken } from "@/lib/auth/bootstrapToken";
-import { getSettings } from "@/lib/db/settings";
+import { getCachedSettings } from "@/lib/db/readCache";
 import {
   AUTHZ_HEADER_PEER_LOCALITY,
   BOOTSTRAP_TOKEN_HEADER,
@@ -23,6 +23,7 @@ import {
   DASHBOARD_SESSION_COOKIE,
 } from "@/shared/utils/dashboardSessionToken";
 import { extractApiKey } from "@/sse/services/auth";
+import { hasConfiguredOidc, hasConfiguredPassword } from "./credentialSurface";
 
 type RequestLike = {
   cookies?: {
@@ -55,20 +56,7 @@ export interface AuthRequiredOptions {
   ignorePublicRoute?: boolean;
 }
 
-export function hasConfiguredPassword(settings: Record<string, unknown>): boolean {
-  return typeof settings.password === "string" && settings.password.length > 0;
-}
-export function hasConfiguredOidc(settings: Record<string, unknown>): boolean {
-  return (
-    settings.oidcEnabled === true &&
-    typeof settings.oidcIssuer === "string" &&
-    settings.oidcIssuer.trim().length > 0 &&
-    typeof settings.oidcClientId === "string" &&
-    settings.oidcClientId.trim().length > 0 &&
-    typeof settings.oidcClientSecret === "string" &&
-    settings.oidcClientSecret.trim().length > 0
-  );
-}
+export { hasConfiguredOidc, hasConfiguredPassword };
 
 function getRequestPathname(request: RequestLike | Request | null | undefined): string | null {
   const nextPathname =
@@ -495,7 +483,11 @@ export async function isAuthRequired(
   options?: AuthRequiredOptions
 ): Promise<boolean> {
   try {
-    const settings = await getSettings();
+    // Cached read (5s TTL): updateSettings() busts it synchronously, so
+    // requireLogin flips take effect on the very next request. Writers that
+    // bypass updateSettings() (the CLI settings-store.mjs in another process)
+    // can lag by up to the 5s TTL.
+    const settings = await getCachedSettings();
     if (settings.requireLogin === false) return false;
 
     if (

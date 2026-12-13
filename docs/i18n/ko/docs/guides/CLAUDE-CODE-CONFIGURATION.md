@@ -24,23 +24,78 @@ omniroute launch --profile glm52  # OmniRoute를 통해 glm/glm-5.2를 사용하
 
 ---
 
-## Claude Code가 게이트웨이에 연결되는 방식
+## Claude Code가 게이트웨이에 연결하는 방법
 
-Claude Code는 **Anthropic Messages API**를 사용하며 환경 변수를 통해 사용자 지정 엔드포인트를 가리킵니다(`--base-url` 플래그는 지원하지 않음).
+Claude 코드는**Anthropic 메시지 API** 환경 변수가 있는 사용자 정의 엔드포인트를 가리킵니다( `--base-url` 플래그가 없음).
 
-| 변수                                         | 용도                                                                                          |
-| -------------------------------------------- | --------------------------------------------------------------------------------------------- |
-| `ANTHROPIC_BASE_URL`                         | 게이트웨이 루트 URL(Claude Code가 `/v1/messages`를 추가). **`/v1` 접미사를 포함하지 마세요.** |
-| `ANTHROPIC_AUTH_TOKEN`                       | `Authorization: Bearer …`로 전송 — OmniRoute 액세스 토큰/API 키를 사용                        |
-| `ANTHROPIC_API_KEY`                          | 대안: `x-api-key`로 전송. 둘 다 설정된 경우 `ANTHROPIC_AUTH_TOKEN`이 우선                     |
-| `ANTHROPIC_MODEL`                            | 특정 모델 강제 지정(`/model` 선택기의 기본값 재정의)                                          |
-| `CLAUDE_CODE_ENABLE_GATEWAY_MODEL_DISCOVERY` | `1` → 기본 `/model` 선택기에 `/v1/models`의 `claude*`/`anthropic*` 모델 표시                  |
-| `CLAUDE_CODE_MAX_OUTPUT_TOKENS`              | 응답당 출력 토큰 수 제한(예: `65536`)                                                         |
-| `CLAUDE_CODE_AUTO_COMPACT_WINDOW`            | 자동 압축을 위한 토큰 임계값                                                                  |
+| 변하기 쉬운                                  | 목적                                                                                   |
+| -------------------------------------------- | -------------------------------------------------------------------------------------- |
+| `ANTHROPIC_BASE_URL`                         | 게이트웨이 루트 URL (Claude 코드에 `/v1/messages` 추가).** `/v1` 접미사가 없습니다.**  |
+| `ANTHROPIC_AUTH_TOKEN`                       | `Authorization: Bearer …` — 로 전송됨 OmniRoute 액세스 토큰/ API 키를 사용하세요.      |
+| `ANTHROPIC_API_KEY`                          | 대안: `x-api-key` 로 전송됩니다. 둘 다 설정되면 `ANTHROPIC_AUTH_TOKEN` 승리합니다.     |
+| `ANTHROPIC_MODEL`                            | 특정 모델 강제 적용( `/model` 선택기 기본값 재정의)                                    |
+| `CLAUDE_CODE_ENABLE_GATEWAY_MODEL_DISCOVERY` | `1` → 기본 `/model` 선택기는 `/v1/models` 의 `claude*`/`anthropic*` 모델을 나열합니다. |
+| `CLAUDE_CODE_MAX_OUTPUT_TOKENS`              | 응답당 출력 토큰 제한(예: `65536`)                                                     |
+| `CLAUDE_CODE_AUTO_COMPACT_WINDOW`            | 자동 압축을 위한 토큰 임계값                                                           |
 
-> 환경 변수는 **시작 시 한 번만** 읽힙니다. 변경한 후 Claude Code를 다시 시작하세요.
+> 환경 변수를 읽습니다.** 시작 시 한 번** — Claude 코드를 변경한 후 다시 시작합니다.
 
-`omniroute launch`는 이러한 변수를 모두 자동으로 설정합니다. 활성 컨텍스트에서 기본 URL과 토큰을 확인하므로 `omniroute connect <vps>` 후 `omniroute launch`를 실행하면 바로 작동하며, 서버 상태를 확인한 다음 `claude`를 실행합니다.
+고정 문자열 대신 회전하는 자격 증명의 경우 `~/.claude/settings.json` 의 `apiKeyHelper` 현재 자격 증명을 stdout에 인쇄하는 명령으로 설정합니다. Claude 코드는 기본적으로 5분 동안 출력을 캐시하고(`CLAUDE_CODE_API_KEY_HELPER_TTL_MS` 이를 재정의함) 값을 `Authorization: Bearer` 및 `x-api-key` 모두로 보냅니다. 스크립트는 자격 증명을 인쇄해야 하며 — 와 함께 배너를 인쇄하면 v2.1.227 + 의 도우미가 실패합니다.
+
+이것이 Entra ID SSO 작동하는 방식입니다. `scripts/cli/omniroute-sso.mjs token` API 키 대신 OmniRoute 확인하는 단기 Entra 액세스 토큰을 인쇄합니다. [`docs/security/ENTRA_SSO.md`](../security/ENTRA_SSO.md) 참조하세요.
+
+`omniroute launch` 이 모든 것을 설정합니다. 활성 컨텍스트에서 기본 URL + 토큰을 확인하고(따라서 `omniroute connect <vps>` 다음 `omniroute launch` 작동함) 서버 상태를 확인하고 `claude` 실행합니다.
+
+---
+
+## 사용 기여: 세션 및 프로젝트
+
+OmniRoute 각 API 키의 요청을 다음으로 그룹화합니다.** 에이전트 세션** 그리고 기록하는 것은** 프로젝트** 각 세션이 작업되었으므로(`agent_sessions` 테이블) 팀 구성원, 프로젝트 및 세션별로 사용량과 비용을 보고할 수 있습니다.
+
+클라이언트 설정 없이 녹음되는 내용:
+
+| 필드     | 원천                                                                                                                                             |
+| -------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| 세션     | `x-claude-code-session-id` 헤더( `metadata.user_id.session_id` 와 동일한 값), 세션당 안정적                                                      |
+| 프로젝트 | `Primary working directory:` 라인 Claude 코드는 환경 메시지를 보냅니다. `.claude/worktrees/` 아래의 작업 트리 폴더는 저장소 이름으로 확인됩니다. |
+| 나뭇가지 | git status Claude 코드의 `Current branch:` 첫 번째 메시지와 함께 보냅니다.                                                                       |
+| 고객     | `user-agent` (`claude-cli/<version>`)                                                                                                            |
+
+Codex (`<environment_context><cwd>`) 및 OpenCode (`x-opencode-session`)는 동일한 방식으로 인식됩니다. 다음이 포함된 키** 로그 없음** 활성화하면 세션 ID와 헤더 제공 프로젝트 필드만 유지됩니다. 프롬프트(경로, 분기)에서 읽은 내용은 저장되지 않습니다.
+
+### 프로젝트 이름을 명시적으로 지정(권장)
+
+작업 디렉터리는 컴퓨터마다 다르므로 동일한 저장소가 다른 경로에 표시될 수 있습니다. 대신 명시적으로 프로젝트를 보냅니다. Claude 코드는 모든 모델 요청에 `ANTHROPIC_CUSTOM_HEADERS` 에 나열된 헤더를 추가하고 OmniRoute 그 중 두 개를 읽습니다.
+
+| 헤더                       | 값                                                         |
+| -------------------------- | ---------------------------------------------------------- |
+| `x-omniroute-project`      | 프로젝트 이름(예: `omniroute`                              |
+| `x-omniroute-project-repo` | 정규화된 원격(예: `github.com/cheaper-inference/OmniRoute` |
+
+둘 다 귀속을 위해서만 읽혀집니다. 업스트림 공급자에게 전달되지 않습니다.
+
+`ANTHROPIC_CUSTOM_HEADERS` 는 시작 시 한 번 읽히고 설정 파일은 리터럴 값을 저장하므로 Claude 코드가 시작될 때 이를 계산합니다. 이것을 `~/.zshrc` 또는 `~/.bashrc` 에 추가하고 프로젝트 폴더에서 `claude` 계속 시작하십시오.
+
+```bash
+claude() {
+  local common name repo
+  if common=$(git rev-parse --path-format=absolute --git-common-dir 2>/dev/null); then
+    case $common in
+      */.git) name=$(basename "$(dirname "$common")") ;;  # repository name, also in worktrees
+      *) name=$(basename "$common" .git) ;;                # bare repository (/srv/foo.git)
+    esac
+    repo=$(git remote get-url origin 2>/dev/null \
+      | sed -E 's#^[a-zA-Z][a-zA-Z0-9+.-]*://([^@/]*@)?##; s#^[^@/]+@([^:]+):#\1/#; s|[?#].*$||; s#\.git$##')
+  else
+    name=$(basename "$PWD")                                # not a git repository: folder name
+  fi
+  ANTHROPIC_CUSTOM_HEADERS="${ANTHROPIC_CUSTOM_HEADERS:+${ANTHROPIC_CUSTOM_HEADERS}
+}x-omniroute-project: ${name}${repo:+
+x-omniroute-project-repo: ${repo}}" command claude "$@"
+}
+```
+
+`sed` 표현식은 원격 URL 에 포함된 모든 자격 증명, 쿼리 문자열 및 조각을 제거하고 이미 `ANTHROPIC_CUSTOM_HEADERS` 에 있는 헤더는 유지됩니다. IDE 확장은 쉘 없이 Claude 코드를 실행하므로 해당 세션이 작업 디렉토리로 돌아갑니다.
 
 ---
 
@@ -193,12 +248,20 @@ export ANTHROPIC_DEFAULT_HAIKU_MODEL="glm/glm-4.7-flash"
 
 ## 문제 해결
 
-**Claude Code가 게이트웨이를 무시함** — `ANTHROPIC_BASE_URL`에 **`/v1`이 포함되어 있지 않은지** 확인하고 `claude`를 다시 시작하세요(env는 시작 시 한 번만 읽습니다). `omniroute launch`는 이 작업을 자동으로 처리합니다.
+**Claude 코드는 게이트웨이를 무시합니다** — `ANTHROPIC_BASE_URL` 가지고 있는지 확인합니다** 아니 `/v1`** 그리고 `claude` 다시 시작하세요(env는 시작 시 한 번 읽혀집니다). `omniroute launch` 이를 처리합니다.
 
-**`/model` 선택기가 비어 있거나 게이트웨이 모델이 누락됨** — Claude Code v2.1.219+ 및 `CLAUDE_CODE_ENABLE_GATEWAY_MODEL_DISCOVERY=1`이 필요합니다. `claude*` / `anthropic*` 모델 ID만 선택기에 표시됩니다. 다른 모델은 `ANTHROPIC_MODEL=<id>`로 강제 지정하세요(프로필도 이 방식을 사용합니다).
+**`/model` 선택기가 비어 있거나 게이트웨이 모델이 누락되었습니다.** — Claude 코드 v2.1.219 + 및 `CLAUDE_CODE_ENABLE_GATEWAY_MODEL_DISCOVERY=1` 필요합니다. `claude*` / `anthropic*` 모델 IDs 만 선택기에 나타납니다. `ANTHROPIC_MODEL=<id>` 사용하여 다른 모델을 강제합니다(이것이 프로필의 역할입니다).
 
-**`400 Ambiguous model 'claude-…'`** — Claude Code는 항상 **접두사가 없는** 모델 ID(예: `claude-opus-4-8`)를 전송하므로, Claude Code(`cc/…`)와 Claude(`claude/…`) 제공자가 모두 연결되어 있으면 접두사가 없는 ID가 두 라우트와 일치하여 OmniRoute가 임의로 선택하지 않습니다. 다음 방법 중 하나로 해결하세요. `ANTHROPIC_MODEL=cc/claude-opus-4-8`로 접두사가 있는 ID를 고정하거나, **접두사가 없는 Claude 모델에 Claude Code 우선 적용**을 활성화하세요. Claude 제공자 페이지의 토글 또는 `OMNIROUTE_PREFER_CLAUDE_CODE_FOR_UNPREFIXED_CLAUDE_MODELS=true`(기본값은 꺼짐, [환경](../reference/ENVIRONMENT.md) 참조)를 사용하면 접두사가 없는 `claude-*` ID가 대신 Claude Code로 라우팅됩니다. 명시적인 제공자 접두사가 항상 우선합니다.
+**`400 Ambiguous model 'claude-…'`** — Claude 코드는 항상 전송됩니다.** 접두어가 없는** 모델 IDs (예: `claude-opus-4-8`)이므로 Claude 코드(`cc/…`) 및 Claude (`claude/…`) 공급자가 모두 연결되면 기본 ID는 두 경로와 일치하고 OmniRoute 추측을 거부합니다. 어느 쪽이든 문제를 해결하세요. 접두사가 붙은 ID를 `ANTHROPIC_MODEL=cc/claude-opus-4-8` 로 고정하거나 활성화하세요.** 접두사가 없는 Claude 모델에는 Claude 코드를 선호합니다.** — Claude 공급자 페이지의 토글 또는 `OMNIROUTE_PREFER_CLAUDE_CODE_FOR_UNPREFIXED_CLAUDE_MODELS=true` (기본값은 꺼짐, [환경](../reference/ENVIRONMENT.md) 참조) — 는 대신 베어 `claude-*` IDs Claude 코드로 라우팅합니다. 명시적인 공급자 접두사는 항상 승리합니다.
 
-**인증 오류** — 프로필에는 토큰이 저장되지 않습니다. `omniroute launch --profile`을 사용하거나(토큰 주입) `ANTHROPIC_AUTH_TOKEN`을 내보내세요.
+**"자동 모드… 이 세션은 자격이 없습니다."(분류자 요청이 청구됨)** 자동 모드의 — Claude 코드는 서버에게 자체 모델 요청 내의 작업을 검토하도록 요청합니다( [Anthropic docs](https://code.claude.com/docs/en/auto-mode-classifier-billing) ). Anthropic 에 한 쌍으로 도달하려면 `anthropic-beta` 값 `dangerous-tool-use-2026-09-03` 와 `safeguards` 본문 필드가 필요하며, `safeguard_results` 와 업스트림 도구를 사용하여 IDs 변경 없이 다시 사용해야 합니다. OmniRoute 요청이 스트리밍 여부에 관계없이 기본 `claude` 공급자 또는 `anthropic-compatible-*` 노드로 라우팅될 때 이 작업을 수행합니다(회귀 보호: `tests/integration/claude-auto-mode-classifier-e2e.test.ts`). 다른 대상은 리뷰를 반환할 수 없으므로 Claude Code는 자체 분류자 요청으로 대체되고 다음 알림을 표시합니다.
 
-**프로필이 격리되지 않음** — 각 프로필은 서로 다른 `CLAUDE_CONFIG_DIR`을 사용합니다. 세션 내에서 `echo $CLAUDE_CONFIG_DIR`을 실행해 `~/.claude/profiles/<name>`을 가리키는지 확인하세요.
+- 비Anthropic적 제공자에 대한 모델 또는 하나에 착지하는 콤보;
+- 요청 본문을 재구축하고 `safeguards` 전달하지 않는 Claude 코드 호환 중계 노드(`anthropic-compatible-cc-*`);
+- 허용 목록에 있는 베타보다 이전의 오래된 OmniRoute 또는 게이트웨이 세션에 대해 Anthropic 페이지에 나열된 것보다 낮은 Claude 코드 버전입니다.
+
+Claude 코드에서 `/status` 실행:** 자동 모드 서버** 서버 검토가 활성화된 동안 행은 `Enabled` 읽습니다. 해당 요청에 대한 비용이 청구되는지 여부는 Anthropic 아닌 OmniRoute 에 의해 결정됩니다.
+
+**인증 오류** — 프로필에 토큰이 없습니다. `omniroute launch --profile` 사용하거나(주입) `ANTHROPIC_AUTH_TOKEN` 내보냅니다.
+
+**프로필은 격리되지 않습니다.** — 각 프로필은 별개의 `CLAUDE_CONFIG_DIR` 입니다. `~/.claude/profiles/<name>` 의 세션 지점 내에서 `echo $CLAUDE_CONFIG_DIR` 확인하십시오.

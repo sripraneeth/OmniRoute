@@ -13,22 +13,10 @@ const block = (selector: string) => {
   return css.slice(start, css.indexOf("\n}", start));
 };
 
-test("globals.css loads the self-hosted Keak fonts and the vendored kit CSS right after Tailwind", () => {
+test("globals.css loads the vendored kit after Tailwind and self-hosts Inter", () => {
   const order = [
     '@import "tailwindcss" source(none);',
-    // Static weights, not `@fontsource-variable/inter`: the variable package registers the
-    // family "Inter Variable", which the kit's `--ci-font-ui: "Inter", …` never matches.
-    '@import "@fontsource/inter/400.css";',
-    '@import "@fontsource/inter/500.css";',
-    '@import "@fontsource/inter/600.css";',
-    '@import "@fontsource/inter/700.css";',
-    '@import "@fontsource/instrument-serif/400.css";',
-    '@import "@fontsource/instrument-serif/400-italic.css";',
-    '@import "@fontsource/ibm-plex-mono/400.css";',
-    '@import "@fontsource/ibm-plex-mono/500.css";',
-    '@import "@fontsource/ibm-plex-mono/600.css";',
-    '@import "@fontsource/ibm-plex-mono/700.css";',
-    '@import "../../packages/ui-kit/src/ci-ui.css";',
+    '@import "../../packages/ui-kit/src/ci-styles.css";',
   ].map((needle) => css.indexOf(needle));
   assert.ok(
     order.every((i) => i >= 0),
@@ -39,8 +27,26 @@ test("globals.css loads the self-hosted Keak fonts and the vendored kit CSS righ
     order,
     "imports keep this order"
   );
+  const fontsourceImports = [...css.matchAll(/@import "@fontsource\/([^/"]+)\//g)].map((m) => m[1]);
+  assert.deepEqual([...new Set(fontsourceImports)], ["inter", "vazirmatn"]);
+  for (const weight of ["400", "500", "600", "700"]) {
+    assert.ok(css.includes(`@import "@fontsource/inter/${weight}.css";`));
+    assert.ok(css.includes(`@import "@fontsource/inter/${weight}-italic.css";`));
+  }
+  assert.ok(css.includes('@import "@fontsource/inter/900.css";'), "Inter covers font-black");
+  assert.doesNotMatch(css, /--font-(sans|display):\s*"Inter"/);
   assert.doesNotMatch(css, /fonts\.googleapis\.com/);
-  assert.doesNotMatch(css, /@fontsource-variable/);
+  const tokens = read("packages/ui-kit/src/ci-tokens.css");
+  assert.match(tokens, /--ci-font-ui:\s*"Inter",/);
+  assert.doesNotMatch(tokens, /ci-fonts\.css/);
+  assert.doesNotMatch(css + tokens + read("packages/ui-kit/src/tokens.ts"), /switzer/i);
+  for (const filename of ["Switzer-Variable.woff2", "Switzer-VariableItalic.woff2"]) {
+    assert.equal(
+      fs.existsSync(path.join(ROOT, "packages/ui-kit/src/fonts", filename)),
+      false,
+      `${filename} is absent from the public kit`
+    );
+  }
 });
 
 test("the OmniRoute color tokens are aliases of kit tokens (no hex left in :root / .dark)", () => {
@@ -86,6 +92,24 @@ test("the OmniRoute color tokens are aliases of kit tokens (no hex left in :root
   assert.match(dark, /color-scheme:\s*dark/);
 });
 
+test("the coral/indigo rgba() leftovers and the orphan legacy blocks are gone (#19066)", () => {
+  // The hex check above missed the same colours written as rgba() (coral 229,77,94 and
+  // indigo 99,102,241): the ::selection fallback, `border-glow` and the route progress glow.
+  const legacyRgba = /rgba\(\s*(?:229,\s*77,\s*94|99,\s*102,\s*241)\b/;
+  assert.doesNotMatch(css, legacyRgba);
+  assert.doesNotMatch(read("src/shared/components/NavigationProgress.tsx"), legacyRgba);
+  assert.doesNotMatch(read("src/shared/components/NavigationProgress.tsx"), /rgba?\(/);
+  // Blocks with no consumer anywhere in src/: an old coral glow, a macOS vibrancy panel and the
+  // antd table (antd is not a dependency).
+  for (const orphan of [/border-glow/, /\.bg-vibrancy\b/, /\.ant-table\b/]) {
+    assert.doesNotMatch(css, orphan);
+  }
+  assert.match(
+    css,
+    /::selection \{\s*background-color: color-mix\(in srgb, var\(--color-primary\) 22%, transparent\);/
+  );
+});
+
 test("the graph-paper grid, the coral/indigo palette and the macOS font stack are gone", () => {
   assert.doesNotMatch(css, /body::before/);
   assert.doesNotMatch(css, /--grid-line|--grid-size|--section-alt/);
@@ -93,7 +117,9 @@ test("the graph-paper grid, the coral/indigo palette and the macOS font stack ar
   assert.doesNotMatch(css, /"SF Pro Text"/);
   const theme = block("@theme inline {");
   assert.match(theme, /--font-sans:\s*var\(--ci-font-ui\);/);
-  assert.match(theme, /--font-mono:\s*var\(--ci-font-mono\);/);
+  assert.match(theme, /--font-mono:\s*var\(--ci-font-code\);/);
+  assert.match(css, /--ci-font-code:\s*ui-monospace[^;]*monospace;/);
+  assert.match(css, /--ci-font-ui:\s*"Inter",/);
   assert.match(theme, /--font-display:\s*var\(--ci-font-display\);/);
   for (const t of [
     "--color-success-bg",
@@ -103,9 +129,33 @@ test("the graph-paper grid, the coral/indigo palette and the macOS font stack ar
     "--color-info-bg",
     "--color-chart-1",
     "--color-chart-5",
+    "--color-chart-8",
+    "--color-chart-3-ink",
+    "--color-chart-2-subtle",
   ]) {
     assert.ok(theme.includes(`${t}:`), `@theme inline exposes ${t}`);
   }
+});
+
+test("all eight kit chart tokens, their -ink and -subtle are bridged in :root and @theme (#19066)", () => {
+  const root = block(":root {\n  --desktop-safe-top");
+  const theme = block("@theme inline {");
+  const dark = block(".dark {");
+  for (let n = 1; n <= 8; n++) {
+    for (const suffix of ["", "-ink", "-subtle"]) {
+      const name = `--color-chart-${n}${suffix}`;
+      assert.ok(
+        root.includes(`${name}: var(--ci-chart-${n}${suffix});`),
+        `:root maps ${name} → var(--ci-chart-${n}${suffix})`
+      );
+      // Tailwind utilities (bg-chart-6, text-chart-3-ink, bg-chart-2-subtle) need the @theme entry.
+      assert.ok(theme.includes(`${name}: var(${name});`), `@theme inline exposes ${name}`);
+      // The kit flips --ci-chart-* per theme/edition; OmniRoute never re-declares them per theme.
+      assert.ok(!dark.includes(`${name}:`), `.dark does not redefine ${name}`);
+    }
+  }
+  assert.ok(!root.includes("--color-chart-9"), "the kit has exactly eight chart tokens");
+  assert.doesNotMatch(root, /--color-chart-[\w-]+:\s*#/, "chart bridge carries no hex");
 });
 
 test("focus ring lives in @layer base so kit controls keep their own focus styles", () => {
@@ -140,19 +190,70 @@ test("phone-only heading/button rules leave kit elements alone (spike conflicts 
   assert.doesNotMatch(css, /main :is\(h1, h2\) \{/);
 });
 
-test("adapter extension classes exist for the Button warning variant and Badge tones", () => {
-  assert.match(css, /\.ci-button--warning \{/);
-  for (const tone of ["success", "warning", "danger", "info", "primary"]) {
-    assert.match(css, new RegExp(`\\.ci-badge\\[data-tone="${tone}"\\]`), `badge tone ${tone}`);
+test("the Button warning variant and Badge tones come from the kit, with no local extension", () => {
+  const kit = read("packages/ui-kit/src/ci-ui.css");
+  assert.match(kit, /\.ci-button--warning \{/);
+  assert.doesNotMatch(css, /\.ci-button--warning|\.ci-select-native/);
+  for (const tone of ["success", "warning", "danger", "info", "accent"]) {
+    assert.match(kit, new RegExp(`\\.ci-badge--tone-${tone} \\{`), `badge tone ${tone}`);
+    assert.doesNotMatch(css, new RegExp(`\\.ci-badge\\[data-tone="${tone}"\\]`), `local ${tone}`);
   }
 });
 
+// `--color-accent` / `--color-primary` are the kit's lime (#d8ff00): white on it is ~1.1:1.
+// Solid token = `bg-accent` / `bg-primary` followed by whitespace, a quote or the end —
+// `bg-accent/10`, `bg-accent-light`, `bg-primary/20` are tints and stay out of scope.
+const SOLID_ACCENT = /(?<![\w/:-])bg-(?:accent|primary)(?=[\s"'`]|$)/;
+const WHITE_INK = /(?<![\w/:-])text-white(?=[\s"'`]|$)/;
+
+/**
+ * True when one class literal can render a solid accent background with white ink.
+ *
+ * A template literal is judged per branch: the static part plus at most one string from
+ * each `${…}`. Strings of the SAME expression are alternatives (`${c ? "a" : "b"}` renders
+ * one of them), so they never combine; strings of DIFFERENT expressions can render together,
+ * so every pair across two expressions is checked too (#18079). Two classes are enough for
+ * a violation, so pairs cover every case without enumerating the full product.
+ */
+function pairsAccentWithWhite(literal: string): boolean {
+  const units: string[] = [];
+  if (literal.startsWith("`") && literal.includes("${")) {
+    const stat = literal.replace(/\$\{[^}]*\}/g, " ");
+    const options = [...literal.matchAll(/\$\{[^}]*\}/g)].map(
+      (e) => e[0].match(/"[^"]*"|'[^']*'/g) ?? []
+    );
+    units.push(stat);
+    options.forEach((own, i) => {
+      for (const a of own) {
+        units.push(`${stat} ${a}`);
+        for (const other of options.slice(i + 1)) {
+          for (const b of other) units.push(`${stat} ${a} ${b}`);
+        }
+      }
+    });
+  } else units.push(literal);
+  return units.some((u) => SOLID_ACCENT.test(u) && WHITE_INK.test(u));
+}
+
+test("the accent-ink rule reads template branches, alone and across expressions", () => {
+  const flagged = [
+    '"bg-primary text-white"',
+    '`bg-accent ${big ? "text-white" : ""}`',
+    '`p-2 ${on ? "bg-primary" : "bg-muted"} ${loud ? "text-white" : "text-text-main"}`',
+    "`${a && \"bg-accent\"} gap-1 ${b && 'text-white'}`",
+  ];
+  const clean = [
+    '"bg-primary text-accent-foreground"',
+    '"bg-primary/10 text-white"',
+    '`${on ? "bg-primary text-accent-foreground" : "bg-red-500 text-white"}`',
+    '`p-2 ${on ? "bg-primary" : "text-white"}`',
+    '`${on ? "bg-accent" : ""} ${loud ? "text-text-main" : ""}`',
+  ];
+  for (const literal of flagged) assert.equal(pairsAccentWithWhite(literal), true, literal);
+  for (const literal of clean) assert.equal(pairsAccentWithWhite(literal), false, literal);
+});
+
 test("no class literal pairs a solid bg-accent/bg-primary with text-white (lime needs dark ink)", () => {
-  // `--color-accent` / `--color-primary` are the kit's lime (#d8ff00): white on it is ~1.1:1.
-  // Solid token = `bg-accent` / `bg-primary` followed by whitespace, a quote or the end —
-  // `bg-accent/10`, `bg-accent-light`, `bg-primary/20` are tints and stay out of scope.
-  const SOLID = /(?<![\w/:-])bg-(?:accent|primary)(?=[\s"'`]|$)/;
-  const WHITE = /(?<![\w/:-])text-white(?=[\s"'`]|$)/;
   const LITERAL = /"[^"]*"|'[^'\n]*'|`[^`]*`/g;
   const offenders: string[] = [];
   const walk = (dir: string) => {
@@ -162,19 +263,8 @@ test("no class literal pairs a solid bg-accent/bg-primary with text-white (lime 
       else if (entry.name.endsWith(".tsx")) {
         const src = fs.readFileSync(full, "utf8");
         for (const m of src.matchAll(LITERAL)) {
-          const line = src.slice(0, m.index).split("\n").length;
-          // A template literal is judged per branch: the static part plus ONE `${…}` branch at
-          // a time, so `${cond ? "bg-primary text-accent-foreground" : "bg-red-500 text-white"}`
-          // is fine while `bg-primary ${cond ? "text-white" : ""}` is not.
-          const units: string[] = [];
-          if (m[0].startsWith("`") && m[0].includes("${")) {
-            const stat = m[0].replace(/\$\{[^}]*\}/g, " ");
-            const branches = [...m[0].matchAll(/\$\{[^}]*\}/g)].flatMap(
-              (e) => e[0].match(/"[^"]*"|'[^']*'/g) ?? []
-            );
-            units.push(stat, ...branches.map((b) => `${stat} ${b}`));
-          } else units.push(m[0]);
-          if (units.some((u) => SOLID.test(u) && WHITE.test(u))) {
+          if (pairsAccentWithWhite(m[0])) {
+            const line = src.slice(0, m.index).split("\n").length;
             offenders.push(`${path.relative(ROOT, full)}:${line}`);
           }
         }
@@ -205,7 +295,45 @@ test("STATUS_HEX mirrors the kit status palette (ReactFlow/SVG need hex)", async
 });
 
 test("<html> opts into the kit theme surface", () => {
-  assert.match(read("src/app/layout.tsx"), /<html[^>]*className="ci-theme"/);
+  assert.match(read("src/app/layout.tsx"), /<html[^>]*className="ci-theme ci-scrollbars"/);
+});
+
+// Scrollbars are the kit's opt-in `ci-scrollbars` (tokens `--ci-scrollbar-*`, 8px, forced-colours
+// aware). The kit rule sits in `@layer base`: a host rule outside any layer would beat it, and in
+// Chromium and Safari an element that sets `scrollbar-width` or `scrollbar-color` itself drops the
+// kit's `::-webkit-scrollbar` styling and shows the browser's colours.
+test("scrollbars come from the kit's ci-scrollbars class, with no host rule on top", () => {
+  const kit = read("packages/ui-kit/src/ci-ui.css");
+  assert.match(kit, /\.ci-scrollbars \*::-webkit-scrollbar-thumb \{/, "the kit ships the class");
+
+  for (const root of ["src/app/layout.tsx", "src/app/global-error.tsx"]) {
+    const html = read(root).match(/<html[\s\S]*?>/)?.[0] ?? "";
+    assert.match(html, /\bci-theme\b/, `${root}: <html> keeps ci-theme`);
+    assert.match(html, /\bci-scrollbars\b/, `${root}: <html> opts into the kit scrollbars`);
+  }
+
+  assert.doesNotMatch(css, /::-webkit-scrollbar/, "globals.css restyles the scrollbar parts");
+  assert.doesNotMatch(css, /scrollbar-(width|color)\s*:/, "globals.css sets scrollbar-width/color");
+
+  const offenders: string[] = [];
+  const walk = (dir: string) => {
+    for (const entry of fs.readdirSync(path.join(ROOT, dir), { withFileTypes: true })) {
+      const rel = `${dir}/${entry.name}`;
+      if (entry.isDirectory()) walk(rel);
+      else if (/\.(tsx?|css)$/.test(entry.name) && rel !== "src/app/globals.css") {
+        const text = read(rel);
+        // `custom-scrollbar` was the host alias for the removed rules: it styles nothing now.
+        for (const m of text.matchAll(
+          /custom-scrollbar|scrollbar-(?:width|color)\s*:|scrollbar(?:Width|Color)\s*:|::-webkit-scrollbar/g
+        )) {
+          offenders.push(`${rel}:${text.slice(0, m.index).split("\n").length} ${m[0]}`);
+        }
+      }
+    }
+  };
+  walk("src/app");
+  walk("src/shared");
+  assert.deepEqual(offenders, []);
 });
 
 // Guards kept from design-grid-background.test.ts that are still true after the bridge
@@ -215,16 +343,26 @@ test("flow surfaces still express state with --orch-status-* tokens, not fixed h
   const engine = read("src/app/(dashboard)/dashboard/compression/studio/nodes/EngineNode.tsx");
   const edges = read("src/shared/components/flow/edgeStyles.ts");
   const badge = read("src/shared/components/TokenHealthBadge.tsx");
-  for (const [name, src] of Object.entries({ combo, engine, edges })) {
-    assert.ok(src.includes("var(--orch-status-"), `${name} reads the status tokens`);
-  }
+  assert.ok(engine.includes("var(--orch-status-"), "engine reads the status tokens");
+  // The shared edge palette is the kit's flow-edge tokens (kit #287), read through the kit's
+  // token references, never a literal.
+  assert.ok(edges.includes("ciTokenReferences.flowEdge."), "edges read the kit flow-edge tokens");
+  assert.doesNotMatch(edges, /#[0-9a-fA-F]{6}\b/);
+  // The Combo Studio run outcome is a kit Stat: its state colour is the Stat tone (kit status
+  // tokens), mapped per outcome, never a literal.
+  assert.match(
+    combo,
+    /tone=\{OUTCOME_TONE\[run\.outcome\]\}/,
+    "combo maps the outcome to a Stat tone"
+  );
+  assert.doesNotMatch(combo, /#[0-9a-fA-F]{6}\b/, "combo has no fixed hex");
   // TokenHealthBadge moved onto the kit (KEA-7886, lote 10): its state reads the same kit
   // status tokens through the semantic utilities (--color-success/warning/error → --ci-*).
   for (const tone of ["text-success", "text-warning", "text-error"]) {
     assert.ok(badge.includes(`"${tone}"`), `badge reads the ${tone} status token`);
   }
-  // EngineNode keeps the categorical LAYER_COLORS palette (hex by design); its state colors
-  // are the tokens above, so the forbidden literal there is the old warning hex.
+  // EngineNode's categorical layer pills ride the chart tokens (P8, asserted below); its state
+  // colors are the tokens above, so the forbidden literal there is the old warning hex.
   for (const [name, src] of Object.entries({ combo, edges, badge })) {
     assert.ok(!src.includes('"#22c55e"'), `${name} hardcodes no success hex`);
   }
@@ -249,11 +387,24 @@ test("DashboardLayout content shell is fluid up to ~4K before centering", () => 
 
 test("DataTable is theme-aware via --table-* tokens, no color literal, no dead fallbacks", () => {
   const dt = read("src/shared/components/DataTable.tsx");
-  assert.ok(dt.includes("var(--table-header-bg)"), "header uses the token");
+  // Kit 0.0.116: the capped kit Table pins and paints the header row itself (kit token), so the
+  // adapter no longer patches the header cells with sticky positioning or a background.
+  assert.ok(dt.includes("maxHeight={maxHeight}"), "the kit Table owns the scroll and the header");
+  assert.ok(
+    !dt.includes("sticky top-0") && !dt.includes("--table-header-bg"),
+    "no adapter-side header patch"
+  );
   // KEA-7886: rows, borders, hover and selection come from the kit table (ci-ui.css tokens);
   // the selected row is the kit's data-state="selected" instead of a zebra/selected inline mix.
   assert.ok(dt.includes('from "@omniroute/ui-kit/table"'), "rows render through the kit table");
-  assert.ok(dt.includes('data-state={selected ? "selected" : undefined}'), "kit row selection");
+  // The row itself (keyboard activation and selection) is the kit TableRow: `onActivate` and
+  // `selected`, which sets `aria-selected` and the kit `data-state="selected"`.
+  assert.match(dt, /<TableRow\s+key=\{[^}]+\}\s+onActivate=\{[^\n]+\}\s+selected=\{selected\}/);
+  assert.ok(!dt.includes("InteractiveTableRow"), "no local row adapter next to the kit row");
+  assert.ok(
+    !/onClick=|onKeyDown=|tabIndex=|aria-selected=|data-state=/.test(dt),
+    "the adapter adds no row handler or state attribute of its own"
+  );
   assert.ok(!/rgba\(|#[0-9a-fA-F]{3,6}/.test(dt), "DataTable hardcodes no color literal");
   assert.ok(
     !dt.includes("--text-secondary") && !dt.includes("--bg-table-header"),
@@ -272,9 +423,11 @@ test("every flow surface expresses state with --orch-status-* tokens; categorica
   // Combo live studio: active/error provider pills + the run outcome tri-state.
   assert.ok(combo.includes("FLOW_EDGE_COLORS.active"), "combo active pill uses the flow palette");
   assert.ok(combo.includes("FLOW_EDGE_COLORS.error"), "combo error pill uses the flow palette");
-  assert.ok(combo.includes('"var(--orch-status-success)"'), "combo succeeded = success token");
-  assert.ok(combo.includes('"var(--orch-status-error)"'), "combo exhausted = error token");
-  assert.ok(combo.includes('"var(--orch-status-warning)"'), "combo pending = warning token");
+  // The run outcome is a kit Stat; its tone carries the kit status token. Kit 0.0.115 added the
+  // Stat warning tone for a pending/running state (kit #189), so a running run uses it.
+  assert.match(combo, /succeeded: "positive"/, "combo succeeded = positive (success) tone");
+  assert.match(combo, /exhausted: "critical"/, "combo exhausted = critical (error) tone");
+  assert.match(combo, /running: "warning"/, "combo running = warning (in progress) tone");
   assert.ok(!combo.includes('"#ef4444"'), "combo studio hardcodes no error hex");
   assert.ok(!combo.includes('"#f59e0b"'), "combo studio hardcodes no warning hex");
 
@@ -285,10 +438,11 @@ test("every flow surface expresses state with --orch-status-* tokens; categorica
     "engine savings>=15 / running = warning"
   );
   assert.ok(engine.includes('"var(--orch-status-muted)"'), "engine no-savings = muted token");
-  assert.ok(
-    engine.includes("flowColorAlpha("),
-    "engine glow uses color-mix, not a hex alpha suffix"
-  );
+  // The frame is the kit FlowNode: its tone is the same ramp as a kit status, and the halo of a
+  // running step is the kit's (`active`), so the node draws no glow of its own.
+  assert.match(engine, /<FlowNode\b/, "engine frame is the kit FlowNode");
+  assert.match(engine, /active=\{running\}/, "a running engine step is the active FlowNode");
+  assert.ok(!engine.includes("boxShadow"), "engine draws no hand-made glow");
   assert.ok(!engine.includes("#f59e0b40"), "the 8-bit alpha suffix is gone (invalid on a var())");
 
   // Waterfall inspector: same ramp + the skipped/idle state + the total savings.
@@ -301,14 +455,25 @@ test("every flow surface expresses state with --orch-status-* tokens; categorica
   // Cockpit header + IoNode savings readout.
   assert.ok(cockpit.includes('"var(--orch-status-success)"'), "cockpit savings = success token");
   assert.ok(!cockpit.includes('"#22c55e"'), "cockpit hardcodes no success hex");
-  assert.ok(io.includes('"var(--orch-status-success)"'), "IoNode savings = success token");
+  assert.match(
+    io,
+    /status=\{hasSavings \? "success" : undefined\}/,
+    "IoNode savings = the kit success tone of its FlowNode"
+  );
 
-  // Deliberately NOT migrated — categorical/brand palettes, not state.
-  assert.ok(strategy.includes("STRATEGY_COLORS"), "strategy hues stay a categorical palette");
-  assert.ok(engine.includes("LAYER_COLORS"), "layer pills stay a categorical palette");
+  // Categorical palettes (not state) ride the kit chart tokens, never hex (KEA-7886, P8).
   assert.ok(
-    io.includes('isInput ? "#6366f1" : "#22c55e"'),
-    "IoNode keeps its indigo/green input-output identity pair"
+    strategy.includes("strategyColorVar(") && !/#[0-9a-fA-F]{6}/.test(strategy),
+    "strategy hues come from the shared chart-token strategy palette"
+  );
+  assert.ok(
+    engine.includes("categoricalSlotFor(LAYER_ORDER, layer)") &&
+      !/LAYER_COLORS|"#[0-9a-fA-F]{6}/.test(engine),
+    "layer pills stay a categorical palette, on the chart tokens"
+  );
+  assert.ok(
+    io.includes('isInput ? "var(--color-chart-2)" : "var(--color-chart-4)"'),
+    "IoNode keeps an input/output identity pair, on the chart tokens"
   );
 });
 
@@ -319,9 +484,69 @@ test("@theme inline still exposes bg-surface-2 and rounded-card", () => {
   assert.match(theme, /--radius-control:\s*var\(--radius-control\);/);
 });
 
+// The kit's two sub-12px label sizes (11px and 10px). The utilities exist so a small label can
+// name a token instead of `text-[11px]` / `text-[10px]`; the type-scale ratchet counts those.
+test("@theme inline exposes the kit 2xs and 3xs font sizes as text-2xs / text-3xs", async () => {
+  const tokens = read("packages/ui-kit/src/ci-tokens.css");
+  assert.match(tokens, /--ci-font-size-2xs:\s*0\.6875rem;/);
+  assert.match(tokens, /--ci-font-size-3xs:\s*0\.625rem;/);
+
+  // Compiled by the Tailwind of this checkout, from the real @theme block.
+  const { compile } = await import("tailwindcss");
+  const start = css.indexOf("@theme inline {");
+  const theme = css.slice(start, css.indexOf("\n}", start) + 2);
+  const compiled = await compile(`${theme}\n@tailwind utilities;`);
+  const out = compiled.build(["text-2xs", "text-3xs", "text-4xs"]).replace(/\s+/g, " ");
+  assert.ok(out.includes(".text-2xs { font-size: var(--ci-font-size-2xs); }"), out.slice(-400));
+  assert.ok(out.includes(".text-3xs { font-size: var(--ci-font-size-3xs); }"), out.slice(-400));
+  assert.ok(!out.includes(".text-4xs"), "an unknown size still generates nothing");
+
+  // cn() reads them as font sizes: they replace another size and leave a text colour alone.
+  const { cn } = await import("../../src/shared/utils/cn.ts");
+  assert.equal(cn("text-sm", "text-2xs"), "text-2xs");
+  assert.equal(cn("text-3xs", "text-xs"), "text-xs");
+  assert.equal(cn("text-text-muted", "text-3xs"), "text-text-muted text-3xs");
+});
+
+test("@theme inline exposes rounded-card-nested on the kit nested-surface radius", () => {
+  // A panel nested in a card that stays a plain <div> takes the same radius as the kit's
+  // `Card surface="inset"` (Card.Section): Classic 4px, Editions 8px, never above the card's.
+  const theme = block("@theme inline {");
+  assert.match(theme, /--radius-card-nested:\s*var\(--ci-radius-surface-nested\);/);
+  const tokens = fs.readFileSync(path.join(ROOT, "packages/ui-kit/src/ci-tokens.css"), "utf8");
+  assert.match(tokens, /--ci-radius-surface-nested:/, "the kit defines the token");
+});
+
+test("bg-alt, muted and surface-secondary have @theme entries so their utilities paint (KEA-7886 P4)", () => {
+  // Before P4 these three had a :root value but no @theme entry: `bg-bg-alt` (41 uses),
+  // `bg-muted/50` and `bg-surface-secondary/30` generated no CSS at all.
+  const theme = block("@theme inline {");
+  const root = block(":root {\n  --desktop-safe-top");
+  for (const [name, kit] of [
+    ["--color-bg-alt", "var(--ci-color-surface-subtle)"],
+    ["--color-muted", "var(--ci-color-surface-muted)"],
+    ["--color-surface-secondary", "var(--ci-color-surface-subtle)"],
+  ] as const) {
+    assert.ok(theme.includes(`${name}: var(${name});`), `@theme inline exposes ${name}`);
+    // Kit token → flips with data-theme="dark", so light and dark both get a kit surface.
+    assert.ok(root.includes(`${name}: ${kit};`), `:root maps ${name} → ${kit}`);
+  }
+});
+
 test("cn() still dedupes via tailwind-merge and DataTable paints an opaque surface", () => {
   assert.match(read("src/shared/utils/cn.ts"), /twMerge\(clsx\(/);
-  assert.ok(read("src/shared/components/DataTable.tsx").includes("var(--color-surface)"));
+  // Kit 0.0.116: the kit Table container is the DataTable scroll viewport, and the kit paints it
+  // with the opaque surface; the adapter must not make it transparent by a class of its own.
+  // The one case without that surface is the kit's own `variant="plain"` (`framed={false}`):
+  // the Card around the table is then the frame and the surface.
+  const dt = read("src/shared/components/DataTable.tsx");
+  assert.ok(dt.includes("maxHeight={maxHeight}") && !dt.includes("bg-transparent"));
+  assert.ok(dt.includes('variant={framed ? undefined : "plain"}'));
+  assert.ok(!dt.includes("containerClassName"), "no host class repeats the kit variant");
+  assert.match(
+    read("packages/ui-kit/src/ci-ui.css"),
+    /\.ci-table-container \{[^}]*background: var\(--ci-color-surface\);/
+  );
 });
 
 test("text-primary resolves to a readable primary ink; lime stays on bg/border/ring (KEA-7886)", () => {
@@ -404,6 +629,65 @@ test("text-primary resolves to a readable primary ink; lime stays on bg/border/r
   assert.match(css, /::selection \{[^}]*\n\s*color: var\(--color-primary-ink\);/);
 });
 
+test("Editions (default palette): text-primary reads the kit's accent-active, AA in light and dark", () => {
+  // The Classic ink (lime-800 / lime) would be wrong on the copper palette, so Editions bridges
+  // --color-primary-ink to --ci-color-accent-active, which ci-editions.css flips per theme.
+  const editionsRoot = block('html:root[data-ci-appearance="editions"] {');
+  assert.match(editionsRoot, /--color-primary-ink:\s*var\(--ci-color-accent-active\);/);
+  assert.doesNotMatch(editionsRoot, /#[0-9a-fA-F]{3,6}\b/, "the Editions bridge carries no hex");
+  // It must outrank the Classic dark rule (:root[data-theme="dark"], specificity 0,2,0).
+  assert.ok(
+    css.indexOf('html:root[data-ci-appearance="editions"] {') >
+      css.indexOf(':root[data-theme="dark"] {'),
+    "the Editions ink comes after the Classic dark ink"
+  );
+
+  const editions = read("packages/ui-kit/src/ci-editions.css").replace(/\/\*[\s\S]*?\*\//g, "");
+  const blockOf = (startsWith: string) => {
+    const start = editions.indexOf(startsWith);
+    assert.ok(start >= 0, `ci-editions.css has the block ${startsWith}`);
+    const body = editions.slice(editions.indexOf("{", start) + 1, editions.indexOf("}", start));
+    return new Map([...body.matchAll(/(--[\w-]+):\s*([^;]+);/g)].map((m) => [m[1], m[2].trim()]));
+  };
+  const light = blockOf(':is(html:root:has([data-ci-appearance="editions"])');
+  const dark = blockOf(':is(html:root[data-theme="dark"]:has([data-ci-appearance="editions"])');
+  const lookup = (token: string, scopes: Map<string, string>[]) => {
+    const value = scopes.map((scope) => scope.get(token)).find((v) => v !== undefined);
+    assert.ok(value, `${token} is declared in ci-editions.css`);
+    assert.match(value, /^#[0-9a-f]{6}$/i, `${token} is a literal hex in ci-editions.css`);
+    return value;
+  };
+  const luminance = (hex: string) => {
+    const [r, g, b] = [1, 3, 5]
+      .map((i) => parseInt(hex.slice(i, i + 2), 16) / 255)
+      .map((c) => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4));
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  };
+  const contrast = (a: string, b: string) => {
+    const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x);
+    return (hi + 0.05) / (lo + 0.05);
+  };
+  for (const [name, scopes] of [
+    ["light", [light]],
+    ["dark", [dark, light]],
+  ] as const) {
+    const ink = lookup("--ci-color-accent-active", [...scopes]);
+    for (const surface of ["--ci-color-background", "--ci-color-surface"]) {
+      const ratio = contrast(ink, lookup(surface, [...scopes]));
+      assert.ok(ratio >= 4.5, `${name} ink ${ink} on ${surface}: ${ratio.toFixed(2)}:1`);
+    }
+    // Sanity: the copper accent itself is unreadable as text on light — the reason for the ink.
+    if (name === "light") {
+      const accent = lookup("--ci-color-accent", [...scopes]);
+      assert.ok(contrast(accent, lookup("--ci-color-background", [...scopes])) < 4.5);
+    }
+    // The accent surface still carries its own dark foreground at AA.
+    const fg = lookup("--ci-color-accent-foreground", [...scopes]);
+    const accent = lookup("--ci-color-accent", [...scopes]);
+    assert.ok(contrast(fg, accent) >= 4.5, `${name} accent foreground on the accent`);
+  }
+});
+
 test("token aliases with no consumer are gone (KEA-7886 F4)", () => {
   for (const token of [
     "--grad-brand",
@@ -421,16 +705,13 @@ test("token aliases with no consumer are gone (KEA-7886 F4)", () => {
   assert.doesNotMatch(css, /\.traffic-lights?\b/, "the unused .traffic-light(s) chrome is gone");
 });
 
-test("the primary Badge tone keeps dark ink in light and takes the lime ink in dark (F4)", () => {
-  // Light: near-black ink on lime-100. Dark: the kit keeps --ci-color-accent-foreground near-black
-  // while the surface becomes a 14 % lime tint over the dark background, so the "8 features"
-  // translator badge read near-black on near-black. Dark flips the ink to the lime itself.
+test("the primary Badge tone uses the kit accent ink in every look (F4)", () => {
+  // The near-black accent foreground vanished on the dark accent tint ("8 features" on the
+  // translator). The kit tone draws its own ink, which holds AA in all four looks.
+  const kit = read("packages/ui-kit/src/ci-ui.css");
   assert.match(
-    css,
-    /\.ci-badge\[data-tone="primary"\] \{\s*color: var\(--ci-color-accent-foreground\);\s*background: var\(--ci-color-accent-surface-strong\);/
+    kit,
+    /\.ci-badge--tone-accent \{[^}]*color: var\(--ci-badge-accent-ink\);[^}]*background: var\(--ci-color-accent-surface-strong\);/
   );
-  assert.match(
-    css,
-    /:root\[data-theme="dark"\] \.ci-badge\[data-tone="primary"\] \{\s*color: var\(--ci-color-accent\);/
-  );
+  assert.doesNotMatch(css, /\.ci-badge\[data-tone="primary"\]/);
 });

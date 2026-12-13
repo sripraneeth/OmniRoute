@@ -6,322 +6,315 @@
 
 ## Genel Bakış
 
-Tüm OmniRoute yönetim API rotaları, üç koruma katmanından biri altında sınıflandırılır.
-Sınıflandırma statiktir, `src/server/authz/routeGuard.ts` içinde tanımlanır
-ve diğer tüm kimlik doğrulama dalları çalıştırılmadan önce değerlendirilir.
+Tüm OmniRoute yönetim API rotaları, üç koruma katmanından biri olarak sınıflandırılır. Sınıflandırma statiktir, `src/server/authz/routeGuard.ts` içinde tanımlanır ve diğer tüm kimlik doğrulama dalları çalıştırılmadan önce değerlendirilir.
 
 ## Katmanlar
 
 ### Katman 1 — LOCAL_ONLY
 
-**Uygulayan:** `isLocalOnlyPath(path)` → geri döngü ana makinesi denetimi  
-**Atlatma:** Varsayılan olarak yoktur. İstek, `manage` kapsamına sahip geçerli bir API anahtarı taşıdığında `LOCAL_ONLY_MANAGE_SCOPE_BYPASS_PREFIXES` içindeki yollar için dar kapsamlı bir istisna uygulanır (bkz. [Manage kapsamı istisnası](#manage-scope-carve-out)).
+**Uygulayan:** `isLocalOnlyPath(path)` → loopback ana bilgisayar denetimi  
+**Atlama:** Varsayılan olarak yoktur. İstek, `manage` kapsamına sahip geçerli bir API anahtarı içerdiğinde `LOCAL_ONLY_MANAGE_SCOPE_BYPASS_PREFIXES` içindeki yollar için dar bir istisna uygulanır (bkz. [Manage kapsamı istisnası](#manage-kapsamı-istisnası)).
 
-Bu rotalar alt süreçler başlatır veya çalışma zamanı kodu yürütür. Bunların geri döngü dışı trafiğe açılması, geçerli bir JWT elde etmiş bir saldırganın (ör. bir Cloudflared/Ngrok tüneli aracılığıyla) süreç başlatmayı tetiklemesine olanak tanır — bu, bilinen bir CVE sınıfıdır ([GHSA-fhh6-4qxv-rpqj](https://github.com/advisories/GHSA-fhh6-4qxv-rpqj)).
+Bu rotalar alt süreçler oluşturur veya çalışma zamanı kodu yürütür. Bunların loopback dışı trafiğe açılması, geçerli bir JWT elde eden bir saldırganın (ör. bir Cloudflared/Ngrok tüneli üzerinden) süreç oluşturmayı tetiklemesine olanak tanır — bu, bilinen bir CVE sınıfıdır ([GHSA-fhh6-4qxv-rpqj](https://github.com/advisories/GHSA-fhh6-4qxv-rpqj)).
 
-**GHSA-fhh6-4qxv-rpqj nedir (saldırı sınıfı):** Bir yönetim/ajan sunucusu, bir alt süreç (`npm install`, `node`, bir tarayıcı, bir proxy, `git`, `tar`, …) başlatan bir uç nokta sunar. Bu uç noktaya ana makine dışından erişilebiliyorsa — operatör OmniRoute'u bir nginx/Cloudflare/Tailscale tünelinin arkasına koyduğu ve bir JWT sızdığı ya da kimlik doğrulama yanlış yapılandırıldığı için — saldırgan "bir API çağırma" işlemini "ana makinede komut çalıştırma" işlemine dönüştürür (uzaktan kod yürütme). OmniRoute, süreç başlatabilen her rotada **herhangi bir kimlik doğrulama denetiminden önce koşulsuz olarak geri döngü ana makinesi denetimi** uygulayarak bunu engeller: Bir tünel üzerinden sızdırılan belirteç yine de süreç başlatma işlevine erişemez.
+**GHSA-fhh6-4qxv-rpqj nedir (saldırı sınıfı):** Bir yönetim/agent sunucusu, bir alt süreç başlatan (`npm install`, `node`, bir tarayıcı, bir proxy, `git`, `tar`, …) bir uç nokta sunar. Bu uç nokta, operatör OmniRoute'u bir nginx/Cloudflare/Tailscale tünelinin arkasına yerleştirdiği ve bir JWT'nin sızdığı ya da kimlik doğrulamanın yanlış yapılandırıldığı için ana bilgisayar dışından erişilebilir durumdaysa, saldırgan "bir API çağırma" işlemini "ana bilgisayarda bir komut çalıştırma" işlemine dönüştürür (uzaktan kod yürütme). OmniRoute bunu, süreç oluşturabilen her rotada herhangi bir kimlik doğrulama denetiminden **önce ve koşulsuz olarak bir loopback ana bilgisayar denetimi** uygulayarak önler: bir tünel üzerinden sızdırılmış bir belirteç bile süreç oluşturma uç noktasına erişemez.
 
-**LOCAL_ONLY kümesinin tamamı.** Yetkili kaynak, `src/server/authz/routeGuard.ts` içindeki `LOCAL_ONLY_API_PREFIXES` / `LOCAL_ONLY_API_PATTERNS` değerleridir; aşağıdaki tablo mevcut durumu yansıtır. `check-route-guard-membership` geçidi, süreç başlatabilen önekler altındaki her `route.ts` dosyasını listeler ve bunlardan herhangi biri yalnızca yerel olarak sınıflandırılmamışsa CI işlemini başarısız kılar.
+**Tam LOCAL_ONLY kümesi.** Yetkili kaynak, `src/server/authz/routeGuard.ts` içindeki `LOCAL_ONLY_API_PREFIXES` / `LOCAL_ONLY_API_PATTERNS` değerleridir; aşağıdaki tablo mevcut durumu yansıtır. `check-route-guard-membership` kapısı, süreç oluşturabilen ön eklerin altındaki her `route.ts` dosyasını listeler ve herhangi biri local-only olarak sınıflandırılmamışsa CI'ı başarısız kılar.
 
-| Önek / kalıp                                                                                             | Neden yalnızca yerel olduğu                                                                                                              |
-| -------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
-| `/api/mcp/`                                                                                              | MCP sunucusu — stdio köprüleri + SSE işleyicileri başlatır                                                                               |
-| `/api/cli-tools/runtime/`                                                                                | CLI aracı çalışma zamanı — rastgele eklenti kodu çalıştırır                                                                              |
-| `/api/cli-tools/{omp,letta,grok-build,forge,jcode,qwen}-settings`                                        | Ana makinedeki araç ikili dosyalarına/yapılandırmasına erişebilen araç bazlı ayar yazıcıları                                             |
-| `/api/cli-tools/{claude,cline,codewhale,codex,crush,deepseek-tui,droid,kilo,openclaw,pi,smelt}-settings` | Yukarıdaki altı benzer uç noktayla aynı `getCliRuntimeStatus()` başlatma işlemi (GHSA-35fw-cv32-2373)                                    |
-| `/api/cli-tools/{all-statuses,status,detect}`                                                            | CLI envanter yoklamaları — araç başına `command -v` / `--version` başlatır (GHSA-35fw-cv32-2373)                                         |
-| `/api/cli-tools/antigravity-mitm`                                                                        | Antigravity MITM proxy denetimi (sistem proxy'sini başlatır/yönlendirir)                                                                 |
-| `/api/modality-bridge/video/`                                                                            | Katı, güvenilir geri döngü Video Bridge çalışma zamanı yoklaması ve dahili çıkarma köprüsü                                               |
-| `/api/services/`                                                                                         | Gömülü hizmetler (9Router / CLIProxy / Bifrost / Mux / Dario) — `npm install` + başlatma                                                 |
-| `/dashboard/providers/services/`                                                                         | Gömülü hizmet kullanıcı arayüzlerine ters proxy                                                                                          |
-| `/api/tunnels/cloudflared`                                                                               | cloudflared ikili dosyasını kurar/başlatır                                                                                               |
-| `/api/tunnels/tailscale/{install,enable,disable,login,start-daemon}`                                     | Ana makinede tailscaled'ı kurar/denetler                                                                                                 |
-| `/api/copilot/`                                                                                          | Kimliği doğrulanmamış LLM sürücüsü — varsayılan olarak yalnızca CLI                                                                      |
-| `/api/tools/agent-bridge/`                                                                               | AgentBridge — MITM sunucusu başlatır + DNS düzenlemeleri yapar                                                                           |
-| `/api/tools/traffic-inspector/`                                                                          | Traffic Inspector — http-proxy dinleyicisi + sistem proxy'si                                                                             |
-| `/api/settings/mitm`                                                                                     | MITM müdahalesini etkinleştirir (sistem düzeyinde proxy durumu)                                                                          |
-| `/api/issue-agent/`                                                                                      | Sorun aracısı — depoya karşı yerel araçları başlatır                                                                                     |
-| `/api/plugins/`, `/api/plugins`                                                                          | Eklentiler — `worker_threads` + `child_process` aracılığıyla yüklenir/çalıştırılır                                                       |
-| `/api/middleware/`                                                                                       | Kullanıcı ara yazılımı — operatör kodunu süreç içinde yükler/çalıştırır                                                                  |
-| `/api/system/version`                                                                                    | Otomatik güncelleme (yalnızca POST; GET/HEAD/OPTIONS muaf) — `git checkout` + `npm install` başlatır                                     |
-| `/api/db-backups/exportAll`                                                                              | Dışa aktarma arşivi için `tar` başlatır                                                                                                  |
-| `/api/local/`                                                                                            | Tek tıklamalı yerel başlatıcılar (şu anda Redis) — podman/docker başlatır                                                                |
-| `/api/headroom/start`, `/api/headroom/stop`                                                              | Headroom proxy yaşam döngüsü — python CLI başlatır / PID'ye sinyal gönderir                                                              |
-| `/api/jobs`, `/api/jobs/`                                                                                | İş çalıştırıcısı denetimi — zamanlanmış ana makine tarafı işleri çalıştırır                                                              |
-| `/api/oauth/cursor/auto-import`                                                                          | Kimlik bilgilerini içe aktarmadan önce `execFile("which", ["cursor"])` çalıştırır                                                        |
-| `/api/oauth/kiro/auto-import`                                                                            | Ana makineden Kiro CLI kimlik bilgisi dosyalarını okur                                                                                   |
-| `/api/skills/collect/`                                                                                   | Beceri toplama — yerel araçları algılar/kurar                                                                                            |
-| `/api/skills/install`, `/api/skills/executions`                                                          | Beceri işleyicisi kaydı + yürütme — sandbox konteynerinin başlatılmasına erişir (GHSA-jx89)                                              |
-| `/api/discovery/`                                                                                        | Yerel ağ/sağlayıcı keşif yoklamaları                                                                                                     |
-| `/api/vnc-session` (`VNC_ROUTE_PREFIX`)                                                                  | Etkileşimli oturum açmalar için görünür bir tarayıcı + VNC oturumu başlatır                                                              |
-| `/api/acp/agents`                                                                                        | ACP — yerel CLI ajan ikili dosyalarını keşfeder ve başlatır                                                                              |
-| `/api/resilience/connections`                                                                            | Hesap başına dayanıklılık JSON'u (bekleme süresi, devre kesici, kilitleme). Kontrol paneli HTML'si yalnızca yerel erişime açık değildir. |
-| `/api/providers/cursor/agent-availability`                                                               | Kontrol paneli kurulum hatırlatıcı denetimi — `cursor-agent status --format json` komutunu başlatır                                      |
-| `/api/providers/{id}/login` (regex)                                                                      | Web çereziyle oturum açmak için görünür bir Playwright Chromium başlatır                                                                 |
-| `/api/providers/volcengine-plan/connect` (regex)                                                         | Manuel görünür akış + oturum tabanlı telefon/SMS ile otomatik oturum açma (Playwright'ı başlatır)                                        |
-| `/api/providers/{id}/refresh-cursor` (regex)                                                             | Manuel Cursor oturumu yenileme — `cursor-agent`'ı tetikler                                                                               |
-| `/api/providers/{id}/chatgpt-web-codex-doctor` (regex)                                                   | Yerel Codex CLI kurulumunu tanılar (ikili dosyayı başlatır)                                                                              |
+| Önek / desen                                                                                             | Neden yalnızca yerel                                                                                          |
+| -------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
+| `/api/mcp/`                                                                                              | MCP sunucusu — stdio köprülerini ve SSE işleyicilerini başlatır                                               |
+| `/api/cli-tools/runtime/`                                                                                | CLI aracı çalışma zamanı — rastgele eklenti kodunu yürütür                                                    |
+| `/api/cli-tools/{omp,letta,grok-build,forge,jcode,qwen}-settings`                                        | Araç başına ayar yazıcıları; ana makinedeki araç ikili dosyalarına/yapılandırmalarına erişebilir              |
+| `/api/cli-tools/{claude,cline,codewhale,codex,crush,deepseek-tui,droid,kilo,openclaw,pi,smelt}-settings` | Yukarıdaki altı kardeşle aynı `getCliRuntimeStatus()` başlatmasını kullanır (GHSA-35fw-cv32-2373)             |
+| `/api/cli-tools/{all-statuses,status,detect}`                                                            | CLI envanter yoklamaları — her araç için `command -v` / `--version` çalıştırır (GHSA-35fw-cv32-2373)          |
+| `/api/cli-tools/antigravity-mitm`                                                                        | Antigravity MITM proxy denetimi (sistem proxy'sini başlatır/yönlendirir)                                      |
+| `/api/modality-bridge/video/`                                                                            | Sıkı güvenilir-loopback Video Bridge çalışma zamanı yoklaması ve dahili çıkarma köprüsü                       |
+| `/api/services/`                                                                                         | Gömülü hizmetler (9Router / CLIProxy / Bifrost / Mux / Dario) — `npm install` + başlatma                      |
+| `/dashboard/providers/services/`                                                                         | Gömülü hizmet kullanıcı arayüzlerine ters proxy                                                               |
+| `/api/tunnels/cloudflared`                                                                               | cloudflared ikili dosyasını yükler/başlatır                                                                   |
+| `/api/tunnels/tailscale/{install,enable,disable,login,start-daemon}`                                     | tailscaled'i ana makineye yükler/denetler                                                                     |
+| `/api/copilot/`                                                                                          | Kimlik doğrulaması olmayan LLM sürücüsü — varsayılan olarak yalnızca CLI                                      |
+| `/api/tools/agent-bridge/`                                                                               | AgentBridge — MITM sunucusunu başlatır + DNS düzenlemeleri yapar                                              |
+| `/api/tools/traffic-inspector/`                                                                          | Traffic Inspector — http-proxy dinleyicisi + sistem proxy'si                                                  |
+| `/api/settings/mitm`                                                                                     | MITM müdahalesini etkinleştirir (sistem düzeyinde proxy durumu)                                               |
+| `/api/issue-agent/`                                                                                      | Issue agent — depo üzerinde yerel araçları başlatır                                                           |
+| `/api/plugins/`, `/api/plugins`                                                                          | Eklentiler — `worker_threads` + `child_process` aracılığıyla yüklenir/yürütülür                               |
+| `/api/middleware/`                                                                                       | Kullanıcı ara yazılımı — operatör kodunu işlem içinde yükler/yürütür                                          |
+| `/api/system/version`                                                                                    | Otomatik güncelleme (yalnızca POST; GET/HEAD/OPTIONS muaf) — `git checkout` + `npm install` çalıştırır        |
+| `/api/db-backups/exportAll`                                                                              | Dışa aktarma arşivi için `tar` başlatır                                                                       |
+| `/api/local/`                                                                                            | Tek tıklamalı yerel başlatıcılar (şimdilik Redis) — podman/docker başlatır                                    |
+| `/api/headroom/start`, `/api/headroom/stop`                                                              | Headroom proxy yaşam döngüsü — python CLI'yi başlatır / PID'ye sinyal gönderir                                |
+| `/api/jobs`, `/api/jobs/`                                                                                | İş çalıştırıcı denetimi — ana makine tarafındaki zamanlanmış işleri yürütür                                   |
+| `/api/oauth/cursor/auto-import`                                                                          | Kimlik bilgilerini içe aktarmadan önce `execFile("which", ["cursor"])` çalıştırır                             |
+| `/api/oauth/kiro/auto-import`                                                                            | Kiro CLI kimlik bilgisi dosyalarını ana makineden okur                                                        |
+| `/api/skills/collect/`                                                                                   | Beceri koleksiyonu — yerel araçları algılar/yükler                                                            |
+| `/api/skills/install`, `/api/skills/executions`                                                          | Skill işleyicisi kaydı + yürütme — korumalı alan container'ının başlatılmasına ulaşır (GHSA-jx89)             |
+| `/api/discovery/`                                                                                        | Yerel ağ/sağlayıcı keşif yoklamaları                                                                          |
+| `/api/vnc-session` (`VNC_ROUTE_PREFIX`)                                                                  | Etkileşimli oturum açma için grafik arayüzlü tarayıcı + VNC oturumu başlatır                                  |
+| `/api/acp/agents`                                                                                        | ACP — yerel CLI aracı ikili dosyalarını keşfeder ve başlatır                                                  |
+| `/api/resilience/connections`                                                                            | Hesap başına dayanıklılık JSON'u (soğuma, devre kesici, kilitleme). Dashboard HTML'i yalnızca yerel değildir. |
+| `/api/providers/cursor/agent-availability`                                                               | Dashboard kurulum hatırlatması denetimi — `cursor-agent status --format json` komutunu başlatır               |
+| `/api/providers/{id}/login` (regex)                                                                      | Web çereziyle oturum açma için grafik arayüzlü bir Playwright Chromium başlatır                               |
+| `/api/providers/volcengine-plan/connect` (regex)                                                         | Manuel grafik arayüzlü akış + oturum tabanlı telefon/SMS otomatik oturum açma (Playwright'ı başlatır)         |
+| `/api/providers/{id}/refresh-cursor` (regex)                                                             | Manuel Cursor oturumu yenileme — `cursor-agent` için hatırlatma yapar                                         |
+| `/api/providers/{id}/chatgpt-web-codex-doctor` (regex)                                                   | Yerel Codex CLI kurulumunu tanılar (ikili dosyayı başlatır)                                                   |
 
-**İhlal durumunda yanıt:** `403 LOCAL_ONLY`
+**İhlal durumundaki yanıt:** `403 LOCAL_ONLY`
 
 #### Yönetim kapsamı istisnası
 
-LOCAL_ONLY yollarının bir alt kümesine, yalnızca istek meta verilerinde
-`manage` kapsamını (veya `admin`) içeren bir `Authorization: Bearer <api-key>`
-taşıyorsa geri döngü olmayan bir adresten de erişilebilir. Bu istisna,
+LOCAL_ONLY yollarının bir alt kümesine, istek yalnızca `manage` kapsamını (veya
+`admin`) içeren bir `Authorization: Bearer <api-key>` taşıyorsa ve yalnızca bu
+durumda loopback olmayan bir kaynaktan da erişilebilir. Bu istisna,
 `LOCAL_ONLY_MANAGE_SCOPE_BYPASS_PREFIXES` aracılığıyla yol bazında açıkça
-etkinleştirilir; böylece her yeni LOCAL_ONLY yolu için varsayılan davranış katı
-geri döngü erişimi olarak kalır. Kimliği doğrulanmamış istekler ve yönetim
-kapsamı olmayan anahtarlara sahip istekler yine `403 LOCAL_ONLY` ile reddedilir.
+etkinleştirilir; böylece yeni eklenen herhangi bir LOCAL_ONLY yolunun varsayılanı
+sıkı loopback olmaya devam eder. Kimlik doğrulaması yapılmamış istekler ve
+yönetim kapsamına sahip olmayan anahtarlarla yapılan istekler yine
+`403 LOCAL_ONLY` ile reddedilir.
 
-Bugün istisna uygulanabilen tek önek `/api/mcp/`'dir. `/api/cli-tools/runtime/`
-ve `/api/services/`, rastgele alt süreçler (`npm install`, `node`)
-başlatabildikleri için kasıtlı olarak kapsam dışında bırakılmıştır; bu, LOCAL_ONLY
-katmanının önlemek için var olduğu CVE sınıfının ta kendisidir.
+Atlanabilir varsayılan önekler `/api/mcp/` ve
+`/api/resilience/connections` değerleridir. İkincisi hiçbir şey başlatmayan,
+salt okunur JSON'dur; kimliği doğrulanmış bir dashboard oturumu veya bir
+`manage` anahtarı için Resilience > Connections'ın uzak bir dashboard'da
+yüklenebilmesi amacıyla listede yer alır; anonim bir uzak çağıran ise
+`requireLogin=false` olduğunda bile yine `403 LOCAL_ONLY` alır. Kendi listesini
+saklayan bir kurulumda bu liste korunur.
+`/api/cli-tools/runtime/` ve `/api/services/`, rastgele alt süreçleri
+(`npm install`, `node`) başlatabildikleri için kasıtlı olarak hariç tutulmuştur;
+LOCAL_ONLY katmanının önlemeye yönelik varlık nedeni tam olarak bu CVE sınıfıdır.
 
-**#7895 — `mcp:connect` dar kapsamı:** `/api/mcp/` istisnası AYRICA dar kapsamlı
-`mcp:connect` kapsamını
-(`src/shared/constants/managementScopes.ts::MCP_CONNECT_SCOPE`) taşıyan bir
-Bearer anahtarını da kabul eder; bu denetim
-`src/server/authz/policies/management.ts` içindeki
-`hasMcpConnectOrManageScope()` aracılığıyla yapılır. Bu, YALNIZCA `/api/mcp/`
-ile sınırlıdır — `mcp:connect`, başka hiçbir yönetim rotasında (ileride
-eklenmesi durumunda diğer tüm LOCAL_ONLY istisna önekleri dahil) herhangi bir
-yetki vermez ve kasıtlı olarak `MANAGEMENT_API_KEY_SCOPES` kapsamının dışında
-tutulmuştur. `manage`/`admin` taşıyan bir anahtar, istisnadan eskisiyle tamamen
-aynı şekilde geçmeye devam eder; `mcp:connect`, geniş yönetim erişimine ihtiyaç
-duymaması gereken, yalnızca MCP kullanan uzak çağırıcılar için daha düşük
-ayrıcalıklı bir alternatiftir.
+#### Okuma yöntemi istisnaları
 
-| İstek                                                                   | Yol                        | Sonuç                   |
-| ----------------------------------------------------------------------- | -------------------------- | ----------------------- |
-| Geri döngü olmayan adres, Bearer yok                                    | `/api/mcp/*`               | 403 LOCAL_ONLY          |
-| Geri döngü olmayan adres, `manage` kapsamlı Bearer                      | `/api/mcp/*`               | İzin ver                |
-| Geri döngü olmayan adres, `mcp:connect` kapsamlı Bearer                 | `/api/mcp/*`               | İzin ver                |
-| Geri döngü olmayan adres, `manage`/`mcp:connect` kapsamı olmayan Bearer | `/api/mcp/*`               | 403 LOCAL_ONLY          |
-| Geri döngü olmayan adres, `mcp:connect` kapsamlı Bearer                 | `/api/cli-tools/runtime/*` | 403 LOCAL_ONLY          |
-| Geri döngü olmayan adres, `manage` kapsamlı Bearer                      | `/api/cli-tools/runtime/*` | 403 LOCAL_ONLY          |
-| Geri döngü, herhangi bir Bearer/Bearer yok                              | herhangi bir LOCAL_ONLY    | İzin ver (geçit aşılır) |
+Birkaç LOCAL_ONLY yolu, yalnızca tam yol üzerinden
+(`LOCAL_ONLY_API_GET_EXEMPTIONS`) `GET`/`HEAD`/`OPTIONS` için istisnadır:
+okuma işlemi hiçbir şey başlatmaz, yazma yöntemleri ise başlatır.
+`GET /api/skills/executions` bunlardan biridir — kayıtlı yürütme satırlarını
+listeler (iki SQLite okuması); böylece Skills > Executions uzak bir dashboard'da
+yüklenebilir. Buna karşılık, bir skill'i çalıştıran ve korumalı alan container'ının
+başlatılmasına ulaşan `POST /api/skills/executions` yalnızca loopback'e açık
+kalmaya devam eder. İstisna kapsamındaki bir okuma MANAGEMENT katmanına düşer.
 
-#### Operatör rehberliği ve denetim
+**#7895 — `mcp:connect` dar kapsamı:** `/api/mcp/` istisnası, dar
+`mcp:connect` kapsamını taşıyan bir Bearer anahtarını da kabul eder
+(`src/shared/constants/managementScopes.ts::MCP_CONNECT_SCOPE`);
+bu kapsam, `src/server/authz/policies/management.ts` içindeki
+`hasMcpConnectOrManageScope()` aracılığıyla denetlenir. Bu kapsam yalnızca
+`/api/mcp/` ile sınırlıdır — `mcp:connect`, başka hiçbir yönetim yolunda
+(ileride başka bir LOCAL_ONLY istisna öneki eklenecek olsa bile, diğer tüm
+LOCAL_ONLY istisna önekleri dahil) yetki vermez ve kasıtlı olarak
+`MANAGEMENT_API_KEY_SCOPES` dışında tutulmuştur. `manage`/`admin` taşıyan bir
+anahtar, istisnadan öncekiyle tamamen aynı şekilde geçmeye devam eder;
+`mcp:connect`, geniş kapsamlı yönetim erişimine ihtiyaç duymaması gereken uzak
+yalnızca-MCP çağıranları için daha düşük ayrıcalıklı bir alternatiftir.
 
-OmniRoute'u bir ters proxy veya tünelin (nginx, Caddy, Cloudflare Tunnel,
-Tailscale, Ngrok) arkasında çalıştırıyorsanız geri döngü denetimi, yukarıdaki
-süreç başlatabilen rotaları korumaya devam eder — istemci adresi geri döngü
-olmayan bir istek, **kimlik doğrulama çalışmadan önce** `403 LOCAL_ONLY` ile
-reddedilir; dolayısıyla sızdırılmış bir JWT süreç başlatma noktasına erişemez.
-Operatörlerin iki sorumluluğu devam eder:
+| İstek                                                                   | Yol                        | Sonuç                         |
+| ----------------------------------------------------------------------- | -------------------------- | ----------------------------- |
+| Loopback olmayan, Bearer yok                                            | `/api/mcp/*`               | 403 LOCAL_ONLY                |
+| Loopback olmayan, `manage` kapsamına sahip Bearer                       | `/api/mcp/*`               | İzin verildi                  |
+| Loopback olmayan, `mcp:connect` kapsamına sahip Bearer                  | `/api/mcp/*`               | İzin verildi                  |
+| Loopback olmayan, `manage`/`mcp:connect` kapsamına sahip olmayan Bearer | `/api/mcp/*`               | 403 LOCAL_ONLY                |
+| Loopback olmayan, `mcp:connect` kapsamına sahip Bearer                  | `/api/cli-tools/runtime/*` | 403 LOCAL_ONLY                |
+| Loopback olmayan, `manage` kapsamına sahip Bearer                       | `/api/cli-tools/runtime/*` | 403 LOCAL_ONLY                |
+| Loopback, herhangi bir/hiç Bearer yok                                   | herhangi bir LOCAL_ONLY    | İzin verildi (geçit başarılı) |
 
-- **İstemci IP'sini loopback olarak taklit ederek bir 403 hatasını "düzeltmeyin".**
-  `X-Forwarded-For: 127.0.0.1` ayarlamak veya kaynak adresini loopback olarak
-  yeniden yazan bir proxy kullanmak, bu katmanın kapattığı RCE sınıfının aynısını
-  yeniden açar. Dashboard/API'yi proxy üzerinden kullanıma açın — işlem başlatabilen
-  rotaları asla açmayın.
-- **`manage` kapsamlı atlamayı minimumda tutun.** Yalnızca `/api/mcp/` atlanabilir ve
-  bu da yalnızca `manage` kapsamlı bir API anahtarıyla mümkündür. `SPAWN_CAPABLE_PREFIXES`
-  hiçbir zaman atlama listesine eklenemez — zod şeması bunları reddeder ve
-  `isLocalOnlyBypassableByManageScope` çalışma zamanında bunlara izin vermez
-  (derinlemesine savunma); dashboard'daki "atlanabilir hâle getirilemez" ifadesinin
-  anlamı budur. Aynı engelleme listesi, işlem başlatmayan ancak uzaktan asla
-  erişilebilir olmaması gereken birkaç LOCAL_ONLY rotayı da içerir:
-  `/api/oauth/kiro/auto-import` (ana makineye yerel Kiro kimlik bilgisi dosyalarını
-  okur), `/api/discovery/` ve `/api/issue-agent/`. Çalışma zamanı anlık görüntü
-  yükleyicisi de bu tür girdileri depolanmış bir ayar satırından çıkarır ve eski JSON
-  içe aktarma işlemi (`/api/settings/import-json`) atlama anahtarlarını hiçbir zaman
-  yazmaz. Her `LOCAL_ONLY_API_PREFIXES` girdisi ya engelleme listesinde bulunmalı ya
-  da atlamaya uygunluğu incelenmiş olmalıdır
-  (`tests/unit/authz/local-only-bypass-spawn-denylist.test.ts`). `/api/providers/`
-  altındaki dinamik segmentli ve statik yollu işlem başlatabilen rotalar (ör.
-  `/login`, `/refresh-cursor`), düz `SPAWN_CAPABLE_PREFIXES` dizisiyle değil,
-  `src/shared/constants/spawnCapablePrefixes.ts` içindeki regex tabanlı
-  `SPAWN_CAPABLE_PATTERNS` / `SPAWN_CAPABLE_PATTERN_ANCESTORS` tamamlayıcısıyla
-  kapsanır — düz dizinin bunları yakalayabilmesi için `/api/providers/` önekinin
-  tamamını kapsaması gerekirdi; bu da uzaktaki dashboard'ların sağlayıcı CRUD
-  işlemleri için meşru biçimde kullandığı bir rota ağacını gereğinden fazla
-  genişletirdi.
+#### Operatör yönergeleri ve denetim
 
-**Erişimi denetleme** — ana makine dışından hiçbir şeyin bu rotalara ulaşmadığını doğrulamak için:
+OmniRoute'u bir ters proxy veya tünel (nginx, Caddy, Cloudflare
+Tunnel, Tailscale, Ngrok) arkasında çalıştırıyorsanız loopback denetimi,
+yukarıdaki alt süreç başlatma yeteneğine sahip yolları korumaya devam eder —
+istemci adresi loopback olmayan bir istek, kimlik doğrulama çalıştırılmadan
+**önce** `403 LOCAL_ONLY` ile reddedilir; bu nedenle sızdırılmış bir JWT, alt
+süreç başlatma işlemine ulaşamaz. Operatörlerin kalan iki sorumluluğu şunlardır:
 
-- `/dashboard/settings/security` sayfasındaki **Yetkilendirme Envanteri**'ni açın:
-  burada canlı LOCAL_ONLY önek listesi, hangi öneklerin atlanabilir olduğu ve derleme
-  zamanında belirlenen işlem başlatabilen ("atlanabilir hâle getirilemez") küme gösterilir.
-- Ters proxy / erişim günlüklerinizde yukarıdaki öneklerle birlikte loopback olmayan
-  istemci adreslerini arayın. `403 LOCAL_ONLY` yerine `200` döndüren bu tür herhangi
-  bir istek, proxy'nin gerçek istemci IP'sini maskelediği anlamına gelir — proxy'yi düzeltin.
-- OmniRoute günlüklerinde bu yollardan biri için görülen `403 LOCAL_ONLY`, engelleme
-  mekanizmasının amaçlandığı gibi çalıştığını gösterir; bastırılması gereken bir hata değildir.
+- **Bir 403 hatasını istemci IP'sini loopback olarak sahteleyerek “düzeltmeyin”.**  
+  `X-Forwarded-For: 127.0.0.1` ayarlamak veya kaynak adresini loopback olarak yeniden yazan bir proxy kullanmak, bu katmanın kapattığı RCE sınıfını tam olarak yeniden açar. Dashboard/API'yi proxy üzerinden sunun — spawn özelliğine sahip rotaları asla sunmayın.
+- **Yönetim kapsamı atlamasını minimumda tutun.** Varsayılan olarak yalnızca `/api/mcp/` ve salt okunur `/api/resilience/connections` atlanabilir; bunun için de yalnızca `manage` kapsamlı bir API anahtarı veya kimliği doğrulanmış bir dashboard oturumu gerekir. `SPAWN_CAPABLE_PREFIXES` hiçbir zaman atlama listesine eklenemez — zod şeması bunları reddeder ve `isLocalOnlyBypassableByManageScope` çalışma zamanında bunları reddeder (çok katmanlı savunma); dashboard'ın “atlanabilir yapılamaz” ifadesiyle kastettiği budur. Aynı reddetme listesinde spawn etmeyen ancak uzaktan erişilebilir olmaması gereken birkaç `LOCAL_ONLY` rota da bulunur — `/api/oauth/kiro/auto-import` (ana makineye özgü Kiro kimlik bilgisi dosyalarını okur), `/api/discovery/` ve `/api/issue-agent/`. Çalışma zamanı anlık görüntü yükleyicisi de bu tür girdileri saklanan bir ayarlar satırından çıkarır ve eski JSON içe aktarma (`/api/settings/import-json`) atlama anahtarlarını hiçbir zaman yazmaz. Her `LOCAL_ONLY_API_PREFIXES` girdisi ya reddetme listesinde olmalı ya da atlanmaya uygun olarak incelenmelidir (`tests/unit/authz/local-only-bypass-spawn-denylist.test.ts`). `/api/providers/` altındaki dinamik segment ve statik yol içeren spawn özelliğine sahip rotalar (ör. `/login`, `/refresh-cursor`), düz `SPAWN_CAPABLE_PREFIXES` dizisiyle değil, `src/shared/constants/spawnCapablePrefixes.ts` içindeki regex tabanlı `SPAWN_CAPABLE_PATTERNS` / `SPAWN_CAPABLE_PATTERN_ANCESTORS` eşlikçisiyle kapsanır — düz dizinin bunları yakalayabilmesi için `/api/providers/` önekinin tamamını kapsaması gerekirdi; bu da uzak dashboard'ların sağlayıcı CRUD işlemleri için meşru biçimde kullandığı bir rota ağacını gereğinden fazla genişletirdi.
 
-#### Çağrı noktası probe geçidi bulunan, uzaktan erişilebilir rotalar
+**Erişimi denetleme** — ana makine dışından hiçbir şeyin bu rotalara erişmediğini doğrulamak için:
 
-Bazı rotalar uzaktaki bir dashboard'dan erişilebilir kalmalı, ancak yerel çağıranlar için
-ana makine tarafında bir probe (`which <binary>`, `<binary> --version`,
-`tailscale status --json`) çalıştırmalıdır. Bunlar `GET` için LOCAL_ONLY değildir;
-bunun yerine işleyici, güvenilir eş kararını `getRequestPeerLocality()`
-(`src/shared/utils/apiAuth.ts`) ile okur ve probe'u yalnızca `loopback` / `lan`
-çağıranları için çalıştırır. `remote` çağıran, işlem başlatmayan kaynaklardan (kalıcı
-durum, ayarlar, fs kontrolleri) oluşturulan ve `probed: false` olarak işaretlenen aynı
-yanıt yapısını alır.
+- `/dashboard/settings/security` üzerindeki **Authorization Inventory**'yi açın; burada canlı `LOCAL_ONLY` önek listesi, hangi öneklerin atlanabilir olduğu ve derleme zamanında belirlenen spawn özelliğine sahip (“atlanabilir yapılamaz”) küme görüntülenir.
+- Yukarıdaki önekleri, loopback olmayan bir istemci adresiyle birlikte ters proxy / erişim günlüklerinizde arayın. `403 LOCAL_ONLY` yerine `200` döndüren bu tür bir istek, proxy'nin gerçek istemci IP'sini maskelediği anlamına gelir — proxy'yi düzeltin.
+- Bu yollardan biri için OmniRoute günlüklerinde görülen bir `403 LOCAL_ONLY`, korumanın beklendiği gibi çalıştığı anlamına gelir; bastırılması gereken bir hata değildir.
 
-| Rota                                                                 | Uzak çağıranlar için atlanan probe                                                |
-| -------------------------------------------------------------------- | --------------------------------------------------------------------------------- |
-| `POST /api/providers/{id}/test`, `/api/providers/test-batch`         | CLI çalışma zamanı probe'u (`allowLocalRuntimeProbe`) ve CLI yedek işlem başlatma |
-| `GET /api/headroom/status`                                           | `which headroom` ve python `--version` probe'ları                                 |
-| `GET /api/tunnels/tailscale`, `GET /api/tunnels/tailscale/check`     | `which tailscale`, `tailscale status/funnel --json`, `which brew`                 |
-| `GET /api/tunnels/cloudflared` (LOCAL_ONLY kısıtlamasından muaf GET) | `which cloudflared` PATH araması                                                  |
+#### Çağrı noktası prob geçidi bulunan uzaktan erişilebilir rotalar
 
-Ana makineyi sorgulayan yeni bir okuma rotası aynı kalıbı izler veya doğrudan
+Bazı rotalar uzak bir dashboard'dan erişilebilir kalmalı, ancak yerel çağrılar için ana bilgisayar tarafında bir prob
+(`which <binary>`, `<binary> --version`, `tailscale status --json`) çalıştırmalıdır.
+`GET` için bunlar `LOCAL_ONLY` değildir; bunun yerine işleyici, güvenilir eş kararını
+`getRequestPeerLocality()` (`src/shared/utils/apiAuth.ts`) ile okur ve probu yalnızca
+`loopback` / `lan` çağrıları için çalıştırır. `remote` çağrısı, spawn etmeyen kaynaklardan
+(kalıcı durum, ayarlar, fs kontrolleri) oluşturulan aynı yanıt biçimini
+`probed: false` işaretiyle alır.
+
+| Rota                                                               | Uzak çağrılar için atlanan prob                                           |
+| ------------------------------------------------------------------ | ------------------------------------------------------------------------- |
+| `POST /api/providers/{id}/test`, `/api/providers/test-batch`       | CLI çalışma zamanı probu (`allowLocalRuntimeProbe`) ve CLI yedeği spawn'ı |
+| `GET /api/headroom/status`                                         | `which headroom` ve python `--version` probları                           |
+| `GET /api/tunnels/tailscale`, `GET /api/tunnels/tailscale/check`   | `which tailscale`, `tailscale status/funnel --json`, `which brew`         |
+| `GET /api/tunnels/cloudflared` (`GET` için `LOCAL_ONLY` istisnası) | `which cloudflared` PATH araması                                          |
+
+Ana bilgisayarı prob eden yeni bir okuma rotası da aynı modeli izler veya doğrudan
 LOCAL_ONLY olarak sınıflandırılır.
 
 ### Katman 2 — ALWAYS_PROTECTED
 
-**Uygulayan:** `isAlwaysProtectedPath(path)` → `requireLogin=false` atlamasını yok sayar  
-**Atlama:** `requireLogin=false` olduğunda yoktur; JWT her zaman gereklidir
+**Şununla uygulanır:** `isAlwaysProtectedPath(path)` → `requireLogin=false` atlamasını atlar  
+**Atlama:** `requireLogin=false` olduğunda yok; JWT her zaman gereklidir
 
-Bu rotalar yıkıcı veya geri alınamaz niteliktedir. "Parolasız" bir kurulumda bunlara
-izin vermek, aynı LAN üzerindeki herkesin veritabanını silebilmesi veya sunucu
-işlemini sonlandırabilmesi anlamına gelir.
+Bu rotalar yıkıcı veya geri döndürülemez işlemler gerçekleştirir. Bunlara “şifresiz”
+bir kurulumda izin verilmesi, aynı LAN üzerindeki herkesin veritabanını silmesine veya
+sunucu sürecini sonlandırmasına olanak tanır.
 
-| Yol                                       | Neden                                                                                |
-| ----------------------------------------- | ------------------------------------------------------------------------------------ |
-| `/api/shutdown`                           | Sunucu işlemini sonlandırır                                                          |
-| `/api/settings/database`                  | Veritabanını dışa aktarma, içe aktarma ve silme                                      |
-| `/api/db-backups`                         | Tam veritabanı yedek arşivine erişim                                                 |
-| `/api/settings/export-json`               | Ayar verilerinin tamamını dışa aktarır (gizli bilgiler dâhil)                        |
-| `/api/settings/import-json`               | Ayar verilerinin tamamını değiştirir                                                 |
-| `/api/providers/health-autopilot/actions` | Otomatik pilot iyileştirme eylemlerini yürütür                                       |
-| `/api/settings/obsidian`                  | Herhangi bir kasa kökü için yeniden kullanılabilir WebDAV kimlik bilgileri oluşturur |
-| `/api/relay/tokens`                       | Mints, lists, edits and revokes relay tokens                                         |
+| Yol                                       | Neden                                                                             |
+| ----------------------------------------- | --------------------------------------------------------------------------------- |
+| `/api/shutdown`                           | Sunucu işlemini sonlandırır                                                       |
+| `/api/settings/database`                  | Veritabanını dışa aktarır, içe aktarır ve siler                                   |
+| `/api/db-backups`                         | Tam veritabanı yedek arşivine erişim sağlar                                       |
+| `/api/settings/export-json`               | Ayarların tamamını dışa aktarır (gizli bilgiler dâhil)                            |
+| `/api/settings/import-json`               | Ayarların tamamını değiştirir                                                     |
+| `/api/providers/health-autopilot/actions` | Otomatik pilot düzeltme eylemlerini yürütür                                       |
+| `/api/settings/obsidian`                  | Herhangi bir kasa kökü için yeniden kullanılabilir WebDAV kimlik bilgileri üretir |
+| `/api/relay/tokens`                       | Aktarma token'ları üretir, listeler, düzenler ve iptal eder                       |
+| `/api/agent-skills/generate`              | Ana makinedeki beceri klasörlerini yazar ve temizler                              |
+| `/api/skills/marketplace/install`         | Her anahtar için genel bir beceri yükler                                          |
+| `/api/skills/skillssh/install`            | Her anahtar için genel bir beceri yükler                                          |
+| `/api/cli-tools/apply`                    | Operatörün ana makine CLI yapılandırmasını yeniden yazar                          |
+| `/api/cli-tools/guide-settings`           | Kılavuz yönlendirmeli CLI yapılandırma dosyalarını yazar                          |
+| `/api/cli-tools/hermes-agent-settings`    | Hermes aracı yapılandırmasını yazar                                               |
+| `/api/cli-tools/backups`                  | CLI yapılandırma yedeklerini geri yükler ve siler                                 |
+| `/api/log-export`                         | Çağrı günlüklerini yapılandırılmış bir hedefe gönderir                            |
+| `/api/restart`                            | Sunucu işlemini yeniden başlatır                                                  |
 
-**İhlal durumundaki yanıt:** `401 Authentication required`
+**İhlal durumunda yanıt:** `401 Authentication required`
 
-`/api/settings/obsidian`, `/webdav` alt yolunu da kapsar: `POST`, Next.js'den önce ve
-bu işlem hattının dışında özel Node katmanı tarafından sunulan WebDAV dosya hizmetini
-çağıranın seçtiği bir köke yönlendirir ve yeni oluşturulan Basic kimlik bilgilerini
-yanıtta döndürür; `DELETE` bunları yeniler ve üst `POST`, Obsidian REST API token'ını
-depolar. GHSA-62vw yalnızca `GET` parola ifşasını maskelemiştir; kimlik bilgisi
-oluşturma işlemi hâlâ hata durumunda erişime izin veren katmandaydı
-(GHSA-7pq4-8pvv-rx7r). `enableObsidianVaultSync()` ayrıca veri dizininin kendisi olan,
-veri dizininin içinde bulunan veya veri dizinini içeren bir kasayı reddeder.
+`/api/settings/obsidian`, `/webdav` alt yolunu da kapsar: `POST`, Next.js'den önce özel Node
+katmanı tarafından sunulan ve bu işlem hattının dışında bulunan WebDAV dosya hizmetini çağıranın
+seçtiği bir köke yönlendirir ve yeni üretilmiş Basic kimlik bilgilerini döndürür; `DELETE` bunları
+yeniler ve üst yolun `POST` isteği Obsidian REST API token'ını depolar. GHSA-62vw yalnızca `GET`
+parola ifşasını maskelemişti; üretim işlemi hâlâ varsayılan olarak izin veren katmandaydı
+(GHSA-7pq4-8pvv-rx7r). `enableObsidianVaultSync()` ayrıca veri dizininin kendisi olan, veri
+dizininin içinde bulunan veya veri dizinini içeren bir kasayı reddeder.
 
-#### Kimlik bilgisi dışa aktarımları yalnızca operatörler içindir
+#### Kimlik bilgilerini dışa aktarma ve geri yükleme işlemleri yalnızca operatöre açıktır
 
-Yukarıdaki katman yalnızca _herhangi bir_ kimlik bilgisinin gerekli olup olmadığına karar verir. Saklanan kimlik bilgilerini indiren rotalar, işleyicide ikinci bir denetim uygular: `GET /api/settings/export-json` (şifresi çözülmüş sağlayıcı bağlantıları ve ham API anahtarları), `GET /api/db-backups/export` (SQLite dosyası) ve `GET /api/db-backups/exportAll` (tam arşiv), `requireOperatorCredential()` işlevini (`src/lib/api/operatorCredential.ts`) çağırır. Bu işlev bir dashboard oturumunu, yerel CLI öznesini veya oturum açmanın devre dışı bırakıldığı bir örneği kabul eder; kapsamı ne olursa olsun (`manage` ve `admin` dâhil) API anahtarlarına ve `oma_` erişim belirteçlerine `403` yanıtı verir. Senkronizasyon belirteci oluşturma (`POST /api/sync/tokens`) aynı yardımcı işlevi ve buna ek olarak güvenilir geri döngü dahili hizmet belirtecini kullanır.
+Yukarıdaki katman yalnızca _herhangi bir_ kimlik bilgisi gerekip gerekmediğine karar verir.
+Depolanan kimlik bilgilerini indiren yollar, işleyicide ikinci bir denetim uygular:
+`GET /api/settings/export-json` (şifresi çözülmüş sağlayıcı bağlantıları ve ham API anahtarları),
+`GET /api/db-backups/export` (SQLite dosyası) ve `GET /api/db-backups/exportAll` (tam arşiv)
+`requireOperatorCredential()` işlevini çağırır (`src/lib/api/operatorCredential.ts`). Bu işlev;
+yönetim paneli oturumunu, yerel CLI öznesini veya oturum açmanın devre dışı bırakıldığı bir örneği
+kabul eder ve tüm kapsamlardaki API anahtarlarına (`manage` ve `admin` dâhil) ve `oma_` erişim
+token'larına `403` yanıtını verir. Yıkıcı karşılıkları da aynı sınırı uygular:
+`POST /api/db-backups/import` (yüklenen `.sqlite`, `dryRun=true` dâhil),
+`POST /api/db-backups` (depolanmış bir yedeği kimliğine göre geri yükleme) ve
+`POST /api/settings/import-json` (eski JSON geri yükleme), canlı veritabanını veya tüm
+ayarlar/bağlantılar/API anahtarları kümesini değiştirir; bu nedenle bir makine kimlik bilgisi de
+bunları tetikleyemez. Geri yükleme noktalarının yok edilmesi de aynı sınıra tabidir:
+`DELETE /api/db-backups` (temizleme — en son N taneyi koru / D günden eski olanları kaldır) ve
+`PATCH /api/db-backups` (saklama ayarları); çünkü kalıcı saklama ayarı, her otomatik yedeklemeden
+sonra `cleanupDbBackups()` işlevinin uyguladığı ayardır (`src/lib/db/backup.ts`). Dolayısıyla
+`keepLatest: 1` değerini kaydedebilen bir makine kimlik bilgisi, bir sonraki anlık görüntüde diğer
+her şeyi budayabilir. Yedekleri listeleme ve oluşturma (`GET`/`PUT /api/db-backups`) işlemleri
+standart yönetim kimlik doğrulamasını kullanmaya devam eder. Eşitleme token'ı üretimi
+(`POST /api/sync/tokens`), aynı yardımcı işlevi ve ayrıca güvenilir geri döngü iç hizmet token'ını
+kullanır.
 
-#### Credential exports and restores are operator-only
+### Yeni kurulum önyüklemesi yalnızca geri döngüye açıktır — `Host` değerine değil, gerçek eşe göre
 
-The tier above only decides whether _some_ credential is required. The routes that download
-stored credentials add a second check in the handler: `GET /api/settings/export-json` (decrypted
-provider connections and raw API keys), `GET /api/db-backups/export` (the SQLite file) and
-`GET /api/db-backups/exportAll` (the full archive) call `requireOperatorCredential()`
-(`src/lib/api/operatorCredential.ts`). It accepts a dashboard session, the local CLI subject, or
-an instance with login disabled, and answers `403` to API keys of any scope (including `manage`
-and `admin`) and to `oma_` access tokens. The destructive counterparts hold the same boundary:
-`POST /api/db-backups/import` (uploaded `.sqlite`, `dryRun=true` included), `POST /api/db-backups`
-(restore a stored backup by id) and `POST /api/settings/import-json` (legacy JSON restore)
-replace the live database or the whole settings/connections/API-key set, so a machine credential
-cannot trigger them either. Listing, creating, retention and cleanup of backups
-(`GET`/`PUT`/`PATCH`/`DELETE /api/db-backups`) keep ordinary management auth. Sync token
-issuance (`POST /api/sync/tokens`) uses the same helper, plus the trusted loopback
-internal-service token.
+Yapılandırılmış bir yönetim parolası (ve `INITIAL_PASSWORD`) olmadığında,
+`src/shared/utils/apiAuth.ts` içindeki `isAuthRequired()`, anonim önyüklemeyi **yalnızca geri
+döngü eşleri için** açık tutar. Geri döngü, güvenilir eş sinyallerinden şu sırayla belirlenir:
+token ile damgalanmış gerçek TCP eşi (`PEER_IP_HEADER` + `VIA_PROXY_HEADER`, politikanın gördüğü),
+işlem hattının kendi `AUTHZ_HEADER_PEER_LOCALITY` kararı (yol işleyicilerinin gördüğü ve yalnızca
+`OMNIROUTE_PEER_STAMP_TOKEN` ayarlıyken güvenilen) veya doğrudan çağıranlar için gerçek soket eşi.
+`Host` / `nextUrl.hostname` hiçbir zaman dikkate alınmaz ve ilk parola yazma işlemi
+(`POST /api/settings/require-login`), her ağ eşine açık olmak yerine aynı kısıtlamaya tabidir
+(GHSA-7pq4-8pvv-rx7r). `managementPolicy`, kendi `peerContext` kararını açıkça aşağıya iletir;
+böylece ORİJİNAL (ayıklama öncesi) isteğin üstbilgileri hiçbir zaman bu kararı belirlemez.
 
-### Yeni kurulum önyüklemesi yalnızca geri döngüyle sınırlıdır — `Host` ile değil, gerçek eşle belirlenir
+### Katman 3 — YÖNETİM (varsayılan)
 
-Yapılandırılmış bir yönetim parolası olmadığında (ve `INITIAL_PASSWORD` bulunmadığında), `src/shared/utils/apiAuth.ts` içindeki `isAuthRequired()`, anonim önyüklemeyi **yalnızca geri döngü eşleri için** açık tutar. Geri döngü durumu, güvenilir eş sinyallerinden şu sırayla belirlenir: belirteçle damgalanmış gerçek TCP eşi (`PEER_IP_HEADER` + `VIA_PROXY_HEADER`, politikanın gördüğü), işlem hattının kendi `AUTHZ_HEADER_PEER_LOCALITY` kararı (rota işleyicilerinin gördüğü; yalnızca `OMNIROUTE_PEER_STAMP_TOKEN` ayarlıyken güvenilir) veya doğrudan çağrı yapanlar için gerçek soket eşi. `Host` / `nextUrl.hostname` değerlerine hiçbir zaman başvurulmaz ve ilk parola yazma işlemi (`POST /api/settings/require-login`), her ağ eşine açık olmak yerine aynı kısıtlamaya tabidir (GHSA-7pq4-8pvv-rx7r). `managementPolicy`, kendi `peerContext` kararını açıkça aşağıya iletir; böylece ORIGINAL (ayıklama öncesi) isteğin üstbilgileri bu kararı hiçbir zaman belirlemez.
-
-### Katman 3 — MANAGEMENT (varsayılan)
-
-Diğer tüm yönetim rotaları. `requireLogin=false` yapılandırılmadığı sürece kimlik doğrulama gereklidir. CLI belirteçleri bu rotalarda kimlik doğrulaması yapabilir (geri döngü + geçerli HMAC).
+Diğer tüm yönetim yolları. `requireLogin=false` yapılandırılmadığı sürece kimlik doğrulama
+gereklidir. CLI token'ları bu yollarda kimlik doğrulaması yapabilir (geri döngü + geçerli HMAC).
 
 ## Değerlendirme sırası
 
 ```
 managementPolicy.evaluate(ctx)
   1. isLocalOnlyPath(path)?
-     → loopback                                  → sonraki adıma geç
-     → loopback olmayan, manage kapsamlı Bearer
-        VE isLocalOnlyBypassableByManageScope    → izin ver (management_key)
-     → aksi takdirde                              → reddet 403 LOCAL_ONLY
+     → loopback                                  → fall through
+     → non-loopback, manage-scope Bearer
+        AND isLocalOnlyBypassableByManageScope   → allow (management_key)
+     → otherwise                                  → reject 403 LOCAL_ONLY
   2. isInternalModelSyncRequest(ctx)?
-     → izin ver (system)
+     → allow (system)
   3. hasValidCliToken(headers)?
-     → izin ver (cli) [loopback + timingSafeEqual HMAC denetimi]
-  4. isAlwaysProtectedPath(path) veya requireLogin=true?
+     → allow (cli) [loopback + timingSafeEqual HMAC check]
+  4. isAlwaysProtectedPath(path) or requireLogin=true?
      → isDashboardSessionAuthenticated?
-        → izin ver (dashboard_session)
-     → atlanamaz bir yolda manage kapsamlı Bearer?
-        → izin ver (management_key)
-     → reddet 401/403
+        → allow (dashboard_session)
+     → manage-scope Bearer on a non-bypassable path?
+        → allow (management_key)
+     → reject 401/403
   5. requireLogin=false?
-     → izin ver (anonymous)
+     → allow (anonymous)
 ```
 
-1. adımdaki manage kapsamı dalı, bir LOCAL_ONLY rotasını karşılayabilen tek kimliği doğrulanmış yoldur; kimlik doğrulama arka ucu hata modu 503 (403 değil) döndürür, böylece süresi dolmuş bir DB sessizce "reddet" durumuna indirgenmez.
+1. adımın manage-scope dalı, `LOCAL_ONLY` rotasını karşılayabilen tek kimlik doğrulanmış yoldur; auth-backend hata modu 503 döndürür (403 değil), böylece süresi dolmuş bir DB sessizce "deny" durumuna indirgenmez.
 
-## Yeni bir süreç başlatabilen rota ekleme
+## Yeni bir spawn-capable rota ekleme
 
-1. Yol ön ekini `src/server/authz/routeGuard.ts` içindeki
-   `LOCAL_ONLY_API_PREFIXES` sabitine ekleyin
-2. `tests/unit/authz/routeGuard.test.ts` içine, yeni ön ek için
-   `isLocalOnlyPath()` işlevinin true döndürdüğünü doğrulayan bir test ekleyin
-3. **Bu adımı asla atlamayın** — `CLAUDE.md` içindeki Kesin Kural #15'e bakın
-4. Karar verin: Bu rota AYRICA `LOCAL_ONLY_MANAGE_SCOPE_BYPASS_PREFIXES` içinde yer almalı mı?
-   Varsayılan yanıt **hayır**dır. Yalnızca rota bir manage kapsamı sahibine açılmak için
-   güvenliyse (yani kullanıcı tarafından denetlenen herhangi bir kodu çalıştırmıyorsa)
-   bunu açıkça etkinleştirin.
+1. Yol önekini `src/server/authz/routeGuard.ts` içindeki `LOCAL_ONLY_API_PREFIXES` sabitine ekleyin
+2. `isLocalOnlyPath()` işlevinin yeni önek için true döndürdüğünü doğrulayan bir test ekleyin: `tests/unit/authz/routeGuard.test.ts`
+3. **Bu adımı asla atlamayın** — `CLAUDE.md` içindeki Hard Rule #15'e bakın
+4. Karar verin: Bu rota aynı zamanda `LOCAL_ONLY_MANAGE_SCOPE_BYPASS_PREFIXES` içinde de yer almalı mı?
+   Varsayılan yanıt **hayır**dır. Yalnızca rotanın bir manage-scope sahibine açılması güvenliyse (yani rastgele, kullanıcı tarafından kontrol edilen kodu çalıştırmıyorsa) açıkça etkinleştirin.
 
-## Manage kapsamıyla atlanabilir bir yol ekleme
+## Manage-scope bypass uygulanabilen bir yol ekleme
 
-1. Rotanın kullanıcı tarafından sağlanan kodu veya komutları çalıştırmadığını doğrulayın. Çalıştırıyorsa
-   durun — bu istisna bunun için uygun araç değildir.
-2. Ön eki `src/server/authz/routeGuard.ts` içindeki
-   `LOCAL_ONLY_MANAGE_SCOPE_BYPASS_PREFIXES` sabitine ekleyin
-3. `tests/unit/authz/management-policy.test.ts` içine şu dört
-   istek biçiminin tümünü kapsayan testler ekleyin: Bearer yok (403), manage Bearer (izin ver),
-   manage olmayan Bearer (403) ve `/api/cli-tools/runtime/*` yolunun bir manage Bearer
-   olsa bile katı biçimde loopback olarak kaldığını doğrulayan ön ek bazlı regresyon testi.
+1. Rotanın kullanıcı tarafından sağlanan kodu veya komutları çalıştırmadığını doğrulayın. Çalıştırıyorsa durun — bu ayrık izin alanı yanlış araçtır.
+2. Öneki `src/server/authz/routeGuard.ts` içindeki `LOCAL_ONLY_MANAGE_SCOPE_BYPASS_PREFIXES` sabitine ekleyin
+3. `tests/unit/authz/management-policy.test.ts` içinde dört istek biçiminin tümü için kapsam ekleyin: Bearer yok (403), manage Bearer (allow), manage olmayan Bearer (403) ve `/api/cli-tools/runtime/*` yolunun manage Bearer ile bile strict-loopback olarak kalmasını doğrulayan önek başına regresyon testi.
 
 ## Dosyalar
 
-| Dosya                                        | Amaç                                    |
-| -------------------------------------------- | --------------------------------------- |
-| `src/server/authz/routeGuard.ts`             | Sabitler ve yardımcı işlevler           |
-| `src/server/authz/policies/management.ts`    | Değerlendirme mantığı                   |
-| `tests/unit/authz/routeGuard.test.ts`        | Katman yardımcıları için birim testleri |
-| `tests/unit/authz/management-policy.test.ts` | evaluate() için birim testleri          |
+| Dosya                                        | Amaç                                  |
+| -------------------------------------------- | ------------------------------------- |
+| `src/server/authz/routeGuard.ts`             | Sabitler ve yardımcı işlevler         |
+| `src/server/authz/policies/management.ts`    | Değerlendirme mantığı                 |
+| `tests/unit/authz/routeGuard.test.ts`        | Tier yardımcıları için birim testleri |
+| `tests/unit/authz/management-policy.test.ts` | evaluate() için birim testleri        |
 
 ## OpenAPI'de Güvenlik Katmanlarını Belgeleme
 
-`docs/openapi.yaml` dosyasına yeni bir rota eklerken, rota `routeGuard.ts`
-tarafından sınıflandırılmışsa karşılık gelen sağlayıcı uzantısını uygulayın:
+`docs/openapi.yaml` dosyasına yeni bir rota eklerken, rota `routeGuard.ts` tarafından sınıflandırılıyorsa ilgili vendor uzantısını uygulayın:
 
-| routeGuard.ts sınıflandırması                  | YAML ek açıklaması         | Uygulama                                                      |
-| ---------------------------------------------- | -------------------------- | ------------------------------------------------------------- |
-| `LOCAL_ONLY_API_PREFIXES`                      | `x-loopback-only: true`    | Loopback olmayan erişimler koşulsuz engellenir                |
-| `ALWAYS_PROTECTED_API_PATHS`                   | `x-always-protected: true` | `requireLogin=false` olsa bile kimlik doğrulama gerekir       |
-| Dahili yönetici/hata ayıklama rotası           | `x-internal: true`         | Varsayılan olarak /dashboard/api-endpoints üzerinden gizlenir |
-| Yok (herkese açık / standart kimlik doğrulama) | (ek açıklama gerekmez)     | Standart `requireLogin` denetimli erişim                      |
+| routeGuard.ts sınıflandırması | YAML açıklaması            | Uygulama                                                |
+| ----------------------------- | -------------------------- | ------------------------------------------------------- |
+| `LOCAL_ONLY_API_PREFIXES`     | `x-loopback-only: true`    | Non-loopback erişimden koşulsuz olarak engellenir       |
+| `ALWAYS_PROTECTED_API_PATHS`  | `x-always-protected: true` | `requireLogin=false` olsa bile kimlik doğrulama gerekir |
+| Dahili admin/debug rotası     | `x-internal: true`         | Varsayılan olarak /dashboard/api-endpoints'ten gizlenir |
+| Yok (public / standard auth)  | (açıklama gerekmez)        | `requireLogin` kontrollü standart erişim                |
 
 ### Doğrulama
 
-İki betik, YAML ek açıklamaları ile `routeGuard.ts` arasındaki tutarlılığı zorunlu kılar:
+İki betik, YAML açıklamaları ile `routeGuard.ts` arasındaki tutarlılığı zorunlu kılar:
 
-- `scripts/check/check-openapi-coverage.mjs` — kapsam <%99 ise başarısız olur
+- `scripts/check/check-openapi-coverage.mjs` — kapsam < 99% ise başarısız olur
 - `scripts/check/check-openapi-security-tiers.mjs` — `x-loopback-only` veya
-  `x-always-protected` ek açıklamaları derleme zamanı sabitlerinden farklıysa başarısız olur
+  `x-always-protected` açıklamaları derleme zamanı sabitlerinden farklıysa başarısız olur
 
-Her iki betik de ön gönderim kancasında ve CI'da çalışır.
+Her iki betik de pre-commit hook'unda ve CI'da çalışır.
 
 ### Yanlış Pozitif Kuralı
 
-`routeGuard.ts` sabitinde OLMAYAN bir rotaya `x-always-protected` veya `x-loopback-only`
-ek açıklaması eklenirse kapsam betiği başarısız olur. Çözüm her zaman YAML'ı
-`routeGuard.ts` tarafından fiilen uygulanan kurallarla uyumlu hâle getirmektir; uygulama
-mantığını da eklemeden `routeGuard.ts` dosyasına rota eklemek değildir.
+`x-always-protected` veya `x-loopback-only`, `routeGuard.ts` sabitinde BULUNMAYAN bir rotaya eklenirse kapsam betiği başarısız olur. Düzeltme her zaman YAML'yi `routeGuard.ts` dosyasının gerçekte uyguladığı kurallarla hizalamaktır — uygulama mantığını da hayata geçirmeden rotaları `routeGuard.ts` dosyasına eklemek değil.
 
 ---
 
 ## Ayrıca bkz.
 
 - `docs/security/CLI_TOKEN.md` — CLI makine kimliği belirteci
-- `docs/architecture/AUTHZ_GUIDE.md` — eksiksiz yetkilendirme işlem hattı
-- `docs/frameworks/MCP-SERVER.md` — MCP sunucu aktarımları ve kapsamları
+- `docs/architecture/AUTHZ_GUIDE.md` — tam yetkilendirme ardışık düzeni
+- `docs/frameworks/MCP-SERVER.md` — MCP sunucusu aktarımları ve kapsamları

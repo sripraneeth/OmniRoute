@@ -13,6 +13,13 @@ import { hasUnsafeModelIdSyntax } from "../utils/modelIdSafety.ts";
 export type EmbeddingModality = "text" | "image" | "audio" | "video" | "document";
 export type StructuredEmbeddingProtocol = "jina-v1" | "gemini-embed-content" | "llama-cpp-mtmd";
 export type SingleTextEmbeddingProtocol = "clova-v2";
+/**
+ * Providers reached through a non-OpenAI, model-specific invoke API rather than
+ * an OpenAI-compatible `/v1/embeddings` endpoint. The request body and response
+ * shape are chosen per MODEL family, not per provider — see
+ * `open-sse/handlers/embeddings.ts` for the four Bedrock shapes.
+ */
+export type NativeInvokeEmbeddingProtocol = "bedrock-invoke";
 
 export interface EmbeddingModel {
   id: string;
@@ -32,6 +39,7 @@ export interface EmbeddingModel {
 export interface EmbeddingProvider {
   id: string;
   baseUrl: string;
+  localDefault?: string;
   authType: string;
   authHeader: string;
   models: EmbeddingModel[];
@@ -50,6 +58,24 @@ export interface EmbeddingProvider {
    * merged back into a single OpenAI list response.
    */
   singleTextProtocol?: SingleTextEmbeddingProtocol;
+  /**
+   * Set when the provider is NOT OpenAI-compatible and each model family has its
+   * own invoke body/response shape (Amazon Bedrock). `baseUrl` is then a URL
+   * TEMPLATE containing `{region}` and `{model}` placeholders rather than a
+   * ready-to-use endpoint.
+   */
+  nativeInvokeProtocol?: NativeInvokeEmbeddingProtocol;
+  /**
+   * Credential field holding the bearer token, read from the credentials and then
+   * from `providerSpecificData` before `apiKey`/`accessToken`. GitHub Copilot
+   * rejects the raw OAuth token on its embeddings endpoint and needs the
+   * exchange-derived `copilotToken` instead.
+   */
+  tokenField?: "copilotToken";
+  /** Upstream identity headers sent with every request (the Copilot IDE headers). */
+  identityHeaders?: "github-copilot";
+  /** Wrap a bare string `input` into a one-element array (Copilot answers 400 on a string). */
+  requiresArrayInput?: boolean;
 }
 
 export interface EmbeddingProviderNodeRow {
@@ -82,6 +108,71 @@ export function buildDynamicEmbeddingProvider(node: EmbeddingProviderNodeRow): E
 }
 
 export const EMBEDDING_PROVIDERS: Record<string, EmbeddingProvider> = {
+  /**
+   * Amazon Bedrock — reached through the model-specific `InvokeModel` REST API,
+   * not an OpenAI-compatible endpoint, so it carries `nativeInvokeProtocol`.
+   *
+   * `baseUrl` is a template: `{region}` is filled from the connection's
+   * `providerSpecificData.region` (via `resolveBedrockRegion`, shared with the
+   * Bedrock chat executor) and `{model}` from the requested model id.
+   *
+   * Model availability is REGION-dependent and deliberately not encoded here —
+   * an unavailable model returns Bedrock's own
+   * `The provided model identifier is invalid.` / `on-demand throughput isn't
+   * supported` message, which is relayed verbatim. Verified 2026-09-10:
+   * `titan-embed-image-v1` is absent in ap-northeast-1/ap-southeast-1, and
+   * `cohere.embed-v4:0` rejects on-demand invokes outside
+   * us-east-1/eu-west-1/ap-northeast-1.
+   */
+  bedrock: {
+    id: "bedrock",
+    baseUrl: "https://bedrock-runtime.{region}.amazonaws.com/model/{model}/invoke",
+    authType: "apikey",
+    authHeader: "bearer",
+    nativeInvokeProtocol: "bedrock-invoke",
+    models: [
+      // Titan text — one text per request, fanned out for batched input.
+      {
+        id: "amazon.titan-embed-text-v2:0",
+        name: "Titan Text Embeddings V2",
+        dimensions: 1024,
+        modalities: ["text"],
+      },
+      {
+        id: "amazon.titan-embed-text-v1",
+        name: "Titan Text Embeddings G1",
+        dimensions: 1536,
+        modalities: ["text"],
+      },
+      // Titan multimodal — accepts inputText and/or inputImage.
+      {
+        id: "amazon.titan-embed-image-v1",
+        name: "Titan Multimodal Embeddings G1",
+        dimensions: 1024,
+        modalities: ["text", "image"],
+      },
+      // Cohere — batched texts[] or images[] per request.
+      {
+        id: "cohere.embed-v4:0",
+        name: "Cohere Embed v4",
+        dimensions: 1536,
+        modalities: ["text", "image"],
+      },
+      {
+        id: "cohere.embed-english-v3",
+        name: "Cohere Embed English v3",
+        dimensions: 1024,
+        modalities: ["text", "image"],
+      },
+      {
+        id: "cohere.embed-multilingual-v3",
+        name: "Cohere Embed Multilingual v3",
+        dimensions: 1024,
+        modalities: ["text", "image"],
+      },
+    ],
+  },
+
   cohere: {
     id: "cohere",
     baseUrl: "https://api.cohere.com/v2/embed",
@@ -104,6 +195,14 @@ export const EMBEDDING_PROVIDERS: Record<string, EmbeddingProvider> = {
     models: [{ id: "Qwen/Qwen3-Embedding-8B", name: "Qwen3 Embedding 8B", dimensions: 4096 }],
   },
 
+  hcnsec: {
+    id: "hcnsec",
+    baseUrl: "https://api.hcnsec.cn/v1/embeddings",
+    authType: "apikey",
+    authHeader: "bearer",
+    models: [{ id: "Qwen3-Embedding-8B", name: "Qwen3 Embedding 8B" }],
+  },
+
   openai: {
     id: "openai",
     baseUrl: "https://api.openai.com/v1/embeddings",
@@ -113,6 +212,25 @@ export const EMBEDDING_PROVIDERS: Record<string, EmbeddingProvider> = {
       { id: "text-embedding-3-small", name: "Text Embedding 3 Small", dimensions: 1536 },
       { id: "text-embedding-3-large", name: "Text Embedding 3 Large", dimensions: 3072 },
       { id: "text-embedding-ada-002", name: "Text Embedding Ada 002", dimensions: 1536 },
+    ],
+  },
+
+  // GitHub Copilot serves embeddings on the same host as its chat API. The
+  // request needs the exchanged copilotToken (refreshed by
+  // src/lib/embeddings/copilotToken.ts) and the chat executor's identity headers.
+  // Copilot's catalog serves text-embedding-3-small and ada-002 only:
+  // text-embedding-3-large answers 400 model_not_supported.
+  github: {
+    id: "github",
+    baseUrl: "https://api.githubcopilot.com/embeddings",
+    authType: "oauth",
+    authHeader: "bearer",
+    tokenField: "copilotToken",
+    identityHeaders: "github-copilot",
+    requiresArrayInput: true,
+    models: [
+      { id: "text-embedding-3-small", name: "Text Embedding 3 Small (GitHub)", dimensions: 1536 },
+      { id: "text-embedding-ada-002", name: "Text Embedding Ada 002 (GitHub)", dimensions: 1536 },
     ],
   },
 
@@ -144,6 +262,26 @@ export const EMBEDDING_PROVIDERS: Record<string, EmbeddingProvider> = {
     authType: "apikey",
     authHeader: "bearer",
     models: [{ id: "mistral-embed", name: "Mistral Embed", dimensions: 1024 }],
+  },
+
+  "cloudflare-ai": {
+    id: "cloudflare-ai",
+    baseUrl: "https://api.cloudflare.com/client/v4/accounts/{accountId}/ai/v1/embeddings",
+    authType: "apikey",
+    authHeader: "bearer",
+    models: [
+      { id: "@cf/baai/bge-base-en-v1.5", name: "BGE Base EN v1.5", dimensions: 768 },
+      { id: "@cf/baai/bge-large-en-v1.5", name: "BGE Large EN v1.5", dimensions: 1024 },
+      { id: "@cf/baai/bge-m3", name: "BGE-M3", dimensions: 1024 },
+    ],
+  },
+
+  deapi: {
+    id: "deapi",
+    baseUrl: "https://oai.deapi.ai/v1/embeddings",
+    authType: "apikey",
+    authHeader: "bearer",
+    models: [{ id: "Bge_M3_FP16", name: "BGE-M3 (deAPI)", dimensions: 1024 }],
   },
 
   together: {
@@ -411,12 +549,24 @@ export const EMBEDDING_PROVIDERS: Record<string, EmbeddingProvider> = {
     id: "ollama-local",
     baseUrl: "http://localhost:11434/v1/embeddings",
     authType: "none",
-    authHeader: "none",
+    // Key optional (reverse proxy in front of Ollama): sent as bearer only when configured.
+    authHeader: "bearer",
     models: [
       { id: "embeddinggemma", name: "EmbeddingGemma" },
       { id: "nomic-embed-text", name: "Nomic Embed Text" },
       { id: "bge-m3", name: "BGE M3" },
     ],
+  },
+
+  // Infinity V3 CLI default port (0.0.0.0:3000). Kept equal to LOCAL_PROVIDERS.infinity.localDefault
+  // by tests/unit/local-runtimes-l1.test.ts; a literal avoids a new open-sse → src import.
+  infinity: {
+    id: "infinity",
+    baseUrl: "http://localhost:3000/v1/embeddings",
+    localDefault: "http://localhost:3000/v1",
+    authType: "none",
+    authHeader: "bearer",
+    models: [],
   },
 
   // Issue #6660: Mixedbread AI — OpenAI-compatible /v1/embeddings, free tier
@@ -468,9 +618,27 @@ export const EMBEDDING_PROVIDERS: Record<string, EmbeddingProvider> = {
     authHeader: "bearer",
     models: [{ id: "qwen3-embedding", name: "Qwen3 Embedding", dimensions: 4096 }],
   },
+
+  digitalocean: {
+    id: "digitalocean",
+    baseUrl: "https://inference.do-ai.run/v1/embeddings",
+    authType: "apikey",
+    authHeader: "bearer",
+    models: [{ id: "qwen3-embedding-0.6b", name: "Qwen3 Embedding 0.6B" }],
+  },
+
+  // ParalonCloud — OpenAI-compatible /v1/embeddings behind the chat API key.
+  paraloncloud: {
+    id: "paraloncloud",
+    baseUrl: "https://paraloncloud.com/v1/embeddings",
+    authType: "apikey",
+    authHeader: "bearer",
+    models: [{ id: "multilingual-e5-small", name: "Multilingual E5 Small", dimensions: 384 }],
+  },
 };
 
 const EMBEDDING_PROVIDER_ALIASES: Record<string, string> = {
+  cf: "cloudflare-ai",
   jina: "jina-ai",
   voyage: "voyage-ai",
   // The dashboard stores LM Studio connections under the hyphenated provider
@@ -480,6 +648,8 @@ const EMBEDDING_PROVIDER_ALIASES: Record<string, string> = {
   "lm-studio": "lmstudio",
   llamacpp: "llama-cpp",
   "llama.cpp": "llama-cpp",
+  paralon: "paraloncloud",
+  gh: "github",
 };
 
 /** Family name used by clients; Jina's public SKU is omni-small. */
@@ -518,7 +688,14 @@ function normalizeProviderScopedModelId(providerId: string, modelId: string): st
     return providerScopedModelId;
   }
 
-  return modelId.startsWith(`${providerId}/`) ? modelId.slice(providerId.length + 1) : modelId;
+  if (modelId.startsWith(`${resolvedProvider}/`)) {
+    const unprefixedModelId = modelId.slice(resolvedProvider.length + 1);
+    if (provider?.models.some((model) => model.id === unprefixedModelId)) {
+      return unprefixedModelId;
+    }
+  }
+
+  return modelId;
 }
 
 function toProviderScopedModelId(providerId: string, modelId: string): string {
@@ -549,6 +726,14 @@ function parsePrefixedEmbeddingModel(
   const dynamicExact = dynamicProviders?.find((provider) => provider.id === rawProvider);
   if (dynamicExact) {
     return { provider: rawProvider, model: modelStr.slice(slashIdx + 1) };
+  }
+
+  // The provider-scoped models endpoint exposes Workers AI's native model IDs.
+  if (
+    rawProvider === "@cf" &&
+    EMBEDDING_PROVIDERS["cloudflare-ai"].models.some((model) => model.id === modelStr)
+  ) {
+    return { provider: "cloudflare-ai", model: modelStr };
   }
 
   const resolvedProvider = resolveEmbeddingProviderId(rawProvider);
@@ -660,15 +845,27 @@ export function getEmbeddingDimension(modelStr: string): number | undefined {
  * vector store built on top of the proxy. Models with an *unknown* dimension
  * are ignored (conservative: we never flag a conflict we can't prove).
  */
-export function detectEmbeddingDimensionConflict(modelStrs: string[]): {
+export function detectEmbeddingDimensionConflict(
+  modelStrs: string[],
+  pinnedDimensions?: number
+): {
   conflict: boolean;
   dimensions: Record<string, number>;
   distinct: number[];
 } {
+  const pinned =
+    typeof pinnedDimensions === "number" &&
+    Number.isInteger(pinnedDimensions) &&
+    pinnedDimensions > 0
+      ? pinnedDimensions
+      : undefined;
   const dimensions: Record<string, number> = {};
   for (const modelStr of modelStrs) {
     const dim = getEmbeddingDimension(modelStr);
-    if (typeof dim === "number") dimensions[modelStr] = dim;
+    if (typeof dim !== "number") continue;
+    // Every target receives the pinned `dimensions`, so a model whose native size can be
+    // truncated to it returns vectors of that size. A smaller native size cannot grow.
+    dimensions[modelStr] = pinned !== undefined && dim >= pinned ? pinned : dim;
   }
   const distinct = [...new Set(Object.values(dimensions))].sort((a, b) => a - b);
   return { conflict: distinct.length > 1, dimensions, distinct };

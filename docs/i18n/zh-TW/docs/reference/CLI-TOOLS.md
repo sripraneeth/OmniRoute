@@ -4,15 +4,13 @@
 
 ---
 
-最後更新：2026-08-23
+OmniRoute 整合了分布於三個專用儀表板頁面的三類 CLI 工具：
 
-OmniRoute 整合了三類 CLI 工具，分布於三個專屬的儀表板頁面：
-
-| 頁面             | 路由                    | 概念                                                               | 數量         |
-| ---------------- | ----------------------- | ------------------------------------------------------------------ | ------------ |
-| **CLI 程式碼**   | `/dashboard/cli-code`   | 指向 OmniRoute 的程式設計工具（用戶端 → CLI → OmniRoute → 提供者） | 26           |
-| **CLI 代理程式** | `/dashboard/cli-agents` | 指向 OmniRoute 的自主代理程式（流程相同，但範圍更廣）              | 10           |
-| **ACP 代理程式** | `/dashboard/acp-agents` | OmniRoute 透過 stdio/ACP 產生並作為後端使用的 CLI（反向流程）      | 請參閱登錄表 |
+| 頁面             | 路由                    | 概念                                                                 | 數量         |
+| ---------------- | ----------------------- | -------------------------------------------------------------------- | ------------ |
+| **CLI 程式碼**   | `/dashboard/cli-code`   | 指向 OmniRoute 的程式設計工具（Client → CLI → OmniRoute → Provider） | 26           |
+| **CLI 代理程式** | `/dashboard/cli-agents` | 指向 OmniRoute 的自主代理程式（相同流程，但範圍更廣）                | 11           |
+| **ACP 代理程式** | `/dashboard/acp-agents` | OmniRoute 透過 stdio/ACP 以後端形式啟動的 CLI（反向流程）            | 請參閱註冊表 |
 
 舊版路由會透過 308 重新導向：`/dashboard/cli-tools` → `/dashboard/cli-code`、`/dashboard/agents` → `/dashboard/acp-agents`。
 
@@ -43,10 +41,9 @@ ACP 代理程式（反向產生流程）：
 
 ---
 
-## 使用 `setup-*` 自動設定
+## 使用`setup-*`自動配置
 
-您不必手動編寫每個工具的設定。OmniRoute 針對每個支援的 CLI 提供一個 `setup-*`
-命令，此命令會從執行中的 OmniRoute（本機或遠端）讀取**即時**模型目錄，並將該工具本身的設定寫入您的機器：
+您不必手動編寫每個工具的配置。 OmniRoute為每個受支援的CLI提供一個`setup-*`命令，該命令讀取**居住**從正在運行的OmniRoute （本地或遠端）中取得模型目錄，並將該工具自己的配置寫入您的電腦：
 
 ```bash
 omniroute setup-codex        omniroute setup-claude       omniroute setup-opencode
@@ -54,36 +51,18 @@ omniroute setup-cline        omniroute setup-kilo         omniroute setup-contin
 omniroute setup-cursor       omniroute setup-roo          omniroute setup-crush
 omniroute setup-goose        omniroute setup-qwen         omniroute setup-aider
 omniroute setup-5dive        omniroute setup-zed
+omniroute setup-whycodes
 ```
 
-每個命令都接受 `--remote <url> --api-key <key>`（設定本機工具以連線至遠端
-OmniRoute）、`--dry-run`（只預覽而不寫入）及 `--port`。不支援自動探索模型的工具（Cline、Kilo、Roo、Goose、Aider、Qwen、5dive）接受
-`--model <id>`（非互動式執行時也可使用 `--yes`）。`setup-5dive` 是唯一不會在
-`$HOME` 下寫入內容的設定流程：它會在機群主機上寫入由 root 擁有的驗證設定檔，以設定 5dive 代理程式機群，因此會透過 `sudo`
-重新執行，而且本身不支援遠端模式。若要啟動 CLI、注入正確的環境變數且完全不寫入任何設定，請使用通用的
-`omniroute run <target>` 啟動器（claude、codex、aider、goose、opencode、qwen、
-gemini——目標及別名來自 `bin/cli/cli-manifest.mjs`）；舊版的各工具專用啟動器 `omniroute launch`（Claude Code）及 `omniroute launch-codex`
-（Codex）仍可使用。Gemini CLI 僅支援啟動：它是 `omniroute run`
-的目標，但沒有 `setup-*`/`configure` 設定流程。
+每個都接受`--remote <url> --api-key <key>` （針對遠端OmniRoute配置本機工具）、 `--dry-run` （無需編寫即可預覽）和`--port`。沒有模型自動發現的工具（Cline、 Kilo、 Roo、 Goose、 Aider、 Qwen、 5dive、 WhyCodes）採用`--model <id>` （以及用於非互動式運行的`--yes` ）。 `setup-5dive`是不在`$HOME`下編寫的配方：它透過在艦隊主機上寫入 root 擁有的身份驗證設定檔來配置 5dive 代理艦隊，因此它透過`sudo`重新執行，並且沒有自己的遠端模式。要在註入正確的環境且根本不編寫配置的情況下啟動CLI ，請使用通用`omniroute run <target>`啟動器（claude、codex、aider、goose、opencode、qwen、gemini、whycodes - 目標和別名來自`bin/cli/cli-manifest.mjs`）；舊版每個工具啟動器`omniroute launch` （Claude代碼）和`omniroute launch-codex` Codex可用。 Gemini CLI僅啟動：它是`omniroute run`目標，但沒有`setup-*`/`configure`配方。
 
-> **完整參考資料：**主表——包括每個命令會寫入哪些內容、所有旗標、
-> 本機與遠端模式的差異，以及哪些工具需要 `/v1` 後綴——位於
-> **[CLI 整合](../guides/CLI-INTEGRATIONS.md)**。
+> **完整參考：**主表——每個命令寫入的內容、每個標誌、本地與遠端以及哪些工具需要`/v1`後綴——位於**[CLI集成](../guides/CLI-INTEGRATIONS.md)**。
 
-### 在容器內執行這些命令
+### 在容器內運行它們
 
-在 OmniRoute 容器內執行的 `setup-*` 命令會寫入容器本身的家目錄，而主機上的 CLI 不會讀取該目錄，且該目錄會隨容器消失。
-OmniRoute 會偵測這種情況並以結束碼 `2` 結束，同時提供操作說明，而不會進行寫入。後續有兩種受支援的做法——在主機上安裝 CLI，並使用
-`omniroute connect` 連線至容器；或繫結掛載設定目錄並設定
-`CLI_CONFIG_HOME`（compose 的 `host` 設定檔）。每個 `setup-*` 命令，以及
-`omniroute configure` 和 `omniroute config set`，都接受
-`--allow-container-write`；若您實際上就是要設定容器本身的 CLI，便可使用此旗標；伺服器則可使用
-`OMNIROUTE_ALLOW_CONTAINER_CONFIG_WRITE=true` 達到相同效果。請參閱
-[Docker 指南 → 設定主機 CLI 工具](../guides/DOCKER_GUIDE.md#configuring-host-cli-tools-when-omniroute-runs-in-docker)。
+在OmniRoute容器內執行的`setup-*`指令會寫入容器自己的 home，主機CLI不會讀取該 home，而這個指令會隨容器一起消失。 OmniRoute偵測到這一點並使用指令而不是寫入退出`2` 。有兩種支援的方法 — 在主機上安裝CLI ，在容器上安裝`omniroute connect` ，或綁定掛載設定目錄並設定`CLI_CONFIG_HOME` （撰寫`host`設定檔）。每個`setup-*`命令，加上`omniroute configure`和`omniroute config set`，在配置容器自己的CLIs時接受`--allow-container-write`是您實際的意思； `OMNIROUTE_ALLOW_CONTAINER_CONFIG_WRITE=true`對伺服器做同樣的事情。請參閱[Docker指南→配置主機CLI工具](../guides/DOCKER_GUIDE.md#configuring-host-cli-tools-when-omniroute-runs-in-docker)。
 
-儀表板的**套用端點**（`POST /api/cli-tools/apply`）會執行相同的防護措施：在容器中，如果寫入目標不是從主機繫結掛載，則會回應 **`422`**，並包含 `containerEphemeralTarget: true`、安全的錯誤文字，以及——對於具有主機設定流程的工具（claude、codex、opencode、cline、
-kilo、continue）——一個可改在主機上執行的 `hostSetupCommand`（例如 `omniroute setup-opencode`）；不會寫入任何內容。`dryRun: true` 在容器模式下仍可正常運作，並會回傳經遮蔽的預覽內容與目標路徑，而不會修改磁碟。預覽內容並不是可供複製或匯入的憑證設定。請在主機上使用原始的工具／基礎 URL／API 金鑰／模型輸入來套用設定，或使用所指示的主機端設定命令。關於預覽標頭及請求合約，請參閱 [CLI 設定安全性](../security/CLI-CONFIGURATION.md)。此行為是刻意設計的，並由
-`tests/unit/api/cli-tools/apply-container-guard.test.ts` 進行迴歸防護——絕不可為了「修正」422 而移除此防護。
+儀表板的**應用端點**(`POST /api/cli-tools/apply`) 強制執行相同的保護：在容器中，目標未從主機答案綁定安裝的寫入**`422`**使用`containerEphemeralTarget: true`，安全錯誤文字，以及 - 對於具有主機配方的工具（claude、codex、opencode、cline、kilo、 continue） - 在主機上運行的`hostSetupCommand` （例如`omniroute setup-opencode`）；什麼也沒寫。 `dryRun: true`繼續在容器模式下工作，並傳回經過編輯的預覽+目標路徑，而無需接觸磁碟。預覽內容不是要複製或匯入的帶有憑證的配置。應用主機上的原始tool/base URL/API key/model輸入，或使用指示的主機端設定指令。請參閱預覽標頭和請求合約的[CLI配置安全性](../security/CLI-CONFIGURATION.md)。這種行為是故意的，並且由`tests/unit/api/cli-tools/apply-container-guard.test.ts`進行回歸保護——永遠不要透過刪除保護來「修復」422。
 
 ---
 
@@ -126,59 +105,61 @@ kilo、continue）——一個可改在主機上執行的 `hostSetupCommand`（�
 
 ---
 
-## 1. CLI Code 的目錄（27 項工具）
+## 1. CLI代碼目錄（28個工具）
 
-所有顯示於 `/dashboard/cli-code` 的工具。`baseUrlSupport: none` 的工具會透過 MITM 或手動指南連接，而不是使用自訂基礎 URL：
+`/dashboard/cli-code`中出現的所有工具。那些帶有`baseUrlSupport: none`連接通過MITM或手動指南而不是自訂基礎URL：
 
-| id           | name                    | vendor              | baseUrlSupport | configType     | acpSpawnable |
-| ------------ | ----------------------- | ------------------- | -------------- | -------------- | ------------ |
-| claude       | Claude Code             | Anthropic           | full           | env            | true         |
-| codex        | OpenAI Codex CLI        | OpenAI              | full           | custom         | true         |
-| zcode        | ZCode (GLM Coding Plan) | Z.ai                | none           | custom         | false        |
-| cline        | Cline                   | OSS (ex-Claude Dev) | full           | custom         | true         |
-| kilo         | Kilo Code               | Kilo-Org            | full           | custom         | false        |
-| roo          | Roo Code                | Roo (OSS)           | full           | guide          | false        |
-| continue     | Continue                | continue.dev        | full           | guide          | false        |
-| aider        | Aider                   | OSS (P. Gauthier)   | full           | guide          | true         |
-| forge        | ForgeCode               | Antinomy HQ         | full           | custom         | true         |
-| jcode        | jcode                   | 1jehuang (OSS)      | full           | custom         | false        |
-| deepseek-tui | DeepSeek TUI            | Hunter Bown (OSS)   | full           | custom         | false        |
-| codewhale    | CodeWhale               | Hmbown (OSS)        | full           | custom         | false        |
-| opencode     | OpenCode                | Anomaly (ex-SST)    | full           | guide          | true         |
-| droid        | Factory Droid           | Factory AI          | partial        | guide          | false        |
-| copilot      | GitHub Copilot CLI      | GitHub/MS           | full           | custom         | false        |
-| cursor-cli   | Cursor CLI              | Anysphere           | partial        | guide          | true         |
-| smelt        | Smelt                   | leonardcser (OSS)   | full           | custom         | false        |
-| pi           | Pi (pi-coding-agent)    | M. Zechner (OSS)    | full           | custom         | false        |
-| grok-build   | Grok Build              | xAI                 | full           | custom         | false        |
-| crush        | Crush                   | OSS (Charm)         | full           | custom         | false        |
-| qwen         | Qwen Code               | Alibaba             | full           | guide          | true         |
-| zed          | Zed                     | Zed Industries      | full           | guide          | false        |
-| cursor       | Cursor                  | Anysphere           | none           | guide          | false        |
-| antigravity  | Antigravity             | Google              | none           | mitm           | false        |
-| hermes       | Hermes                  | Nous Research       | none           | guide          | false        |
-| kiro         | Kiro AI                 | Amazon              | none           | mitm           | false        |
-| custom       | Custom CLI              | —                   | full           | custom-builder | false        |
+| ID           | 姓名                  | 小販                  | baseUrlSupport | configType   | acpSpawnable |
+| ------------ | --------------------- | --------------------- | -------------- | ------------ | ------------ |
+| 克勞德       | Claude代碼            | Anthropic             | 滿的           | 環境         | 真的         |
+| 法典         | OpenAI Codex CLI      | OpenAI                | 滿的           | 風俗         | 真的         |
+| 零碼         | ZCode （GLM編碼計劃） | 愛                    | 沒有任何       | 風俗         | 錯誤的       |
+| 克萊因       | Cline                 | OSS （前克勞德·戴夫） | 滿的           | 風俗         | 真的         |
+| 公斤         | 基洛程式碼            | 基洛組織              | 滿的           | 風俗         | 錯誤的       |
+| 袋鼠         | 袋鼠程式碼            | 袋鼠 (OSS)            | 滿的           | 指導         | 錯誤的       |
+| 繼續         | 繼續                  | 繼續.dev              | 滿的           | 指導         | 錯誤的       |
+| 助理         | 艾德爾                | OSS （P.高蒂爾）      | 滿的           | 指導         | 真的         |
+| 鍛造         | ForgeCode             | HQ                    | 滿的           | 風俗         | 真的         |
+| 程式碼       | 程式碼                | 1傑黃 (OSS)           | 滿的           | 風俗         | 錯誤的       |
+| 深度搜尋-tui | DeepSeek TUI          | 獵人弓 (OSS)          | 滿的           | 風俗         | 錯誤的       |
+| 碼鯨         | CodeWhale             | 赫姆本 (OSS)          | 滿的           | 風俗         | 錯誤的       |
+| 開放程式碼   | OpenCode              | 異常（前 SST）        | 滿的           | 指導         | 真的         |
+| 機器人       | 工廠機器人            | 工廠AI                | 部分的         | 指導         | 錯誤的       |
+| 副駕駛       | GitHub Copilot CLI    | GitHub/MS             | 滿的           | 風俗         | 錯誤的       |
+| 遊標 CLI     | Cursor CLI            | 任何領域              | 部分的         | 指導         | 真的         |
+| 冶煉         | 冶煉                  | 倫納德塞爾 (OSS)      | 滿的           | 風俗         | 錯誤的       |
+| 圓周率       | Pi（pi 編碼代理）     | M.澤克納（OSS）       | 滿的           | 風俗         | 錯誤的       |
+| 格羅克構建   | Grok構建              | xAI                   | 滿的           | 風俗         | 錯誤的       |
+| 壓碎         | 壓碎                  | OSS （魅力）          | 滿的           | 風俗         | 錯誤的       |
+| 麴           | Qwen代碼              | Alibaba               | 滿的           | 指導         | 真的         |
+| 開放克勞德   | OpenClaude            | 吉特勞布（OSS）       | 滿的           | 指導         | 錯誤的       |
+| 澤德         | Zed                   | Zed實業               | 滿的           | 指導         | 錯誤的       |
+| 游標         | Cursor                | 任何領域              | 沒有任何       | 指導         | 錯誤的       |
+| 反重力       | Antigravity           | Google                | 沒有任何       | 中間人       | 錯誤的       |
+| 愛馬仕       | 赫爾墨斯              | 諾斯研究              | 沒有任何       | 指導         | 錯誤的       |
+| 基羅         | Kiro AI               | Amazon                | 沒有任何       | 中間人       | 錯誤的       |
+| 風俗         | 客製化CLI             | —                     | 滿的           | 客製化建造者 | 錯誤的       |
 
-`baseUrlSupport: "partial"` 的工具會在儀表板卡片中顯示「⚠ 部分支援基礎 URL」徽章。
+使用`baseUrlSupport: "partial"`的工具會在儀表闆卡中顯示徽章「⚠ Base URL parcial」。
 ---
 
-## 2. CLI 代理程式目錄（10 項工具）
+## CLI代理目錄（11個工具）
 
-顯示於 `/dashboard/cli-agents` 中的自主代理程式：
+`/dashboard/cli-agents`中出現的自主代理：
 
-| id           | 名稱             | 提供者                   | 基礎 URL 支援 | 可由 ACP 產生 |
-| ------------ | ---------------- | ------------------------ | ------------- | ------------- |
-| hermes-agent | Hermes Agent     | Nous Research            | full          | false         |
-| openclaw     | OpenClaw         | OSS（P. Steinberger）    | full          | true          |
-| goose        | Goose            | Block / Linux Foundation | full          | true          |
-| interpreter  | Open Interpreter | OSS                      | full          | true          |
-| warp         | Warp AI          | Warp Inc.                | partial       | true          |
-| agent-deck   | Agent Deck       | asheshgoplani（OSS）     | full          | false         |
-| omp          | Oh My Pi         | OSS                      | full          | true          |
-| letta        | Letta CLI        | Letta                    | full          | false         |
-| prime-agent  | Prime Agent      | Prime Intellect（OSS）   | full          | false         |
-| 5dive        | 5dive            | OSS（5dive-ai）          | full          | false         |
+| ID         | 姓名         | 小販                 | 基本Url支持 | acp可生成 |
+| ---------- | ------------ | -------------------- | ----------- | --------- |
+| 愛馬仕代理 | 愛馬仕代理   | 諾斯研究             | 滿的        | 錯誤的    |
+| 開爪       | OpenClaw     | OSS （P.斯坦伯格）   | 滿的        | 真的      |
+| 鵝         | 鵝           | 區塊 / Linux基金會   | 滿的        | 真的      |
+| 口譯員     | 打開解釋器   | OSS                  | 滿的        | 真的      |
+| 經         | Warp AI      | Warp公司             | 部分的      | 真的      |
+| 代理平台   | 特工套牌     | 阿什什戈普拉尼 (OSS) | 滿的        | 錯誤的    |
+| 奧普       | 喔我的圓周率 | OSS                  | 滿的        | 真的      |
+| 萊塔       | 萊塔CLI      | 萊塔                 | 滿的        | 錯誤的    |
+| 主要代理人 | 首席經紀人   | 原始智力 (OSS)       | 滿的        | 錯誤的    |
+| 5次潛水    | 5次潛水      | OSS (5dive-ai)       | 滿的        | 錯誤的    |
+| 原因碼     | WhyCodes     | 為什麼選擇公司       | 滿的        | 錯誤的    |
 
 ---
 
@@ -237,22 +218,22 @@ interface ToolBatchStatus {
 
 ---
 
-## 6. 新工具的設定處理常式
+## 6. 新工具的設定處理程序
 
-具有 `configType: "custom"` 的新工具會使用專用的設定 API 路由：
+`configType: "custom"`的新工具有專門的設定API路由：
 
-| 路由                                        | 工具                                                             |
-| ------------------------------------------- | ---------------------------------------------------------------- |
-| `POST /api/cli-tools/forge-settings`        | ForgeCode (.forge.toml)                                          |
-| `POST /api/cli-tools/jcode-settings`        | jcode（--base-url 旗標）                                         |
-| `POST /api/cli-tools/deepseek-tui-settings` | DeepSeek TUI（OPENAI_BASE_URL，舊版）                            |
-| `POST /api/cli-tools/codewhale-settings`    | CodeWhale（OPENAI_BASE_URL，主要設定 + 舊版 `~/.deepseek` 同步） |
-| `POST /api/cli-tools/smelt-settings`        | Smelt                                                            |
-| `POST /api/cli-tools/pi-settings`           | Pi 程式設計代理                                                  |
-| `POST /api/cli-tools/grok-build-settings`   | Grok Build（~/.grok/config.toml、`[model.omniroute]`）           |
-| `POST /api/cli-tools/qwen-settings`         | Qwen Code（`~/.qwen/settings.json` + 專用 `.env` 金鑰）          |
+| 路線                                        | 工具                                                          |
+| ------------------------------------------- | ------------------------------------------------------------- |
+| `POST /api/cli-tools/forge-settings`        | ForgeCode (.forge.toml)                                       |
+| `POST /api/cli-tools/jcode-settings`        | jcode（--base-url標誌）                                       |
+| `POST /api/cli-tools/deepseek-tui-settings` | DeepSeek TUI （OPENAI_BASE_URL，遺留）                        |
+| `POST /api/cli-tools/codewhale-settings`    | CodeWhale （OPENAI_BASE_URL、主要+遺留`~/.deepseek`同步）     |
+| `POST /api/cli-tools/smelt-settings`        | 冶煉                                                          |
+| `POST /api/cli-tools/pi-settings`           | Pi編碼劑（`~/.pi/agent/models.json`， `providers.omniroute`） |
+| `POST /api/cli-tools/grok-build-settings`   | Grok建構 (~grok/config.toml, `[model.omniroute]`)             |
+| `POST /api/cli-tools/qwen-settings`         | Qwen代碼（`~/.qwen/settings.json` +專用`.env`鑰）             |
 
-所有路由皆使用 `sanitizeErrorMessage()` 產生錯誤回應（硬性規則 #12）。
+所有路由都使用`sanitizeErrorMessage()`進行錯誤回應（硬規則 #12）。
 
 ---
 
@@ -309,21 +290,21 @@ interface ToolBatchStatus {
 
 ---
 
-## 9. 快速開始
+## 9. 快速啟動
 
-### 步驟 1 — 取得 OmniRoute API 金鑰
+### 步驟 1 —取得OmniRoute API密鑰
 
-1. 開啟 `/dashboard/api-manager` → **建立 API 金鑰**
-2. 為其命名（例如 `cli-tools`）並選取所有權限
-3. 複製金鑰 — 下方每個 CLI 都會用到它
+1. 打開`/dashboard/api-manager` →**建立API密鑰**
+2. 為其命名（例如`cli-tools`）並選擇所有權限
+3. 複製密鑰—下面的每個CLI都需要它
 
-> 您的金鑰格式如下：`sk-xxxxxxxxxxxxxxxx-xxxxxxxxx`
+> 您的金鑰如下所示： `sk-xxxxxxxxxxxxxxxx-xxxxxxxxx`
 
 ---
 
-### 步驟 2 — 安裝 CLI 工具
+### 步驟2 —安裝CLI工具
 
-所有基於 npm 的工具都需要 Node.js 22.22.2+ 或 24.x：
+所有基於 npm 的工具都需要Node.js 22.22.2 +或 24.x：
 
 ```bash
 # Claude Code (Anthropic)
@@ -344,58 +325,57 @@ npm install -g kilocode
 # Qwen Code
 npm install -g @qwen-code/qwen-code
 
-# Google Gemini CLI（可透過 `omniroute run gemini` 啟動 → /v1beta 介面）
+# Google Gemini CLI (launchable via `omniroute run gemini` → /v1beta surface)
 npm install -g @google/gemini-cli
 
 # Aider
 pip install aider-chat
 
 # Smelt
-cargo install smelt  # 基於 Rust
+cargo install smelt  # Rust-based
 
-# Pi 程式設計代理
-# 安裝方式請參閱 https://github.com/zechnerj/pi-coding-agent
+# Pi coding agent
+npm install -g --ignore-scripts @earendil-works/pi-coding-agent
 
 # jcode
-# 安裝方式請參閱 https://github.com/1jehuang/jcode
+# see https://github.com/1jehuang/jcode for install
 ```
 
 ---
 
-### 步驟 3 — 透過儀表板設定
+### 步驟 3 —透過儀表板配置
 
-1. 前往 `http://localhost:20128/dashboard/cli-code`
-2. 在工具網格中找到您的工具
-3. 按一下卡片以開啟工具詳細資料頁面
-4. 選取您的 API 金鑰與基礎 URL
-5. 按一下 **套用設定**，或複製手動設定片段
+1. 前往`http://localhost:20128/dashboard/cli-code`
+2. 在網格中找到您的工具
+3. 點擊卡片開啟工具詳情頁面
+4. 選擇您的API鑰和基礎URL
+5. 點選**應用程式配置**或複製手動設定片段
 
 ---
 
-### 步驟 4 — 設定全域環境變數
+### 步驟4 —設定全域環境變數
 
 ```bash
-# OmniRoute 通用端點
+# OmniRoute Universal Endpoint
 export OPENAI_BASE_URL="http://localhost:20128/v1"
 export OPENAI_API_KEY="sk-your-omniroute-key"
 export ANTHROPIC_BASE_URL="http://localhost:20128"
 export ANTHROPIC_AUTH_TOKEN="sk-your-omniroute-key"
-# Gemini CLI 會從根路徑讀取 GOOGLE_GEMINI_BASE_URL（其 SDK 會自行附加 /v1beta/...）
+# Gemini CLI reads GOOGLE_GEMINI_BASE_URL at the ROOT (its SDK appends /v1beta/... itself)
 export GOOGLE_GEMINI_BASE_URL="http://localhost:20128"
 export GEMINI_API_KEY="sk-your-omniroute-key"
 ```
 
-> 若使用**遠端伺服器**，請將 `localhost:20128` 替換為伺服器 IP 或網域，
-> 例如 `http://<your-server-ip>:20128`。
+> 對於一個**遠端伺服器**將`localhost:20128`替換為伺服器IP或網域，例如`http://<your-server-ip>:20128`。
 
 ---
 
-### 步驟 4 — 設定各項工具
+### 步驟 4 —設定每個工具
 
-#### Claude Code
+#### Claude代碼
 
 ```bash
-# 建立 ~/.claude/settings.json：
+# Create ~/.claude/settings.json:
 mkdir -p ~/.claude && cat > ~/.claude/settings.json << EOF
 {
   "env": {
@@ -406,7 +386,7 @@ mkdir -p ~/.claude && cat > ~/.claude/settings.json << EOF
 EOF
 ```
 
-Claude Code 請使用統一的 Anthropic 閘道根路徑。請勿在此附加 `/v1`。
+Claude程式碼使用統一的Anthropic網關根。不要在此處附加`/v1` 。
 
 **測試：** `claude "say hello"`
 
@@ -414,10 +394,7 @@ Claude Code 請使用統一的 Anthropic 閘道根路徑。請勿在此附加 `/
 
 #### OpenAI Codex
 
-新版 Codex (v0.137+) 僅讀取 `~/.codex/config.toml` — 舊版
-`config.yaml` 屬於舊有的 npm CLI，且會被直接忽略而不顯示任何提示。API
-金鑰應保留在 `OMNIROUTE_API_KEY` 環境變數（`env_key`）中，絕不要
-寫入檔案內：
+現代Codex (v0.137 +) 僅讀取`~/.codex/config.toml` —舊`config.yaml`屬於舊版 npm CLI並被默默忽略。 API密鑰保留在`OMNIROUTE_API_KEY`環境變數 (`env_key`) 中，而不是在檔案中：
 
 ```bash
 mkdir -p ~/.codex && cat > ~/.codex/config.toml << EOF
@@ -432,7 +409,7 @@ EOF
 export OMNIROUTE_API_KEY="sk-your-omniroute-key"
 ```
 
-完整參考資料（設定檔、`wire_api`、內容視窗）：[CODEX-CLI-CONFIGURATION.md](../guides/CODEX-CLI-CONFIGURATION.md)。
+完整參考（設定檔、 `wire_api`、上下文視窗）： [CODEX-CLI-CONFIGURATION.md](../guides/CODEX-CLI-CONFIGURATION.md) 。
 
 **測試：** `codex "what is 2+2?"`
 
@@ -465,14 +442,44 @@ EOF
 
 **測試：** `opencode`
 
-> 使用 `opencode run "your prompt" --model omniroute/claude-sonnet-4-5-thinking --variant high`
-> 來傳送思考變體。
+> 使用`opencode run "your prompt" --model omniroute/claude-sonnet-4-5-thinking --variant high`發送思維變體。
 
 ---
 
-#### Cline（CLI 或 VS Code）
+#### Pi編碼劑
 
-**CLI 模式：**
+使用`npm install -g --ignore-scripts @earendil-works/pi-coding-agent`安裝官方 Pi Coding Agent 套件。 Pi 從`~/.pi/agent/models.json`讀取自訂提供者；設定`PI_CODING_AGENT_DIR`移動整個代理目錄。儀表板遵循該覆蓋。 Pi 不會從自訂端點發現模型，因此OmniRoute使用 Pi 的`openai-completions` API和OmniRoute OpenAI 相容`/v1`端點在`models[]`中寫入所選模型。
+
+在**CLI工具→ Pi** ，選擇端點、 API鑰和模型，查看提供者預覽，然後套用。預覽是一個提供者片段：在手動配置 Pi 時將`providers.omniroute`合併到現有的`models.json`中，以便其他提供者和設定保持不變。
+
+```json
+{
+  "$schema": "https://pi.dev/schemas/models.schema.json",
+  "providers": {
+    "omniroute": {
+      "baseUrl": "http://localhost:20128/v1",
+      "api": "openai-completions",
+      "apiKey": "sk-your-omniroute-key",
+      "omnirouteManaged": true,
+      "models": [{ "id": "auto/best-coding", "name": "auto/best-coding" }]
+    }
+  }
+}
+```
+
+當您開啟`/model`時，Pi 會重新載入`models.json` 。使用您選擇的提供者 ID 和模型 ID 測試配置的路由：
+
+```bash
+pi --provider omniroute --model auto/best-coding --print "Reply with a short greeting."
+```
+
+參考資料： [Pi 模型和自訂提供者](https://github.com/earendil-works/pi/blob/main/packages/coding-agent/docs/models.md)、 [Pi 環境變數](https://github.com/earendil-works/pi/blob/main/packages/coding-agent/docs/environment-variables.md)、 [Pi 安裝說明](https://github.com/earendil-works/pi/blob/main/packages/coding-agent/README.md)。
+
+---
+
+#### Cline （CLI或VS代碼）
+
+**CLI模式：**
 
 ```bash
 mkdir -p ~/.cline/data && cat > ~/.cline/data/globalState.json << EOF
@@ -484,22 +491,21 @@ mkdir -p ~/.cline/data && cat > ~/.cline/data/globalState.json << EOF
 EOF
 ```
 
-**VS Code 模式：**
-Cline 擴充功能設定 → API 提供者：`OpenAI Compatible` → 基礎 URL：`http://localhost:20128/v1`
+**VS代碼模式：** Cline擴充設定→ API提供者： `OpenAI Compatible` →基礎URL： `http://localhost:20128/v1`
 
-或者使用 OmniRoute 儀表板 → **CLI 工具 → Cline → 套用設定**。
+或使用OmniRoute儀表板→**CLI工具→ Cline →應用程式配置**。
 
 ---
 
-#### KiloCode（CLI 或 VS Code）
+#### KiloCode （CLI或VS代碼）
 
-**CLI 模式：**
+**CLI模式：**
 
 ```bash
 kilocode --api-base http://localhost:20128/v1 --api-key sk-your-omniroute-key
 ```
 
-**VS Code 設定：**
+**VS代碼設定：**
 
 ```json
 {
@@ -508,13 +514,13 @@ kilocode --api-base http://localhost:20128/v1 --api-key sk-your-omniroute-key
 }
 ```
 
-或者使用 OmniRoute 儀表板 → **CLI 工具 → KiloCode → 套用設定**。
+或使用OmniRoute儀表板→**CLI工具→ KiloCode →應用程式配置**。
 
 ---
 
-#### Continue（VS Code 擴充功能）
+#### 繼續（VS代碼擴充）
 
-編輯 `~/.continue/config.yaml`：
+編輯`~/.continue/config.yaml`：
 
 ```yaml
 models:
@@ -526,20 +532,20 @@ models:
     default: true
 ```
 
-編輯後請重新啟動 VS Code。
+編輯完成後重啟VS程式碼。
 
 ---
 
-#### VS Code Insiders (`chatLanguageModels.json`)
+#### VS代碼內部人士 (`chatLanguageModels.json`)
 
-當 VS Code Insiders 已設定自訂端點模型，而您希望 OmniRoute 無需自訂標頭欄位即可運作時，請使用此方式。
+當VS Code Insiders 配置為自訂端點模型並且您希望OmniRoute在沒有自訂標頭欄位的情況下工作時，請使用此選項。
 
-**建議位置：**
+**推薦地點：**
 
-- Linux：`~/.config/Code - Insiders/User/chatLanguageModels.json`
-- Windows：`%APPDATA%/Code - Insiders/User/chatLanguageModels.json`
+- Linux: `~/.config/Code - Insiders/User/chatLanguageModels.json`
+- Windows: `%APPDATA%/Code - Insiders/User/chatLanguageModels.json`
 
-**使用權杖化 OmniRoute 別名的範例：**
+**使用標記化OmniRoute別名的範例：**
 
 ```json
 [
@@ -561,91 +567,90 @@ models:
 ]
 ```
 
-**注意事項：**
+**筆記：**
 
-- 將 `sk-your-omniroute-key` 替換為在 OmniRoute 中建立的 API 金鑰。
-- `url` 欄位應指向 `/api/v1/vscode/{token}/chat/completions`。
-- `modelsUrl` 欄位應指向 `/api/v1/vscode/{token}/models`。
-- 當用戶端支援自訂標頭時，建議優先使用一般的 `/v1` + Bearer 標頭流程。
-- 內嵌於 URL 的權杖是相容性備援方案，且可能會出現在編輯器日誌或代理伺服器歷程記錄中。
+- 將`sk-your-omniroute-key`替換為OmniRoute中所建立的API鑰。
+- `url`欄位應指向`/api/v1/vscode/{token}/chat/completions`。
+- `modelsUrl`欄位應指向`/api/v1/vscode/{token}/models`。
+- 當客戶端支援自訂標頭時，首選正常的`/v1` +承載標頭流。
+- URL 嵌入令牌是一種相容性回退，可能會出現在編輯器日誌或代理程式歷史記錄中。
 
 ---
 
 #### Kiro CLI (Amazon)
 
 ```bash
-# 登入您的 AWS/Kiro 帳戶：
+# Login to your AWS/Kiro account:
 kiro-cli login
 
-# 此 CLI 使用其自身的驗證機制——Kiro CLI 本身不需要使用 OmniRoute 作為後端。
-# 其他工具則可搭配 OmniRoute 使用 kiro-cli。
+# The CLI uses its own auth — OmniRoute is not needed as backend for Kiro CLI itself.
+# Use kiro-cli alongside OmniRoute for other tools.
 kiro-cli status
 ```
 
-若使用 **Kiro IDE** 桌面應用程式，請使用 OmniRoute 所公開的 MITM 端點，
-其位置在 `/dashboard/cli-tools → Kiro`。
+對於**Kiro IDE**桌面應用程序，使用OmniRoute在`/dashboard/cli-tools → Kiro`下公開的MITM端點。
 
 ---
 
 ## 10. 內部 OmniRoute CLI
 
-`omniroute` 二進位檔提供伺服器生命週期、設定、診斷及提供者管理等指令。進入點：`bin/omniroute.mjs`。
+`omniroute` 二進位檔提供伺服器生命週期、設定、診斷和提供者管理命令。進入點：`bin/omniroute.mjs`。
 
 ```bash
-omniroute                              # 啟動伺服器（預設連接埠為 20128）
+omniroute                              # 啟動伺服器（預設連接埠 20128）
 omniroute setup                        # 互動式設定精靈
-omniroute doctor                       # 檢查設定、資料庫、連接埠及執行環境
+omniroute doctor                       # 檢查設定、資料庫、連接埠、執行環境
 omniroute providers list               # 已設定的提供者連線
-omniroute providers test-all           # 測試每個使用中的連線
+omniroute providers test-all           # 測試每個作用中的連線
 omniroute reset-password               # 重設管理員密碼
-omniroute logs                         # 串流顯示請求日誌
+omniroute logs                         # 串流要求記錄
 omniroute health                       # 詳細健康狀態（斷路器、快取、記憶體）
-omniroute --version                    # 輸出版本
-omniroute --help                       # 顯示所有指令
+omniroute --version                    # 顯示版本
+omniroute --help                       # 顯示所有命令
 ```
 
 ### 設定與初始化
 
 ```bash
 omniroute setup                        # 互動式設定精靈
-omniroute setup --non-interactive      # CI／自動化模式（讀取環境變數與旗標）
+omniroute setup --non-interactive      # CI/自動化模式（讀取環境變數與旗標）
 omniroute setup --password '<value>'   # 直接設定管理員密碼
 omniroute setup --add-provider \
   --provider openai \
   --api-key '<value>' \
-  --test-provider                      # 一次完成新增及測試提供者
+  --test-provider                      # 一次新增並測試提供者
 ```
 
-非互動式設定可辨識的環境變數：
+非互動式設定所識別的環境變數：
 
-| 變數                | 用途                                                          |
+| Var                 | Purpose                                                       |
 | ------------------- | ------------------------------------------------------------- |
-| `OMNIROUTE_API_KEY` | 提供者 API 金鑰（透過 Commander `.env()` 繫結至 `--api-key`） |
+| `OMNIROUTE_API_KEY` | 提供者 API 金鑰（透過 Commander `.env()` 綁定至 `--api-key`） |
 | `DATA_DIR`          | 覆寫 OmniRoute 資料目錄                                       |
 
-所有其他非互動式輸入都透過旗標傳遞，而非環境變數：
+所有其他非互動式輸入都會以旗標傳遞，而非環境變數：
 `--password`、`--provider`、`--provider-name`、`--provider-base-url`、`--default-model`
-（請參閱上方的 `omniroute setup` 選項）。
+（請參閱上述 `omniroute setup` 選項）。
 
 ### 診斷
 
 ```bash
-omniroute doctor                       # 檢查設定、資料庫、連接埠、執行環境、記憶體及存活狀態
+omniroute doctor                       # 檢查設定、資料庫、連接埠、執行環境、記憶體、存活狀態
 omniroute doctor --json                # 機器可讀的 JSON
-omniroute doctor --no-liveness         # 略過 HTTP 健康狀態探測
+omniroute doctor --no-liveness         # 略過 HTTP 健康探測
 omniroute doctor --host 0.0.0.0        # 覆寫存活狀態主機
-omniroute doctor --liveness-url <url>  # 覆寫完整的健康狀態端點 URL
+omniroute doctor --liveness-url <url>  # 覆寫完整健康端點 URL
 ```
 
-doctor 會執行下列檢查：`設定`、`資料庫`、`儲存空間／加密`、
-`連接埠可用性`、`Node 執行環境`、`原生二進位檔`（better-sqlite3）、
-`記憶體`及`伺服器存活狀態`。若任何檢查結果為 `fail`，程式將以非零狀態碼結束。
+doctor 會執行以下檢查：`Config`、`Database`、`Storage/encryption`、
+`Port availability`、`Node runtime`、`Native binary`（better-sqlite3）、
+`Memory` 和 `Server liveness`。如果任何檢查結果為 `fail`，則會以非零狀態結束。
 
 ### 提供者管理
 
 ```bash
 omniroute providers available                       # OmniRoute 提供者目錄
-omniroute providers available --search openai       # 依 ID／名稱／別名／類別篩選目錄
+omniroute providers available --search openai       # 依 id/name/alias/category 篩選目錄
 omniroute providers available --category api-key    # 依類別篩選（api-key、oauth、free、...）
 omniroute providers available --json                # 機器可讀的 JSON
 
@@ -653,7 +658,7 @@ omniroute providers list                            # 已設定的提供者連�
 omniroute providers list --json
 
 omniroute providers test <id|name>                  # 測試一個已設定的連線
-omniroute providers test-all                        # 測試每個使用中的連線
+omniroute providers test-all                        # 測試每個作用中的連線
 omniroute providers validate                        # 僅限本機的結構驗證
 omniroute providers add <provider> --credential-env PROVIDER_KEY
 omniroute providers import ./providers.json --dry-run --json
@@ -662,61 +667,54 @@ omniroute providers edit <id|name> --default-model <model>
 omniroute providers remove <id|name> --yes
 ```
 
-`providers add/import/auth/edit/remove` 採 API 優先，因此會針對
-使用中的本機或遠端情境運作。憑證輸入應使用
-`--credential-stdin` 或 `--credential-env`；`--dry-run --json` 僅會回報
-經遮蔽處理的存在狀態／結構。`providers available` 會讀取 OmniRoute 目錄；
-`providers list/test/test-all/validate` 則保留其本機 SQLite 行為，
-不需要啟動伺服器。
+`providers add/import/auth/edit/remove` 優先使用 API，因此會針對作用中的本機或遠端內容運作。認證資料輸入應使用
+`--credential-stdin` 或 `--credential-env`；`--dry-run --json` 僅回報已遮蔽的存在狀態／結構。`providers available` 會讀取 OmniRoute 目錄；
+`providers list/test/test-all/validate` 維持其本機 SQLite 行為，不需要伺服器正在執行。
 
-對於自訂的 OpenAI 相容或 Anthropic 相容節點，請使用 `omniroute nodes add`
-傳回的節點 ID 附加憑證，指令為 `omniroute keys add "$NODE_ID" --stdin`。
-這需要伺服器正在執行，且使用中的情境必須具備管理驗證。
-CLI 使用 `POST /api/providers`，此端點會驗證節點，並將其端點
-設定複製到連線中。若缺少節點、授權失敗或伺服器無法使用，
-則會傳回錯誤，而不會建立本機備援憑證。
+若要使用自訂的 OpenAI 相容或 Anthropic 相容節點，請將認證資料附加至 `omniroute nodes add` 傳回的節點 ID，並使用 `omniroute keys add "$NODE_ID" --stdin`。
+這需要執行中的伺服器，以及作用中內容的管理身分驗證。
+CLI 使用 `POST /api/providers`，該端點會驗證節點，並將其端點設定複製到連線中。若找不到節點、授權失敗或伺服器無法使用，則會傳回錯誤，而不會建立本機備援認證資料。
 
-`nodes add --base-url` 會設定節點端點；此位址不同於
-`OMNIROUTE_BASE_URL` 中的伺服器位址。若要處理 OpenAPI 檔案，請使用
+`nodes add --base-url` 會設定節點端點；這與 `OMNIROUTE_BASE_URL` 中的伺服器位址不同。對於 OpenAPI 檔案，請使用
 `omniroute openapi dump --format json --out ./openapi.json`；全域 `--output`
-用於選擇 CLI 顯示格式，而不是目的地檔名。
+用於選取 CLI 顯示格式，而不是目的地檔名。
 
 ### 復原與重設
 
 ```bash
-omniroute reset-password                # 重設管理員密碼（亦可使用：omniroute-reset-password）
-omniroute reset-encrypted-columns       # 顯示警告，並對加密憑證重設進行試執行
-omniroute reset-encrypted-columns --force  # 實際將 SQLite 中的加密憑證設為 null
+omniroute reset-password                # 重設管理員密碼（另有：omniroute-reset-password）
+omniroute reset-encrypted-columns       # 顯示警告並對加密認證資料重設執行試執行
+omniroute reset-encrypted-columns --force  # 實際將 SQLite 中的加密認證資料設為 null
 ```
 
-### 憑證匯出（⚠ 請謹慎處理）
+### 認證資料匯出（⚠ 請謹慎處理）
 
 ```bash
-omniroute auth export                                 # 顯示警告與確認關卡——不存取資料庫
-omniroute auth export --force                          # 將所有連線的已解密憑證以 JSON 格式匯出至 stdout
+omniroute auth export                                 # 顯示警告與確認閘門 — 不存取資料庫
+omniroute auth export --force                          # 將所有連線的已解密認證資料以 JSON 匯出至 stdout
 omniroute auth export --force --id <id>                 # 僅匯出相符的連線
-omniroute auth export --force --format env               # 輸出 OMNIROUTE_<PROVIDER>_<FIELD>=<value> 格式的行
-omniroute auth export --force --out creds.json           # 寫入檔案（以 0600 權限建立）
+omniroute auth export --force --format env               # 輸出 OMNIROUTE_<PROVIDER>_<FIELD>=<value> 行
+omniroute auth export --force --out creds.json           # 將檔案寫入磁碟（以 0600 權限建立）
 ```
 
-`auth export` **僅限本機使用**（直接讀取 SQLite，不經由 HTTP 路由），且會刻意列印／寫入
-**明文** `apiKey`/`accessToken`/`refreshToken`/`idToken` 值——這是功能，而不是
-錯誤。若未指定 `--force`，則不會從資料庫讀取任何內容，也不會解密任何內容。在輸出任何明文之前，
-一律會先將警告橫幅列印至 stderr。必須設定 `STORAGE_ENCRYPTION_KEY`。
-若某個欄位解密失敗（例如金鑰過期或密文損毀），則會回報為
-`<field>DecryptFailed: true`，而不會中止整個匯出作業或洩漏底層錯誤。
+`auth export` 僅限於**本機**使用（直接讀取 SQLite，不經由 HTTP 路由），並刻意列印／寫入
+**明文**的 `apiKey`／`accessToken`／`refreshToken`／`idToken` 值——這是功能設計，而非
+錯誤。若未指定 `--force`，不會從資料庫讀取任何內容，也不會解密任何內容。在輸出任何明文之前，
+一律會先在 stderr 列印警告橫幅。需要設定 `STORAGE_ENCRYPTION_KEY`。若某個欄位解密失敗
+（金鑰過期、密文損毀），系統會回報
+`<field>DecryptFailed: true`，而不會中止整個匯出或洩漏底層錯誤。
 
 ### 其他子命令
 
-除非另有註明，否則這些命令皆假設 OmniRoute 伺服器正在執行：
+除非另有註明，這些命令都需要正在執行的 OmniRoute 伺服器：
 
 ```bash
 omniroute status                       # 完整的執行階段狀態
-omniroute logs                         # 串流請求日誌（--json、--search、--follow）
+omniroute logs                         # 串流請求記錄（--json、--search、--follow）
 omniroute config list                  # 顯示已設定的 CLI 工具
 
 omniroute provider list                # 列出可用的提供者（providers list 的別名）
-omniroute provider add                 # 將 OmniRoute 註冊為工具的提供者
+omniroute provider add                 # 將 OmniRoute 註冊為工具上的提供者
 omniroute keys add | list | remove     # 管理 API 金鑰
 omniroute models [provider]            # 列出模型（--json、--search）
 omniroute combo list | switch | create | delete
@@ -725,7 +723,7 @@ omniroute backup                       # 建立設定與資料庫的快照
 omniroute restore                      # 從先前的快照還原
 
 omniroute health                       # 詳細的健康狀態（斷路器、快取、記憶體）
-omniroute quota                        # 提供者配額用量
+omniroute quota                        # 提供者配額使用量
 omniroute cache                        # 快取狀態
 omniroute cache clear                  # 清除語意與簽章快取
 
@@ -735,21 +733,21 @@ omniroute a2a status | card            # A2A 伺服器狀態／代理程式卡�
 omniroute tunnel list | create | stop  # 管理通道（cloudflare/tailscale/ngrok）
 omniroute env show | get <k> | set <k> <v>  # 檢視／設定環境變數（暫時）
 
-omniroute test                         # 提供者連線能力冒煙測試
+omniroute test                         # 提供者連線冒煙測試
 omniroute update                       # 檢查更新
-omniroute completion                   # 產生 shell 自動補全
+omniroute completion                   # 產生 shell 補全
 ```
 
 ### 常用旗標
 
 | 旗標                | 說明                                            |
 | ------------------- | ----------------------------------------------- |
-| `--no-open`         | 啟動時不自動開啟瀏覽器                          |
+| `--no-open`         | 啟動時不要自動開啟瀏覽器                        |
 | `--port <n>`        | 覆寫 API 連接埠（預設為 20128）                 |
 | `--mcp`             | 透過 stdio 以 MCP 伺服器模式執行（供 IDE 使用） |
 | `--non-interactive` | CI 模式（不顯示提示；從環境變數／旗標讀取）     |
 | `--json`            | 機器可讀的 JSON 輸出（doctor、providers 等）    |
-| `--help`, `-h`      | 顯示命令專屬說明                                |
+| `--help`, `-h`      | 顯示命令專屬的說明                              |
 | `--version`, `-v`   | 列印已安裝的版本                                |
 
 ---

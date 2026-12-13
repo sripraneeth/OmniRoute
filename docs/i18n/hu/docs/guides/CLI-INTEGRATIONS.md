@@ -4,30 +4,24 @@
 
 ---
 
-A megosztott végrehajtható manifesttel, a korlátozott gyermekfolyamat-környezetekkel és a tartós
-Gemini-beállítással kapcsolatban lásd: [CLI-indítási szerződések](./CLI-LAUNCH-CONTRACTS.md).
+A megosztott végrehajtható jegyzékfájlról, a korlátozott gyermekkörnyezetekről és a tartós Gemini beállításról lásd [CLI indítási szerződéseit](./CLI-LAUNCH-CONTRACTS.md).
 
-Az OmniRoute `setup-*` parancsok egész családját kínálja, amelyek úgy konfigurálnak egy kódolási
-CLI-t (Codex, Claude Code, OpenCode, Cline, …), hogy az OmniRoute-ot használja háttérrendszerként — így
-az eszköz **egyetlen** végponttal kommunikál, az OmniRoute pedig automatikus tartalékra váltással
-a megfelelő szolgáltatóhoz irányítja a kéréseket. Minden parancs egy futó
-OmniRoute (helyi vagy távoli) **élő** modellkatalógusát olvassa be, és az eszköz saját konfigurációs fájlját írja ki az
-**Ön** gépén. Az API-kulcsra környezeti változón keresztül történik hivatkozás minden olyan esetben, amikor ezt az eszköz
-támogatja. Az alábbiakban külön jelezzük azokat a parancsokat, amelyek tartós, eszközspecifikus környezeti fájlt hoznak létre.
+OmniRoute `setup-*` parancsok családját szállítja, amelyek beállítják a CLI kódolást (Codex, Claude Code, OpenCode, Cline, …), hogy OmniRoute használja — háttérprogramjaként, így az eszköz beszél** egy** végpont és OmniRoute útvonalak a megfelelő szolgáltatóhoz automatikus visszaállítással. A beállítási parancsok az aktív helyi vagy távoli OmniRoute környezetet használják, és bekapcsolják az eszközt** a te** gép. A katalógus alapú receptek modelleket kérnek le a szerverről; Az egymodellreceptek elfogadják `--model` vagy a ID modellt kérik. A API kulcsra egy környezeti változó hivatkozik, ahol az eszköz támogatja. Az alábbiakban felsoroljuk azokat a parancsokat, amelyek megmaradnak egy tool-local környezetfájlban.
 
-Egy általános indító is rendelkezésre áll — `omniroute run <target>` —, amely a megfelelő
-környezeti változók átadásával indítja el a `claude`, `codex`, `aider`, `goose`, `opencode`, `qwen` vagy `gemini`
-eszközt, bármilyen konfiguráció kiírása nélkül. A célok és
-álneveik a kanonikus `bin/cli/cli-manifest.mjs` manifestből származnak
-(`claude-code|cc|anthropic`, `codex-cli|openai-codex|openai`, `goose-cli`,
-`open-code`, `qwen-code`, `gemini-cli`), és az `omniroute completion` ugyanezeket, a
-manifestből származó célszavakat kínálja fel. A korábbi eszközspecifikus indítók —
-az `omniroute launch` (Claude Code) és az `omniroute launch-codex` (Codex) — továbbra is
-elérhetők.
+A katalógus és az automatizálási parancsok különböző eszközkészleteket fednek le:
 
-A szolgáltatók beállítása ugyanebből a helyi vagy távoli környezetből végezhető el. Az
-alábbi, API-központú parancsok elkülönítik a felügyeleti hitelesítést a szolgáltatói
-hitelesítő adatoktól, és soha nem jelenítenek meg hitelesítő adatot strukturált kimenetben:
+| Felület                        | Gróf | Mit jelent                                                                                     |
+| ------------------------------ | ---- | ---------------------------------------------------------------------------------------------- |
+| Szerszámkatalógus              | 39   | Dokumentált kódolóeszközök és ügynökök, beleértve a kézi és IDE integrációkat                  |
+| `omniroute run <target>`       | 8    | Indítson el adaptereket, amelyek biztosítják a cél végpontját, hitelesítő adatait és modelljét |
+| `omniroute configure <target>` | 12   | Interaktív konfigurációs receptek `setup-*` parancsokkal                                       |
+| `setup-*` parancsol            | 16   | Regisztrált beállítási parancsok, beleértve guided/manual szerkesztő beállítását               |
+
+A számok az [eszközjegyzék-](../../config/cli-tools-manifest.json) és [parancs-nyilvántartást](../../bin/cli/commands/registry.mjs) tükrözik, 2026-11-17. A katalógusbejegyzés nem jelent indítási adaptert. Tekintse meg a [CLI szerszámkatalógust](../reference/CLI-TOOLS.md) a teljes készletért.
+
+Létezik egy általános — `omniroute run <target>` — indító is, amely `claude`, `codex`, `aider`, `goose`, `opencode`, `qwen`, `gemini` vagy `whycodes` hozza létre a megfelelő env beadásával anélkül, hogy bármiféle konfigurációt írna. A célok és álneveik a kanonikus `bin/cli/cli-manifest.mjs` manifestből származnak (`claude-code|cc|anthropic`, `codex-cli|openai-codex|openai`, `goose-cli`, `open-code`, `qwen-code`, `gemini-cli`, `why-codes|why`), és `omniroute completion` ugyanazokat a manifeszt-eredetű célszavakat kínálja. `omniroute launch <tool>` elindít egy támogatott kódolóeszközt indításonkénti munkamenet-tokennel és a csatlakoztatott szolgáltatókból összeállított modelllistával, és automatikusan elindít egy helyi átjárót, ha egyik sem fut (lásd [LAUNCH.md](./LAUNCH.md) ). A régi eszközönkénti indítók, — `omniroute launch` eszköznév nélkül (Claude Code) és `omniroute launch-codex` (Codex) — továbbra is elérhetők.
+
+A szolgáltató beépítése ugyanabból a local/remote környezetből érhető el. Az alábbi API-first parancsok elkülönítik a felügyeleti hitelesítést a szolgáltatói hitelesítési adatoktól, és soha nem nyomtatnak hitelesítő adatokat a strukturált kimenetben:
 
 ```bash
 omniroute providers add glm --credential-env GLM_API_KEY --name work
@@ -37,119 +31,73 @@ omniroute providers edit <connection-id> --default-model glm/glm-5.2
 omniroute providers remove <connection-id> --yes
 ```
 
-Szkriptekhez lehetőleg a `--credential-stdin` vagy a `--credential-env` kapcsolót használja; a `--credential`
-ellenőrzött helyi használathoz továbbra is elérhető. A `providers remove` parancshoz nem interaktív
-terminálon kötelező a `--yes` kapcsoló, és mind az öt parancs figyelembe veszi az aktív környezetet vagy a
-globális `--base-url`/`--api-key` beállításokat.
+Szkriptek esetén előnyben részesítse `--credential-stdin` vagy `--credential-env`; `--credential` megmarad ellenőrzött helyi használatra. `providers remove` megköveteli `--yes` egy nem interaktív terminálon, és mind az öt parancs tiszteletben tartja az aktív környezetet vagy a globális `--base-url`/`--api-key` beállításokat.
 
-A szolgáltatóválasztók elutasítják a nem egyértelmű azonosító-előtagokat, neveket vagy szolgáltatóneveket; használjon
-teljes kapcsolatazonosítót, ha több kapcsolat is egyezik. A létrehozási és szerkesztési parancsok
-visszaolvassák a mentett kapcsolatot, az eltávolítás pedig ellenőrzi, hogy az többé nem olvasható.
-Az importálás kihagyja a már létező szolgáltató-/névpárokat. Az importált bejegyzések nem írhatják felül
-a CLI számára megadott felügyeleti végpontot, környezetet vagy felügyeleti hitelesítő adatokat.
+A szolgáltatóválasztók elutasítják a kétértelmű ID előtagokat, neveket vagy szolgáltatóneveket; használjon teljes ID kapcsolatot, ha több kapcsolat egyezik. A létrehozási és szerkesztési parancsok visszaolvassák a mentett kapcsolatot, és az eltávolítás ellenőrzi, hogy az már nem olvasható. Az importálás kihagy egy meglévő provider/name párt. Az importált bejegyzések nem írhatják felül a CLI számára biztosított felügyeleti végpontot, környezetet vagy felügyeleti hitelesítési adatokat.
 
-A két leggazdagabb integráció egyszeri, kézzel megírt alapbeállításáról az
-eszközspecifikus részletes útmutatókban olvashat:
+A két leggazdagabb integráció egyszeri, kézzel írt alapbeállításához lásd a szerszámonkénti mélyrepüléseket:
 
-- [A Claude Code konfigurálása](./CLAUDE-CODE-CONFIGURATION.md)
-- [A Codex CLI konfigurálása](./CODEX-CLI-CONFIGURATION.md)
-- [Távoli mód](./REMOTE-MODE.md) — távoli OmniRoute (VPS / Tailnet) vezérlése a laptopjáról
-- [VS Code Copilot Chat](./VSCODE-COPILOT.md) — az OmniCopilot bővítmény; ezeket a
-  `setup-*` parancsokat közvetlenül a szerkesztőből is futtathatja Ön helyett
+- [Claude kód konfiguráció](./CLAUDE-CODE-CONFIGURATION.md)
+- [Codex CLI konfiguráció](./CODEX-CLI-CONFIGURATION.md)
+- [Remote Mode](./REMOTE-MODE.md) — vezessen egy távoli OmniRoute (VPS / Tailnet) a laptopjáról
+- [VS kód Copilot Chat](./VSCODE-COPILOT.md) — a OmniCopilot kiterjesztés; ezeket a `setup-*` parancsokat a szerkesztőből is le tudja futtatni
 
 ---
 
-## Főtáblázat
+## Mester asztal
 
-Minden parancs figyelembe veszi az **aktív kontextust** (amely az `omniroute connect` paranccsal állítható be; lásd:
-[Távoli mód](./REMOTE-MODE.md)) vagy a kifejezetten megadott `--remote <url> --api-key <key>` kapcsolókat.
-A „Helyi vagy távoli” megjelölés lent azt jelenti, hogy kapcsolók nélkül a cél a `http://localhost:20128`;
-a `--remote` kapcsolóval (vagy aktív távoli kontextussal) a katalógust arról a
-szerverről tölti le, a konfigurációt pedig helyileg írja ki.
+Minden parancs tiszteletben tartja a** aktív kontextus** (beállítva: `omniroute connect`, lásd [Távoli mód](./REMOTE-MODE.md) ) vagy explicit `--remote <url> --api-key <key>` jelzők. A "helyi vs távoli" az alábbiakat jelenti: zászlók nélkül `http://localhost:20128` t célozza meg; `--remote` vel (vagy aktív távoli környezettel) azt a szervert konfigurálja háttérként, és helyileg írja meg a konfigurációt. A katalógus alapú receptek modelleket is lekérnek erről a szerverről.
 
-| Parancs                    | Eszköz                         | Mit ír ki                                                                                                                                                                                                    | Fő kapcsolók                                                                                                                               | Helyi vagy távoli |
-| -------------------------- | ------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------ | ----------------- |
-| `omniroute setup-codex`    | OpenAI Codex CLI               | `~/.codex/<name>.config.toml` — kompatibilis szövegmodellenként egy profil (`codex --profile <name>`)                                                                                                        | `--remote` `--api-key` `--only` `--dry-run` `--port` `--codex-home`                                                                        | Mindkettő         |
-| `omniroute setup-claude`   | Claude Code                    | `~/.claude/profiles/<name>/settings.json` — egyező modellenként egy profil (`CLAUDE_CONFIG_DIR`)                                                                                                             | `--remote` `--api-key` `--only` `--dry-run` `--port` `--claude-home`                                                                       | Mindkettő         |
-| `omniroute setup-opencode` | OpenCode (OpenAI-kompatibilis) | `~/.config/opencode/opencode.json` — `omniroute` szolgáltató a katalógus minden modelljével (`opencode -m omniroute/<model>`)                                                                                | `--remote` `--api-key` `--only` `--model` `--dry-run` `--port`                                                                             | Mindkettő         |
-| `omniroute setup-cline`    | Cline                          | `~/.cline/data/{globalState,secrets}.json` (CLI mód) + kiírja a VS Code-bővítmény beállításait                                                                                                               | `--remote` `--api-key` `--model` `--yes` `--dry-run` `--port` `--cline-dir`                                                                | Mindkettő         |
-| `omniroute setup-kilo`     | Kilo Code                      | `~/.local/share/kilo/auth.json` (CLI) + beolvasztja a `kilocode.*` beállításokat a VS Code `settings.json` fájljába, ha az létezik                                                                           | `--remote` `--api-key` `--model` `--yes` `--dry-run` `--port` `--auth-path` `--vscode-settings`                                            | Mindkettő         |
-| `omniroute setup-continue` | Continue / `cn` CLI            | `~/.continue/config.yaml` — `provider: openai` modellek, kulcs a `${{ secrets.OMNIROUTE_API_KEY }}` használatával                                                                                            | `--remote` `--api-key` `--only` `--dry-run` `--port` `--config-path`                                                                       | Mindkettő         |
-| `omniroute setup-cursor`   | Cursor                         | Semmit — kiírja az alkalmazáson belüli lépéseket (a Cursor konfigurációja átláthatatlan SQLite-adatbázisban van)                                                                                             | `--remote` `--api-key` `--only` `--port`                                                                                                   | Mindkettő         |
-| `omniroute setup-roo`      | Roo Code                       | `~/.omniroute/roo-settings.json` (importálási dokumentum) + beállítja a `roo-cline.autoImportSettingsPath` értékét, ha létezik VS Code `settings.json`                                                       | `--remote` `--api-key` `--model` `--yes` `--dry-run` `--port` `--import-path` `--vscode-settings`                                          | Mindkettő         |
-| `omniroute setup-crush`    | Crush                          | `~/.config/crush/crush.json` — `openai-compat` szolgáltató, kulcs a `$OMNIROUTE_API_KEY` használatával                                                                                                       | `--remote` `--api-key` `--only` `--dry-run` `--port` `--config-path`                                                                       | Mindkettő         |
-| `omniroute setup-zed`      | Zed                            | `~/.config/zed/settings.json` — `openai_compatible.omniroute` szolgáltató (legfeljebb 25 eszközhasználatra képes modell), kulcs a `$OMNIROUTE_API_KEY` használatával                                         | `--remote` `--api-key` `--only` `--reset` `--dry-run` `--port` `--config-path`                                                             | Mindkettő         |
-| `omniroute setup-goose`    | Goose                          | `~/.config/goose/config.yaml` (`GOOSE_PROVIDER`/`OPENAI_HOST`/`GOOSE_MODEL`) + kiírja a környezeti változók beállítási receptjét                                                                             | `--remote` `--api-key` `--model` `--yes` `--dry-run` `--port` `--config-path`                                                              | Mindkettő         |
-| `omniroute setup-aider`    | Aider                          | `~/.aider.conf.yml` (`openai-api-base` + `model: openai/<id>`) + kiírja a környezeti változók beállítási receptjét                                                                                           | `--remote` `--api-key` `--model` `--yes` `--dry-run` `--port` `--config-path`                                                              | Mindkettő         |
-| `omniroute setup-qwen`     | Qwen Code                      | `~/.qwen/settings.json` — V4 `modelProviders.openai` tömb + `OMNIROUTE_API_KEY` a `~/.qwen/.env` fájlban                                                                                                     | `--remote` `--api-key` `--model` `--yes` `--dry-run` `--port` `--config-path` `--env-path`                                                 | Mindkettő         |
-| `omniroute setup-5dive`    | 5dive (ügynökflotta)           | Semmit a `$HOME` alatt — egy 5dive **hitelesítési profilt** (`/var/lib/5dive/auth-profiles/<name>/`) ír a `5dive agent auth set` használatával; csak rootként, a flottagazdagépen fut                        | `--remote` `--api-key` `--model` `--auth-profile` `--agent` `--byo-provider` `--fivedive-bin` `--no-sudo` `--yes` `--dry-run` `--port`     | Mindkettő         |
-| `omniroute run <target>`   | Futásidejű indítás (általános) | Semmit — elindítja a `claude`/`codex`/`aider`/`goose`/`opencode`/`qwen`/`gemini` parancsot a megfelelő környezettel és argumentumokkal; a Qwen és a Gemini ideiglenes, elkülönített saját könyvtárat használ | `--remote` `--base-url` `--context` `--provider` `--model` `--api-key` `--api-key-env` `--dry-run` `--json` `--port` `--profile` `--token` | Mindkettő         |
-| `omniroute launch`         | Claude Code                    | Semmit — elindítja a `claude` parancsot, beállítva az `ANTHROPIC_BASE_URL`/`ANTHROPIC_AUTH_TOKEN` változókat                                                                                                 | `--remote` `--api-key` `--token` `--profile` `--port`                                                                                      | Mindkettő         |
-| `omniroute launch-codex`   | OpenAI Codex CLI               | Semmit — elindítja a `codex` parancsot az `omniroute` szolgáltatóval, amelyet `-c` jelzőkön keresztül ad át                                                                                                  | `--remote` `--api-key` `--profile` (`-p`) `--port`                                                                                         | Mindkettő         |
+| Parancs                    | Eszköz                         | Amit ír                                                                                                                                                                          | Kulcs zászlók                                                                                                                              | Helyi vs távoli |
+| -------------------------- | ------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ | --------------- |
+| `omniroute setup-codex`    | OpenAI Codex CLI               | `~/.codex/<name>.config.toml` — egy profil kompatibilis szövegmodellenként (`codex --profile <name>`)                                                                            | `--remote` `--api-key` `--only` `--dry-run` `--port` `--codex-home`                                                                        | Mindkét         |
+| `omniroute setup-claude`   | Claude kód                     | `~/.claude/profiles/<name>/settings.json` — egy profil megfelelő modellenként (`CLAUDE_CONFIG_DIR`)                                                                              | `--remote` `--api-key` `--only` `--dry-run` `--port` `--claude-home`                                                                       | Mindkét         |
+| `omniroute setup-opencode` | OpenCode (Openai-kompatibilis) | `~/.config/opencode/opencode.json` — `omniroute` szolgáltató minden katalógusmodellel (`opencode -m omniroute/<model>`)                                                          | `--remote` `--api-key` `--only` `--model` `--dry-run` `--port`                                                                             | Mindkét         |
+| `omniroute setup-cline`    | Cline                          | `~/.cline/data/{globalState,secrets}.json` (CLI mód) + kiírja VS kódkiterjesztés beállításait                                                                                    | `--remote` `--api-key` `--model` `--yes` `--dry-run` `--port` `--cline-dir`                                                                | Mindkét         |
+| `omniroute setup-kilo`     | Kilo kód                       | `~/.local/share/kilo/auth.json` (CLI) + egyesíti `kilocode.*` - t VS kóddal `settings.json` kóddal , ha van                                                                      | `--remote` `--api-key` `--model` `--yes` `--dry-run` `--port` `--auth-path` `--vscode-settings`                                            | Mindkét         |
+| `omniroute setup-continue` | Folytatás / `cn` CLI           | `~/.continue/config.yaml` — `provider: openai` modellek, kulcs a `${{ secrets.OMNIROUTE_API_KEY }}` n keresztül                                                                  | `--remote` `--api-key` `--only` `--dry-run` `--port` `--config-path`                                                                       | Mindkét         |
+| `omniroute setup-cursor`   | Cursor                         | — nem nyomtatja ki az alkalmazáson belüli lépéseket (Cursor konfigurációja átlátszatlan SQLite)                                                                                  | `--remote` `--api-key` `--only` `--port`                                                                                                   | Mindkét         |
+| `omniroute setup-roo`      | Roo Code                       | `~/.omniroute/roo-settings.json` (dokumentum importálása) + beállítja `roo-cline.autoImportSettingsPath`, ha létezik `settings.json` VS kód                                      | `--remote` `--api-key` `--model` `--yes` `--dry-run` `--port` `--import-path` `--vscode-settings`                                          | Mindkét         |
+| `omniroute setup-crush`    | Összetörni                     | `~/.config/crush/crush.json` — `openai-compat` szolgáltató, kulcs a `$OMNIROUTE_API_KEY` n keresztül                                                                             | `--remote` `--api-key` `--only` `--dry-run` `--port` `--config-path`                                                                       | Mindkét         |
+| `omniroute setup-zed`      | Zed                            | `~/.config/zed/settings.json` — `openai_compatible.omniroute` szolgáltató (≤ 25 szerszámmal használható modellek), kulcs `$OMNIROUTE_API_KEY` keresztül                          | `--remote` `--api-key` `--only` `--reset` `--dry-run` `--port` `--config-path`                                                             | Mindkét         |
+| `omniroute setup-goose`    | Liba                           | `~/.config/goose/config.yaml` (`GOOSE_PROVIDER`/`OPENAI_HOST`/`GOOSE_MODEL`) + nyomtat env receptet                                                                              | `--remote` `--api-key` `--model` `--yes` `--dry-run` `--port` `--config-path`                                                              | Mindkét         |
+| `omniroute setup-aider`    | Aider                          | `~/.aider.conf.yml` (`openai-api-base` + `model: openai/<id>`) + nyomtat env receptet                                                                                            | `--remote` `--api-key` `--model` `--yes` `--dry-run` `--port` `--config-path`                                                              | Mindkét         |
+| `omniroute setup-qwen`     | Qwen kód                       | `~/.qwen/settings.json` — V4 `modelProviders.openai` + `OMNIROUTE_API_KEY` in `~/.qwen/.env`                                                                                     | `--remote` `--api-key` `--model` `--yes` `--dry-run` `--port` `--config-path` `--env-path`                                                 | Mindkét         |
+| `omniroute setup-gemini`   | Gemini CLI (natív Gemini API)  | `~/.gemini/settings.json` — hitelesítés kiválasztása és modellje; `~/.gemini/.env` — kulcs, kiszolgáló gyökér és Gemini környezet                                                | `--remote` `--context` `--api-key` `--model` `--yes` `--dry-run` `--port` `--gemini-home` `--settings-path` `--env-path`                   | Mindkét         |
+| `omniroute setup-5dive`    | 5 merülés (ügynökflotta)       | `$HOME` alatt semmi — nem ír 5dive-t** hitelesítési profil** (`/var/lib/5dive/auth-profiles/<name>/`) a `5dive agent auth set` n keresztül; root-only, fut a flotta gazdagépen   | `--remote` `--api-key` `--model` `--auth-profile` `--agent` `--byo-provider` `--fivedive-bin` `--no-sudo` `--yes` `--dry-run` `--port`     | Mindkét         |
+| `omniroute setup-whycodes` | WhyCodes                       | WhyCodes `config.toml` (`[providers.omniroute]` + `[default_model]`); az elérési út `$WHYCODES_HOME/config.toml` vagy `~/.whycodes/config.toml`                                  | `--remote` `--api-key` `--model` `--yes` `--dry-run` `--port` `--config-path`                                                              | Mindkét         |
+| `omniroute run <target>`   | Futásidejű indítás (általános) | Semmi — spawn `claude`/`codex`/`aider`/`goose`/`opencode`/`qwen`/`gemini`/`whycodes` a megfelelő env-vel és args-okkal; Qwen és Gemini ideiglenes elszigetelt otthont használnak | `--remote` `--base-url` `--context` `--provider` `--model` `--api-key` `--api-key-env` `--dry-run` `--json` `--port` `--profile` `--token` | Mindkét         |
+| `omniroute launch`         | Claude kód                     | Semmi — nem hoz létre `claude` `ANTHROPIC_BASE_URL`/`ANTHROPIC_AUTH_TOKEN` beadásával                                                                                            | `--remote` `--api-key` `--token` `--profile` `--port`                                                                                      | Mindkét         |
+| `omniroute launch <tool>`  | Bármilyen indítható eszköz     | Semmi a saját konfigurációjában: indításonkénti konfiguráció egy privát temp könyvtárban, munkamenet-token                                                                       | `--model` `--all-models` `--list` `--remote` `--port` `--api-key` `--profile` `--dry-run` `--json`                                         | Mindkét         |
+| `omniroute launch-codex`   | OpenAI Codex CLI               | — semmi sem hoz létre `codex` ha a `omniroute` szolgáltatót `-c` zászlókkal injektálják                                                                                          | `--remote` `--api-key` `--profile` (`-p`) `--port`                                                                                         | Mindkét         |
 
-Megjegyzések a jelzőkről (a parancs forráskódjában ellenőrizve):
+Megjegyzések a zászlókkal kapcsolatban (ellenőrizve a parancsforrásban):
 
-- `--remote <url>` — lekéri a katalógust egy távoli OmniRoute-példányról (felülírja a `--port`
-  beállítást és az aktív kontextust). A `--api-key <key>` adja meg az adott
-  kiszolgáló hitelesítő adatát (alapértelmezés szerint az `OMNIROUTE_API_KEY` környezeti változó vagy az aktív kontextus tokenje).
-- `--only <patterns>` — vesszővel elválasztott részkarakterláncok; csak az egyező
-  modellazonosítókat tartja meg (például `--only glm,kimi`). Elérhető a `setup-codex`, `setup-claude`,
-  `setup-opencode`, `setup-continue`, `setup-cursor`, `setup-crush`, `setup-zed` parancsokon.
-- `--dry-run` — pontosan kiírja, hogy mi lenne kiírva, a fájlrendszer
-  módosítása nélkül. Minden `setup-*` parancson elérhető, **kivéve** a `setup-cursor`
-  parancsot (amely soha nem ír fájlt).
-- `--model <id>` — kötelező (vagy interaktívan választandó) azoknál az eszközöknél,
-  amelyek nem támogatják a modellek automatikus felderítését: Cline, Kilo, Roo, Goose, Qwen, Aider, 5dive. Ezek az eszközök
-  a nem interaktív futtatásokhoz a `--yes` jelzőt is elfogadják (ekkor a `--model` megadása kötelező).
-  A `setup-opencode` a `--model` használatával állítja be az alapértelmezett felső szintű modellt.
-- Az `omniroute run` parancs `--model <id>` beállítása a manifeszt célonkénti huzalozását
-  (`bin/cli/cli-manifest.mjs`) követi: az **aider** a `--model openai/<id>`, az
-  **opencode** pedig a `--model omniroute/<id>` argumentumot kapja (az előtag csak akkor kerül hozzáadásra, ha az azonosító
-  még nem tartalmazza); a **qwen** és a **gemini** változtatás nélkül kapja meg az azonosítót;
-  a **claude** az `ANTHROPIC_MODEL`, a **goose** a `GOOSE_MODEL` változón keresztül,
-  a **codex** pedig `-c model_providers.omniroute.*` argumentumokon keresztül kapja meg. **A Qwen az egyetlen futtatási
-  cél, amelynél kötelező a `--model` megadása** — az `omniroute run qwen` enélkül
-  `2` kilépési kóddal és egyértelmű hibaüzenettel áll le.
-- `--port <port>` — a helyi OmniRoute portja (alapértelmezett: `20128`; a `--remote`
-  megadásakor figyelmen kívül marad). Minden `setup-*` parancson és mindkét indítóparancson elérhető.
-- Az `omniroute run` kilépési kódjai: a gyermek CLI saját kilépési kódját
-  változtatás nélkül továbbítja; `2` = érvénytelen argumentumok (nem támogatott cél, hiányzó kötelező
-  `--model`, konténervédelem); `127` = a célprogram binárisa nincs benne a `PATH` változóban;
-  `130`/`143`/`129`, ha az indítást `SIGINT`/`SIGTERM`/`SIGHUP` szakítja meg;
-  `1` = egyéb futásidejű indítási hiba.
-- A két indítóparancs (`launch`, `launch-codex`) elfogadja a `--profile <name>` jelzőt a
-  `setup-claude` / `setup-codex` által írt profil kiválasztásához, valamint az alapul szolgáló
-  `claude` / `codex` binárisnak továbbadandó argumentumokat.
+- `--remote <url>` — használjon távoli OmniRoute (felülbírálja `--port` és az aktív környezetet). `--api-key <key>` biztosítja a kiszolgáló hitelesítő adatait (alapértelmezett a `OMNIROUTE_API_KEY` env var, vagy az aktív környezet tokenje).
+- `--only <patterns>` — vesszővel elválasztott részkarakterláncok; csak a megfelelő IDs modellt tartsa meg (pl. `--only glm,kimi`). Elérhető `setup-codex`, `setup-claude`, `setup-opencode`, `setup-continue`, `setup-cursor`, `setup-crush`, `setup-zed` alatt.
+- `--dry-run` — pontosan azt írja ki, ami a fájlrendszer érintése nélkül lenne írva. Minden `setup-*` parancsnál elérhető** kivéve** `setup-cursor` (ami soha nem ír fájlt).
+- `--model <id>` — kötelező (vagy interaktívan kiválasztott) azokhoz az eszközökhöz, amelyek nem rendelkeznek automatikus modellfelderítéssel: Cline, Kilo, Roo, Goose, Qwen, Gemini, Aider, 5dive, WhyCodes. Ezek az eszközök `--yes` is elfogadják a nem interaktív futtatásokhoz (amihez aztán `--model` szükséges). `setup-opencode` `--model` használja az alapértelmezett legfelső szintű modell beállításához.
+- `--model <id>` a `omniroute run` -n követi a jegyzék cél szerinti vezetékezését (`bin/cli/cli-manifest.mjs`):** segítő** kap `--model openai/<id>` és** nyílt kód** `--model omniroute/<id>` (az előtag csak akkor kerül hozzáadásra, ha az azonosító még nem tartalmazza);** qwen** és** Ikrek** szó szerint megkapja az azonosítót;** claude** `ANTHROPIC_MODEL`-n keresztül kapja meg,** liba** `GOOSE_MODEL` keresztül,** miértkódok** `-P omniroute -m <id>` keresztül, és** kódex** keresztül `-c model_providers.omniroute.*` args.**Qwen az egyetlen futtatott cél, amelyhez keményen szükséges `--model`** — `omniroute run qwen` nélküle explicit hibával lép ki `2`.
+- `--port <port>` — helyi OmniRoute port (alapértelmezett `20128`, figyelmen kívül hagyva, ha `--remote` be van állítva). Jelen van az összes `setup-*` és mindkét indítón.
+- `omniroute run` kilépési kódok: a gyermek CLI saját kilépési kódja szó szerint terjed; `2` = érvénytelen argumentumok (nem támogatott cél, hiányzik a szükséges `--model`, konténervédő); `127` = a cél bináris nincs a `PATH` ban; `130`/`143`/`129`, ha az indítást `SIGINT`/`SIGTERM`/`SIGHUP` fejezi be ; `1` = egyéb futásidejű indítási hiba.
+- A két indítóprogram (`launch`, `launch-codex`) elfogadja `--profile <name>` `setup-claude` / `setup-codex` által írt profil kiválasztásához, valamint a mögöttes `claude` / `codex` bináris átjelentkezési paramétereit.
 
-Az interaktív választót a beállítási receptek is közösen használják:
+Az interaktív válogatót a beállítási receptek is megosztják:
 
 ```bash
-# Válasszon az aktív helyi vagy távoli modellkatalógusból, és konfigurálja a célt.
+# Pick from the active local or remote model catalog and configure the target.
 omniroute configure claude
 omniroute configure opencode --provider glm
 omniroute configure qwen --model qwen/qwen3.8-max-preview --yes
+omniroute configure gemini
+omniroute configure whycodes
 ```
 
-A `configure` jelenleg a tesztelt recepteknek adja át a végrehajtást a `codex`, `claude`,
-`opencode`, `qwen`, `aider`, `goose`, `cline`, `continue`, `kilo` és `5dive` esetében.
-A kizárólag IDE-hez tartozó,
-MITM- és csak útmutatóként szolgáló katalógusbejegyzések továbbra is különálló `setup-*`/kézi folyamatok maradnak, és
-nem jelennek meg indítható célként.
+`configure` jelenleg a `codex`, `claude`, `opencode`, `qwen`, `gemini`, `aider`, `goose`, `cline`, `continue`, `kilo`, `5dive` és `whycodes` tesztelt receptjeihez delegálódik . A csak IDE, MITM és csak útmutató katalógusbejegyzések explicit `setup-*`/manuális folyamok maradnak, és nem jelennek meg indítható célként.
 
-> A `setup-opencode` a **könnyűsúlyú, OpenAI-kompatibilis** OpenCode-integráció.
-> Létezik egy funkciógazdagabb beépülőmodul-integráció is — `omniroute setup opencode` —, amely
-> telepíti az `@omniroute/opencode-plugin` csomagot. Ezek különböző parancsok; a fenti táblázat
-> a `setup-opencode` parancsot dokumentálja.
+> `setup-opencode` az** könnyű, openai kompatibilis** OpenCode integráció. Van egy gazdagabb beépülő modul integráció is, — `omniroute setup opencode` —, amely telepíti `@omniroute/opencode-plugin`. Ezek különböző parancsok; a fenti táblázat `setup-opencode` dokumentumot tartalmazza.
 >
-> A beépülőmodul két csomagban érhető el, OpenCode-főverziónként egyben, mert a két
-> betöltő eltérő belépési pontokat vár:
-> `@omniroute/opencode-plugin` az OpenCode v1-hez és
-> `@omniroute/opencode-plugin-v2` az OpenCode v2-höz. A v2 csomag új
-> (`0.1.0`), és egy még változó gazdaszerződést követ, ezért a katalógustervezetbe az OpenCode által
-> beillesztett struktúrát olvassa ki, ahelyett hogy feltételezne egyet. A telepítéséhez adjon
-> egy `plugins` bejegyzést az `opencode.json` fájlhoz; az `omniroute setup opencode`
-> továbbra is a v1 csomagot telepíti. A beállítások és a hitelesítő adatok keresési sorrendje
-> a csomag README-fájljában található.
+> A beépülő modul két csomagban érkezik, OpenCode majoronként egy, mert a két betöltő eltérő belépési pontokat vár: `@omniroute/opencode-plugin` OpenCode v1-hez és `@omniroute/opencode-plugin-v2` OpenCode v2-hez. A v2 csomag új (`0.1.0`), és egy állomásszerződést követ, amely még mindig mozgó, tehát beolvassa a OpenCode seeds formát a katalógustervezetbe, és nem feltételez egyet. Telepítse úgy, hogy hozzáad egy `plugins` bejegyzést `opencode.json`; `omniroute setup opencode` továbbra is telepíti a v1 csomagot. Az opciók és a hitelesítő adatok keresési sorrendje a README csomagban található.
 
 ---
 
@@ -230,75 +178,82 @@ A kontextusokról, hatókörökről és tokenkezelésről lásd a [Távoli mód]
 
 ---
 
-## 5dive-ügynökflották
+## 5 búvárügynök flotta
 
-A [5dive](https://5dive.ai) hosszú ideig futó kódolóügynökök flottáját működteti, amelyek mindegyike egy-egy systemd-egységként fut a saját Unix-felhasználója alatt. Maga nem kódolási CLI, ezért az `omniroute run` számára nincs mit elindítania — a `5dive` **csak konfigurálható** célpont.
+[Az 5dive](https://5dive.ai) régóta működő kódoló ágensek flottáját futtatja, mindegyik egy rendszeregység a saját Unix felhasználója alatt. Ez nem maga CLI kódolása, így `omniroute run` nincs értelme — elindításához. A `5dive` egy** csak konfigurálható** cél.
 
 ```bash
 omniroute configure 5dive --model failover-demo --yes
 omniroute setup-5dive --model failover-demo --auth-profile omniroute --agent worker1
 ```
 
-Mindkét forma egyetlen 5dive **hitelesítési profilt** ír, ezután pedig minden, ehhez a profilhoz kötött `claude`-munkahely az OmniRoute-tal kommunikál. Három dolog jellemző kifejezetten erre a célpontra:
+Mindkét űrlap egy 5 merülést ír** hitelesítési profil** , és minden ehhez a profilhoz kötött `claude` ülés beszél OmniRoute-vel. Három dolog jellemző erre a célra:
 
-- **A flotta gazdagépén, rootként fut.** A 5dive műveletei helyi systemd-egységeken és egy root tulajdonában lévő állapotkönyvtáron dolgoznak; távoli mód nem érhető el. A recept `sudo` használatával újraindítja önmagát, ha még nem rootként fut (a `--no-sudo` kikapcsolja ezt, és helyette kiírja a parancsot).
-- **A végpontnak `https://` protokollt kell használnia, kivéve, ha loopback címről van szó.** Az ügynök API-kulcsa minden kérésnél ezen az URL-en keresztül halad, a 5dive pedig elutasítja a titkosítatlan, gépen kívüli végpontokat. Ez alól a privát LAN-cím sem kivétel.
-- **Az egyes munkahelyek saját modellrögzítése elsőbbséget élvez a profillal szemben.** A profil tartalmazza az `ANTHROPIC_DEFAULT_{OPUS,SONNET,HAIKU}_MODEL` értékeket, de egy továbbra is alapértelmezett modellazonosítóhoz rögzített munkahely első művelete a _„Probléma van a kiválasztott modellel”_ hibaüzenettel meghiúsul. Add meg az `--agent <name>` kapcsolót (ismételhető), hogy a munkahelyeket is rögzítsd; ha ezt nem teszed meg, a recept kiírja a szükséges parancsot.
+- **A flotta gazdagépen rootként fut.** Az 5dive igék helyi rendszeregységekre és gyökértulajdonú állami dirre hatnak; nincs távoli mód. A recept újra végrehajtódik `sudo` keresztül, ha még nem root (`--no-sudo` kikapcsolja, és helyette kiírja a parancsot).
+- **A végpontnak `https://` kell lennie, hacsak nem loopback.** Az ügynök API kulcsa minden kérésre ezt a URL választja, és az 5dive visszautasítja a sima szöveges off-box végpontot. A privát LAN -cím sem kivétel.
+- **Minden ülés saját modelltűje felülmúlja a profilt.** A profil tartalmazza `ANTHROPIC_DEFAULT_{OPUS,SONNET,HAIKU}_MODEL`, de a részvénymodell-azonosítóhoz még mindig rögzített ülés meghiúsítja az első kanyart a következővel: _"Probléma van a kiválasztott modellel"_. Adja át `--agent <name>` (ismételhető) az ülések rögzítéséhez; a recept kiírja a parancsot, ha nem.
 
-Az API-kulcs a **szabványos bemeneten** (`--api-key=-`) keresztül kerül átadásra a 5dive számára, így soha nem jelenik meg a `ps` kimenetében.
+A API kulcsot átadjuk az 5dive on** stdin** (`--api-key=-`), így soha nem jelenik meg a `ps` kimenetben.
 
-Ha a profilt nem egyetlen modellre, hanem egy OmniRoute-**kombinációra** irányítod, a flotta szolgáltatói feladatátvételt kap: amikor az elsődleges végpont az
-[#11578](https://github.com/diegosouzapw/OmniRoute/issues/11578) problémában rögzített futás során egy művelet közepén teljesen elérhetetlenné vált, az ügynök a tartalék végponton fejezte be a hátralévő lépéseket, és a kiesés soha nem vált láthatóvá a felhasználó számára.
-
----
-
-## Alap-URL-konvenciók (mely eszközök igénylik a `/v1` útvonalat)
-
-Az OmniRoute az OpenAI-felületet a `/v1`, az Anthropic-felületet a gyökérútvonalon,
-a natív Gemini-felületet pedig a `/v1beta` útvonalon teszi elérhetővé. Minden integráció
-az eszköz által elvárt formára van konfigurálva (a parancs forráskódjában ellenőrizve):
-
-| Integráció                                                                 | Beállított alap-URL | `/v1`?                                                       |
-| -------------------------------------------------------------------------- | ------------------- | ------------------------------------------------------------ |
-| `setup-cline` (`openAiBaseUrl`)                                            | gyökérútvonal       | Nem — a Cline hozzáfűzi a `/v1/chat/completions` útvonalat   |
-| `setup-goose` (`OPENAI_HOST`)                                              | gyökérútvonal       | Nem — a Goose hozzáfűzi az útvonalat                         |
-| `setup-aider` (`OPENAI_API_BASE`)                                          | gyökérútvonal       | Nem — a LiteLLM hozzáfűzi a `/v1/chat/completions` útvonalat |
-| `setup-kilo`, `setup-roo`, `setup-continue`, `setup-crush`, `setup-cursor` | `/v1` útvonallal    | Igen                                                         |
-| `setup-zed` (`language_models.openai_compatible.omniroute.api_url`)        | `/v1` útvonallal    | Igen                                                         |
-| `setup-claude` (`ANTHROPIC_BASE_URL`), `launch`                            | gyökérútvonal       | Nem — a Claude Code hozzáfűzi a `/v1/messages` útvonalat     |
-| `setup-codex`, `launch-codex` (`model_providers.omniroute.base_url`)       | `/v1` útvonallal    | Igen                                                         |
-| `setup-qwen` (`modelProviders.openai[].baseUrl`)                           | `/v1` útvonallal    | Igen                                                         |
-| `run gemini` (`GOOGLE_GEMINI_BASE_URL`)                                    | gyökérútvonal       | Nem — az SDK hozzáfűzi a `/v1beta/models/…` útvonalat        |
-| `setup-5dive` (`ANTHROPIC_BASE_URL` a hitelesítési profilban)              | gyökérútvonal       | Nem — a Claude Code hozzáfűzi a `/v1/messages` útvonalat     |
+A profilt egy OmniRoute ra irányítva** kombó** a flottaszolgáltató feladatátvételét nem egyetlen modell teszi lehetővé: amikor az elsődleges végpont [#11578](https://github.com/cheaper-inference/OmniRoute/issues/11578) n rögzített futás közepén keményen leállt, az ügynök befejezte a hátralévő lépéseit a visszalépésen, és soha nem fedezte fel a leállást.
 
 ---
 
-## Natív függőségek megtartása frissítéskor: `--include=optional`
+## Alapvető URL konvenciók (mely eszközökre van szükség `/v1`)
 
-Amikor az `omniroute update` paranccsal frissít (megerősítés után vagy az `--apply`
-kapcsolóval), az OmniRoute a beépített `--include=optional` kapcsolóval futtatja
-a telepítést:
+OmniRoute a OpenAI felületet `/v1` nél, a Anthropic felületet a gyökérnél, és egy natív Gemini felületet `/v1beta` nél. Minden integráció az eszköz által elvárt formához van kötve (ellenőrizve a parancsforrásban):
+
+| Integráció                                                                 | Alap URL írva | `/v1`?                                         |
+| -------------------------------------------------------------------------- | ------------- | ---------------------------------------------- |
+| `setup-cline` (`openAiBaseUrl`)                                            | gyökér        | Nem – Cline hozzáfűzi `/v1/chat/completions`   |
+| `setup-goose` (`OPENAI_HOST`)                                              | gyökér        | Nem – Goose hozzáfűzi az utat                  |
+| `setup-aider` (`OPENAI_API_BASE`)                                          | gyökér        | Nem – LiteLLM hozzáfűzi `/v1/chat/completions` |
+| `setup-kilo`, `setup-roo`, `setup-continue`, `setup-crush`, `setup-cursor` | `/v1`         | Igen                                           |
+| `setup-zed` (`language_models.openai_compatible.omniroute.api_url`)        | `/v1`         | Igen                                           |
+| `setup-claude` (`ANTHROPIC_BASE_URL`), `launch`                            | gyökér        | Nem – Claude kód hozzáfűzi `/v1/messages`      |
+| `setup-codex`, `launch-codex` (`model_providers.omniroute.base_url`)       | `/v1`         | Igen                                           |
+| `setup-qwen` (`modelProviders.openai[].baseUrl`)                           | `/v1`         | Igen                                           |
+| `run gemini` (`GOOGLE_GEMINI_BASE_URL`)                                    | gyökér        | Nem – a SDK hozzáfűzi `/v1beta/models/…`       |
+| `setup-5dive` (`ANTHROPIC_BASE_URL` a hitelesítési profilban)              | gyökér        | Nem – Claude kód hozzáfűzi `/v1/messages`      |
+| `setup-whycodes` (`[providers.omniroute].base_url`)                        | `/v1`         | Igen – WhyCodes `/chat/completions` ír         |
+
+---
+
+## A natív depek frissítése: `--include=optional`
+
+Amikor `omniroute update` val frissít (a megerősítést követően vagy `--apply`-vel), OmniRoute a telepítést a következő `--include=optional` vel futtatja:
 
 ```bash
 npm install -g omniroute@latest --include=optional
 ```
 
-Ez **nem** egy olyan kapcsoló, amelyet az `omniroute update` parancsnak kell átadni —
-a frissítő mindig alkalmazza. Ez garantálja, hogy az `optionalDependencies`
-(`better-sqlite3`, `keytar`, `tls-client`, az LLMLingua SLM-verem) a frissítés után
-is megmaradjanak, még akkor is, ha az npm konfigurációjában az `omit=optional` van
-beállítva, ami egyébként észrevétlenül eltávolítaná a natív SQLite-illesztőprogramot
-és az operációs rendszer kulcstartójához tartozó kötést. A pontos parancs alkalmazás
-nélküli előnézetéhez:
+Ez van** nem** a `omniroute update` — nek átadott zászlót a frissítő mindig alkalmazza. Garantálja, hogy a `optionalDependencies` (`better-sqlite3`, `keytar`, `tls-client`, a LLMLingua SLM verem) túléli a frissítést, még akkor is, ha az npm konfigurációjában be van állítva `omit=optional`, ami egyébként csendben eldobná a natív SQLite illesztőprogramot és az operációs rendszer kulcstartójának összerendelését. A pontos parancs előnézetének megtekintéséhez alkalmazás nélkül:
 
 ```bash
 omniroute update --dry-run
-# [PRÓBAFUTÁS] Futtatandó parancs: npm install -g omniroute@latest --include=optional
+# [DRY RUN] Would run: npm install -g omniroute@latest --include=optional
 ```
 
-Az `omniroute update` további kapcsolói (a forráskódban ellenőrizve): `--check`
-(1-es kilépési kód, ha elavult), `--apply` (telepítés megerősítés kérése nélkül),
-`--changelog`, `--no-backup`, `--yes`.
+Egyéb `omniroute update` jelzők (a forrásban ellenőrizve): `--check` (1-es kilépés, ha elavult), `--apply` (telepítés felszólítás nélkül), `--changelog`, `--no-backup`, `--yes`, `--rollback-on-failure` (lásd lent).
+
+### Helyreállítás sikertelen frissítés után: `--rollback-on-failure`
+
+`omniroute update --rollback-on-failure` (alapértelmezés szerint kikapcsolva) pontosan az új verziót telepíti, és ha nem bizonyítható, hogy egészséges, akkor visszateszi az előző verziót és annak adatait. A műszerfal frissítés gombja ugyanezt teszi, ha a `MANAGED_UPDATE_ROLLBACK_ENABLED` funkciójelző be van kapcsolva (lásd: [`FEATURE_FLAGS.md`](../reference/FEATURE_FLAGS.md) ). Ha az opció vagy a zászló ki van kapcsolva, `omniroute update` és a műszerfal pontosan úgy viselkedik, mint korábban.
+
+**Támogatott:** globális npm-telepítés Linux, amely CLI által felügyelt szolgáltatásként fut (`omniroute serve --daemon`, a pid fájl `DATA_DIR/server/` alatt).** Nem támogatott** (a frissítés megtartja a mai folyamatot, egy üzenettel, hogy miért): Docker, Electron, Windows, forrásból települ, az előtér felügyelete (`omniroute serve` `--daemon` nélkül ) és a systemd vagy pm2 által futtatott szolgáltatások. Ha egy másik felügyelt frissítés fut, vagy ha a lemez nem tudja tárolni a pillanatképet, a rendszer visszautasítja a támogatott gazdagépet, mielőtt bármi is megváltozna.
+
+Mit csinál, sorrendben:
+
+1. Pre-flight: ellenőrzi a fenti vágást, a telepített verziót, a szolgáltatási környezetet (adatkönyvtár, port, nincs TLS) és a szabad lemezterületet.
+2. Elindít egy leválasztott koordinátort, amely a csomagfán kívüli másolatból fut, mert `npm install -g` helyettesíti ezt a fát. Exkluzív zárat vesz fel, és `DATA_DIR/managed-update/<operation id>/state.json`-ben rögzíti az állapotát.
+3. Leállítja a szolgáltatást, majd bemásolja `DATA_DIR` ( `managed-update/` nélkül) és a telepített csomagot a műveleti könyvtárba.
+4. Futtatja `npm install -g omniroute@<exact version> --include=optional --legacy-peer-deps`, újraindítja a szolgáltatást, és legfeljebb 3 percet vár a készenlétre.
+5. A készenlét olyan folyamatot jelent, amely nem tartozik a leállítottak közé, a cél verzió a lemezen, és `/api/health/ping` 200-at válaszol (ellenőrzi SQLite). Egy régi folyamat 200-a soha nem számít.
+6. Ha ez nem sikerül, leállítja a jelöltet, áthelyezi a jelölt adatait és a hibás csomagfát (`candidate-data/` és `<package>.failed-<id>`; diagnózis céljából megőrzik, soha nem törlik), egyszer visszaállítja a pillanatképet, elindítja az előző verziót, és ugyanúgy bizonyítja, hogy készen áll.
+
+Az eredmény `updated`, `rolled-back` (1. kilépés, az előző verzió újra fut), `manual-recovery` (1. kilépés) vagy `unsupported`. A `manual-recovery` után a pillanatkép megmarad, és a parancs kiírja a lépéseket; röviden: futtasd `omniroute stop`, tedd félre az aktuális `DATA_DIR` tartalmat (ne töröld), másold vissza `DATA_DIR/managed-update/<operation id>/data-snapshot/`, szükség esetén telepítsd újra az előző verziót (`npm install -g omniroute@<previous>`), majd `omniroute serve --daemon`. Az adat pillanatkép (`previous-package/`) mellett található az előző csomag másolata. Siker esetén és tiszta visszagörgetés esetén a pillanatkép-másolatok eltávolításra kerülnek; az állapotfájl, a naplók és a megőrzött hibatermékek megmaradnak.
+
+Tudnivalók: a szolgáltatás nem működik a csomagcsere alatt, és a jelentkező a készenléti időszak alatt valós forgalomra válaszol. Az irányítópult-munkamenet rövid leállást észlel; az oldal megtartja az utolsó ismert fázist, és beolvassa a végeredményt id (`GET /api/system/version?operationId=<id>`, management auth) alapján, ha a szerver visszatér.
 
 ---
 

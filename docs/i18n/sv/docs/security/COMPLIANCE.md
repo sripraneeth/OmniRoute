@@ -4,61 +4,78 @@
 
 ---
 
-> **Tillförlitlig källa:** `src/lib/compliance/`, `src/app/api/compliance/`
-> **Senast uppdaterad:** 2026-06-28 — v3.8.40
+> **Sanningens källa:** `src/lib/compliance/`, `src/app/api/compliance/`
 
-OmniRoute registrerar administrativa åtgärder, autentiseringshändelser, ändringar i livscykeln för leverantörsautentiseringsuppgifter och anrop av MCP-verktyg i SQLite-baserade granskningstabeller. Den här sidan beskriver vad som loggas, var det lagras, hur länge det bevaras, hur API-nycklar kan välja bort loggning och hur data kan hämtas.
+OmniRoute registrerar administrativa åtgärder, autentiseringshändelser, förändringar av leverantörsuppgifternas livscykel och MCP verktygsanrop till SQLite-stödda granskningstabeller. Den här sidan täcker vad som loggas, var den bor, hur länge den behålls, hur API nycklar kan väljas bort och hur man frågar efter data.
 
-Implementationen finns i `src/lib/compliance/index.ts` (T-43 — ”Efterlevnadskontroller”) och `src/lib/compliance/providerAudit.ts`. Skrivningar till granskningsloggen genererar aldrig undantag: vid alla fel ignoreras anropet utan meddelande, så att granskningsloggningen inte kan störa huvudflödet för begäran.
+Implementeringen lever i `src/lib/compliance/index.ts` (T-43 — "Compliance Controls") och `src/lib/compliance/providerAudit.ts`. Granskning skriver aldrig kasta: vid något fel sväljs samtalet tyst så granskningsloggning inte kan bryta huvudförfrågningsflödet.
 
 ## Vad som loggas
 
 ### Administrativa granskningshändelser (`audit_log`)
 
-Varje anrop till `logAuditEvent({ action, actor, target, details, ... })` skapar en rad. Åtgärdssträngar följer mönstret `domain.verb` (eller `domain.verb.outcome`). Bekräftade åtgärdstyper i källträdet omfattar:
+Varje anrop till `logAuditEvent({ action, actor, target, details, ... })` skapar
+en rad. Åtgärdssträngar följer ett
+`domain.verb`- (eller `domain.verb.outcome`-)mönster.
+Bekräftade åtgärdstyper i kodbasen omfattar:
 
-| Åtgärd                               | Källa                                   |
-| ------------------------------------ | --------------------------------------- |
-| `auth.login.success`                 | `src/app/api/auth/login/route.ts`       |
-| `auth.login.failed`                  | `src/app/api/auth/login/route.ts`       |
-| `auth.login.locked`                  | `src/app/api/auth/login/route.ts`       |
-| `auth.login.error`                   | `src/app/api/auth/login/route.ts`       |
-| `auth.login.misconfigured`           | `src/app/api/auth/login/route.ts`       |
-| `auth.login.setup_required`          | `src/app/api/auth/login/route.ts`       |
-| `auth.logout.success`                | `src/app/api/auth/logout/route.ts`      |
-| `provider.credentials.created`       | `src/app/api/providers/route.ts`        |
-| `provider.credentials.updated`       | `src/app/api/providers/[id]/route.ts`   |
-| `provider.credentials.revoked`       | `src/app/api/providers/[id]/route.ts`   |
-| `provider.credentials.batch_revoked` | `src/app/api/providers/route.ts`        |
-| `sync.token.created`                 | `src/app/api/sync/tokens/route.ts`      |
-| `sync.token.revoked`                 | `src/app/api/sync/tokens/[id]/route.ts` |
-| `compliance.cleanup`                 | `src/lib/compliance/index.ts`           |
+| Åtgärd                               | Källa                                    |
+| ------------------------------------ | ---------------------------------------- |
+| `auth.login.success`                 | `src/app/api/auth/login/route.ts`        |
+| `auth.login.failed`                  | `src/app/api/auth/login/route.ts`        |
+| `auth.login.locked`                  | `src/app/api/auth/login/route.ts`        |
+| `auth.login.error`                   | `src/app/api/auth/login/route.ts`        |
+| `auth.login.misconfigured`           | `src/app/api/auth/login/route.ts`        |
+| `auth.login.setup_required`          | `src/app/api/auth/login/route.ts`        |
+| `auth.logout.success`                | `src/app/api/auth/logout/route.ts`       |
+| `provider.credentials.created`       | `src/app/api/providers/route.ts`         |
+| `provider.credentials.updated`       | `src/app/api/providers/[id]/route.ts`    |
+| `provider.credentials.revoked`       | `src/app/api/providers/[id]/route.ts`    |
+| `provider.credentials.batch_revoked` | `src/app/api/providers/route.ts`         |
+| `sync.token.created`                 | `src/app/api/sync/tokens/route.ts`       |
+| `sync.token.revoked`                 | `src/app/api/sync/tokens/[id]/route.ts`  |
+| `compliance.cleanup`                 | `src/lib/compliance/index.ts`            |
+| `api_key.auth.touch`                 | `src/server/authz/policies/clientApi.ts` |
 
-Varje post registrerar `action`, `actor` (standardvärdet är `"system"`), `target`, `details`/`metadata` (JSON), `ip_address`, `resource_type`, `status`, `request_id` och `timestamp`. Känsliga nycklar (`apiKey`, `accessToken`, `refreshToken`, `password`, allt som matchar `*token`/`*secret`/`*apikey` osv.) maskeras rekursivt som `"[redacted]"` innan raden skrivs.
+Varje post innehåller `action`, `actor` (standardvärdet är `"system"`), `target`,
+`details`/`metadata` (JSON), `ip_address`, `resource_type`, `status`,
+`request_id` och `timestamp`. Känsliga nycklar (`apiKey`, `accessToken`,
+`refreshToken`, `password`, allt som matchar `*token`/`*secret`/`*apikey`,
+etc.) maskeras rekursivt till `"[redacted]"` innan raden skrivs.
+
+Rader med `api_key.auth.touch` registrerar lyckade läsningar av API-nyckelmetadata
+och upptäcktsläsningar (GET/HEAD) som aldrig når begärandeloggen: vilken nyckel,
+när och den normaliserade sökvägen, sammanslagna och begränsade till 1 000 rader.
+Nycklar med `noLog` samt miljönyckeln hoppas över. Den anropande klientens
+IP-adress och user-agent läggs endast till när funktionsflaggan
+`API_KEY_AUDIT_CLIENT_DETAILS_ENABLED` är aktiverad (inaktiverad som standard).
 
 ### MCP-verktygsanrop (`mcp_tool_audit`)
 
-Varje anrop av ett MCP-verktyg skriver en rad via `open-sse/mcp-server/audit.ts`. Schema (från `src/lib/db/migrations/002_mcp_a2a_tables.sql`):
+Varje anrop av ett MCP-verktyg skriver en rad via
+`open-sse/mcp-server/audit.ts`. Schema (från
+`src/lib/db/migrations/002_mcp_a2a_tables.sql`):
 
-| Kolumn           | Anmärkningar                               |
-| ---------------- | ------------------------------------------ |
-| `id`             | automatisk inkrementering                  |
-| `tool_name`      | identifierare för MCP-verktyget            |
-| `input_hash`     | sha256 för indata (ingen nyttolast lagras) |
-| `output_summary` | kort, trunkerad sammanfattning             |
-| `duration_ms`    | faktisk förfluten tid                      |
-| `api_key_id`     | anropare (kan vara null)                   |
-| `success`        | `1` / `0`                                  |
-| `error_code`     | slutlig felkod vid misslyckande            |
-| `created_at`     | ISO-tidsstämpel                            |
+| Kolumn           | Anmärkningar                              |
+| ---------------- | ----------------------------------------- |
+| `id`             | automatisk inkrementering                 |
+| `tool_name`      | MCP-verktygsidentifierare                 |
+| `input_hash`     | sha256 av indata (ingen nyttolast lagras) |
+| `output_summary` | kort, trunkerad sammanfattning            |
+| `duration_ms`    | faktisk förfluten tid                     |
+| `api_key_id`     | anropare (kan vara null)                  |
+| `success`        | `1` / `0`                                 |
+| `error_code`     | slutlig felkod vid fel                    |
+| `created_at`     | ISO-tidsstämpel                           |
 
-### Begärande-/användningsloggar
+### Begärande- och användningsloggar
 
-Dessa utgör drifttelemetri (inte strikt administrativ granskning) men delar samma pipeline för bevarande:
+Dessa är operativ telemetri (inte strikt administrativa granskningsloggar), men
+delar samma lagringspipeline:
 
-- `usage_history` — aggregerad användning per begäran
-- `call_logs` — fullständig logg per begäran (omfattas av radgränsen, se nedan)
-- `proxy_logs` — logg över proxytrafik (omfattas av radgränsen)
+- `usage_history` — sammanställning av användning per begäran
+- `call_logs` — fullständig logg per begäran (omfattas av radbegränsning, se nedan)
+- `proxy_logs` — logg över proxyt trafik (omfattas av radbegränsning)
 - `request_detail_logs` — äldre detaljerad begärandelogg (rensas fortfarande om den finns)
 
 ## Lagringsschema
@@ -109,31 +126,33 @@ anropar `POST /api/settings/purge-request-history`, vilket tar bort `call_logs`,
 Standardvärden definieras i `src/lib/logEnv.ts`
 (`DEFAULT_APP_LOG_RETENTION_DAYS = 7`, `DEFAULT_CALL_LOG_RETENTION_DAYS = 7`).
 
-## Frånsägning med `noLog` (per API-nyckel)
+## `noLog` Opt-Out (per API nyckel)
 
-API-nycklar kan flaggas så att deras efterföljande anropstrafik inte loggas. Flaggan
-finns i tabellen `api_keys` (`no_log INTEGER DEFAULT 0`) och speglas
-i en minnesresident mängd för snabba uppslagningar.
+API nycklar kan flaggas så att deras nedströms samtalstrafik inte loggas. Flaggan lever på `api_keys` bordet (`no_log INTEGER DEFAULT 0`) och speglas i en minnesuppsättning för hot-path-uppslagningar.
 
 ```bash
-# Skapa en nyckel utan loggning (administrativ autentisering krävs)
+# Create a no-log key (management auth required)
 curl -X POST http://localhost:20128/api/keys \
   -H "Cookie: auth_token=..." \
   -H "Content-Type: application/json" \
   -d '{"name": "Privacy key", "noLog": true}'
 ```
 
-Hjälpfunktioner (`src/lib/compliance/index.ts`):
+Hjälpare (`src/lib/compliance/index.ts`):
 
-- `setNoLog(apiKeyId, true|false)` — växla den minnesresidenta posten
-- `isNoLog(apiKeyId)` — kontrolleras i begärandesökvägen; använder som reserv en cachelagrad läsning från `api_keys.no_log`
-  med 30 s giltighetstid
-- `NO_LOG_API_KEY_IDS` (miljövariabel, kommaseparerad) — förladdas i den minnesresidenta
-  mängden vid uppstart; användbart när du inte kan ändra kolumnen direkt
+- `setNoLog(apiKeyId, true|false)` — växla mellan posten i minnet
+- `isNoLog(apiKeyId)` — kontrolleras på begäran sökväg; faller tillbaka till en 30 s cachad läsning från `api_keys.no_log`
+- `NO_LOG_API_KEY_IDS` (env, kommaseparerad) — förladdad i minnesuppsättningen vid uppstart; användbart när du inte kan växla mellan kolumnen direkt
 
-Administrativa granskningshändelser (inloggning, leverantörsändringar, MCP-verktygsanrop osv.)
-påverkas **inte** av `noLog` — endast trafikloggning per begäran
-väljs bort.
+Administrativa revisionshändelser (inloggning, leverantörsändringar, MCP verktygsanrop, etc.) är** inte** påverkas av `noLog` — endast trafikloggning per begäran är bortvald.
+
+### Att välja bort per begäran (`x-omniroute-no-log`)
+
+En klient kan välja bort en enda slutledningsbegäran från beständighet i nyttolasten utan att skapa en dedikerad nyckel. Skicka `x-omniroute-no-log: true` på begäran (`1` och `yes` accepteras också, skiftlägeskänsligt). Den gäller för varje chattfamiljsrutt som går genom chatthanteraren: Chattavslut, svar, meddelanden, slutföranden och den Gemini-kompatibla sökvägen. Call-log-raden skrivs fortfarande med dess tidsstämpel, modell, leverantör, status, varaktighet och antal token, men `request_body`, `response_body`, begäranssammanfattningar och pipeline-artefakter utelämnas.
+
+Rubriken är ORed med nyckelflaggan: en no-log-nyckel förblir no-log oavsett rubrik, och rubriken kan inte återaktivera loggning för en no-log-nyckel. Rubriken tas bort innan begäran vidarebefordras uppströms.
+
+Det gör den här rubriken** inte** inaktivera minnesextrahering eller den semantiska cachen. Skicka `x-omniroute-no-memory: true` och `x-omniroute-no-cache: true` bredvid den när begäran inte heller får kvarstå innehåll i dessa delsystem.
 
 ## REST API
 

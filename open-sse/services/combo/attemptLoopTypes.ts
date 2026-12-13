@@ -12,6 +12,7 @@ import type { ResilienceSettings } from "../../../src/lib/resilience/settings";
 import type { ContextRelayConfig, UniversalHandoffConfig } from "../contextHandoff.ts";
 import type { ComboErrorEntry } from "./comboErrorAggregation.ts";
 import type { ResetWindowConfig } from "./quotaScoring.ts";
+import type { ReasoningCheckpoint } from "./reasoningCheckpoint.ts";
 import type { ResponseValidationConfig } from "./responseValidation.ts";
 import type { ApplyStickinessResult } from "./sessionStickiness.ts";
 import type {
@@ -28,6 +29,10 @@ export type ExecuteTargetResult = { ok: boolean; response?: Response } | null;
 export type AttemptLoopState = {
   orderedTargets: ResolvedComboTarget[];
   fallbackCount: number;
+  /** Readiness-deadline failures seen this run (sub-budget counter for
+   *  OMNIROUTE_COMBO_MAX_DEADLINE_FAILURES; only consulted when the env is
+   *  set — see clampDeadlineFailureBudget). */
+  deadlineFailures: number;
   recordedAttempts: number;
   comboErrors: ComboErrorEntry[];
   lastError: string | null;
@@ -39,6 +44,10 @@ export type AttemptLoopState = {
   exhaustedProviders: Set<string>;
   exhaustedConnections: Set<string>;
   transientRateLimitedProviders: Set<string>;
+  /** Durable exhaustion carried across set retries (quota, credits, auth). */
+  durableExhaustedProviders?: Set<string>;
+  /** Durable exhaustion carried across set retries, keyed `provider:connectionId`. */
+  durableExhaustedConnections?: Set<string>;
   abortControllers: Map<number, AbortController>;
   dispatchedTargets: Set<string>;
   targetFailureTrust: Map<string, { observedFailure: boolean; allObservedFailuresQuota: boolean }>;
@@ -54,6 +63,17 @@ export type AttemptLoopState = {
   /** Normalized provider/model keys already refused request-scoped this dispatch. */
   requestScopedRejectedModelKeys?: Set<string>;
   observeFailure(quotaExhausted: boolean, targetExecutionKey?: string): void;
+  /**
+   * Last result of a target the combo moved on from, returned when no later target
+   * succeeds: a stream cut in transit (#18460 follow-up, `truncatedStreamFailover.ts`) or
+   * an agentic stall (#13954, `agenticStallFailover.ts`).
+   */
+  heldTruncatedResponse?: Response | null;
+  /**
+   * Reasoning a target produced before the combo abandoned it (reasoning holdback). Request
+   * scoped, never logged; offered to the next attempt only if its provider is listed.
+   */
+  reasoningCheckpoint?: ReasoningCheckpoint | null;
 };
 
 export type AttemptLoopDeps = {
@@ -92,6 +112,12 @@ export type AttemptLoopDeps = {
   signal?: AbortSignal | null;
   body: Record<string, unknown>;
   startTime: number;
+  /** Shares the existing request wait limits with an inline, already-authorized retry. */
+  retryCooldownWait?: {
+    attempt: { current: number };
+    budgetLeftMs: { current: number };
+    deadline: number;
+  };
   releaseStickyPinOnFailure: (
     messageHash: string | null | undefined,
     failedConnectionId: string | null | undefined
@@ -117,7 +143,7 @@ export type AttemptLoopDeps = {
   getWeightedStepKeyForTarget?: (target: ResolvedComboTarget) => string | null;
   universalHandoffConfig?: UniversalHandoffConfig;
   sourceFormat?: string | null;
-  relayOptions?: { sessionId?: string | null } | null;
+  relayOptions?: { sessionId?: string | null; apiKeyId?: string | null } | null;
   relayConfig?: ContextRelayConfig | null;
 };
 

@@ -8,116 +8,108 @@ Thank you for your interest in contributing! This guide covers everything you ne
 
 ---
 
-## Fejlesztői környezet beállítása
+## Fejlesztési beállítások
 
 ### Előfeltételek
 
-- **Node.js** `>=22.22.2 <23`, vagy `>=24.0.0 <27` (ajánlott: 24 LTS)
-- **npm** 10+
+- **Node.js** `>=22.22.2 <23` vagy `>=24.0.0 <27` (ajánlott: 24 LTS)
+- **npm** 10 +
 
-> **npm v11+ felhasználók (Node 24+):** Az `npm install` futtatása után ellenőrizze, hogy a natív modulok telepítve lettek-e:
-> `node -e "require('better-sqlite3')"`. Ha `MODULE_NOT_FOUND` hibával meghiúsul,
-> futtassa az `npm approve-scripts better-sqlite3 && npm install` parancsot. Lásd:
-> [Hibaelhárítás](docs/guides/TROUBLESHOOTING.md#npm-v11-better-sqlite3-not-installed-cannot-find-module).
+> **Windows 24-es csomóponttal:** használja a jelenlegi 24 LTS patch kiadást (legalább 24.20.0). A korábbi kiadások megszakadhatnak a sikeres tesztek után, amikor `--test-force-exit` lezárja a folyamatot. A Node [Windows libuv javítása](https://github.com/nodejs/node/pull/61999) kezeli ezt a futásidejű összeomlást; tartsa engedélyezve a teszt állításokat és a futók kilépési ellenőrzését.
 
 - **Git**
 
 ### Klónozás és telepítés
 
 ```bash
-git clone https://github.com/diegosouzapw/OmniRoute.git
+git clone https://github.com/cheaper-inference/OmniRoute.git
 cd OmniRoute
-npm install
+npm ci --ignore-scripts
+npm run setup:dev
+```
+
+A telepítéshez használjon saját függőségi fával rendelkező pénztárat. CI npm verziójának megfeleltetéséhez használja a tűt [config/ci/toolchain.json](config/ci/toolchain.json) ben.
+
+`setup:dev` előkészíti a zárolt Bun végrehajtható fájlt, ellenőrzi a telepített natív futtatókörnyezeteket, szinkronizálja `.env`, és telepíti a Husky hook-okat. Az integrációs csomag helyi futtatása előtt készítse elő a OpenCode végrehajtható fájlt.
+
+```bash
+node scripts/ci/prepare-install-scripts.mjs --profile opencode-integration
+npm run test:integration
 ```
 
 ### Környezeti változók
 
-```bash
-# Hozza létre a .env fájlt a sablonból
-cp .env.example .env
-
-# Hozza létre a szükséges titkos értékeket
-echo "JWT_SECRET=$(openssl rand -base64 48)" >> .env
-echo "API_KEY_SECRET=$(openssl rand -hex 32)" >> .env
-```
+Futtassa `npm run env:sync` a `.env` sablonból való létrehozásához, vagy hiányzó bejegyzések hozzáadásához. Új környezethez állítja elő a gép ID sóját, és megőrzi a meglévő értékeket. A szerver az első indításkor biztosítja a JWT és API kulcs titkait.
 
 A fejlesztés legfontosabb változói:
 
-| Változó                | Fejlesztési alapérték    | Leírás                           |
-| ---------------------- | ------------------------ | -------------------------------- |
-| `PORT`                 | `20128`                  | A kiszolgáló portja              |
-| `NEXT_PUBLIC_BASE_URL` | `http://localhost:20128` | A frontend alap URL-je           |
-| `JWT_SECRET`           | (létrehozása fent)       | JWT-aláírási titkos kulcs        |
-| `INITIAL_PASSWORD`     | `CHANGEME`               | Az első bejelentkezés jelszava   |
-| `APP_LOG_LEVEL`        | `info`                   | A naplózás részletességi szintje |
+| Változó                | Alapértelmezett fejlesztés | Leírás                     |
+| ---------------------- | -------------------------- | -------------------------- |
+| `PORT`                 | `20128`                    | Szerver port               |
+| `NEXT_PUBLIC_BASE_URL` | `http://localhost:20128`   | Alap URL a frontendhez     |
+| `JWT_SECRET`           | (indításkor generálva)     | JWT aláírási titok         |
+| `INITIAL_PASSWORD`     | `CHANGEME`                 | Első bejelentkezési jelszó |
+| `APP_LOG_LEVEL`        | `info`                     | Napló bőbeszédűségi szint  |
 
-### A vezérlőpult beállításai
+### Irányítópult beállításai
 
-A vezérlőpult felületi kapcsolókat biztosít olyan funkciókhoz, amelyek környezeti változókkal is konfigurálhatók:
+Az irányítópult UI kapcsolókat biztosít a környezeti változókkal is konfigurálható funkciókhoz:
 
-| Beállítás helye         | Kapcsoló             | Leírás                                             |
-| ----------------------- | -------------------- | -------------------------------------------------- |
-| Beállítások → Speciális | Hibakeresési mód     | A hibakeresési kérésnaplók engedélyezése (felület) |
-| Beállítások → Általános | Oldalsáv láthatósága | Az oldalsáv szakaszainak megjelenítése/elrejtése   |
+| Hely beállítása         | Váltás               | Leírás                                      |
+| ----------------------- | -------------------- | ------------------------------------------- |
+| Beállítások → Speciális | Hibakeresési mód     | Hibakeresési kérésnaplók engedélyezése (UI) |
+| Beállítások → Általános | Oldalsáv láthatósága | Show/hide oldalsáv szakaszok                |
 
-Ezeket a beállításokat az adatbázis tárolja, így újraindítások után is megmaradnak, és beállításuk esetén felülírják a környezeti változók alapértékeit.
+Ezeket a beállításokat a rendszer az adatbázisban tárolja, és az újraindítások során is megmarad, felülírva az env var alapértelmezett beállításait.
 
-### Helyi futtatás
+### Helyi futás
 
 ```bash
-# Fejlesztői mód (automatikus újratöltés)
+# Development mode (hot reload)
 npm run dev
 
-# Éles összeállítás
-npm run build    # next build → .build/next/, majd assembleStandalone → dist/
+# Production build
+npm run build    # next build → .build/next/ then assembleStandalone → dist/
 npm run start
 
-# Gyors, csak háttérrendszer/API-fordítás a közreműködők módosításaihoz
+# Fast backend/API-only compile for contributor changes
 npm run build:contributor
 
-# Kiadási összeállítás (tiszta újraépítés + HEAD-ellenőrzőjel — kötelező a telepítéshez)
-npm run build:release   # rm -rf .build dist, majd összeállítás + a dist/BUILD_SHA kiírása
+# Release build (clean rebuild + HEAD sentinel — required for deploy)
+npm run build:release   # rm -rf .build dist && build + writes dist/BUILD_SHA
 
-# Gyakori portkonfiguráció
+# Common port configuration
 PORT=20128 NEXT_PUBLIC_BASE_URL=http://localhost:20128 npm run dev
 ```
 
-A közreműködői összeállítás csak fordítási ellenőrzést végez: nem állítja össze az önálló
-disztribúciót, és nem készíti el az opcionális natív csomagolási összetevőket. Használja a szokásos éles összeállítást,
-ha a szállítható csomagot kell ellenőriznie.
+A közreműködői build csak fordítási ellenőrzést hajt végre: nem állítja össze az önálló terjesztést, és nem épít fel opcionális natív csomagolási eszközöket. Használja a szokásos éles buildet, ha ellenőriznie kell a szállítható csomagot.
 
-### Az összeállítás kimeneti elrendezése
+### Kimeneti elrendezés létrehozása
 
-| Könyvtár  | Tartalom                                                                                            | Verziókövetett |
-| --------- | --------------------------------------------------------------------------------------------------- | -------------- |
-| `src/`    | Az alkalmazás forráskódja (TypeScript / TSX)                                                        | Igen           |
-| `.build/` | Köztes fájlok — a `next build` kimenete (git által figyelmen kívül hagyva, `distDir = .build/next`) | Nem            |
-| `dist/`   | Szállítható csomag — az `assembleStandalone` állítja össze (git által figyelmen kívül hagyva)       | Nem            |
+| Címtár    | Tartalom                                                                    | Lánctalpas |
+| --------- | --------------------------------------------------------------------------- | ---------- |
+| `src/`    | Alkalmazás forrása (TypeScript / TSX)                                       | Igen       |
+| `.build/` | Köztes — `next build` kimenet (gitignored, `distDir = .build/next`)         | Nem        |
+| `dist/`   | `assembleStandalone` által összeállított — szállítható köteg (gitignorálva) | Nem        |
 
-Az összeállítási folyamat egyetlen menetből áll:
+Az építési folyamat egyetlen lépésben történik:
 
 ```
 npm run build
-  └─ next build → .build/next/standalone  (Next.js-kimenet)
-  └─ assembleStandalone()                 (átmásolja az önálló csomagot, valamint a static, public és natív összetevőket)
-       └─ kimenet: dist/                  (server.js, .next/static/, public/, node_modules/)
+  └─ next build → .build/next/standalone  (Next.js output)
+  └─ assembleStandalone()                 (copies standalone + static + public + native assets)
+       └─ output: dist/                   (server.js, .next/static/, public/, node_modules/)
 ```
 
-Az `npm run build:release` ezenfelül először mindkét könyvtárat megtisztítja, majd
-telepítési integritást ellenőrző jelként kiírja a `dist/BUILD_SHA` fájlt (= `git rev-parse --short HEAD`).
+Ezenkívül `npm run build:release` először mindkét könyvtárat megtisztítja, és `dist/BUILD_SHA` (= `git rev-parse --short HEAD`) kiírja telepítési integritás-őrzőként.
 
-Az `npm run build:contributor` a csak háttérrendszeres összeállítási profilt használja. Az összeállítás során ideiglenesen helyettesíti
-a vezérlőpult felületének fájljait, megtartja az API-útvonalkezelőket, majd az összeállítás után visszaállítja az eredeti fájlokat.
-A vezérlőpult felületét érintő módosításokhoz vagy a kiadás teljes körű ellenőrzéséhez használja az `npm run build` parancsot;
-a közreműködői profil nem helyettesíti a kiadási összeállítást.
+`npm run build:contributor` csak a háttérben használható felépítési profilt használja. Ideiglenesen leállítja az irányítópult UI fájljait építés közben, megtartja API útvonalkezelőket, és visszaállítja az eredeti fájlokat a felépítés után. Használja `npm run build` az irányítópultot érintő UI módosításokhoz vagy a teljes kiadás érvényesítéséhez; a közreműködői profil nem helyettesíti a kiadás buildjét.
 
-> **Megjegyzés VPS-re történő telepítéshez:** a távoli lemezkép `/usr/lib/node_modules/omniroute/app/`
-> könyvtára változatlan marad. A telepítési eljárások a `dist/` tartalmát szinkronizálják bele az rsync segítségével.
-> Csak a repozitóriumon belüli összeállítási kimenet elérési útja változott (`app/` → `dist/`).
+> **VPS telepítési megjegyzés:** a távoli képfájl `/usr/lib/node_modules/omniroute/app/` könyvtára változatlan. Az üzembe helyezési képességek rsinkronizálják a `dist/` tartalmát. Csak az in-repo build kimeneti útvonala mozgott (`app/` → `dist/`).
 
-Alapértelmezett URL-ek:
+Alapértelmezett URLs:
 
-- **Vezérlőpult**: `http://localhost:20128/dashboard`
+- **Műszerfal** : `http://localhost:20128/dashboard`
 - **API**: `http://localhost:20128/v1`
 
 ---
@@ -170,85 +162,82 @@ Hatókörök (v3.8): `db`, `sse`, `oauth`, `dashboard`, `api`, `cli`, `docker`, 
 ## Tesztek futtatása
 
 ```bash
-# Minden teszt (unit + vitest + ecosystem + e2e)
+# All tests (unit + vitest + ecosystem + e2e)
 npm run test:all
 
-# Egyetlen tesztfájl (a Node.js natív tesztfuttatója — a legtöbb teszt ezt használja)
+# Single test file (Node.js native test runner — most tests use this)
 node --import tsx/esm --test tests/unit/your-file.test.ts
 
-# Csak a módosítás által érintett unit tesztek (ugyanaz a TIA-szelektor, mint a CI ellenőrzésénél, #8084)
-npm run test:scoped            # az utolsó commitban (vagy a munkafában) lévő módosítások
-npm run test:scoped:staged     # csak a stage-elt módosítások — jól használható pre-commit futtatással
-npm run test:scoped:full       # először újraépíti az importgráf-térképet (fájlok hozzáadása/áthelyezése után)
-# Az 1-es kilépési kód + "run the full suite" azt jelenti, hogy egy központi fájl (tsconfig, package.json, …) vagy egy
-# nem feltérképezett forrás módosult — a szelektor biztonságosan hibázik, soha nem hagy ki csendben teszteket.
+# Only the unit tests impacted by your change (same TIA selector as the CI gate, #8084)
+npm run test:scoped            # changes in the last commit (or the working tree)
+npm run test:scoped:staged     # staged changes only — pairs well with a pre-commit run
+npm run test:scoped:full       # rebuild the import-graph map first (after adding/moving files)
+# Exit 1 + "run the full suite" means a hub file (tsconfig, package.json, …) or an
+# unmapped source changed — the selector fails safe, it never silently skips.
 
-# Vitest (MCP-kiszolgáló, autoCombo, gyorsítótár)
+# Vitest (MCP server, autoCombo, cache)
 npm run test:vitest
 
-# E2E tesztek (Playwright szükséges)
+# E2E tests (requires Playwright)
 npm run test:e2e
 
-# Protokollkliensek E2E tesztjei (MCP-transzportok, A2A)
+# Protocol clients E2E (MCP transports, A2A)
 npm run test:protocols:e2e
 
-# Ökoszisztéma-kompatibilitási tesztek
+# Ecosystem compatibility tests
 npm run test:ecosystem
 
-# Lefedettségi küszöb: 60% utasítás-/sor-/függvény-/áglefedettség
+# Coverage gate: 60% statements/lines/functions/branches
 npm run test:coverage
 npm run coverage:report
 
-# Lintelés + formázás ellenőrzése
+# Lint + format check
 npm run lint
 npm run check
 
-# Feltételes, valós upstream combo smoke teszt (VPS-hozzáférést és valós szolgáltatói krediteket igényel)
-# VALÓS szolgáltatókat ér el — kis költséggel jár. SOHA nem fut CI-ben. A feltétel nélkül szabályosan kihagyásra kerül.
-# Szükséges: ssh root@192.168.0.15 hozzáférés (egy írásvédett DB-pillanatképet tölt be a VPS-ről).
+# Gated real-upstream combo smoke (requires VPS access + real provider credits)
+# Hits REAL providers — costs a little. NEVER runs in CI. Skips cleanly without the gate.
+# Needs: ssh root@192.168.0.15 access (sources a read-only DB snapshot from the VPS).
 RUN_COMBO_LIVE=1 npm run test:combo:live
 
-# 3. fázisú élő VPS smoke teszt — egyszerű Node ESM-szkriptek, amelyek közvetlenül az élő .15-ös kiszolgálót érik el.
-# Szükséges: ssh root@192.168.0.15 hozzáférés (a combók létrehozása/lebontása SSH-n keresztül, sqlite használatával történik).
-# VALÓS szolgáltatókat ér el (kis költséggel). Csak __live_test__* combókat hoz létre/töröl. SOHA nem fut CI-ben.
-# A .15-ös gépen REQUIRE_API_KEY=false, ezért nincs szükség API-kulcsra, de ha be vannak állítva, figyelembe veszi a COMBO_LIVE_BASE_URL / COMBO_LIVE_API_KEY értékét.
-npm run test:combo:live:vps              # 7 HTTP-forgatókönyv (prioritásos/round-robin/súlyozott/költségalapú/fúziós/automatikus + állapot)
-npm run test:combo:live:vps:failover     # hozzáad egy valós, szolgáltatók közötti feladatátvételi forgatókönyvet (összesen 8)
+# Phase-3 VPS live smoke — plain Node ESM scripts, hit the live .15 server directly.
+# Requires: ssh root@192.168.0.15 access (combos created/torn down via SSH sqlite).
+# Hits REAL providers (small cost). Creates/deletes only __live_test__* combos. NEVER runs in CI.
+# REQUIRE_API_KEY=false on .15 so no API key needed, but honors COMBO_LIVE_BASE_URL / COMBO_LIVE_API_KEY if set.
+npm run test:combo:live:vps              # 7 HTTP scenarios (priority/round-robin/weighted/cost/fusion/auto + health)
+npm run test:combo:live:vps:failover     # adds a real cross-provider failover scenario (8 total)
 ```
 
-Megjegyzések a lefedettségről:
+Fedezeti megjegyzések:
 
-- Az `npm run test:coverage` méri a forráskód lefedettségét a fő unit tesztcsomaghoz, kizárja a `tests/**` fájlokat, és tartalmazza az `open-sse/**` fájlokat
-- A pull requesteknek fenn kell tartaniuk a **60%+** utasítás-/sor-/függvény-/áglefedettségi küszöböt
-- Ha egy PR módosítja a `src/`, `open-sse/`, `electron/` vagy `bin/` könyvtárban lévő éles kódot, ugyanabban a PR-ben automatizált teszteket is hozzá kell adnia vagy frissítenie kell
-- Az `npm run coverage:report` kiírja a legutóbbi lefedettségi futtatás részletes, fájlonkénti jelentését
-- Az `npm run test:coverage:legacy` megőrzi a régebbi mérőszámot a korábbi eredményekkel való összehasonlításhoz
-- A lefedettség szakaszos fejlesztési ütemtervét lásd a `docs/ops/COVERAGE_PLAN.md` fájlban
+- `npm run test:coverage` törli `coverage/` t a `c8` futtatása előtt. Méri a fő egység tesztkészletének forráslefedettségét, nem tartalmazza `tests/**` és tartalmazza `open-sse/**`.
+- A lehívási kérelmeknek a lefedettségi kaput a helyén kell tartani** 60%+** statements/lines/functions/branches
+- Ha egy PR megváltoztatja a gyártási kódot `src/`, `open-sse/`, `electron/` vagy `bin/` fájlokban, akkor ugyanabban a PR ben automatikus teszteket kell hozzáadnia vagy frissítenie.
+- `npm run coverage:report` kinyomtatja a részletes, fájlonkénti jelentést a legutóbbi lefedettségről
+- `npm run test:coverage:legacy` megőrzi a régebbi mérőszámot a történelmi összehasonlításhoz
+- Lásd `docs/ops/COVERAGE_PLAN.md` a szakaszos lefedettség javítási ütemtervért
 
-### Pull request követelményei
+### Pull Request Requirements
 
-PR megnyitása előtt használd a
-[hozzájárulási Golden Path útmutatót](docs/ops/CONTRIBUTION_GOLDEN_PATH.md), hogy lefuttasd a módosításaidhoz
-tartozó célzott ciklust. A teljes unit tesztcsomag (4 CI-shard), a Vitest, a **60%+** lefedettségi küszöb és
-az éles build a CI felelőssége — helyi futtatásuk nem ad olyan további információt, amelyet a PR
-ellenőrzései ne biztosítanának, kisebb gépeken pedig túlterhelhetik a rendszert (#8084):
+A PR megnyitása előtt használja a [Hozzájárulás Golden Path funkcióját](docs/ops/CONTRIBUTION_GOLDEN_PATH.md) a módosított hurok futtatásához. A teljes egységcsomag (4 CI szilánk), Vitest, a** 60%+** a lefedettség kapuja, és a termelési build a CI felelőssége. A — helyi futtatása nem ad olyan jelet, amelyet a PR ellenőrzések még nem adnak, és kisebb gépeken telítheti a gazdagépet (#8084):
 
-- Futtasd a módosításodat lefedő tesztfájlokat: `node --import tsx/esm --test tests/unit/<file>.test.ts`
-- Futtasd az `npm run lint` parancsot
-- Éles kód módosításakor ugyanabban a PR-ben adj hozzá vagy frissíts automatizált teszteket
-- Ha az éles kód módosult, a PR leírásában tüntesd fel a módosított vagy hozzáadott tesztfájlokat
-- Ellenőrizd a SonarQube eredményét a PR-ben, ha a projekt titkos értékei be vannak állítva a CI-ben
+- Futtassa a módosítást lefedő tesztfájlokat: `node --import tsx/esm --test tests/unit/<file>.test.ts`
+- Fuss `npm run lint`
+- Vegye fel vagy frissítse az automatikus teszteket ugyanabban a PR ban, amikor a gyártási kód megváltozik
+- `node:test` fájlokban minden legfelső szintű `await` (például `await import(...)`) tegyen az első `test()` / `describe()` elé: `--test-force-exit` alatt az utána regisztrált tesztek csendben soha nem futhatnak le (#18045; kényszeríti `npm run check:test-tla-order`)
+- A módosított vagy hozzáadott tesztfájlokat szerepeltesse a PR leírásában, amikor megváltozik a gyártási kód
+- Ellenőrizze a SonarQube eredményt a PR, amikor a projekttitkok konfigurálva vannak CI ben
 
-A tesztek jelenlegi állapota: **122 unit tesztfájl**, amelyek az alábbiakat fedik le:
+Jelenlegi tesztállapot:** 122 egységnyi tesztfájl** borítás:
 
-- Szolgáltatói fordítók és formátumkonverzió
-- Sebességkorlátozás, áramkör-megszakító és hibatűrés
+- Szolgáltató fordítók és formátumkonverzió
+- Sebességkorlátozás, megszakító és rugalmasság
 - Szemantikus gyorsítótár, idempotencia, folyamatkövetés
-- Adatbázis-műveletek és séma (21 DB-modul)
-- OAuth-folyamatok és hitelesítés
-- API-végpontok validációja (Zod v4)
-- MCP-kiszolgálóeszközök és hatókörök kikényszerítése
-- Memória- és Skills-rendszerek
+- Adatbázis műveletek és séma (21 DB modul)
+- OAuth folyamatok és hitelesítés
+- API végpont ellenőrzése (Zod v4)
+- MCP szervereszközök és hatókör érvényesítése
+- Memória és készségek rendszerek
 
 ---
 
@@ -289,72 +278,72 @@ Alkalmazott példákért lásd az `open-sse/utils/stream.ts` és az `open-sse/ut
 
 ---
 
-## Projektstruktúra
+## Projekt felépítése
 
 ```
 src/                        # TypeScript (.ts / .tsx)
 ├── app/                    # Next.js 16 App Router
-│   ├── (dashboard)/        # Irányítópultoldalak (23 szakasz)
-│   ├── api/                # API-útvonalak (51 könyvtár)
-│   └── login/              # Hitelesítési oldalak (.tsx)
-├── domain/                 # Házirendmotor (policyEngine, comboResolver, costRules stb.)
-├── lib/                    # Alapvető üzleti logika (.ts)
-│   ├── a2a/                # Agent-to-Agent v0.3 protokollkiszolgáló
-│   ├── acp/                # Agent Communication Protocol-nyilvántartás
-│   ├── compliance/         # Megfelelőségi házirendmotor
-│   ├── db/                 # SQLite-tartománymodulok + 130 migráció
-│   ├── memory/             # Tartós társalgási memória
-│   ├── oauth/              # OAuth-szolgáltatók, szolgáltatások és segédprogramok
-│   ├── skills/             # Bővíthető képesség-keretrendszer
-│   ├── usage/              # Használatkövetés és költségszámítás
-│   └── localDb.ts          # Kizárólag újraexportálási réteg — soha ne adj hozzá logikát
-├── middleware/              # Kérésköztesréteg (promptInjectionGuard)
-├── mitm/                   # MITM-proxy (tanúsítvány, DNS, célútválasztás)
+│   ├── (dashboard)/        # Dashboard pages (23 sections)
+│   ├── api/                # API routes (51 directories)
+│   └── login/              # Auth pages (.tsx)
+├── domain/                 # Policy engine (policyEngine, comboResolver, costRules, etc.)
+├── lib/                    # Core business logic (.ts)
+│   ├── a2a/                # Agent-to-Agent v0.3 protocol server
+│   ├── acp/                # Agent Communication Protocol registry
+│   ├── compliance/         # Compliance policy engine
+│   ├── db/                 # SQLite domain modules + 130 migrations
+│   ├── memory/             # Persistent conversational memory
+│   ├── oauth/              # OAuth providers, services, and utilities
+│   ├── skills/             # Extensible skill framework
+│   ├── usage/              # Usage tracking and cost calculation
+│   └── localDb.ts          # Re-export layer only — never add logic here
+├── middleware/              # Request middleware (promptInjectionGuard)
+├── mitm/                   # MITM proxy (cert, DNS, target routing)
 ├── shared/
-│   ├── components/         # React-komponensek (.tsx)
-│   ├── constants/          # Szolgáltatódefiníciók (329), MCP-hatókörök, 20 útválasztási stratégia
-│   ├── utils/              # Áramkör-megszakító, tisztító, hitelesítési segédfüggvények
-│   └── validation/         # Zod v4-sémák
-└── sse/                    # SSE-proxyfeldolgozási lánc
+│   ├── components/         # React components (.tsx)
+│   ├── constants/          # Provider definitions (329), MCP scopes, 22 routing strategies
+│   ├── utils/              # Circuit breaker, sanitizer, auth helpers
+│   └── validation/         # Zod v4 schemas
+└── sse/                    # SSE proxy pipeline
 
-open-sse/                   # @omniroute/open-sse munkaterület
-├── executors/              # 150 végrehajtómodul (végrehajtóosztályok + szolgáltatónkénti segédfüggvények)
-├── handlers/               # 11 kéréskezelő (csevegés, válaszok, beágyazások, képek stb.)
-├── mcp-server/             # MCP-kiszolgáló (110 egyedi eszköz, 3 átviteli mód, 33 hatókör)
-├── services/               # 178 legfelső szintű szolgáltatás (combo, autoCombo, rateLimitManager stb.)
-├── translator/             # Formátumfordítók (OpenAI ↔ Claude ↔ Gemini ↔ Responses ↔ Ollama)
-├── transformer/            # Responses API-átalakító
-└── utils/                  # 22 segédmodul (adatfolyam, TLS, proxy, naplózás)
+open-sse/                   # @omniroute/open-sse workspace
+├── executors/              # 150 executor modules (executor classes + per-provider helpers)
+├── handlers/               # 11 request handlers (chat, responses, embeddings, images, etc.)
+├── mcp-server/             # MCP server (110 unique tools, 3 transports, 33 scopes)
+├── services/               # 178 top-level services (combo, autoCombo, rateLimitManager, etc.)
+├── translator/             # Format translators (OpenAI ↔ Claude ↔ Gemini ↔ Responses ↔ Ollama)
+├── transformer/            # Responses API transformer
+└── utils/                  # 22 utility modules (stream, TLS, proxy, logging)
 
-electron/                   # Electron asztali alkalmazás (platformfüggetlen)
+electron/                   # Electron desktop app (cross-platform)
 
 tests/
-├── unit/                   # Node.js tesztfuttató (1 574 tesztfájl)
-├── integration/            # Integrációs tesztek
-├── e2e/                    # Playwright-tesztek
-├── security/               # Biztonsági tesztek
-├── translator/             # Fordítóspecifikus tesztek
-└── load/                   # Terheléses tesztek
+├── unit/                   # Node.js test runner (1,574 test files)
+├── integration/            # Integration tests
+├── e2e/                    # Playwright tests
+├── security/               # Security tests
+├── translator/             # Translator-specific tests
+└── load/                   # Load tests
 
 docs/
-├── adr/                     # Architektúrális döntési naplók
-├── architecture/            # Rendszerarchitektúra és hibatűrés
-├── comparison/              # OmniRoute és alternatíváinak összehasonlítása
-├── compression/             # Tömörítési útmutatók és szabályok
-├── dev/                     # Fejlesztési útmutatók
-├── diagrams/                # Architektúradiagramok
+├── adr/                     # Architecture Decision Records
+├── architecture/            # System architecture & resilience
+├── comparison/              # OmniRoute vs alternatives
+├── compression/             # Compression guides & rules
+├── dev/                     # Development guides
+├── diagrams/                # Architecture diagrams
 ├── frameworks/              # MCP, A2A, OpenCode, Memory, Skills
-├── guides/                  # Felhasználói útmutató, Docker, beállítás, hibaelhárítás
-├── i18n/                    # Nemzetköziesített README-fordítások
-├── marketing/               # Marketinganyagok
-├── ops/                     # Üzembe helyezés, proxy, lefedettség, kiadások
-├── providers/               # Szolgáltatóspecifikus dokumentáció
-├── reference/               # API-referencia, környezeti változók, CLI-eszközök, ingyenes csomagok
-├── releases/                # Kiadási megjegyzések
-├── routing/                 # Auto-combo motor, következtetési visszajátszás
-├── screenshots/             # Irányítópult-képernyőképek
-├── security/                # Védőkorlátok, megfelelőség, rejtőzködés, tokenek
-└── specs/                   # Tervezési specifikációk
+├── guides/                  # User guide, Docker, setup, troubleshooting
+├── i18n/                    # Internationalized README translations
+├── marketing/               # Marketing materials
+├── ops/                     # Deployment, proxy, coverage, releases
+├── providers/               # Provider-specific docs
+├── reference/               # API reference, env vars, CLI tools, free tiers
+├── releases/                # Release notes
+├── routing/                 # Auto-combo engine, reasoning replay
+├── screenshots/             # Dashboard screenshots
+├── security/                # Guardrails, compliance, stealth, tokens
+└── specs/                   # Design specs
 ```
 
 ---
@@ -395,22 +384,48 @@ Adja hozzá a modelldefiníciókat az `open-sse/config/providerRegistry.ts` fáj
 
 ---
 
-## Pull Request ellenőrzőlista
+## Javítsa ki az ingyenes csomagot 10 perc alatt
 
-- [ ] A tesztek sikeresen lefutnak (`npm test`)
-- [ ] A lintelés sikeresen lefut (`npm run lint`)
-- [ ] A build sikeresen lefut (`npm run build`)
-- [ ] Az új nyilvános függvényekhez és interfészekhez TypeScript-típusok lettek hozzáadva
-- [ ] Nincsenek beégetett titkos adatok vagy tartalékértékek
-- [ ] A nyilvános upstream hitelesítő adatok a `resolvePublicCred()` segítségével vannak beágyazva (lásd: [`docs/security/PUBLIC_CREDS.md`](./docs/security/PUBLIC_CREDS.md)), soha nem literálként
-- [ ] A hibaválaszok a `buildErrorBody()` / `sanitizeErrorMessage()` függvényeken haladnak keresztül — a válasz törzsében nincsenek nyers veremkivonatok (lásd: [`docs/security/ERROR_SANITIZATION.md`](./docs/security/ERROR_SANITIZATION.md))
-- [ ] A shell-parancsok (`exec` / `spawn`) a futásidejű értékeket az `env` segítségével, nem pedig sztringinterpolációval adják át
-- [ ] Minden bemenet Zod-sémákkal van validálva
-- [ ] A felhasználókat érintő változásokhoz changelog-**töredék** lett hozzáadva a `changelog.d/{features|fixes|maintenance}/<PR>-<slug>.md` alatt (lásd: [`changelog.d/README.md`](./changelog.d/README.md)) — a `CHANGELOG.md` fájlt **ne** szerkeszd közvetlenül; a töredékek kiadáskor kerülnek összesítésre, és soha nem ütköznek a PR-ok között
-- [ ] A dokumentáció frissítve lett (ha alkalmazható)
-- [ ] Nem keletkeztek új CodeQL- vagy titokészlelési riasztások, illetve mindegyik el lett utasítva a vonatkozó `docs/security/` dokumentumra hivatkozó műszaki indoklással
-- [ ] A gyermekfolyamatokat indító útvonalak (`/api/mcp/`, `/api/cli-tools/runtime/`) `isLocalOnlyPath()` besorolást kaptak az `src/server/authz/routeGuard.ts` fájlban — lásd: [15. szigorú szabály](docs/security/ROUTE_GUARD_TIERS.md)
-- [ ] A commitüzenetekben nincsenek AI-/bot-eredetű `Co-authored-by` zárósorok (16. szigorú szabály) — azok az emberi közreműködők, akiknek a munkája újra fel lett használva, szabványos `Co-authored-by: Name <email>` zárósorokkal kapnak elismerést
+1. Nyissa meg a szolgáltató hivatalos oldalát. Másolja ki a változást mutató mondatot vagy JSON mezőt.
+2. Keresse meg a sort a `open-sse/config/freeModelCatalog.data.ts`. Szükség szerint frissítse `monthlyTokens`, `freeType` vagy IDs. Frissítse a `// evidence:` megjegyzést a URL karakterrel, dátummal és idézettel. Állítsa be `FREE_CATALOG_CURATED_AT` a forrás ellenőrzésének dátumára.
+3. Egy olyan sor esetén, amely továbbra is ingyenes hozzáférést biztosít, futtassa a segédprogramot a frissített szolgáltatóval és IDs modellel, valamint a URL hivatalos forrással.
+
+   ```bash
+   npm run quality:evidence-stub -- --provider '<id>' --model '<id>' --url '<url>' --source-type public-page
+   ```
+
+   Adja hozzá a JSON a `evidence` tömbhöz `config/quality/free-catalog-evidence.json` ben, lecserélve az adott sor bármely bejegyzését. Töltsön ki minden `TODO` a forráskivonattal, ha kérik, egy összefoglalóval, a korlátozásokkal és az Ön nevével vagy GitHub azonosítójával. Távolítsa el a sor régi kulcsát `debt` ből, ha van. Távolítsa el IDs modell elavult rekordjait, amelyeket eltávolítottak, átneveztek vagy megjelöltek `discontinued`.
+
+4. Ugyanabban a PR frissítse a szolgáltató próbáját a `scripts/quality/catalog-drift/manifest.json`. Frissítse a várt kifejezést vagy JSON állítást, `excerpt.sha256_16` és `backs`, ha szükséges. Adjon hozzá egy szondát, ha a szolgáltatónak nincs ilyen. Használjon nyilvános GET egy oldalhoz vagy API a szolgáltató saját domainjén. Ha a mai forrás ellentmond a katalógusnak, és a javításnak várnia kell, ne módosítsa `backs`, hogy elrejtse azt. Mondja el ezt a számban és a PR leírásában. Ha a szonda a probléma lezárása után is ugyanazt a változást észleli, az érzékelő azt jelzi, hogy a szonda még mindig a régi alapvonalat látja.
+5. Futtassa mindkét ellenőrzést.
+
+   ```bash
+   npm run check:free-catalog-evidence
+   node --import tsx/esm --test tests/unit/catalog-drift-live-manifest.test.ts
+   ```
+
+6. Nyissa meg a PR, és adja hozzá `Closes #<issue>` a leírásához.
+
+[Ingyenes csomag változásának bejelentése](https://github.com/cheaper-inference/OmniRoute/issues/new?template=free_tier_change.yml). Ha a problémaírás engedélyezve van, a napi detektor `catalog-drift` problémákat nyit meg, amelyeket bárki észlelhet.
+
+---
+
+## Húzza le a kérés ellenőrzőlistáját
+
+- [ ] A tesztek sikeresek (`npm test`)
+- [ ] Linting bérletek (`npm run lint`)
+- [ ] Az építés sikeres (`npm run build`)
+- [ ] TypeScript típusok hozzáadva az új nyilvános funkciókhoz és interfészekhez
+- [ ] Nincsenek kódolt titkok vagy tartalék értékek
+- [ ] Nyilvános upstream hitelesítő adatok beágyazva `resolvePublicCred()` keresztül (lásd [`docs/security/PUBLIC_CREDS.md`](./docs/security/PUBLIC_CREDS.md) ), soha nem literálként
+- [ ] A hibaválaszok `buildErrorBody()` / `sanitizeErrorMessage()` keresztül haladnak — nincs nyers veremnyom a választestekben (lásd: [`docs/security/ERROR_SANITIZATION.md`](./docs/security/ERROR_SANITIZATION.md) )
+- [ ] A shell parancsok (`exec` / `spawn`) a futásidejű értékeket `env` keresztül adják át , nem karakterlánc interpoláción keresztül
+- [ ] Minden bemenet Zod sémákkal érvényesítve
+- [ ] Változásnapló** töredék** hozzáadva `changelog.d/{features|fixes|maintenance}/<PR>-<slug>.md` alatt a felhasználót érintő változtatásokhoz (lásd [`changelog.d/README.md`](./changelog.d/README.md) ) — do** nem** `CHANGELOG.md` közvetlen szerkesztése; A töredékek a kiadás időpontjában összegyűlnek, és soha nem ütköznek PRs között
+- [ ] Dokumentáció frissítve (ha van)
+- [ ] Nem nyitottak meg új CodeQL / Secret-Scanning riasztásokat, és nem utasítottak el egyet sem a megfelelő `docs/security/` dokumentumra hivatkozó technikai indoklással
+- [ ] Útvonalak , amelyek gyermekfolyamatokat (`/api/mcp/`, `/api/cli-tools/runtime/`) hoznak létre , amelyek `isLocalOnlyPath()` ként vannak besorolva `src/server/authz/routeGuard.ts` — ben lásd [#15 kemény szabályt](docs/security/ROUTE_GUARD_TIERS.md)
+- [ ] Nincsenek AI/bot `Co-authored-by` trailerek a véglegesítési üzenetekben (Hard Rule #16) — emberi munkatársak, akiknek munkáját újrafelhasználják, szabványos `Co-authored-by: Name <email>` előzeteseket kapnak
 
 ---
 
@@ -424,10 +439,10 @@ Ezután használja a `/deploy-vps-*-cc` készségeket, amelyek az rsync segíts�
 
 ---
 
-## Segítségkérés
+## Segítség kérése
 
-- **Architektúra**: Lásd: [`docs/architecture/ARCHITECTURE.md`](docs/architecture/ARCHITECTURE.md)
-- **API-referencia**: Lásd: [`docs/reference/API_REFERENCE.md`](docs/reference/API_REFERENCE.md)
-- **Biztonsági dokumentáció**: [`docs/security/CLI_TOKEN.md`](docs/security/CLI_TOKEN.md), [`docs/security/ROUTE_GUARD_TIERS.md`](docs/security/ROUTE_GUARD_TIERS.md), [`docs/security/ERROR_SANITIZATION.md`](docs/security/ERROR_SANITIZATION.md), [`docs/security/PUBLIC_CREDS.md`](docs/security/PUBLIC_CREDS.md)
-- **Üzemeltetési dokumentáció**: [`docs/ops/SQLITE_RUNTIME.md`](docs/ops/SQLITE_RUNTIME.md)
-- **Hibajegyek**: [github.com/diegosouzapw/OmniRoute/issues](https://github.com/diegosouzapw/OmniRoute/issues)
+- **Építészet** : Lásd [`docs/architecture/ARCHITECTURE.md`](docs/architecture/ARCHITECTURE.md)
+- **API Referencia** : Lásd [`docs/reference/API_REFERENCE.md`](docs/reference/API_REFERENCE.md)
+- **Biztonsági dokumentumok** : [`docs/security/CLI_TOKEN.md`](docs/security/CLI_TOKEN.md), [`docs/security/ROUTE_GUARD_TIERS.md`](docs/security/ROUTE_GUARD_TIERS.md), [`docs/security/ERROR_SANITIZATION.md`](docs/security/ERROR_SANITIZATION.md), [`docs/security/PUBLIC_CREDS.md`](docs/security/PUBLIC_CREDS.md)
+- **Ops dokumentumok** : [`docs/ops/SQLITE_RUNTIME.md`](docs/ops/SQLITE_RUNTIME.md)
+- **Kérdések** : [github.com/cheaper-inference/OmniRoute/issues](https://github.com/cheaper-inference/OmniRoute/issues)

@@ -20,6 +20,11 @@ import {
   wantsProgress as defaultWantsProgress,
 } from "../../utils/progressTracker.ts";
 import { createPiiSseTransform as defaultPiiSse } from "@/lib/streamingPiiTransform";
+import { isPiiTransformEnabled, resolvePiiGate } from "@/lib/streamingPiiTransform";
+
+// Single seam to the PII stream module: streamingTail resolves the per-request gate through this
+// file instead of importing src/ itself (boundary ratchet, quality-baseline.json).
+export { resolvePiiGate };
 import {
   createCredentialSseTransform as defaultCredentialSse,
   isCredentialTransformEnabled,
@@ -65,6 +70,41 @@ const DEFAULT_DEPS: StreamingPipelineDeps = {
   createModelEchoTransform: defaultModelEcho,
 };
 
+type MaskingGateArgs = {
+  createPiiTransform: unknown;
+  credentialRedactionEnabled?: boolean;
+  credentialDisabledGuardrails?: string[];
+  piiDisabledGuardrails?: string[];
+};
+
+function credentialMaskingOn(args: MaskingGateArgs): boolean {
+  return isCredentialTransformEnabled({
+    credentialRedactionEnabled: args.credentialRedactionEnabled ?? false,
+    credentialDisabledGuardrails: args.credentialDisabledGuardrails ?? [],
+  });
+}
+
+function piiMaskingGateOpen(args: MaskingGateArgs): boolean {
+  return isPiiTransformEnabled({ piiDisabledGuardrails: args.piiDisabledGuardrails ?? [] });
+}
+
+/**
+ * True when assembleStreamingPipeline will add a masking transform (credential redaction or
+ * PII sanitization) for this request. Masking rewrites only the client's copy of the stream,
+ * so the assembled body seen by the semantic-cache writer is still unmasked.
+ */
+export function isStreamMaskingActive(
+  args: MaskingGateArgs,
+  isFeatureFlagEnabled: typeof defaultFeatureFlag = defaultFeatureFlag
+): boolean {
+  if (credentialMaskingOn(args)) return true;
+  if (!piiMaskingGateOpen(args)) return false;
+  return (
+    typeof args.createPiiTransform === "function" ||
+    isFeatureFlagEnabled("PII_RESPONSE_SANITIZATION")
+  );
+}
+
 export function assembleStreamingPipeline(
   args: {
     providerResponse: Parameters<typeof defaultPipeWithDisconnect>[0];
@@ -77,12 +117,19 @@ export function assembleStreamingPipeline(
     responseHeaders: Record<string, string>;
     credentialRedactionEnabled?: boolean;
     credentialDisabledGuardrails?: string[];
+    /** Names the caller asked to skip. Absent means no opt-out: when the
+     * request carries `pii-masker`, both PII insertions are skipped so the
+     * bytes pass through untouched, matching the non-streaming guardrail. */
+    piiDisabledGuardrails?: string[];
     /** See pipeWithDisconnect's own doc comment — the post-handoff "stream is
      * open but never produced real output" watchdog. Threaded from the same
      * adaptive streamReadinessPolicy.timeoutMs already computed for this
      * request's pre-handoff readiness gate, so slow-first-content reasoning
      * models keep the same generous budget in both phases. */
     contentStallTimeoutMs?: number;
+    /** Total lifetime budget for this stream (see resolveStreamActiveTimeoutMs).
+     * Omitted falls back to STREAM_ACTIVE_TIMEOUT_MS; 0 leaves the watchdog off. */
+    activeTimeoutMs?: number;
   },
   deps: StreamingPipelineDeps = DEFAULT_DEPS
 ) {
@@ -98,24 +145,25 @@ export function assembleStreamingPipeline(
     args.providerResponse,
     args.transformStream,
     args.streamController,
-    { contentStallTimeoutMs: args.contentStallTimeoutMs }
+    {
+      contentStallTimeoutMs: args.contentStallTimeoutMs,
+      activeTimeoutMs: args.activeTimeoutMs,
+    }
   );
-  if (typeof args.createPiiTransform === "function") {
-    piiStream = piiStream.pipeThrough((args.createPiiTransform as () => TransformStream)());
-  } else if (deps.isFeatureFlagEnabled("PII_RESPONSE_SANITIZATION")) {
-    piiStream = piiStream.pipeThrough(deps.createPiiSseTransform());
+  // Credential redaction runs before the PII transform, as the guardrails do: the broad phone
+  // rule would otherwise rewrite the digit middle of a token. Opt-in, gated per request by
+  // the same flag and opt-out name as the non-streaming post-call guardrail. Off or opted
+  // out enqueues no transform, so bytes pass through untouched.
+  if (credentialMaskingOn(args)) {
+    piiStream = piiStream.pipeThrough(deps.createCredentialSseTransform());
   }
 
-  // Credential redaction is opt-in, gated per request by the same flag and
-  // opt-out name as the non-streaming post-call guardrail. Off or opted out
-  // enqueues no transform, so bytes pass through untouched.
-  if (
-    isCredentialTransformEnabled({
-      credentialRedactionEnabled: args.credentialRedactionEnabled ?? false,
-      credentialDisabledGuardrails: args.credentialDisabledGuardrails ?? [],
-    })
-  ) {
-    piiStream = piiStream.pipeThrough(deps.createCredentialSseTransform());
+  if (piiMaskingGateOpen(args)) {
+    if (typeof args.createPiiTransform === "function") {
+      piiStream = piiStream.pipeThrough((args.createPiiTransform as () => TransformStream)());
+    } else if (deps.isFeatureFlagEnabled("PII_RESPONSE_SANITIZATION")) {
+      piiStream = piiStream.pipeThrough(deps.createPiiSseTransform());
+    }
   }
 
   if (progressEnabled) {

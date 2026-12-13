@@ -43,14 +43,17 @@ import {
 import { getCursorUsage } from "./usage/cursor.ts";
 import { getKimiUsage } from "./usage/kimi.ts";
 import { getCodexUsage } from "./usage/codex.ts";
-import { throttleQuotaFetch } from "./quotaFetchThrottle.ts";
 import { getClaudeUsage, getClaudePlanLabel } from "./usage/claude.ts";
+// Re-exported for the quota saturation cache, which dates Claude plan-window readings.
+export { getClaudeUsageEndpointReadAt } from "./usage/claude.ts";
 import { getKiroUsage, buildKiroUsageResult, discoverKiroProfileArn } from "./usage/kiro.ts";
 // Re-exported para os testes kiro-* (importam de services/usage).
 export { buildKiroUsageResult, discoverKiroProfileArn } from "./usage/kiro.ts";
 import { getAdobeFireflyUsage } from "./usage/adobeFirefly.ts";
 import { getOpenrouterUsage } from "./usage/openrouter.ts";
 import { getOpenAiCompatibleUsage } from "./usage/openaiCompatible.ts";
+import { getSensenovaUsage } from "./sensenovaQuotaFetcher.ts";
+import { isSensenovaQuotaConnection } from "./usage/sensenovaTokenPlan.ts";
 import { getLlmgatewayUsage } from "./usage/llmgateway.ts";
 import { getLyceumUsage } from "./usage/lyceum.ts";
 import { getOllamaCloudUsage } from "./opencodeOllamaUsage.ts";
@@ -60,15 +63,18 @@ import { getPromptQlUsage } from "./usage/promptql.ts";
 import { getHyperAgentUsage } from "./usage/hyperagent.ts";
 import { getGitHubUsage, formatGitHubQuotaSnapshot, inferGitHubPlanName } from "./usage/github.ts";
 import { getCrofUsage } from "./usage/crof.ts";
+import { getMistralUsage } from "./usage/mistral.ts";
 import { getClinepassUsage } from "./usage/clinepass.ts";
 import { getNanoGptUsage } from "./usage/nanogpt.ts";
 import { getNanUsage } from "./usage/nan.ts";
 import { getApmixUsage } from "./usage/apmix.ts";
+import { getQwenworkUsage } from "./usage/qwenwork.ts";
 import { getQoderUsage, parseQoderUserStatusUsage } from "./usage/qoder.ts";
 // Re-exported para o teste qoder-usage-quota (importa parseQoderUserStatusUsage de services/usage).
 export { parseQoderUserStatusUsage } from "./usage/qoder.ts";
 import { getOpencodeUsage } from "./usage/opencode.ts";
 import { getDeepseekUsage } from "./usage/deepseek.ts";
+import { getStepfunUsage } from "./usage/stepfun.ts";
 import { getMoonshotOpenPlatformUsage } from "./moonshotQuotaFetcher.ts";
 import {
   isKimiCodingConnection,
@@ -90,11 +96,19 @@ import { getVolcenginePlanUsage } from "./usage/volcenginePlan.ts";
 import { getCommandCodeUsage } from "./usage/command-code.ts";
 import { getQwenTokenPlanUsage } from "./usage/qwen-token-plan.ts";
 import { getConolUsage } from "./conolUsage.ts";
+import { getSyntheticUsage } from "./usage/synthetic.ts";
 import { getSyntxUsage } from "./usage/syntx.ts";
 import { getAgentrouterUsage } from "./usage/agentrouter.ts";
 import { getKilocodeUsage } from "./usage/kilocode.ts";
+import { getMegabrainUsage } from "./usage/megabrain.ts";
 import { getChatPlaygroundUsage } from "./usage/chatplayground.ts";
+import { getTokenRouterUsage } from "./usage/tokenrouter.ts";
 import { getCloudflareAiUsage } from "./usage/cloudflareAi.ts";
+import { getGroqUsage } from "./usage/groq.ts";
+import { getVercelAiGatewayUsage } from "./usage/vercelAiGateway.ts";
+import { getXkiroUsage } from "./usage/xkiro.ts";
+import { getZedHostedUsage } from "./usage/zedHosted.ts";
+import { getMuseUsage } from "./usage/museCode.ts";
 
 type JsonRecord = Record<string, unknown>;
 type UsageProviderConnection = JsonRecord & {
@@ -127,24 +141,43 @@ export type { UsageFetcherProvider } from "./usage/fetcherProviders.ts";
  */
 export async function getUsageForProvider(
   connection: UsageProviderConnection,
-  options: { forceRefresh?: boolean } = {}
+  options: { forceRefresh?: boolean; includePlan?: boolean } = {}
 ) {
   const { id, provider, accessToken, apiKey, providerSpecificData, projectId, email } = connection;
 
   if (isKimiCodingConnection(connection)) {
-    return await getKimiUsage(accessToken, apiKey, providerSpecificData);
+    return await getKimiUsage(accessToken, apiKey, providerSpecificData, options);
   }
 
   if (isMoonshotOpenPlatformConnection(connection)) {
     return await getMoonshotOpenPlatformUsage(connection);
   }
 
-  // openai-compatible-* ids are generated per connection, so they can never
+  // A SenseNova custom node keeps a console session instead of a declared
+  // endpoint, so it is read by its own fetcher before the generic path below.
+  if (
+    typeof provider === "string" &&
+    (provider === "sensenova" ||
+      provider.startsWith("openai-compatible-") ||
+      provider.startsWith("anthropic-compatible-")) &&
+    isSensenovaQuotaConnection({ provider, providerSpecificData })
+  ) {
+    return await getSensenovaUsage({
+      id,
+      provider,
+      providerSpecificData,
+    });
+  }
+
+  // openai-/anthropic-compatible-* ids are generated per connection, so they can never
   // appear in the switch below or in USAGE_FETCHER_PROVIDERS. The connection
   // itself declares where its quota lives (#13616); without that declaration
   // this returns a message and the sync treats it as "nothing to show", exactly
   // as it did before.
-  if (typeof provider === "string" && provider.startsWith("openai-compatible-")) {
+  if (
+    typeof provider === "string" &&
+    (provider.startsWith("openai-compatible-") || provider.startsWith("anthropic-compatible-"))
+  ) {
     return await getOpenAiCompatibleUsage(apiKey, providerSpecificData);
   }
 
@@ -166,11 +199,8 @@ export async function getUsageForProvider(
         forceRefresh: options.forceRefresh === true,
       });
     case "codex":
-      // /me/status and the quota-cache refresh reach this fetch with no
-      // caller-side pacing. Gate the start here so those paths, and any later
-      // one, cannot burst the usage endpoint. Callers that already acquired the
-      // shared gate wait at most one more interval.
-      await throttleQuotaFetch();
+      // The Codex leaf gates at the actual fetch boundary, after proxy
+      // resolution, so lazy setup cannot consume part of the spacing interval.
       return await getCodexUsage(accessToken, providerSpecificData, id || "");
     case "cursor":
       return await getCursorUsage(accessToken || "", providerSpecificData, id || "");
@@ -182,7 +212,10 @@ export async function getUsageForProvider(
       return await getVertexUsage(id || "", provider);
     case "kimi-coding":
     case "kimi-coding-apikey":
-      return await getKimiUsage(accessToken, apiKey, providerSpecificData);
+      return await getKimiUsage(accessToken, apiKey, providerSpecificData, options);
+    case "qwenwork":
+    case "qwenwork-enterprise":
+      return await getQwenworkUsage(provider, accessToken, providerSpecificData?.enterpriseHost);
     case "qoder":
       // Qoder PATs live in `apiKey` (decrypted) or `providerSpecificData.qoderPat`,
       // never in `accessToken`.
@@ -204,6 +237,8 @@ export async function getUsageForProvider(
       return await getMiniMaxUsage(apiKey || "", provider);
     case "crof":
       return await getCrofUsage(apiKey || "");
+    case "mistral":
+      return await getMistralUsage(apiKey || "");
     case "clinepass":
       // Dual-auth: OAuth WorkOS token in `accessToken`, or a BYOK key in `apiKey`.
       return await getClinepassUsage(accessToken, apiKey);
@@ -219,6 +254,11 @@ export async function getUsageForProvider(
       return await getApmixUsage(apiKey || "");
     case "deepseek":
       return await getDeepseekUsage(id || "", apiKey || "");
+    case "stepfun":
+      // Account balance (GET /v1/accounts). The base-URL override in
+      // providerSpecificData selects the platform (api.stepfun.com China vs
+      // api.stepfun.ai international) — the same override the chat path uses.
+      return await getStepfunUsage(apiKey || "", providerSpecificData);
     case "moonshot":
     case "kimi":
       return await getMoonshotOpenPlatformUsage(connection);
@@ -277,13 +317,21 @@ export async function getUsageForProvider(
     case "conol-web":
     case "cnl":
       return await getConolUsage(apiKey || accessToken, providerSpecificData, id || "");
+    case "synthetic":
+      return await getSyntheticUsage(apiKey, id);
     case "syntx":
     case "stx":
       return await getSyntxUsage(apiKey, accessToken, providerSpecificData, id || "");
     case "agentrouter":
       return await getAgentrouterUsage(id, connection);
+    case "tokenrouter":
+      return await getTokenRouterUsage(apiKey || "", providerSpecificData);
     case "kilocode":
       return await getKilocodeUsage(id, connection);
+    case "megabrain":
+    case "mb":
+      // Dual-auth: the device-code token in `accessToken`, or an mb-v1 key in `apiKey`.
+      return await getMegabrainUsage(accessToken || apiKey, id || undefined);
     case "devin-cli":
       // Devin CLI tokens live in `accessToken` (oauth import) or `apiKey`.
       return await getDevinCliUsage(apiKey || accessToken, id || "");
@@ -295,6 +343,21 @@ export async function getUsageForProvider(
     case "cloudflare-ai":
       // Daily neurons from GraphQL Analytics (needs Account Analytics: Read on the token).
       return await getCloudflareAiUsage(apiKey || "", providerSpecificData);
+    case "groq":
+      // Rate-limit headers on the models list. A missing header is not remaining 0.
+      return await getGroqUsage(apiKey || "");
+    case "vercel-ai-gateway":
+      // Credit balance. 401 is an auth failure; a zero balance is unfunded.
+      return await getVercelAiGatewayUsage(apiKey || "");
+    case "xkiro":
+      // Daily free tokens only; the paid wallet never counts as free allowance.
+      return await getXkiroUsage(id || "", apiKey || "");
+    case "zed-hosted":
+      // USD credit from the operator-pasted Orb billing portal link; display-only.
+      return await getZedHostedUsage(id || "", providerSpecificData);
+    case "muse-code":
+      // Muse Code has no usage/balance API. Return persisted subscription metadata.
+      return await getMuseUsage(accessToken, providerSpecificData, id || "");
     default:
       return { message: `Usage API not implemented for ${provider}` };
   }

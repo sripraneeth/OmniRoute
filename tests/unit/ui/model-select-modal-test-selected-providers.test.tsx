@@ -69,10 +69,6 @@ beforeEach(() => {
   notifyError.mockReset();
   notifyInfo.mockReset();
   vi.stubGlobal(
-    "confirm",
-    vi.fn(() => true)
-  );
-  vi.stubGlobal(
     "fetch",
     vi.fn(async (url: string, init?: RequestInit) => {
       if (url === "/api/provider-nodes") {
@@ -134,7 +130,8 @@ describe("ModelSelectModal — Test Selected Providers", () => {
       '[data-testid="model-select-test-selected-providers"]'
     ) as HTMLButtonElement | null;
     expect(button, "expected Test Selected Providers button").not.toBeNull();
-    expect(button!.disabled).toBe(true);
+    // The button carries a title, so it is aria-disabled while inactive (it stays hoverable).
+    expect(button!.getAttribute("aria-disabled")).toBe("true");
 
     const checkbox = container.querySelector(
       '[data-testid="model-select-provider-checkbox-openai"]'
@@ -145,6 +142,7 @@ describe("ModelSelectModal — Test Selected Providers", () => {
       checkbox!.click();
     });
 
+    expect(button!.hasAttribute("aria-disabled")).toBe(false);
     expect(button!.disabled).toBe(false);
     expect(button!.textContent).toMatch(/Test providers/i);
   });
@@ -247,6 +245,15 @@ describe("ModelSelectModal — Test Selected Providers", () => {
     await act(async () => {
       selectWorking!.click();
     });
+    // Above the select-all threshold the kit confirm dialog asks first; accept it.
+    const accept = [
+      ...document.body.querySelectorAll<HTMLButtonElement>('[role="alertdialog"] button'),
+    ].find((b) => b.textContent?.trim() === "confirmAction");
+    if (accept) {
+      await act(async () => {
+        accept.click();
+      });
+    }
     expect(onSelectMany).toHaveBeenCalledTimes(1);
     expect(added.length).toBeGreaterThan(0);
 

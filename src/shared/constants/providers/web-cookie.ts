@@ -18,7 +18,8 @@ export const WEB_COOKIE_PROVIDERS = {
       "Paste Playwright-compatible storage-state JSON exported from a logged-in chatgpt.com browser context. Cookie headers and individual token values are not accepted.",
     subscriptionRisk: true,
     riskNoticeVariant: "webCookie",
-    toolCalling: "none",
+    // #14948: client tools are emulated through the `<tool>{json}</tool>` envelope.
+    toolCalling: "emulated",
   },
   "chatgpt-web-codex": {
     id: "chatgpt-web-codex",
@@ -74,7 +75,8 @@ export const WEB_COOKIE_PROVIDERS = {
     color: "#20808D",
     textIcon: "PW",
     website: "https://www.perplexity.ai",
-    authHint: "Paste your __Secure-next-auth.session-token cookie value from perplexity.ai",
+    authHint:
+      "Paste the current Perplexity session cookie header (__Secure-pplx.session.<UUID> and pplx.session-id), or the legacy __Secure-next-auth.session-token, from perplexity.ai",
     subscriptionRisk: true,
     riskNoticeVariant: "webCookie",
     toolCalling: "emulated",
@@ -103,8 +105,11 @@ export const WEB_COOKIE_PROVIDERS = {
     color: "#0866FF",
     textIcon: "MS",
     website: "https://www.meta.ai",
+    subscriptionRisk: true,
+    riskNoticeVariant: "unofficial-service",
     hasFree: true,
-    freeNote: "Free with login — Meta AI platform with Llama models.",
+    freeNote:
+      "Meta AI uses Muse Spark. A signed-in web session is required. Usage limits are unpublished.",
     authHint:
       "Paste your ecto_1_sess cookie AND the ecto1:... WS auth token from meta.ai. " +
       "Capture the ecto1: token in DevTools → Network → WS → the clippy request's Authorization query param. " +
@@ -160,13 +165,14 @@ export const WEB_COOKIE_PROVIDERS = {
     id: "copilot-m365-web",
     serviceKinds: ["llm"],
     alias: "m365copilot",
-    name: "Microsoft 365 Copilot (BizChat)",
+    name: "Microsoft 365 Copilot",
     icon: "business_center",
     color: "#0078D4",
     textIcon: "M365",
     website: "https://m365.cloud.microsoft/chat",
     authHint:
-      "Sign in at m365.cloud.microsoft/chat, then open DevTools → Network → filter 'WS' → click the Chathub WebSocket connection. Copy both the access_token query parameter AND the account-specific Chathub path segment from its request URL (wss://…/Chathub/<path>?…&access_token=…). It is NOT an Authorization: Bearer header on an XHR/Fetch request. The token is short-lived; this is an unofficial integration. Optional: store a refresh_token in providerSpecificData.refreshToken (any Microsoft device-code/refresh flow for the substrate.office.com/sydney scopes) and OmniRoute pre-flight-refreshes the access token itself — otherwise re-capture after every ~75 min expiry.",
+      "Use native Microsoft sign-in to connect your work or school account. Legacy HAR import remains available for captured Chathub sessions; manually imported credentials may expire. Model availability depends on your account and license. This is an unofficial integration.",
+    toolCalling: "emulated",
     subscriptionRisk: true,
     riskNoticeVariant: "webCookie",
   },
@@ -179,6 +185,8 @@ export const WEB_COOKIE_PROVIDERS = {
     color: "#7C3AED",
     textIcon: "T3",
     website: "https://t3.chat",
+    subscriptionRisk: true,
+    riskNoticeVariant: "unofficial-service",
     hasFree: true,
     freeNote: "Free tier gives limited model access. Pro ($8/month) unlocks 50+ models.",
     authHint:
@@ -278,8 +286,9 @@ export const WEB_COOKIE_PROVIDERS = {
     color: "#FFD21E",
     textIcon: "HC",
     website: "https://huggingface.co/chat",
-    hasFree: true,
-    freeNote: "Free LLM chat — no subscription required. Rate limits apply.",
+    hasFree: false,
+    freeNote:
+      "Hugging Face inference now needs purchased credits or a PRO plan (checked 2026-11-23).",
     authHint:
       "Paste the full Cookie header from huggingface.co/chat (DevTools → Network → /chat/conversation → Request Headers → Cookie). It should include hf-chat and may also include token / aws-waf-token.",
     riskNoticeVariant: "webCookie",
@@ -287,7 +296,7 @@ export const WEB_COOKIE_PROVIDERS = {
   "poe-web": {
     id: "poe-web",
     serviceKinds: ["llm"],
-    alias: "poe",
+    alias: "poe-web",
     name: "Poe Web (Subscription)",
     icon: "auto_awesome",
     color: "#6C3AED",
@@ -366,9 +375,9 @@ export const WEB_COOKIE_PROVIDERS = {
     color: "#667eea",
     textIcon: "ZF",
     website: "https://zenmux.ai",
-    hasFree: true,
+    hasFree: false,
     freeNote:
-      "Free tier (5 Flows/5h, 38.64 Flows/week) — DeepSeek V3.2, GLM 4.7 Flash Free and more. No subscription required.",
+      "The ZenMux Free plan does not support API calls; it only works in Studio Chat on the web, about 5 conversations per 5 hours (https://zenmux.ai/docs/guide/subscription.html, checked 2026-12-07).",
     authHint:
       "Login at zenmux.ai, then export all cookies using EditThisCookie or Cookie-Editor and paste the full Cookie header string here. Refresh every ~30 days.",
   },

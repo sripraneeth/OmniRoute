@@ -16,10 +16,18 @@ vi.mock("next-intl", () => ({
 
 // --- Mock shared components ---
 vi.mock("@/shared/components", () => ({
-  Card: ({ children, className }: { children: React.ReactNode; className?: string }) => (
-    <div data-testid="card" className={className}>
-      {children}
-    </div>
+  // The narrated text sits in a `Card.Section`, so the mock has both.
+  Card: Object.assign(
+    ({ children, className }: { children: React.ReactNode; className?: string }) => (
+      <div data-testid="card" className={className}>
+        {children}
+      </div>
+    ),
+    {
+      Section: ({ children }: { children: React.ReactNode }) => (
+        <div data-testid="card-section">{children}</div>
+      ),
+    }
   ),
   Badge: ({ children, variant }: { children: React.ReactNode; variant?: string }) => (
     <span data-testid="badge" data-variant={variant}>
@@ -146,10 +154,7 @@ describe("ResultNarrated", () => {
         <ResultNarrated result={result} onSeeTranslatedJson={vi.fn()} onSeePipeline={vi.fn()} />
       );
     });
-    const icons = Array.from(container.querySelectorAll("svg.oi-icon")).map((el) =>
-      el.getAttribute("data-icon")
-    );
-    expect(icons).toContain("progress_activity");
+    expect(container.querySelector('[data-slot="spinner"]')).not.toBeNull();
     // Text should contain the i18n key with Gemini substituted
     expect(container.textContent).toContain("Gemini");
   });
@@ -169,10 +174,7 @@ describe("ResultNarrated", () => {
         <ResultNarrated result={result} onSeeTranslatedJson={vi.fn()} onSeePipeline={vi.fn()} />
       );
     });
-    const icons = Array.from(container.querySelectorAll("svg.oi-icon")).map((el) =>
-      el.getAttribute("data-icon")
-    );
-    expect(icons).toContain("progress_activity");
+    expect(container.querySelector('[data-slot="spinner"]')).not.toBeNull();
     expect(container.textContent).toContain("OpenAI");
   });
 

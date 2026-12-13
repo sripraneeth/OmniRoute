@@ -3,6 +3,7 @@
 // functions taking `isLocal` where the original closure captured it; behavior is byte-identical
 // to the original inline defs. The host dispatcher still owns the SPECIALTY_VALIDATORS map
 // construction + dispatch — these are just the leaf validator bodies.
+import { sanitizeErrorMessage } from "@omniroute/open-sse/utils/errorSanitization.ts";
 import { validateQoderCliPat } from "@omniroute/open-sse/services/qoderCli.ts";
 import {
   resolveKiroApiKeyRegion,
@@ -53,7 +54,21 @@ export async function validateV0VercelProvider({ apiKey, providerSpecificData, i
 // auggie is a fully local, credential-less CLI passthrough — there is no API
 // key to check upstream. The only meaningful validation is confirming the
 // `auggie` binary is installed and runnable on this machine.
-export async function validateAuggieProvider() {
+//
+// The probe starts the `auggie` binary, so it only runs when this caller may make the host
+// start a process: remote-reachable routes pass `allowLocalSpawn: false` for non-loopback
+// callers (Hard Rules #15/#17); internal callers keep the default.
+export async function validateAuggieProvider({
+  allowLocalSpawn = true,
+}: { allowLocalSpawn?: boolean } = {}) {
+  if (!allowLocalSpawn) {
+    return {
+      valid: false,
+      error:
+        "Auggie is a local CLI; its validation runs only for requests from this machine. Validate the connection locally.",
+      unsupported: false,
+    };
+  }
   const { checkAuggieCliVersion } = await import("@omniroute/open-sse/executors/auggie.ts");
   const result = await checkAuggieCliVersion();
   if (!result.ok) {
@@ -73,7 +88,7 @@ export async function validateCursorApiProvider({ apiKey }: { apiKey?: string })
   if (!isCursorApiKey(key)) {
     return {
       valid: false,
-      error: "Cursor user API keys start with crsr_ (cursor.com/dashboard/api)",
+      error: "Cursor user API keys start with crsr_ or grok_ (cursor.com/dashboard/api)",
       unsupported: false,
       statusCode: 400,
     };
@@ -88,11 +103,25 @@ export async function validateCursorApiProvider({ apiKey }: { apiKey?: string })
   }
 }
 
-export async function validateQoderProvider({ apiKey, providerSpecificData }: any) {
+export async function validateQoderProvider({
+  apiKey,
+  providerSpecificData,
+  allowLocalSpawn = true,
+}: any) {
   // Bifurcate validation: PAT tokens use Cosy auth against api1.qoder.sh;
   // regular API keys validate against dashscope (OpenAI-compatible endpoint).
   const key = (apiKey || "").trim();
   if (key.startsWith("pt-")) {
+    // The PAT probe runs the local `qodercli`; remote-reachable routes pass
+    // `allowLocalSpawn: false` for non-loopback callers (Hard Rules #15/#17).
+    if (!allowLocalSpawn) {
+      return {
+        valid: false,
+        error:
+          "Qoder Personal Access Tokens are validated with the local qodercli, which runs only for requests from this machine. Validate the connection locally.",
+        unsupported: false,
+      };
+    }
     return validateQoderCliPat({ apiKey: key, providerSpecificData });
   }
   // Non-PAT token → validate against dashscope (Alibaba Cloud).
@@ -170,38 +199,50 @@ export async function validateGitlabProvider({ apiKey, providerSpecificData, isL
   }
 }
 
-export async function validateVertexProvider({ apiKey }: any) {
+export async function validateVertexProvider({
+  apiKey,
+  providerSpecificData,
+  credentials,
+}: {
+  apiKey?: string | null;
+  providerSpecificData?: Record<string, unknown> | null;
+  credentials?: {
+    accessToken?: string | null;
+    projectId?: string | null;
+    connectionId?: string | null;
+  };
+}) {
+  const {
+    parseSAFromApiKey,
+    getAccessToken,
+    isExpressApiKey,
+    resolveVertexAdcCredentials,
+    VertexAdcError,
+  } = await import("@omniroute/open-sse/executors/vertexAuth.ts");
+
+  const explicit = apiKey?.trim();
   try {
-    const { parseSAFromApiKey, getAccessToken, isExpressApiKey } =
-      await import("@omniroute/open-sse/executors/vertex.ts");
-    // Express-mode API keys are opaque strings sent directly as the ?key= query param — there is
-    // no JWT to mint, so accept any non-empty Express key (the live chat/media call validates it).
-    if (isExpressApiKey(apiKey)) {
-      return { valid: true, error: null };
-    }
-    const sa = parseSAFromApiKey(apiKey);
-    // Validates credentials by successfully successfully exchanging them for a JWT from Google Identity
-    await getAccessToken(sa);
+    if (credentials?.accessToken || isExpressApiKey(explicit)) return { valid: true, error: null };
+    if (explicit) await getAccessToken(parseSAFromApiKey(explicit));
+    else
+      await resolveVertexAdcCredentials({
+        projectId: credentials?.projectId,
+        providerSpecificData,
+        connectionId: credentials?.connectionId,
+      });
     return { valid: true, error: null };
-  } catch (error: any) {
-    return { valid: false, error: "Invalid Service Account JSON: " + error.message };
+  } catch (error) {
+    return {
+      valid: false,
+      error:
+        error instanceof VertexAdcError
+          ? sanitizeErrorMessage(error.message)
+          : "Invalid Service Account JSON: " + sanitizeErrorMessage(error),
+    };
   }
 }
 
-export async function validateVertexPartnerProvider({ apiKey }: any) {
-  try {
-    const { parseSAFromApiKey, getAccessToken, isExpressApiKey } =
-      await import("@omniroute/open-sse/executors/vertex.ts");
-    if (isExpressApiKey(apiKey)) {
-      return { valid: true, error: null };
-    }
-    const sa = parseSAFromApiKey(apiKey);
-    await getAccessToken(sa);
-    return { valid: true, error: null };
-  } catch (error: any) {
-    return { valid: false, error: "Invalid Service Account JSON: " + error.message };
-  }
-}
+export const validateVertexPartnerProvider = validateVertexProvider;
 
 // LongCat AI — does not expose /v1/models; validate via chat completions directly (#592)
 export async function validateLongcatProvider({ apiKey, providerSpecificData, isLocal }: any) {

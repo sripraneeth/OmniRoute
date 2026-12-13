@@ -28,6 +28,17 @@ export const claudeProvider: RegistryEntry = {
   },
   models: [
     {
+      id: "claude-fable-5-2",
+      name: "Claude Fable 5.2",
+      contextLength: 1000000,
+      maxOutputTokens: 128000,
+      supportsReasoning: true,
+      supportedThinkingEfforts: ["low", "medium", "high", "xhigh", "max"],
+      supportsXHighEffort: true,
+      supportsVision: true,
+      unsupportedParams: ["temperature", "top_p", "top_k"],
+    },
+    {
       id: "claude-fable-5-1",
       name: "Claude Fable 5.1",
       contextLength: 1000000,
@@ -153,6 +164,15 @@ export const claudeProvider: RegistryEntry = {
       supportsXHighEffort: false,
       contextLength: 200000,
       maxOutputTokens: 64000,
+    },
+    {
+      id: "claude-haiku-5-5",
+      name: "Claude Haiku 5.5",
+      contextLength: 1000000,
+      maxOutputTokens: 128000,
+      supportsXHighEffort: true,
+      supportedThinkingEfforts: ["low", "medium", "high", "xhigh", "max"],
+      unsupportedParams: ["temperature", "top_p", "top_k"],
     },
   ],
 };

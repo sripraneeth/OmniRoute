@@ -1,6 +1,7 @@
 "use client";
 
 import { Suspense, useCallback, useEffect, useRef, useState } from "react";
+import { useTranslations } from "next-intl";
 import { useRouter, useSearchParams } from "next/navigation";
 import {
   Table,
@@ -10,7 +11,7 @@ import {
   TableHeader,
   TableRow,
 } from "@omniroute/ui-kit/table";
-import { SectionHeader } from "@omniroute/ui-kit/page-header";
+import { PageHeader } from "@omniroute/ui-kit/page-header";
 import Badge from "@/shared/components/Badge";
 import Button from "@/shared/components/Button";
 import Icon from "@/shared/components/Icon";
@@ -57,10 +58,11 @@ interface ConversationRow {
 // (RequestLoggerV2) — reused here so "in progress" reads the same way in
 // both places.
 function ActiveSpinner() {
+  const t = useTranslations("conversations");
   return (
     <span
       className="inline-flex items-center justify-center w-5 h-5 rounded-full bg-warning-bg border border-warning/30 shrink-0"
-      title="In progress"
+      title={t("statusInProgress")}
     >
       <span className="inline-block h-2.5 w-2.5 rounded-full border-2 border-warning border-t-transparent animate-spin" />
     </span>
@@ -81,20 +83,18 @@ const POLL_STORAGE_KEY = "conversationsListPollSeconds";
 const LIVE_TEXT_POLL_INTERVAL_MS = 1200;
 
 function ProviderBadge({ provider }: { provider: string | null }) {
-  if (!provider) return <span className="text-text-muted text-[10px]">—</span>;
-  const style = (PROVIDER_COLORS as Record<string, { bg: string; text: string; label: string }>)[
-    provider
-  ];
+  if (!provider) return <span className="text-text-muted text-3xs">—</span>;
+  const style = PROVIDER_COLORS[provider];
   if (!style) {
     return (
-      <span className="inline-block px-2 py-0.5 rounded-full text-[9px] font-bold bg-bg-subtle text-text-muted border border-border">
+      <span className="inline-block px-2 py-0.5 rounded-full text-3xs font-semibold bg-bg-subtle text-text-muted border border-border">
         {provider}
       </span>
     );
   }
   return (
     <span
-      className="inline-block px-2 py-0.5 rounded-full text-[9px] font-bold"
+      className="inline-block px-2 py-0.5 rounded-full text-3xs font-semibold"
       style={{ backgroundColor: style.bg, color: style.text }}
     >
       {style.label}
@@ -103,12 +103,12 @@ function ProviderBadge({ provider }: { provider: string | null }) {
 }
 
 function StatusBadge({ status }: { status: number | null }) {
-  if (status == null) return <span className="text-text-muted text-[10px]">—</span>;
+  if (status == null) return <span className="text-text-muted text-3xs">—</span>;
   const style = getHttpStatusStyle(status);
   return (
     <span
-      className="inline-block px-2 py-0.5 rounded-full text-[9px] font-bold"
-      style={{ backgroundColor: style.bg, color: style.text ?? "#fff" }}
+      className="inline-block px-2 py-0.5 rounded-full text-3xs font-semibold"
+      style={{ backgroundColor: style.bg, color: style.text }}
     >
       {status}
     </span>
@@ -120,15 +120,16 @@ function StatusBadge({ status }: { status: number | null }) {
 // from one the content-hash tracker merely counts as multi-turn while still
 // resending full history each request.
 function ContinuationBadge({ isGenuine }: { isGenuine: boolean }) {
+  const t = useTranslations("conversations");
   if (!isGenuine) return null;
   return (
     <Badge
       variant="success"
       size="sm"
-      title="Latest turn used previous_response_id and it resolved server-side"
+      title={t("continuationGenuineTitle")}
       icon={<Icon name="bolt" size={11} />}
     >
-      continuation
+      {t("continuationBadge")}
     </Badge>
   );
 }
@@ -141,15 +142,16 @@ function ContinuationBadge({ isGenuine }: { isGenuine: boolean }) {
 // grace period has actually elapsed). Server-computed so this badge never
 // disagrees with the actual persisted artifact state.
 function StalledBadge({ isStalled }: { isStalled: boolean }) {
+  const t = useTranslations("conversations");
   if (!isStalled) return null;
   return (
     <Badge
       variant="error"
       size="sm"
-      title="Latest turn didn't end in stop and nothing has continued for 5+ minutes"
+      title={t("stalledTitle")}
       icon={<Icon name="error" size={11} />}
     >
-      stalled
+      {t("stalledBadge")}
     </Badge>
   );
 }
@@ -179,10 +181,9 @@ function ConversationLogView({
   // comment for why), rendered as a provisional bubble below the real turns.
   livePartialText: string;
 }) {
+  const t = useTranslations("conversations");
   if (nodes.length === 0 && !livePartialText) {
-    return (
-      <div className="text-sm text-text-muted py-4">No turns recorded for this conversation.</div>
-    );
+    return <div className="text-sm text-text-muted py-4">{t("noTurns")}</div>;
   }
   return (
     <div className="flex flex-col gap-1.5 py-2 w-full min-w-0">
@@ -202,7 +203,7 @@ function ConversationLogView({
       ))}
       {livePartialText && (
         <div className="flex flex-col gap-1">
-          <div className="flex items-center gap-1.5 text-[10px] text-warning">
+          <div className="flex items-center gap-1.5 text-3xs text-warning">
             <span className="inline-block h-1.5 w-1.5 rounded-full bg-warning animate-pulse" />
             Generating…
           </div>
@@ -219,6 +220,8 @@ function ConversationLogView({
 }
 
 function ConversationsPageContent() {
+  const t = useTranslations("conversations");
+  const tSidebar = useTranslations("sidebar");
   const router = useRouter();
   const searchParams = useSearchParams();
   // Read once on mount, mirroring dashboard/logs/page.tsx (#6830/#8354): re-reading the
@@ -263,6 +266,9 @@ function ConversationsPageContent() {
       return DEFAULT_POLL_SECONDS;
     }
   });
+  // Scope transcript requests to this opening, even if the same row is reopened.
+  const transcriptRequestRef = useRef<AbortController | null>(null);
+  const [transcriptSignal, setTranscriptSignal] = useState<AbortSignal | null>(null);
   const initialOpenedRef = useRef(false);
   const initialConversationOpenedRef = useRef(false);
   const conversationPanelRef = useRef<HTMLDivElement | null>(null);
@@ -299,7 +305,7 @@ function ConversationsPageContent() {
   // reply-just-finished effect below can detect the true->false transition
   // specifically (not "is currently falsy", which would also fire on mount
   // / switching conversations).
-  const wasReplyActiveRef = useRef(false);
+  const previousReplyRef = useRef<{ signal: AbortSignal | null; active: boolean } | null>(null);
 
   // The background list poll below only runs this while no conversation
   // modal is open — see loadActiveConversationSummary and the poll effect
@@ -446,8 +452,10 @@ function ConversationsPageContent() {
   const scrollToBottom = useCallback(() => {
     pinnedToBottomRef.current = true;
     const el = conversationPanelRef.current;
-    if (!el) return;
+    const signal = transcriptRequestRef.current?.signal;
+    if (!el || !signal) return;
     requestAnimationFrame(() => {
+      if (signal.aborted || conversationPanelRef.current !== el) return;
       try {
         el.scrollTop = el.scrollHeight;
       } catch {}
@@ -462,18 +470,16 @@ function ConversationsPageContent() {
   useEffect(() => {
     const content = conversationContentRef.current;
     const panel = conversationPanelRef.current;
-    if (!content || !panel) return;
+    if (!content || !panel || !transcriptSignal) return;
     const observer = new ResizeObserver(() => {
-      if (!pinnedToBottomRef.current) return;
+      if (transcriptSignal.aborted || !pinnedToBottomRef.current) return;
       panel.scrollTop = panel.scrollHeight;
     });
     observer.observe(content);
     return () => observer.disconnect();
-    // Keyed on the id, not the whole object: activeConversation's summary
-    // fields (lastCallLogId etc.) get resynced from the list poll while the
-    // modal stays open (see that effect's comment), which would otherwise
-    // tear down and recreate this observer on every poll tick.
-  }, [activeConversation?.id, panelNode, contentNode]);
+    // Keyed on the opening, not the polled conversation summary, so a
+    // summary refresh does not tear down and recreate this observer.
+  }, [transcriptSignal, panelNode, contentNode]);
 
   // Un-pin as soon as the user scrolls away from the bottom themselves (e.g.
   // to read earlier turns or click "Load more"), so later content growth
@@ -492,8 +498,8 @@ function ConversationsPageContent() {
   }, [activeConversation?.id, panelNode]);
 
   const fetchConversationPage = useCallback(
-    (id: string, params: string): Promise<ConversationTurnsPage | null> =>
-      fetch(`/api/conversations/${id}/tree?${params}`, { cache: "no-store" })
+    (id: string, params: string, signal: AbortSignal): Promise<ConversationTurnsPage | null> =>
+      fetch(`/api/conversations/${id}/tree?${params}`, { cache: "no-store", signal })
         .then((res) => (res.ok ? res.json() : null))
         .then((data) =>
           data && Array.isArray(data.nodes)
@@ -506,9 +512,17 @@ function ConversationsPageContent() {
 
   const openConversation = useCallback(
     (row: ConversationRow) => {
+      transcriptRequestRef.current?.abort();
+      const controller = new AbortController();
+      transcriptRequestRef.current = controller;
+      const { signal } = controller;
+      setTranscriptSignal(signal);
+      newestSeqRef.current = null;
+      prependAdjustRef.current = null;
       setActiveConversation(row);
       setConversationNodes([]);
       setConversationHasMore(false);
+      setLoadingOlder(false);
       setConversationLoading(true);
       setLivePartialText("");
       try {
@@ -526,12 +540,14 @@ function ConversationsPageContent() {
       // activeConversationId, which is a dependency of the poll effect below
       // — it tears down and re-fires immediately on that change, forcing the
       // single-row resync here for free without a second explicit call.
-      fetchConversationPage(row.id, `limit=${CONVERSATION_PAGE_SIZE}`)
+      fetchConversationPage(row.id, `limit=${CONVERSATION_PAGE_SIZE}`, signal)
         .then((page) => {
+          if (signal.aborted) return;
           setConversationNodes(page?.nodes ?? []);
           setConversationHasMore(page?.hasMore ?? false);
         })
         .finally(() => {
+          if (signal.aborted) return;
           setConversationLoading(false);
           // A freshly-opened conversation should start scrolled to the
           // latest (bottom-most) turn, not the oldest one on the page.
@@ -542,6 +558,9 @@ function ConversationsPageContent() {
   );
 
   const closeConversation = useCallback(() => {
+    transcriptRequestRef.current?.abort();
+    transcriptRequestRef.current = null;
+    setTranscriptSignal(null);
     setActiveConversation(null);
     try {
       const url = new URL(globalThis.location.href);
@@ -555,7 +574,16 @@ function ConversationsPageContent() {
   const loadOlderTurns = useCallback(() => {
     const panel = conversationPanelRef.current;
     const oldestSeq = conversationNodes[0]?.seq;
-    if (!activeConversation || !panel || oldestSeq == null || loadingOlder) return;
+    const signal = transcriptSignal;
+    if (
+      !activeConversation ||
+      !panel ||
+      oldestSeq == null ||
+      loadingOlder ||
+      !signal ||
+      signal.aborted
+    )
+      return;
     setLoadingOlder(true);
     prependAdjustRef.current = {
       prevScrollHeight: panel.scrollHeight,
@@ -563,16 +591,26 @@ function ConversationsPageContent() {
     };
     fetchConversationPage(
       activeConversation.id,
-      `limit=${CONVERSATION_PAGE_SIZE}&beforeSeq=${oldestSeq}`
+      `limit=${CONVERSATION_PAGE_SIZE}&beforeSeq=${oldestSeq}`,
+      signal
     )
       .then((page) => {
+        if (signal.aborted) return;
         if (page && page.nodes.length > 0) {
           setConversationNodes((prev) => [...page.nodes, ...prev]);
         }
         setConversationHasMore(page?.hasMore ?? false);
       })
-      .finally(() => setLoadingOlder(false));
-  }, [activeConversation, conversationNodes, loadingOlder, fetchConversationPage]);
+      .finally(() => {
+        if (!signal.aborted) setLoadingOlder(false);
+      });
+  }, [
+    activeConversation,
+    conversationNodes,
+    loadingOlder,
+    transcriptSignal,
+    fetchConversationPage,
+  ]);
 
   // Preserve scroll position across a "load more" prepend — otherwise
   // adding older turns above the fold visually yanks the view to the top.
@@ -581,30 +619,20 @@ function ConversationsPageContent() {
     if (!adjust) return;
     prependAdjustRef.current = null;
     const panel = conversationPanelRef.current;
-    if (!panel) return;
+    if (!panel || !transcriptSignal) return;
     requestAnimationFrame(() => {
+      if (transcriptSignal.aborted || conversationPanelRef.current !== panel) return;
       panel.scrollTop = adjust.prevScrollTop + (panel.scrollHeight - adjust.prevScrollHeight);
     });
-  }, [conversationNodes]);
+  }, [conversationNodes, transcriptSignal]);
 
   useEffect(() => {
     newestSeqRef.current =
       conversationNodes.length > 0 ? conversationNodes[conversationNodes.length - 1].seq : null;
   }, [conversationNodes]);
 
-  useEffect(() => {
-    if (!activeConversationId) return;
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") closeConversation();
-    };
-    document.addEventListener("keydown", onKeyDown);
-    return () => document.removeEventListener("keydown", onKeyDown);
-    // activeConversationId, not the whole activeConversation object: it
-    // gets resynced (new object reference) from the list poll while the
-    // modal stays open (see that effect's comment) — depending on the
-    // object here would rebind this listener on every poll tick for no
-    // reason.
-  }, [activeConversationId, closeConversation]);
+  // Escape is handled by the kit Modal (Radix Dialog); a document-level listener here would also
+  // close the drawer when Escape was meant for a nested menu or tooltip (#18076).
 
   // While the conversation is open, keep polling for turns that arrive
   // later (the request that opened it may not be the last one — OpenClaw
@@ -618,20 +646,21 @@ function ConversationsPageContent() {
   //
   // Depends on activeConversationId, NOT the whole activeConversation
   // object: activeConversation gets a fresh object reference every list-poll
-  // tick (see the resync effect above, needed so "Goto latest request"
+  // tick (see the resync effect above, needed so the "Go to latest request" button
   // doesn't go stale) — on the SAME poll cadence as this effect's own
   // interval. Depending on the object would tear down and recreate this
   // setInterval every single tick, resetting its countdown each time and
   // starving it of ever actually firing — silently breaking the exact
   // "keep filling in new turns while open" behavior this effect exists for.
   useEffect(() => {
-    if (!activeConversationId) return;
+    const signal = transcriptSignal;
+    if (!activeConversationId || !signal) return;
     const tick = () => {
-      if (document.visibilityState !== "visible") return;
+      if (signal.aborted || document.visibilityState !== "visible") return;
       if (newestSeqRef.current == null) return;
-      fetchConversationPage(activeConversationId, `afterSeq=${newestSeqRef.current}`).then(
+      fetchConversationPage(activeConversationId, `afterSeq=${newestSeqRef.current}`, signal).then(
         (page) => {
-          if (page && page.nodes.length > 0) {
+          if (!signal.aborted && page && page.nodes.length > 0) {
             setConversationNodes((prev) => [...prev, ...page.nodes]);
           }
         }
@@ -639,7 +668,7 @@ function ConversationsPageContent() {
     };
     const interval = setInterval(tick, pollSeconds * 1000);
     return () => clearInterval(interval);
-  }, [activeConversationId, pollSeconds, fetchConversationPage]);
+  }, [activeConversationId, pollSeconds, transcriptSignal, fetchConversationPage]);
 
   // Live incident (2026-09-02): resolveConversationId reassigns a node's
   // last_correlation_id to the CURRENT request at request-START (before its
@@ -652,23 +681,33 @@ function ConversationsPageContent() {
   // artifact exists moments later -- the exact "empty until you close and
   // reopen the conversation" symptom. Once a reply that was streaming
   // finishes (activeCallLogId's true -> false transition -- see the
-  // wasReplyActiveRef doc comment), re-fetch the recent page and merge it in
+  // previousReplyRef doc comment), re-fetch the recent page and merge it in
   // by id (never drop older "Load more" history) so any node that resolved
   // empty during the race gets its real content without a manual reopen.
   useEffect(() => {
-    const wasActive = wasReplyActiveRef.current;
-    wasReplyActiveRef.current = Boolean(activeCallLogId);
-    if (!wasActive || activeCallLogId || !activeConversationId) return;
+    const previousReply = previousReplyRef.current;
+    const signal = transcriptSignal;
+    previousReplyRef.current = { signal, active: Boolean(activeCallLogId) };
+    if (
+      !previousReply?.active ||
+      previousReply.signal !== signal ||
+      activeCallLogId ||
+      !activeConversationId ||
+      !signal
+    )
+      return;
 
-    fetchConversationPage(activeConversationId, `limit=${CONVERSATION_PAGE_SIZE}`).then((page) => {
-      if (!page || page.nodes.length === 0) return;
-      setConversationNodes((prev) => {
-        const byId = new Map(prev.map((n) => [n.id, n] as const));
-        for (const n of page.nodes) byId.set(n.id, n);
-        return [...byId.values()].sort((a, b) => a.seq - b.seq);
-      });
-    });
-  }, [activeCallLogId, activeConversationId, fetchConversationPage]);
+    fetchConversationPage(activeConversationId, `limit=${CONVERSATION_PAGE_SIZE}`, signal).then(
+      (page) => {
+        if (signal.aborted || !page || page.nodes.length === 0) return;
+        setConversationNodes((prev) => {
+          const byId = new Map(prev.map((n) => [n.id, n] as const));
+          for (const n of page.nodes) byId.set(n.id, n);
+          return [...byId.values()].sort((a, b) => a.seq - b.seq);
+        });
+      }
+    );
+  }, [activeCallLogId, activeConversationId, transcriptSignal, fetchConversationPage]);
 
   // Live preview of the CURRENTLY streaming reply, if any: conversation_turn_nodes
   // only gains a node for an assistant turn once the client resends it as
@@ -782,16 +821,17 @@ function ConversationsPageContent() {
 
   return (
     <div className="flex flex-col gap-4">
-      <SectionHeader
-        title="Conversations"
-        description={`${total} conversation${total === 1 ? "" : "s"} with 2+ turns`}
+      <PageHeader
+        compact
+        title={tSidebar("conversations")}
+        description={t("countSummary", { total })}
         actions={
           <Input
             type="number"
             min={1}
             step={1}
-            label="Auto-refresh (s)"
-            title="How often this list re-fetches from the server."
+            label={`${t("autoRefresh")} (s)`}
+            title={t("autoRefreshTitle")}
             className="w-36"
             inputClassName="font-mono"
             value={pollSeconds}
@@ -808,7 +848,7 @@ function ConversationsPageContent() {
 
       {loading && conversations.length === 0 && (
         <div className="flex items-center justify-center py-12 text-text-muted text-sm">
-          Loading conversations...
+          {t("loading")}
         </div>
       )}
 
@@ -838,7 +878,7 @@ function ConversationsPageContent() {
                         e.stopPropagation();
                         copyToClipboard(row.id);
                       }}
-                      className="font-mono text-[11px] text-text-main hover:underline truncate"
+                      className="font-mono text-2xs text-text-main hover:underline truncate"
                     >
                       {row.id.slice(0, 16)}…
                     </span>
@@ -856,7 +896,7 @@ function ConversationsPageContent() {
                   </div>
                   <StatusBadge status={row.lastStatus} />
                 </div>
-                <div className="text-right text-[11px] text-text-muted">
+                <div className="text-right text-2xs text-text-muted">
                   {formatTime(row.lastSeenAt)}
                 </div>
               </div>
@@ -867,17 +907,18 @@ function ConversationsPageContent() {
           <Table
             className="text-sm"
             containerClassName="hidden sm:block"
-            scrollbarLabel="Conversations"
+            scrollbarLabel={t("title")}
+            scrollLabel={t("title")}
           >
             <TableHeader>
               <TableRow>
-                <TableHead>Conversation</TableHead>
-                <TableHead className="text-right">Turns</TableHead>
-                <TableHead>Continuation</TableHead>
-                <TableHead>Last Model</TableHead>
-                <TableHead>Provider</TableHead>
-                <TableHead>Status</TableHead>
-                <TableHead className="text-right">Last Seen</TableHead>
+                <TableHead>{t("colConversation")}</TableHead>
+                <TableHead className="text-right">{t("colTurns")}</TableHead>
+                <TableHead>{t("colContinuation")}</TableHead>
+                <TableHead>{t("colLastModel")}</TableHead>
+                <TableHead>{t("colProvider")}</TableHead>
+                <TableHead>{t("colStatus")}</TableHead>
+                <TableHead className="text-right">{t("colLastSeen")}</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -885,9 +926,9 @@ function ConversationsPageContent() {
                 <TableRow
                   key={row.id}
                   className="cursor-pointer"
-                  onClick={() => openConversation(row)}
+                  onActivate={() => openConversation(row)}
                 >
-                  <TableCell className="font-mono text-[11px] text-text-main">
+                  <TableCell className="font-mono text-2xs text-text-main">
                     <span className="flex items-center gap-1.5">
                       {row.isActive && <ActiveSpinner />}
                       <span
@@ -935,11 +976,11 @@ function ConversationsPageContent() {
         bodyClassName="p-0"
         title={
           <span className="block min-w-0">
-            <span className="block text-sm font-semibold text-text-main">Conversation</span>
+            <span className="block text-sm font-semibold text-text-main">{t("drawerTitle")}</span>
             {activeConversation && (
               <span
                 title={activeConversation.id}
-                className="block truncate font-mono text-[11px] font-normal text-text-muted"
+                className="block truncate font-mono text-2xs font-normal text-text-muted"
               >
                 {activeConversation.id.slice(0, 24)}…
               </span>
@@ -959,8 +1000,8 @@ function ConversationsPageContent() {
                 icon="chevron_left"
                 onClick={goToPreviousConversation}
                 disabled={!hasPreviousConversation}
-                title="Previous conversation"
-                aria-label="Previous conversation"
+                title={t("prevConversation")}
+                aria-label={t("prevConversation")}
               />
               <Button
                 variant="ghost"
@@ -968,12 +1009,12 @@ function ConversationsPageContent() {
                 icon="chevron_right"
                 onClick={goToNextConversation}
                 disabled={!hasNextConversation}
-                title="Next conversation"
-                aria-label="Next conversation"
+                title={t("nextConversation")}
+                aria-label={t("nextConversation")}
               />
               {activeConversation.lastCallLogId && (
                 <Button variant="outline" size="sm" onClick={gotoLatestRequest}>
-                  Goto latest request
+                  {t("gotoLatestRequest")}
                 </Button>
               )}
               <Button
@@ -981,8 +1022,8 @@ function ConversationsPageContent() {
                 size="icon"
                 icon="vertical_align_bottom"
                 onClick={scrollToBottom}
-                title="Go to bottom"
-                aria-label="Go to bottom"
+                title={t("goToBottom")}
+                aria-label={t("goToBottom")}
               />
             </div>
             <div ref={attachContent} className="p-4 sm:p-6">
@@ -1022,11 +1063,12 @@ function ConversationsPageContent() {
 }
 
 export default function ConversationsPage() {
+  const t = useTranslations("conversations");
   return (
     <Suspense
       fallback={
         <div className="flex items-center justify-center py-12 text-text-muted text-sm">
-          Loading conversations...
+          {t("loading")}
         </div>
       }
     >

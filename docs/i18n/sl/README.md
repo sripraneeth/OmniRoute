@@ -6,142 +6,132 @@
 
 <div align="center">
 
-<img src="./docs/screenshots/MainOmniRoute.png" alt="Nadzorna plošča OmniRoute" width="820"/>
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="./docs/screenshots/MainOmniRoute-dark.png">
+  <img src="./docs/screenshots/MainOmniRoute.png" alt="Nadzorna plošča OmniRoute" width="820"/>
+</picture>
 
 <br/>
 <br/>
 
-# 🚀 OmniRoute — brezplačni prehod za umetno inteligenco
+# OmniRoute — Brezplačni prehod za UI
 
-<img src="./docs/diagrams/readme-hero.svg" width="100%" alt="OmniRoute — Nikoli ne prenehajte programirati. Vsako orodje umetne inteligence → 375 ponudnikov — več kot 150 brezplačnih — prek ene končne točke. Claude Code, Codex, Cursor, Cline, Copilot in Antigravity poveže z BREZPLAČNIMI modeli Claude / GPT / Gemini s samodejnim preklopom ob napaki. Kombinirano stiskanje RTK + Caveman prihrani 15–95 % žetonov (povprečno ~89 %) — nikoli ne dosezite omejitev. 375 ponudnikov umetne inteligence · več kot 150 brezplačnih paketov · ~1,62 mrd. brezplačnih žetonov/mesec · 20 strategij usmerjanja · začnite z 0 $."/>
+**Ustvaril [Diego Souza](https://github.com/diegosouzapw)**
+
+<img src="./docs/diagrams/readme-hero.svg" width="100%" alt="OmniRoute — Nikoli ne prenehajte kodirati. Vsako orodje UI → 412 ponudnikov — 130+ z brezplačno ponudbo — prek ene končne točke. Claude Code, Codex, Cursor, Cline, Copilot in Antigravity v BREZPLAČNI Claude / GPT / Gemini s samodejnim preklopom. Zloženo stiskanje RTK + Caveman prihrani 15–95 % žetonov (povprečno ~89 %) — nikoli ne dosezite omejitev. 412 ponudnikov UI · 130+ z brezplačno ponudbo · 22 strategij usmerjanja · začnite za 0 $. ~11,7B brezplačnih žetonov na mesec pri seštevanju vsake vrstice kataloga, vključno s končanimi ponudbami; ~111M na mesec pri štetju vsake deljene kvote samo enkrat."/>
 
 </div>
 
+<a id="free-tokens"></a>
 <div align="center">
 
-## 💰 ~1,62 mrd. žetonov na mesec v brezplačnih paketih tretjih ponudnikov
+## ~11,7B\* brezplačnih žetonov / mesec prek brezplačnih ravni tretjih ponudnikov
 
 </div>
 
-> **Uporabite svoje račune pri ponudnikih.** To je ocenjena skupna količina ločeno razpoložljivih brezplačnih paketov tretjih ponudnikov in ne količina žetonov, ki bi jo dodelil OmniRoute. Registrirajte se, po potrebi pridobite poverilnice in povežite ponudnike, ki jih lahko uporabljate; vsak ponudnik sam določa svoje omejitve, razpoložljivost in pogoje.
->
-> Ročno združevanje brezplačnih paketov je naporno — na desetine SDK-jev, na desetine omejitev hitrosti in nobenega pregleda nad tem, koliko dejansko imate na voljo. OmniRoute katalogizira **471 vnosov brezplačnih paketov v 34 ključih ponavljajočih se zalog** in izračuna prikazano količino žetonov na podlagi **17 zalog z objavljenim pozitivnim mesečnim proračunom ter petih omejitev Groq za posamezne modele**, pri čemer odstrani podvojitve glede na skupno zalogo. Kvote, ki so na voljo šele po regionalnem preverjanju identitete (trenutno: ModelScope), so prikazane ločeno kot dodatnih ~6 mio. po regionalnem preverjanju identitete in nikoli niso prištete prikazani skupni vrednosti. Rezultat je vedno viden na nadzorni plošči (`/dashboard/free-tiers`).
+> **Vse tukaj je brezplačno. Brez plačljive ovire.**<br/>
+> ★ [Vam je všeč? Dodajte zvezdico na GitHubu](https://github.com/cheaper-inference/OmniRoute)
 
-<img src="./docs/diagrams/free-tier-budget.svg" width="100%" alt="Kartica proračuna brezplačnih paketov OmniRoute: redno ~1,62 mrd. brezplačnih žetonov na mesec oziroma do ~2,22 mrd. v prvem mesecu z dobroimetjem ob registraciji, iz 34 dokumentiranih ključev ponavljajočih se zalog, ki prek ene končne točke pokrivajo 471 katalogiziranih vnosov brezplačnih paketov. Pošten izračun z odstranjenimi podvojitvami zalog — vsaka skupna zaloga je upoštevana samo enkrat, vključno s 17 ponavljajočimi se zalogami z objavljenim pozitivnim mesečnim proračunom žetonov in petimi omejitvami Groq za posamezne modele; 12 ponudnikov je v katalogu tveganj glede pogojev označenih kot taki, ki se jim je priporočljivo izogniti, da se lahko odločite sami. Vrstica proračuna vključuje Mistral 1B, Nara 210M, LLM7 150M, xKiro 150M, Groq 30M (pet omejitev za posamezne modele) in manjše zaloge, poleg tega pa so dobroimetja ob registraciji za prvi mesec in trajno brezplačni ponudniki brez omejitve žetonov prikazani ločeno, tako da nikoli umetno ne povečajo prikazane skupne vrednosti. Sprotni prikaz porabljenega in preostalega na /dashboard/free-tiers."/>
+Drugi katalogi za dostop do ažurnih podatkov zaračunajo od 19 USD na leto do 49 USD za doživljenjski dostop. Tukaj je vse brezplačno. <sub>Cene preverjene 2026-11-18.</sub>
 
-> Animirani povzetek strani `/dashboard/free-tiers` z aktualnimi podatki. Celotna metodologija (odstranjevanje podvojitev zalog, ravni dobroimetja, pogoji ponudnikov): **[docs/reference/FREE_TIERS.md](docs/reference/FREE_TIERS.md)**.
+> **Uporabite lastne račune ponudnikov.** To so brezplačne ravni tretjih ponudnikov in ne dodelitev žetonov s strani OmniRoute. Registrirajte se, pridobite poverilnice, kjer jih ponudnik zahteva, in povežite tiste, ki jih lahko uporabite. Vsak ponudnik določa lastne omejitve, razpoložljivost in pogoje.
 >
-> <sub>Te številke vsaka dva tedna ponovno preverimo glede na aktualni katalog in se **spreminjajo v obe smeri** — če ponudnik ukine brezplačni paket, se številka zmanjša; če se pojavi nov, se poveča. Objavljamo dejanski izračun kataloga, nikoli navzgor zaokroženega najboljšega možnega scenarija.</sub>
+> Ročno združevanje brezplačnih ravni pomeni na desetine SDK-jev, na desetine omejitev hitrosti in nejasno predstavo o tem, koliko vam je še ostalo. OmniRoute ohranja 296 vrstic kataloga z brezplačnim dostopom in izračuna dejansko številko iz 26 skladov z objavljeno kvoto, pri čemer vsak deljeni sklad šteje samo enkrat. Kvote, ki se odprejo šele po regionalnem preverjanju identitete (danes ModelScope), so prikazane ločeno, +~7M za regionalnim preverjanjem identitete, in niso nikoli dodane dejanski številki. Preostanek je prikazan na nadzorni plošči (`/dashboard/free-tiers`).
+
+<img src="./docs/diagrams/free-tier-budget.svg" width="100%" alt="Kartica brezplačnega proračuna OmniRoute. ~11,7B brezplačnih žetonov na mesec pri seštevanju vsake vrstice kataloga, vključno s končanimi ponudbami; ~111M na mesec pri štetju vsake deljene kvote samo enkrat. 26 skladov z objavljeno kvoto in 296 vrstic kataloga z brezplačnim dostopom prek ene končne točke, katalog revidiran 2026-12-04. Vrstica prikazuje izvor dejanske številke, z enim segmentom na sklad. Dobropisi za registracijo in brezplačni ponudniki brez omejitve žetonov so navedeni ločeno in nikoli niso dodani k tej številki. Trenutno uporabljeni in preostali žetoni na /dashboard/free-tiers."/>
+
+<sub>\* Vsota vsake vrstice v katalogu, vključno s končanimi ponudbami, na način, kot štejejo katalogi brezplačnih ravni. Pri štetju vsake deljene kvote samo enkrat lahko en račun na ponudnika danes doseže približno ~111M na mesec. [Kako štejemo →](docs/reference/FREE_TIERS.md#how-we-count)</sub>
+
+> Animirani povzetek aktualne strani `/dashboard/free-tiers`. Kako se šteje posamezna številka: **[docs/reference/FREE_TIERS.md#how-we-count](docs/reference/FREE_TIERS.md#how-we-count)**.
+>
+> <sub>Katalog je bil nazadnje revidiran 2026-12-04. Številke se spreminjajo v obe smeri. Ponudnik ukine brezplačno raven in dejanska številka se zmanjša. Pojavi se nov ponudnik in številka naraste. Objavljamo izračun kataloga, nikoli zaokroženega najboljšega primera.</sub>
 
 <br/>
 
 <div align="center">
 
-<h3>
+### Pridružite se skupnosti
 
-⭐ Dodajte repozitorij med priljubljene, če vam je OMNIROUTE pomagal prihraniti denar in olajšal delo.
+**👋 Spremljajte vzdrževalca — prvi izvedite za nove ponudnike, izdaje in nasvete:**
 
-</h3>
+[![Spremljajte Diega na LinkedInu](https://img.shields.io/badge/Follow_Diego_on-LinkedIn-0A66C2?style=for-the-badge&logo=linkedin&logoColor=white&color=e5ac82&labelColor=20211c)](https://www.linkedin.com/in/diegosouzapw/)
+[![Spremljajte @diegosouzapw na GitHubu](https://img.shields.io/github/followers/diegosouzapw?style=for-the-badge&logo=github&logoColor=white&label=Follow%20on%20GitHub&color=e5ac82&labelColor=20211c)](https://github.com/diegosouzapw)
 
-[![Zvezdice](https://img.shields.io/github/stars/diegosouzapw/OmniRoute?style=social)](https://github.com/diegosouzapw/OmniRoute)
-<a href="https://trendshift.io/repositories/23589" target="_blank"><img src="https://trendshift.io/api/badge/repositories/23589" alt="diegosouzapw%2FOmniRoute | Trendshift" style="width: 250px; height: 55px;" width="250" height="55"/></a>
-[![Uvrstitev zgodovine zvezdic](https://api.star-history.com/badge?repo=diegosouzapw/OmniRoute&theme=dark)](https://www.star-history.com/diegosouzapw/omniroute)
+[![Discord](https://img.shields.io/badge/Discord-5865F2?style=for-the-badge&logo=discord&logoColor=white&color=e5ac82&labelColor=20211c)](https://discord.gg/U47eFqAXCn)
+[![Telegram](https://img.shields.io/badge/Telegram-26A5E4?style=for-the-badge&logo=telegram&logoColor=white&color=e5ac82&labelColor=20211c)](https://t.me/omnirouteOficial)
+[![WhatsApp Global](https://img.shields.io/badge/WhatsApp_Global-25D366?style=for-the-badge&logo=whatsapp&logoColor=white&color=e5ac82&labelColor=20211c)](https://chat.whatsapp.com/FvuCbrpZmQ6I85n2vW5QIC?s=cl&p=a&mlu=4)
+[![WhatsApp Brasil](https://img.shields.io/badge/WhatsApp_Brasil-25D366?style=for-the-badge&logo=whatsapp&logoColor=white&color=e5ac82&labelColor=20211c)](https://chat.whatsapp.com/KWgatljAjmbELQory59Oti?s=cl&p=a&mlu=4)
+[![Spletno mesto](https://img.shields.io/badge/Website-omniroute.online-blue?logo=google-chrome&logoColor=white&color=e5ac82&labelColor=20211c)](https://omniroute.online)
+
+**Vprašanja, nasveti o ponudnikih, načrt razvoja in podpora → [Discord](https://discord.gg/U47eFqAXCn) · [Telegram](https://t.me/omnirouteOficial) · WhatsApp [🌍 Globalno](https://chat.whatsapp.com/FvuCbrpZmQ6I85n2vW5QIC?s=cl&p=a&mlu=4) / [🇧🇷 Brazilija](https://chat.whatsapp.com/KWgatljAjmbELQory59Oti?s=cl&p=a&mlu=4) / [📢 Uradni kanal](https://whatsapp.com/channel/0029VbDwC7A3wtb5PN6a5t2R) / [Portal](https://portal.sthub.com.br/communities/groups/st-hub/channels/Omniroute-World-8kRjmK)**
+
+[![Stars](https://img.shields.io/github/stars/cheaper-inference/OmniRoute?style=flat&logo=github&logoColor=white&label=Stars&color=e5ac82&labelColor=20211c)](https://github.com/cheaper-inference/OmniRoute)
+<a href="https://trendshift.io/repositories/23589" target="_blank"><img src="https://trendshift.io/api/badge/repositories/23589" alt="cheaper-inference%2FOmniRoute | Trendshift" style="width: 250px; height: 55px;" width="250" height="55"/></a>
+[![Uvrstitev v zgodovini zvezdic](https://api.star-history.com/badge?repo=cheaper-inference/OmniRoute&theme=dark)](https://www.star-history.com/cheaper-inference/omniroute)
 [![olud.ai](https://olud.ai/badge.php?tool=diegosouzapw-omniroute)](https://olud.ai/project/diegosouzapw-omniroute.html)
+[![Uvrstitev na GitHubu](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fwww.omniroute.online%2Fdata%2Franking-badges.json&query=%24.values.globalRank&label=GitHub%20rank&logo=github&logoColor=white&color=e5ac82&labelColor=20211c)](https://www.omniroute.online/community/#ranking)
+[![Odprtokodni prehodi LLM](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fwww.omniroute.online%2Fdata%2Franking-badges.json&query=%24.values.nichePosition&label=Open-source%20LLM%20gateways&color=e5ac82&labelColor=20211c)](https://www.omniroute.online/community/#ranking)
 
-### 💬 Pridružite se skupnosti
-
-**👋 Sledite vzdrževalcu — prvi izvedite za nove ponudnike, izdaje in nasvete:**
-
-[![Sledite Diegu na LinkedInu](https://img.shields.io/badge/Follow_Diego_on-LinkedIn-0A66C2?style=for-the-badge&logo=linkedin&logoColor=white)](https://www.linkedin.com/in/diegosouzapw/)
-[![Sledite @diegosouzapw na GitHubu](https://img.shields.io/github/followers/diegosouzapw?style=for-the-badge&logo=github&logoColor=white&label=Follow%20on%20GitHub&color=181717)](https://github.com/diegosouzapw)
-
-[![Discord](https://img.shields.io/badge/Discord-5865F2?style=for-the-badge&logo=discord&logoColor=white)](https://discord.gg/U47eFqAXCn)
-[![Telegram](https://img.shields.io/badge/Telegram-26A5E4?style=for-the-badge&logo=telegram&logoColor=white)](https://t.me/omnirouteOficial)
-[![Globalni WhatsApp](https://img.shields.io/badge/WhatsApp_Global-25D366?style=for-the-badge&logo=whatsapp&logoColor=white)](https://chat.whatsapp.com/FvuCbrpZmQ6I85n2vW5QIC?s=cl&p=a&mlu=4)
-[![WhatsApp Brazilija](https://img.shields.io/badge/WhatsApp_Brasil-25D366?style=for-the-badge&logo=whatsapp&logoColor=white)](https://chat.whatsapp.com/KWgatljAjmbELQory59Oti?s=cl&p=a&mlu=4)
-[![Spletno mesto](https://img.shields.io/badge/Website-omniroute.online-blue?logo=google-chrome&logoColor=white)](https://omniroute.online)
-
-**Vprašanja, nasveti o ponudnikih, razvojni načrt in podpora → [Discord](https://discord.gg/U47eFqAXCn) · [Telegram](https://t.me/omnirouteOficial) · WhatsApp [🌍 Globalno](https://chat.whatsapp.com/FvuCbrpZmQ6I85n2vW5QIC?s=cl&p=a&mlu=4) / [🇧🇷 Brazilija](https://chat.whatsapp.com/KWgatljAjmbELQory59Oti?s=cl&p=a&mlu=4) / [Portal](https://portal.sthub.com.br/communities/groups/st-hub/channels/Omniroute-World-8kRjmK)**
-
-<br/>
-
-## 📈 Gateway kar naprej raste
-
-<div align="center">
-
-|                                         |        v3.8.50        | **v3.8.51** |      `v3.8.53+`       |
-| --------------------------------------- | :-------------------: | :---------: | :-------------------: |
-| 🌐 Ponudniki                            |          352          |   **358**   |          375          |
-| 🧠 Edinstveni ID-ji klepetalnih modelov |         1320          |  **1374**   |         1475          |
-| 🖼️ Most med modalnostmi                 | 🆕 vid + zvok + video |      ✓      |           ✓           |
-| 📡 Brezplačni katalog Radar             |     🆕 po izbiri      |      ✓      |           ✓           |
-| ⚖️ Razporejanje ob upoštevanju kvot     |    🆕 Quota-Share     |      ✓      |           ✓           |
-| 📊 Telemetrija kvot                     |       🆕 v živo       |      ✓      |           ✓           |
-| 🧰 Način headless                       |           —           |      —      | 🆕 `serve --headless` |
-| 🛤️ Infrastruktura tira LTS              |           —           |      —      |    🆕 kanali izdaj    |
-| 🔎 API za odkrivanje modelov            |           —           |      —      | 🆕 `/v1/models/query` |
-
-**→ [Načrt razvoja](ROADMAP.md) — po tiru proti `v3.9.0 LTS`**
+<a href="https://www.omniroute.online/community/#ranking"><img src="https://www.omniroute.online/data/ranking-card.svg" width="100%" alt="Razvrstitev zvezdic za OmniRoute: pet najboljših odprtokodnih prehodov LLM po številu zvezdic na GitHubu, pri čemer je imenovan samo OmniRoute. Posodobljeno dnevno iz API-ja GitHub."/></a>
 
 </div>
 
 <br/>
 
-## 🧩 Na voljo
+## Prehodnik nenehno raste
 
-[![različica npm](https://img.shields.io/npm/v/omniroute?color=cb3837&logo=npm)](https://www.npmjs.com/package/omniroute)
-![Mesečni prenosi NPM](https://img.shields.io/npm/dm/omniroute?label=npm/month&color=cb3837&logo=npm)
-[![Docker Hub](https://img.shields.io/docker/v/diegosouzapw/omniroute?label=Docker%20Hub&logo=docker&color=2496ED)](https://hub.docker.com/r/diegosouzapw/omniroute)
-[![Licenca: MIT](https://img.shields.io/badge/License-MIT-yellow.svg?style=flat-square)](LICENSE)
-![Prenosi Docker](https://img.shields.io/docker/pulls/diegosouzapw/omniroute?label=docker%20pulls&logo=docker&color=2496ED)
-![Prenosi Electron](https://img.shields.io/github/downloads/diegosouzapw/omniroute/total?style=flat&label=electron%20downloads&logo=electron&color=47848F)
+<img src="./docs/diagrams/readme-lts-rail.svg" width="100%" alt="Tirnica izdaj OmniRoute. Okno priprave: od v3.8.50 do v3.8.53 (register, dekompozicija, brezglavi način) in v3.8.54 (infrastruktura izdaj, zadnja izdaja priprave). Okno preverjanja, popravki, dokumentacija, prevodi in posodobitve ponudnikov samo: v3.8.55 karakterizacijski testi in meje, v3.8.56 kanarček in osnovna zmogljivost, v3.8.57 varnostni pregled in pregled skladnosti, v3.8.58 suhi zagon reza 3.9.0, v3.8.59 končna zamrznitev in GO/NO-GO. Nato v3.9.0 LTS: stabilna veja v3, pri čemer se v4 odpre v veji develop. v3.8.60 ne obstaja."/>
 
 <table>
   <tr>
-    <td align="right"><b>🚀 Začetek</b></td>
-    <td align="center"><a href="#-quick-start">🚀 Hitri začetek</a></td>
-    <td align="center"><a href="#-more-install-methods--docker-source-pnpm-arch">📦 Namestitev</a></td>
-    <td align="center"><a href="#first-run">🆓 Povežite ponudnika</a></td>
+    <td align="center" width="25%"><b>412</b><br/><sub>ponudnikov</sub></td>
+    <td align="center" width="25%"><b>1,614</b><br/><sub>enoličnih ID-jev klepetnih modelov</sub></td>
+    <td align="center" width="25%"><b>130+</b><br/><sub>ponudnikov z označeno brezplačno ponudbo</sub></td>
+    <td align="center" width="25%"><b>22</b><br/><sub>javnih strategij usmerjanja</sub></td>
   </tr>
   <tr>
-    <td align="right"><b>💡 Spoznajte</b></td>
-    <td align="center"><a href="#-the-promise">💥 Obljuba</a></td>
-    <td align="center"><a href="#-why-omniroute">🤔 Zakaj OmniRoute</a></td>
-    <td align="center"><a href="#-what-sets-omniroute-apart">🏆 Kaj ga loči od drugih</a></td>
-  </tr>
-  <tr>
-    <td align="right"><b>⚙️ Funkcije</b></td>
-    <td align="center"><a href="#-combos--the-flagship">🎯 Kombinacije</a></td>
-    <td align="center"><a href="#-375-ai-providers--153-catalog-marked-free">🌐 Ponudniki</a></td>
-    <td align="center"><a href="#-full-cli--a2a--mcp">🔌 CLI in MCP</a></td>
-  </tr>
-  <tr>
-    <td align="right"></td>
-    <td align="center"><a href="#%EF%B8%8F-save-1595-tokens--automatically">🗜️ Stiskanje</a></td>
-    <td align="center"><a href="#%EF%B8%8F-where-omniroute-runs--anywhere">🖥️ Kje deluje</a></td>
-    <td align="center"><a href="#-private--local-first">🔒 Zasebnost</a></td>
-  </tr>
-  <tr>
-    <td align="right"><b>👀 Oglejte si</b></td>
-    <td align="center"><a href="#-omniroute-in-action">🎬 V delovanju</a></td>
-    <td align="center"><a href="#-whats-new">✨ Novosti</a></td>
-    <td align="center"><a href="#-compatible-clis--coding-agents">🤖 Združljivi vmesniki CLI</a></td>
-  </tr>
-  <tr>
-    <td align="right"><b>💚 Podpora</b></td>
-    <td align="center"><a href="#-support-omniroute">💚 Podprite / donirajte</a></td>
-    <td align="center"><a href="#-community--help">💬 Skupnost</a></td>
-    <td align="center"><a href="#-sponsors">💖 Sponzorji</a></td>
-  </tr>
-  <tr>
-    <td align="right"><b>📦 Projekt</b></td>
-    <td align="center"><a href="#%EF%B8%8F-tech-stack">🛠️ Tehnološki sklad</a></td>
-    <td align="center"><a href="#-documentation">📖 Dokumentacija</a></td>
-    <td align="center"><a href="#-900-contributors">👥 Sodelujoči</a></td>
+    <td colspan="4" align="center"><sub>Število klepetov, izmerjeno v v3.8.55 (5. december 2026): 1,614 ID-jev v 3,335 parih ponudnik/model. Oznaka brezplačne ponudbe sledi spodnji reviziji kataloga.</sub></td>
   </tr>
 </table>
 
+Skupno število ponudnikov in modelov za v3.8.55 do v3.8.59 je izmerjeno ob izdaji posamezne različice. Ciljev ni.
+
+<p align="center"><b><a href="ROADMAP.md">Načrt razvoja</a></b> · <a href="docs/ops/RELEASE_STRATEGY.md">Strategija izdaj</a> · <a href="docs/ops/LTS_GO_NO_GO.md">Kontrolni seznam LTS GO/NO-GO</a> · <a href="SECURITY.md#lts-support-window-v39x">Obdobje podpore LTS</a></p>
+
+<br/>
+
+## Na voljo
+
+<div align="center">
+
+[![različica npm](https://img.shields.io/npm/v/omniroute?logo=npm&color=e5ac82&labelColor=20211c)](https://www.npmjs.com/package/omniroute)
+[![mesečni prenosi npm](https://img.shields.io/npm/dm/omniroute?label=npm%2Fmonth&logo=npm&color=e5ac82&labelColor=20211c)](https://www.npmjs.com/package/omniroute)
+[![najnovejša izdaja](https://img.shields.io/github/v/release/cheaper-inference/OmniRoute?label=latest%20release&logo=github&color=e5ac82&labelColor=20211c)](https://github.com/cheaper-inference/OmniRoute/releases/latest)
+[![Docker Hub](https://img.shields.io/docker/v/cheaperinference/omniroute?label=Docker%20Hub&logo=docker&color=e5ac82&labelColor=20211c)](https://hub.docker.com/r/cheaperinference/omniroute)
+[![prenosi iz Dockerja](https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2Fcheaper-inference%2FOmniRoute%2FHEAD%2Fdocs%2Fbadges%2Fdocker-pulls.json&color=e5ac82&labelColor=20211c)](https://hub.docker.com/r/cheaperinference/omniroute)
+[![prenosi sredstev izdaje](https://img.shields.io/github/downloads/cheaper-inference/OmniRoute/total?style=flat&label=release%20asset%20downloads&logo=github&color=e5ac82&labelColor=20211c)](https://github.com/cheaper-inference/OmniRoute/releases)
+[![licenca: MIT](https://img.shields.io/badge/License-MIT-yellow.svg?style=flat-square&color=e5ac82&labelColor=20211c)](LICENSE)
+
 </div>
+
+Vsak razdelek tega README-ja, razporejen glede na to, kaj želite početi.
+
+| Cilj                    | Razdelki                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
+| ----------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Začetek**             | [Namestitev, povezava s ponudnikom in nato usmerjanje prek ene končne točke](#install-connect-a-provider-then-route-through-one-endpoint) · [Hitri začetek](#quick-start) · [Več načinov namestitve](#more-install-methods--docker-source-pnpm-arch) · [Proračun brezplačnih žetonov](#free-tokens) · [Jeziki](#languages)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
+| **Razumevanje**         | [Obljuba](#the-promise) · [Zakaj OmniRoute?](#why-omniroute) · [Po čem OmniRoute izstopa](#what-sets-omniroute-apart) · [Prehod se nenehno razvija](#the-gateway-keeps-growing) · [Kaj je novega](#whats-new)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
+| **Usmerjanje**          | [Kombinacije](#combos-the-flagship) · [`auto` brez konfiguracije](#zero-config-just-use-auto) · [22 strategij usmerjanja](#routing-strategies) · [Vgrajena odpornost: 3 neodvisne plasti](#resilience-is-built-in-3-independent-layers) · [OmniRoute Radar](#omniroute-radar)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
+| **Ponudniki in orodja** | [Ponudniki umetne inteligence](#ai-providers) · [Vsi večji laboratoriji](#every-major-lab--through-one-endpoint) · [Brezplačno vsak dan ali mesec](#free-every-day-or-month) · [Preizkusi in dobroimetje ob registraciji](#trial-and-signup-credits) · [Združljivi CLI-ji in kodirni agenti](#compatible-clis--coding-agents)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
+| **Zaženite ga**         | [Kje se izvaja OmniRoute](#where-omniroute-runs) · [OmniCopilot za VS Code](#omnicopilot-omniroute-inside-vs-codes-native-copilot-chat) · [OmniRouteTray za macOS](#omniroutetray-omniroute-in-the-macos-menu-bar) · [Zasebnost in lokalni pristop](#private--local-first)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
+| **CLI in protokoli**    | [Celotni CLI, MCP in A2A](#full-cli-mcp-and-a2a) · [CLI](#a-real-cli-not-just-start) · [Oddaljeni način](#remote-mode-the-cli-on-your-laptop-omniroute-on-a-server) · [Povežite agenta](#connect-an-agent)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
+| **Prihranite žetone**   | [Pregled stiskanja](#save-1595-tokens--automatically) · [Kako deluje](#how-it-works--pipeline-architecture--savings-math) · [Sklad 13 mehanizmov](#engine-stack) · [Slogi izhoda in nadzor posameznih zahtev](#beyond-the-engines--output-styles-the-adaptive-dial--per-request-control)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
+| **Oglejte si**          | [OmniRoute v praksi](#omniroute-in-action) · [Video vodniki](#video-guides)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
+| **Referenca**           | [Tehnološki sklad](#tech-stack) · [Dokumentacija](#documentation) · [Novi uporabniki](#if-you-are-new-to-omniroute) · [Upravljavci](#if-you-are-deploying-or-operating-a-server) · [Dokumentacija usmerjanja](#if-you-want-to-control-how-requests-are-routed) · [Poraba in kvota](#if-you-want-to-track-spend-and-quota) · [Vodniki za ponudnike](#if-you-are-connecting-a-specific-provider) · [Žetoni in kontekst](#if-you-want-to-save-tokens-or-add-context) · [Orodja za programiranje in CLI](#if-you-use-a-coding-tool-or-the-omniroute-cli) · [API](#if-you-are-building-against-the-api) · [Razširitve in promet](#if-you-want-to-extend-omniroute-or-watch-its-traffic) · [Posredniški strežniki navzgor](#if-you-route-upstream-traffic-through-proxies) · [Varnostni pregled](#if-you-are-reviewing-security) · [Koda](#if-you-want-to-understand-the-code) · [Sodelovanje](#if-you-want-to-contribute) · [Opombe o sredstvih](#if-you-are-looking-for-asset-notes) |
+| **Skupnost**            | [Skupnost in pomoč](#community--help) · [Pridružite se skupnosti](#join-the-community) · [Največji sodelavci](#top-contributors) · [Po združenih zahtevah pull request](#external-contributors-by-merged-pull-requests) · [Po objavah, pripisanih GitHubu](#github-attributed-commits) · [Vsi sodelavci](#1200-contributors) · [Kako prispevati](#how-to-contribute) · [Izdaja nove različice](#releasing-a-new-version) · [Zvezdice](#stars) · [StarMapper](#starmapper)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
+| **Podpora in zasluge**  | [Podpri OmniRoute](#support-omniroute) · [Sponzorji](#sponsors) · [Prijatelji odprtokodne programske opreme](#supported-by-our-open-source-friends) · [Licenca](#license)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
+| **Zahvale**             | [Pregled](#acknowledgments) · [Izvor in prehod](#lineage--gateway) · [Mehanizmi za stiskanje](#context--token-compression--engines) · [Kompaktni formati in orodja, ki upoštevajo kodo](#compact-formats-token-research--code-aware-tooling) · [Pomnilnik in RAG](#memory--rag) · [Pregled prometa in MITM](#traffic-inspection-mitm--transparent-proxy) · [Podatki o modelih, opazljivost in uporabniški vmesnik](#model-data-observability--ui) · [Varnost](#security) · [Dopolnilna orodja](#complementary-tools)                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
+
+<a id="languages"></a>
 
 <div align="center">
   <b>🌐 V 67 jezikih</b>
@@ -218,52 +208,42 @@
 <br/>
 <br/>
 
-<div align="center">
-
 <a id="first-run"></a>
 
-## 🆓 Namestite, povežite ponudnika, nato usmerjajte skozi eno končno točko
+## Namestite, povežite ponudnika in nato usmerjajte prek ene končne točke
 
-</div>
-
-<img src="./docs/diagrams/works-zero-config.svg" width="100%" alt="Trije koraki: namestite in zaženite OmniRoute, povežite upravičenega ponudnika s svojim računom ali API ključem, nato usmerite svoje orodje na localhost:20128/v1 z API ključem OmniRoute in modelom auto. Usmerjanje je odvisno od razpoložljivih upravičenih povezav in omejitev ponudnika."/>
+<img src="./docs/diagrams/works-zero-config.svg" width="100%" alt="Štirje koraki za uporabo OmniRoute. Namestite z npm install -g omniroute, zaženite omniroute, povežite ponudnika in ustvarite ključ API na nadzorni plošči, nato pokličite http://localhost:20128/v1 z modelom auto."/>
 
 ```bash
-# Po povezavi ponudnika kopirajte svoj ključ OmniRoute iz Nadzorna plošča → Končne točke:
+# Po povezavi ponudnika ustvarite svoj ključ OmniRoute v razdelku Dashboard → API Keys:
 curl http://localhost:20128/v1/chat/completions \
   -H "Authorization: Bearer YOUR_OMNIROUTE_KEY" \
   -H "Content-Type: application/json" \
   -d '{"model":"auto","messages":[{"role":"user","content":"Hello!"}]}'
 ```
 
-<sub>`auto` potrebuje upravičeno pot. Sveža namestitev lahko nima nobenih upravičenih ciljev brez ključa, ponudnik brez ključa pa lahko zavrne odjemalce tretjih oseb. Ponudniki, označeni s `tos: avoid`, vključno s Kirom, so privzeto izključeni iz samodejnega usmerjanja; povezava računa te nastavitve ne preglasi. Pred izbiro ponudnika si oglejte [Vodnik po brezplačnih paketih](docs/getting-started/FREE-TIERS-GUIDE.md).</sub>
+<sub>`auto` potrebuje ustrezno pot. Sveža namestitev morda nima nobenega ustreznega cilja brez ključa, ponudnik brez ključa pa lahko zavrne odjemalce tretjih oseb. Ponudniki z oznako `tos: avoid`, vključno s Kiro, so privzeto izključeni iz samodejnega usmerjanja; povezava računa te nastavitve ne preglasi. Pred izbiro ponudnika si oglejte [Vodnik po brezplačnih paketih](docs/getting-started/FREE-TIERS-GUIDE.md).</sub>
 
-<sub>📦 Skripte za hiter začetek s kopiranjem in lepljenjem za **Python, Node.js, PHP in cURL** → [`examples/quickstart/`](examples/quickstart/)</sub>
+<sub>Skripti za hiter začetek, ki jih lahko kopirate in prilepite, za **Python, Node.js, PHP in cURL**: [`examples/quickstart/`](examples/quickstart/). Različica po korakih: [Hiter začetek](#quick-start).</sub>
 
 <br/>
 
-<div align="center">
+<br/>
 
-# 💥 Obljuba
+# Obljuba
 
-</div>
-
-<img src="./docs/diagrams/promise-pillars.svg" width="100%" alt="Oljuba — Ena končna točka in 375 ponudnikov. Samodejna preklopitev ohranja usmerjanje, dokler je na voljo drug zdrav cilj. Šest stebrov: odporna preklopitev med 375 ponudniki · do 95 % prihranka žetonov pri upravičenih obremenitvah · 0 $ za začetek z več kot 150 brezplačnimi paketi in 51 ponudniki s ponavljajočim/brezključnim brezplačnim dostopom za vedno · 37 integracij CLI/agentov skozi eno konfiguracijo · združljivost z OpenAI, Claude, Gemini in Responses API na /v1 · produkcijski nadzori, vključno z odklopniki, TLS stealth, MCP 110 orodji, A2A, pomnilnikom, varovali, ocenami in več kot 56.000 statičnimi deklaracijami testov v več kot 7.800 sledenih testnih datotekah."/>
+<img src="./docs/diagrams/promise-pillars.svg" width="100%" alt="Obljuba — ena končna točka in 412 ponudnikov. Samodejni nadomestni način ohrani usmerjanje, dokler je na voljo drug zdrav cilj. Šest stebrov: odporen nadomestni način med 412 ponudniki · do 95 % prihranka žetonov pri ustreznih delovnih obremenitvah · začnite z 0 USD, pri čemer več kot 130 ponudnikov ponuja brezplačno možnost, 40 ponudnikov pa ponuja brezplačno uporabo za vedno brez ponavljajočih se stroškov ali ključa · 39 integracij CLI/agentov prek ene konfiguracije · združljivost z OpenAI, Claude, Gemini in Responses API na /v1 · produkcijski nadzor, vključno z odklopniki, prikritostjo TLS, 110 orodji MCP, A2A, pomnilnikom, zaščitnimi omejitvami, evalvacijami ter več kot 65.000 statičnimi deklaracijami testov v več kot 9.500 spremljanih testnih datotekah."/>
 
 <br/>
 <br/>
 
-<div align="center">
+# Zakaj OmniRoute?
 
-# 🤔 Zakaj OmniRoute?
-
-</div>
-
-<img src="./docs/diagrams/why-pain-fix.svg" width="100%" alt="Zakaj OmniRoute — prenehajte žonglirati z 10 nadzornimi ploščami, neveljavnimi API ključi in nepričakovanimi računi. Deset vsakodnevnih težav proti rešitvam: kvota poteče neizkoriščena → maksimizirajte naročnine; omejitve hitrosti sredi kodiranja → 4-nivojska samodejna preklopitev (Naročnina → API → Poceni → Brezplačno); izhodi orodij trošijo žetone → stiskanje RTK + Caveman (15–95 %); dragi API-ji → stroškovno optimizirano usmerjanje; vsako orodje ima svojo namestitev → ena končna točka, ena nadzorna plošča; AI blokiran → 3-nivojski proxy + TLS stealth; mrtvi ključi → 3-plastna odpornost (odklopniki, ohlajanje ključev, zaklep modela); ekipa deli eno naročnino → zaloge ključev s poštenimi kvotami; pozivi skozi tuj oblak → najprej lokalno s ključi, šifriranimi z AES-256-GCM; ni vpogleda v porabo → analitika v živo (uporaba, kvota, prihranki, zakasnitev p95)."/>
+<img src="./docs/diagrams/why-pain-fix.svg" width="100%" alt="Zakaj OmniRoute — nehajte usklajevati 10 nadzornih plošč, nedelujočih ključev API in nepričakovanih računov. Deset vsakodnevnih težav in rešitev: neizkoriščena kvota poteče → kar najbolj izkoristite naročnine; omejitve hitrosti sredi programiranja → 4-stopenjski samodejni nadomestni način (naročnina → API → poceni → brezplačno); izhodi orodij porabljajo žetone → stiskanje RTK + Caveman (15–95 %); dragi API-ji → stroškovno optimizirano usmerjanje, ki najprej preizkusi nižje cene vhodnih žetonov; vsako orodje ima lastno nastavitev → ena končna točka, ena nadzorna plošča; AI je blokiran → posredniški strežnik s 3 ravnmi + prikritost TLS; nedelujoči ključi → 3-slojna odpornost (odklopniki, ohlajanje ključa, zaklep modela); ekipa si deli eno naročnino → skladi ključev s kvotami pravične delitve; pozivi potujejo skozi oblak nekoga drugega → lokalni pristop z vnaprej določenim vrstnim redom in ključi, šifriranimi z AES-256-GCM; brez vpogleda v porabo → analitika v živo (uporaba, kvota, prihranek, latenca p95)."/>
 
 <div align="center">
 
-<img src="./docs/diagrams/tier-cascade.svg" width="100%" alt="Tok zahteve OmniRoute: vaš IDE ali CLI (Claude Code, Cursor, Cline …) pokliče eno lokalno končno točko (http://localhost:20128/v1); pametni usmerjevalnik OmniRoute (stiskanje RTK + Caveman, 20 strategij usmerjanja, odklopniki, TLS stealth, MCP, A2A, varovala) se lahko preklopi čez 4 ravni ponudnikov, dokler ostane upravičen zdrav cilj — raven 1 Naročnina, raven 2 API ključ, raven 3 Poceni in raven 4 Brezplačno."/>
+<img src="./docs/diagrams/tier-cascade.svg" width="100%" alt="Tok zahtev OmniRoute: vaš IDE ali CLI (Claude Code, Cursor, Cline …) pokliče eno lokalno končno točko (http://localhost:20128/v1); pametni usmerjevalnik OmniRoute (stiskanje RTK + Caveman, 22 strategij usmerjanja, odklopniki, prikritost TLS, MCP, A2A, zaščitne omejitve) lahko preklaplja med 4 ravnmi ponudnikov, dokler ostane na voljo ustrezen zdrav cilj — 1. raven: naročnina, 2. raven: ključ API, 3. raven: poceni in 4. raven: brezplačno."/>
 
 </div>
 
@@ -271,17 +251,17 @@ curl http://localhost:20128/v1/chat/completions \
 
 <div align="center">
 
-## 🤝 Podpirajo nas naši odprtokodni prijatelji
+## Podpirajo nas naši prijatelji odprte kode
 
 </div>
 
 <p align="center">
   <a href="https://platform.kimi.ai?track_id=track-8197581fdd7d4139a0f562e4a03c3798&aff=omniroute">
-    <img src="public/sponsors/kimi-k3-banner.png" width="100%" alt="Kimi K3 — odprta pionirska inteligenca · 2,8 bilijona parametrov · kontekst z 1 milijonom žetonov"/>
+    <img src="public/sponsors/kimi-k3-banner.png" width="100%" alt="Kimi K3 — odprta obmejna inteligenca · 2.8T parametrov · kontekst 1M žetonov"/>
   </a>
 </p>
 
-> **Želite postati odprtokodni prijatelj?** To so podjetja, ki podpirajo odprto kodo in pomagajo ohranjati razvoj projekta OmniRoute — mi pa javno objavimo, za kaj porabimo vsak žeton, ki nam ga namenijo. Pišite nam: [diegosouza.pw@outlook.com](mailto:diegosouza.pw@outlook.com)
+> **Se želite pridružiti kot prijatelj odprte kode?** To so podjetja, ki podpirajo odprto kodo in pomagajo ohranjati OmniRoute v pogonu — mi pa javno povemo, kam gre vsak žeton, ki nam ga namenijo. Pišite nam: [diegosouza.pw@outlook.com](mailto:diegosouza.pw@outlook.com)
 
 <table>
   <tr>
@@ -293,12 +273,12 @@ curl http://localhost:20128/v1/chat/completions \
         </picture>
       </a>
       <br/><b>Kimi</b><br/><sub>Moonshot AI</sub><br/><br/>
-      <img src="https://img.shields.io/badge/Founding_Friend-1783FF?style=flat-square" alt="Ustanovni odprtokodni prijatelj"/>
+      <img src="https://img.shields.io/badge/Founding_Friend-1783FF?style=flat-square" alt="Ustanovni prijatelj odprte kode"/>
     </td>
     <td>
-      Hvala podjetju <b>Kimi (Moonshot AI)</b>, našemu ustanovnemu odprtokodnemu prijatelju, za podporo temu projektu! Kimi je laboratorij za umetno inteligenco, ki stoji za družinama modelov z odprtimi utežmi K2 in K3 — <b>Kimi K3</b> zagotavlja kontekstno okno z 1 milijonom žetonov, izvorno podporo za vid in programiranje na pionirski ravni za delček cene zaprtih modelov, poleg tega pa brez dodatnih nastavitev deluje s Claude Code, Codex in vsakim programerskim orodjem, ki ga podpira OmniRoute.
+      Hvala <b>Kimi (Moonshot AI)</b>, našemu ustanovnemu prijatelju odprte kode, za podporo temu projektu! Kimi je laboratorij za umetno inteligenco, ki stoji za družinama modelov K2 in K3 z odprtimi utežmi — <b>Kimi K3</b> zagotavlja kontekstno okno z 1M žetoni, izvorni vid in programiranje na ravni vodilnih modelov za delček cene zaprtih modelov ter deluje takoj po namestitvi s Claude Code, Codex in vsakim programerskim orodjem, ki ga podpira OmniRoute.
       <br/><br/>
-      <b>Kaj omogoča podpora podjetja Kimi:</b> Dobroimetje za Kimi API poganja z umetno inteligenco podprt postopek preverjanja izdaj projekta OmniRoute — fazo <i>preverjanja združitev, ki jo poganja Kimi K3</i>, v kateri je vsak zahtevek za vključitev sprememb pregledan pred izdajo — ter vsakodnevni razvoj funkcionalnosti. Prvorazredna podpora za Kimi je na voljo po obeh poteh: neposredno prek <a href="https://platform.kimi.ai?track_id=track-8197581fdd7d4139a0f562e4a03c3798&aff=omniroute">Kimi API</a> (<code>kimi-k3</code>) in prek <a href="https://www.kimi.ai/code?aff=omniroute">programerskega paketa Kimi Code</a> (OAuth in ključ API). OmniRoute je tudi prvi brazilski odprtokodni projekt v podpornem programu podjetja Kimi. <a href="https://platform.kimi.ai?track_id=track-8197581fdd7d4139a0f562e4a03c3798&aff=omniroute"><b>Pridobite ključ za Kimi API s 15 % dodatnega dobroimetja →</b></a>
+      <b>Kaj omogoča podpora Kimi:</b> Dobropisi API-ja Kimi omogočajo cevovod za izdaje OmniRoute, potrjen z umetno inteligenco — stopnjo <i>preverjanja združevanja, ki jo poganja Kimi K3</i>, ki pregleda vsak zahtevek za vključitev, preden je objavljen — ter vsakodnevni razvoj funkcionalnosti. Prvorazredna podpora za Kimi je na voljo po obeh poteh: prek neposrednega <a href="https://platform.kimi.ai?track_id=track-8197581fdd7d4139a0f562e4a03c3798&aff=omniroute">API-ja Kimi</a> (<code>kimi-k3</code>) in prek <a href="https://www.kimi.ai/code?aff=omniroute">programerskega paketa Kimi Code</a> (OAuth in ključ API). OmniRoute je tudi prvi brazilski odprtokodni projekt v programu podpore Kimi. <a href="https://platform.kimi.ai?track_id=track-8197581fdd7d4139a0f562e4a03c3798&aff=omniroute"><b>Pridobite ključ API Kimi z 15 % dodatnimi dobroimetji →</b></a>
     </td>
   </tr>
   <tr>
@@ -307,24 +287,24 @@ curl http://localhost:20128/v1/chat/completions \
         <img src="./public/providers/cli-generic.svg" width="64" alt="Cheaper Inference"/>
       </a>
       <br/><b>Cheaper Inference</b><br/><sub>cheaperinference.com</sub><br/><br/>
-      <img src="https://img.shields.io/badge/Open_Source_Friend-31f889?style=flat-square&labelColor=04170d" alt="Odprtokodni prijatelj"/>
+      <img src="https://img.shields.io/badge/Open_Source_Friend-31f889?style=flat-square&labelColor=04170d" alt="Prijatelj odprte kode"/>
     </td>
     <td>
-      Hvala podjetju <b>Cheaper Inference</b>, odprtokodnemu prijatelju projekta OmniRoute, za podporo temu projektu! Cheaper Inference je prehod, razvrščen po stroških, ki preprodaja 42 pionirskih modelov — Claude, GPT-5.x, Gemini, Kimi K3, GLM, DeepSeek, Grok in MiniMax — prek ene končne točke, združljive z OpenAI, pri čemer vsako zahtevo usmeri k najcenejšemu ustreznemu ponudniku in nikoli ne zaračuna več od prodajne cene izdelovalca modela.
+      Hvala <b>Cheaper Inference</b>, prijatelju odprte kode OmniRoute, za podporo temu projektu! Cheaper Inference je stroškovno razvrščen prehod, ki preprodaja 42 vodilnih modelov — Claude, GPT-5.x, Gemini, Kimi K3, GLM, DeepSeek, Grok in MiniMax — prek ene končne točke, združljive z OpenAI, pri čemer vsako zahtevo usmeri k najcenejšemu ustreznemu ponudniku, ne da bi kadar koli zaračunal več od javno objavljene cene izdelovalca modela.
       <br/><br/>
-      <b>Prvorazredna podpora v projektu OmniRoute:</b> Chat Completions, izvorna končna točka <code>/v1/responses</code>, vid, klicanje orodij in 3 slikovni modeli (<code>grok-imagine</code>, <code>nano-banana-pro</code>, <code>nano-banana-2</code>, dostopni kot <code>cheaperinference/&lt;model&gt;</code>). <a href="https://cheaperinference.com/?utm_source=omniroute"><b>Pridobite ključ API →</b></a>
+      <b>Prvorazredna podpora v OmniRoute:</b> Chat Completions, izvorna končna točka <code>/v1/responses</code>, vid, klicanje orodij in 3 slikovni modeli (<code>grok-imagine</code>, <code>nano-banana-pro</code>, <code>nano-banana-2</code>, dostopni kot <code>cheaperinference/&lt;model&gt;</code>). <a href="https://cheaperinference.com/?utm_source=omniroute"><b>Pridobite ključ API →</b></a>
     </td>
   </tr>
 </table>
 
-<sub>Povezave, označene z <code>aff=omniroute</code>, so partnerske povezave. Projekt financirajo brez dodatnih stroškov za vas.</sub>
+<sub>Vodene povezave z oznako <code>aff=omniroute</code> so partnerske povezave. Projekt financirajo brez dodatnih stroškov za vas.</sub>
 
 <br/>
 
 <details open>
-<summary><sub><b>🎟️ Partnerske promocije</b> — brezplačni kuponi ponudnikov ob registraciji, ki jih ne sponzoriramo (kliknite za razširitev)</sub></summary>
+<summary><sub><b>🎟️ Promocije partnerskih povezav</b> — brezplačni kuponi za prijavo pri ponudnikih, ki nas ne sponzorirajo (kliknite za razširitev)</sub></summary>
 
-<sub><i>Ta razdelek je namenjen samo referenčnim kodam in kodam kuponov. Sponzorirana partnerstva so navedena v zgornjem razdelku <b>🤝 Podpirajo nas naši odprtokodni prijatelji</b>. OmniRoute nima sponzorskega ali partnerskega odnosa s tukaj navedenimi ponudniki — to so javni kuponi, ki jih lahko uporabi vsakdo.</i></sub>
+<sub><i>Ta razdelek je namenjen samo referenčnim/kuponskim kodam. Sponzorirana partnerstva so navedena zgoraj v razdelku <b>🤝 Podpirajo nas naši prijatelji odprte kode</b>. OmniRoute s tukaj navedenimi ponudniki nima sponzorskega ali partnerskega odnosa — to so javni kuponi, ki jih lahko uporabi vsak.</i></sub>
 
 <table>
   <tr>
@@ -335,206 +315,160 @@ curl http://localhost:20128/v1/chat/completions \
       <br/><sub><b>AgentRouter</b></sub><br/><sub>agentrouter.org</sub>
     </td>
     <td>
-      <sub><b><a href="https://agentrouter.org/register?aff=70LM">AgentRouter</a></b> — registracija prek partnerske povezave · <b>100 $ brezplačnega dobroimetja</b> ob registraciji (brezplačen strežnik, zato pričakujte večjo zakasnitev — najbolje za preizkušanje, ne za produkcijo). Prvorazredna podpora v projektu OmniRoute od različice <b>v3.8.50</b>: Chat Completions, prenosni format, združljiv z Anthropic, in pot, združljiva z OpenAI. Razpoložljivi modeli vključujejo <code>claude-opus-4-8</code>, <code>claude-opus-5</code>, <code>gpt-5.6-sol</code> in druge. <b><a href="https://agentrouter.org/register?aff=70LM">Prevzemite svojih 100 $ →</a></b></sub>
+      <sub><b><a href="https://agentrouter.org/register?aff=70LM">AgentRouter</a></b> — referenčna povezava (uradno spletno mesto: <a href="https://agentrouter.org">agentrouter.org</a>) · <b>25 $ dobroimetja za dnevno prijavo</b>, prijave s kodo povabila pa prejmejo še 50 $ (preverjeno 28. 11. 2026; brezplačni strežnik, pričakujte večjo zakasnitev — najbolje za preizkušanje, ne za produkcijo). Prvorazredna podpora v OmniRoute od različice <b>v3.8.50</b>: Chat Completions, žični format, združljiv z Anthropic, in pot, združljiva z OpenAI. Njegov javni seznam modelov trenutno prikazuje <code>gpt-6.1-sol</code> in <code>gpt-5.6-sol</code>. <b><a href="https://agentrouter.org/register?aff=70LM">Registrirajte se →</a></b></sub>
       <br/><br/>
-      <sub>⚠️ <i>Partnerska povezava — OmniRoute nima sponzorskega ali partnerskega odnosa s tem ponudnikom.</i></sub>
+      <sub>⚠️ <i>Partnerska povezava — OmniRoute s tem ponudnikom nima sponzorskega ali partnerskega odnosa.</i></sub>
     </td>
   </tr>
 </table>
 
-<sub>Poznate še kakšnega ponudnika z velikodušnim brezplačnim kuponom ob registraciji, ki bi koristil uporabnikom projekta OmniRoute? Odprite prijavo težave in dodali ga bomo sem.</sub>
+<sub>Poznate še kakšnega ponudnika z izdatnim brezplačnim kuponom za prijavo, ki bi koristil uporabnikom OmniRoute? Odprite zahtevek in dodali ga bomo sem.</sub>
 
 </details>
 
 <br/>
 
-<div align="center">
+## Kombinacije: vodilna funkcija
 
-## 🎯 Kombinacije — paradni konj
+1. **Začnite z `auto`.** Nastavite model v odjemalcu, združljivem z OpenAI. OmniRoute iz povezanih ponudnikov ustvari virtualno kombinacijo in sproti točkuje kandidate.
+2. **Shranite kombinacijo za več nadzora.** Izberite ime, seznam ciljev in strategijo, nato to ime uporabite kot model. Strategija določa, kateri cilj se preizkusi prvi in kako se preizkusijo preostali.
 
-</div>
+Kombinacija samodejno usmerja zahteve med modeli. Ko je kvota izčrpana, ponudnik ne deluje ali je model zaklenjen, poskusi z naslednjim ustreznim in zdravim ciljem.
 
-<img src="./docs/diagrams/strategies-grid.svg" width="100%" alt="Animirani primeri za 18 od 20 strategij usmerjanja kombinacij — ena ploščica na strategijo: priority, fill-first, weighted, round-robin, p2c, least-used, random, strict-random, cost-optimized, headroom, reset-window, reset-aware, context-relay, context-optimized, lkgp, auto, fusion, pipeline. Strategiji cache-optimized in quota-weighted nista animirani; spodnja tabela opisuje vseh 20."/>
+### Brez konfiguracije: uporabite `auto`
 
-> **Kombinacija** je veriga modelov, med katerimi OmniRoute usmerja **samodejno**. Če zmanjka kvote, ponudnik odpove ali stroški skokovito narastejo, lahko kombinacija preklopi na naslednji primeren in delujoč model. 🛡️
+```bash
+curl http://localhost:20128/v1/chat/completions \
+  -H "Authorization: Bearer <your-omniroute-key>" \
+  -H "Content-Type: application/json" \
+  -d '{"model": "auto", "messages": [{"role": "user", "content": "Hello"}]}'
+```
 
-### ⚡ Brez konfiguracije — preprosto uporabite `auto`
+Različice prilagodijo uteži. Usmerjanje na podlagi zadnjega uspešnega ponudnika ostane pri zadnjem uspešnem ponudniku, dokler ta ne odpove, nato pa ponovno točkuje kandidate. `auto/fast` in `auto/cheap` izražata preference, vendar ne zagotavljata najhitrejšega ali najcenejšega modela.
 
-Kombinacije vam ni treba ustvariti. Nastavite model na `auto` (ali eno od njegovih različic) in OmniRoute iz vaših povezanih ponudnikov sestavi navidezno kombinacijo, ki jo sproti ocenjuje:
+| ID modela           | Delovanje                                                                                                                                                                                                                                                                              |
+| :------------------ | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `auto`              | Uravnotežene privzete uteži.                                                                                                                                                                                                                                                           |
+| `auto/fast`         | Daje prednost nizki zakasnitvi in zdravju ponudnika.                                                                                                                                                                                                                                   |
+| `auto/cheap`        | Daje prednost nižjim kataloškim cenam.                                                                                                                                                                                                                                                 |
+| `auto/coding`       | Uteži, pri katerih ima kakovost pri ustvarjanju kode prednost.                                                                                                                                                                                                                         |
+| `auto/smart`        | Uteži, pri katerih ima kakovost prednost, z 10-odstotnim raziskovanjem (privzeto 5 %).                                                                                                                                                                                                 |
+| `auto/lkgp`         | Izrecno usmerjanje na podlagi zadnjega uspešnega ponudnika z enakimi utežmi kot pri `auto`.                                                                                                                                                                                            |
+| `auto/subscription` | Uporablja samo sproti preverjeno kvoto paketa. Če nobena ni na voljo, vrne HTTP 503 in prepreči obračunano nadomestno možnost.                                                                                                                                                         |
+| `auto/thrifty`      | Paket → ključ brez ključa → brezplačno → poceni → premium. Lahko doseže obračunane modele in se vrne na paket, ko kvota in ohlajanje to dovoljujeta.                                                                                                                                   |
+| `auto/offline`      | Daje prednost razpoložljivi kvoti in omejitvi hitrosti. Zahteve so še vedno poslane vašim ponudnikom.                                                                                                                                                                                  |
+| `auto/chaos`        | Vzporedno uporabi en model na ponudnika, privzeto največ pet oziroma deset, če je tako konfigurirano. En klic navzgor na model. Vrne najbolje razvrščen odgovor ali zadnji uspešni odgovor panela, če najboljši model odpove. Uporabite `fusion` za sintezo odgovorov s presojevalcem. |
 
-<table>
-  <tr><th align="left">ID modela</th><th align="left">Kaj optimizira</th></tr>
-  <tr><td align="left" nowrap><code>auto</code></td><td align="left">🎯 Uravnotežena privzeta možnost (LKGP — ostane pri zadnjem delujočem ponudniku)</td></tr>
-  <tr><td align="left" nowrap><code>auto/coding</code></td><td align="left">🧑💻 Uteži s prednostjo kakovosti za ustvarjanje kode</td></tr>
-  <tr><td align="left" nowrap><code>auto/fast</code></td><td align="left">⚡ Najprej najnižja zakasnitev</td></tr>
-  <tr><td align="left" nowrap><code>auto/cheap</code></td><td align="left">💰 Najprej najnižja cena na žeton</td></tr>
-  <tr><td align="left" nowrap><code>auto/subscription</code></td><td align="left">🎟️ Samo naročniška kvota, ki jo že plačujete — ob neuspehu se varno ustavi in nikoli ne preklopi na plačljivo nadomestno možnost (<a href="./docs/routing/SUBSCRIPTION_LADDER.md">vodnik</a>)</td></tr>
-  <tr><td align="left" nowrap><code>auto/thrifty</code></td><td align="left">🪜 Najprej kvota paketa, nato po eno stopničko do najcenejših plačljivih možnosti — po ponastavitvi se vrne na paket (<a href="./docs/routing/SUBSCRIPTION_LADDER.md">vodnik</a>)</td></tr>
-  <tr><td align="left" nowrap><code>auto/offline</code></td><td align="left">🔋 Najprej največja rezerva kvote oziroma omejitve hitrosti</td></tr>
-  <tr><td align="left" nowrap><code>auto/smart</code></td><td align="left">🔭 Najprej kakovost + 10 % raziskovanja za odkrivanje boljših modelov</td></tr>
-  <tr><td align="left" nowrap><code>auto/lkgp</code></td><td align="left">📌 Izrecno vztrajanje pri zadnjem znanem delujočem ponudniku</td></tr>
-  <tr><td align="left" nowrap><code>auto/chaos</code></td><td align="left">🧪 Vzporedno razprševanje na skupino modelov (eden na ponudnika, privzeto 5), ki vrne en odgovor; en nadrejeni klic na model v skupini, ne vbrizgavanje napak</td></tr>
-</table>
+Primeri kategorij in neobveznih ravni vključujejo `auto/coding:fast`, `auto/coding:free`, `auto/reasoning:pro` in `auto/vision`. Če se noben povezan kandidat ne ujema, zahteva vrne HTTP 503, nabor pa ostane omejen. [Vodnik po samodejnih kombinacijah](./docs/routing/AUTO-COMBO.md) · [Usmerjanje, ki daje prednost naročnini](./docs/routing/SUBSCRIPTION_LADDER.md)
 
-##
+<a id="routing-strategies"></a>
 
-### 🔀 Ali pa sestavite svojo — 20 strategij usmerjanja
+### Ali ustvarite svojo: 22 strategij usmerjanja
 
-Vseh **20** strategij — poljubno jih kombinirajte pri vsakem koraku kombinacije:
+```bash
+omniroute combo create my-pool --strategy fill-first \
+  --models "provider-a/model-1,provider-b/model-2"
+```
 
-<table>
-  <tr>
-    <th>#</th>
-    <th align="left">Strategija</th>
-    <th align="left">Kaj počne</th>
-  </tr>
-  <tr>
-    <td align="center">1</td>
-    <td nowrap><code>priority</code></td>
-    <td>Urejen seznam s prvim ciljem — vsakega izčrpa, preden nadaljuje z naslednjim 🥇</td>
-  </tr>
-  <tr>
-    <td align="center">2</td>
-    <td nowrap><code>fill-first</code></td>
-    <td>V celoti porabi kvoto vsakega cilja, preden nadaljuje</td>
-  </tr>
-  <tr>
-    <td align="center">3</td>
-    <td nowrap><code>weighted</code></td>
-    <td>Utežena naključna izbira glede na utež posameznega cilja</td>
-  </tr>
-  <tr>
-    <td align="center">4</td>
-    <td nowrap><code>round-robin</code></td>
-    <td>Zaporedno kroži med cilji</td>
-  </tr>
-  <tr>
-    <td align="center">5</td>
-    <td nowrap><code>p2c</code></td>
-    <td>Naključno uravnoteženje obremenitve z izbiro boljšega od dveh ciljev</td>
-  </tr>
-  <tr>
-    <td align="center">6</td>
-    <td nowrap><code>least-used</code></td>
-    <td>Izbere cilj z najnižjo trenutno obremenitvijo</td>
-  </tr>
-  <tr>
-    <td align="center">7</td>
-    <td nowrap><code>random</code></td>
-    <td>Enakomerna naključna izbira (brez podvojitev)</td>
-  </tr>
-  <tr>
-    <td align="center">8</td>
-    <td nowrap><code>strict-random</code></td>
-    <td>Naključna izbira brez odstranjevanja ponovitev 🎲</td>
-  </tr>
-  <tr>
-    <td align="center">9</td>
-    <td nowrap><code>cost-optimized</code></td>
-    <td>Zmanjša strošek $ na zahtevo glede na trenutne cene v katalogu 💸</td>
-  </tr>
-  <tr>
-    <td align="center">10</td>
-    <td nowrap><code>headroom</code></td>
-    <td>Izbere cilj z največ preostale kvote</td>
-  </tr>
-  <tr>
-    <td align="center">11</td>
-    <td nowrap><code>quota-weighted</code></td>
-    <td>Preskoči račune z izčrpano kvoto, nato izbira sorazmerno s preostalo kvoto ÷ trenutno obremenitvijo — obstoječi pogovori ostanejo pripeti ⚖️</td>
-  </tr>
-  <tr>
-    <td align="center">12</td>
-    <td nowrap><code>reset-window</code></td>
-    <td>Prednost da cilju, katerega obdobje kvote se bo ponastavilo najprej</td>
-  </tr>
-  <tr>
-    <td align="center">13</td>
-    <td nowrap><code>reset-aware</code></td>
-    <td>Razvrsti glede na čas ponastavitve kvote — najprej krajša obdobja 📊</td>
-  </tr>
-  <tr>
-    <td align="center">14</td>
-    <td nowrap><code>context-relay</code></td>
-    <td>Za dolge pogovore predaja kontekst med cilji 🧠</td>
-  </tr>
-  <tr>
-    <td align="center">15</td>
-    <td nowrap><code>context-optimized</code></td>
-    <td>Izbere cilj, ki najbolje ustreza trenutni velikosti konteksta</td>
-  </tr>
-  <tr>
-    <td align="center">16</td>
-    <td nowrap><code>cache-optimized</code></td>
-    <td>Vsako ponovno uporabljivo predpono poziva pripne na isti račun — kar najbolj poveča število zadetkov v predpomnilniku pozivov 🎯</td>
-  </tr>
-  <tr>
-    <td align="center">17</td>
-    <td nowrap><code>lkgp</code></td>
-    <td>Zadnja znana delujoča pot — pripne se na zadnjega uspešnega ponudnika, nato pa uporabi nadomestna pravila</td>
-  </tr>
-  <tr>
-    <td align="center">18</td>
-    <td nowrap><code>auto</code></td>
-    <td>Sprotno ocenjevanje vseh povezav na podlagi 16 dejavnikov 🤖</td>
-  </tr>
-  <tr>
-    <td align="center">19</td>
-    <td nowrap><code>fusion</code></td>
-    <td>Razprši zahtevo na skupino modelov, ocenjevalnik pa njihove rezultate združi v en odgovor 🧬</td>
-  </tr>
-  <tr>
-    <td align="center">20</td>
-    <td nowrap><code>pipeline</code></td>
-    <td>Veriži korake — izhod vsakega cilja se posreduje naslednjemu 🔗</td>
-  </tr>
-</table>
+CLI sprejema 15 od 22 strategij. Nadzorna plošča in API za kombinacije sprejemata vseh 22.
 
-<sub>Mehanizem Auto-Combo vsakega kandidata oceni glede na **16 dejavnikov** (stanje, kvota, stroški, zakasnitev, primernost za nalogo, kakovost, razpoložljivost seje …) — glejte [`docs/routing/AUTO-COMBO.md`](docs/routing/AUTO-COMBO.md).</sub>
+| Strategija          | Vedenje                                                                                                                                                                                                                                              |
+| :------------------ | :--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `auto`              | Kandidati se sproti razvrščajo s točkovalnikom Auto-Combo s 16 dejavniki.                                                                                                                                                                            |
+| `cache-optimized`   | Prednost ima račun, za katerega je najverjetneje, da ima predpono poziva v predpomnilniku.                                                                                                                                                           |
+| `context-optimized` | Najprej poskusi največje znano kontekstno okno.                                                                                                                                                                                                      |
+| `context-relay`     | Ohrani vaš vrstni red in ob preklopu med računi posreduj povzetek pogovora.                                                                                                                                                                          |
+| `cost-optimized`    | Razvrsti po ceni vhodnih žetonov v katalogu, neznane postavi na konec. Končni strošek zahteve se lahko razlikuje.                                                                                                                                    |
+| `expiry-first`      | Najprej porabi kvoto, za katero je najverjetneje, da bo potekla — prednost ima najvišja preostala količina na uro do ponastavitve.                                                                                                                   |
+| `fill-first`        | Ostani pri prvem razpoložljivem cilju, dokler se ne izčrpa ali odpove, nato nadaljuj z naslednjim.                                                                                                                                                   |
+| `fusion`            | Vzporedno pošlji poizvedbo na panel in določi presojevalca, ki sintetizira en odgovor.                                                                                                                                                               |
+| `headroom`          | Izberi največjo prosto zmogljivost v 5-urnih in tedenskih oknih.                                                                                                                                                                                     |
+| `jev`               | TypeSafe Jev izbere, kateri vnosi na vašem razvrščenem seznamu se bodo izvedli. Vklopite `COMBO_JEV_STRATEGY_ENABLED`, da bo za vsako zahtevo poslan izvleček in bodo uporabljeni plačljivi klici TypeSafe. Ko je izklopljena, velja vaš vrstni red. |
+| `least-used`        | Izberi cilj z najmanj zabeleženimi zahtevami v tej kombinaciji.                                                                                                                                                                                      |
+| `lkgp`              | Najprej poskusi zadnjega uspešnega ponudnika, sicer ohrani vaš vrstni red.                                                                                                                                                                           |
+| `p2c`               | Vzorči dva cilja in izberi glede na stopnjo uspešnosti ter zakasnitev.                                                                                                                                                                               |
+| `pipeline`          | Izhod vsakega koraka posreduj naslednjemu cilju v zaporedju in vrni samo končni odgovor.                                                                                                                                                             |
+| `priority`          | Cilje preizkusi v vašem vrstnem redu. Lepljivost seje ga ohrani.                                                                                                                                                                                     |
+| `quota-weighted`    | Preskoči izčrpane račune in izbiraj glede na preostalo kvoto ter obremenitev zahtev v izvajanju.                                                                                                                                                     |
+| `random`            | Za vsako zahtevo premešaj vrstni red. Isti prvi cilj se lahko ponovi.                                                                                                                                                                                |
+| `reset-aware`       | Točkuj preostalo kvoto in čas do ponastavitve v sejah ter tedenskih oknih.                                                                                                                                                                           |
+| `reset-window`      | Poskusi račun, katerega kvotno okno se ponastavi najprej.                                                                                                                                                                                            |
+| `round-robin`       | Izmenično uporabljaj cilje po vrstnem redu, privzeto tri uspešne izvedbe na cilj.                                                                                                                                                                    |
+| `strict-random`     | Izbiraj iz premešanega kompleta, tako da je vsak cilj enkrat prvi, preden se ponovitve začnejo.                                                                                                                                                      |
+| `weighted`          | Prvi cilj izberi glede na utež, preostale pa ohrani kot nadomestne možnosti. Razporeditev je statistična. Za strogo izmenično uporabo uporabi `round-robin`.                                                                                         |
 
-##
+Strategije kvot uporabljajo sprotne podatke, kjer jih ponudniki poročajo, vključno s 5-urnimi in tedenskimi naročniškimi okni. `fusion` in `pipeline` za vsako zahtevo izvedeta več klicev navzgor.
 
-### 🧱 Odpornost je vgrajena (3 neodvisne plasti)
+Točkovalnik s 16 dejavniki uporablja kvoto, stanje, stroške, zakasnitev, ustreznost nalogi, stabilnost, prednost ravni, afiniteto ravni, ujemanje specifičnosti, afiniteto konteksta, afiniteto predpomnilnika, razpoložljivost seje, afiniteto okna ponastavitve, gostoto povezav, kakovost in zanesljivost. Uteži se razlikujejo glede na profil. Afiniteta predpomnilnika, afiniteta okna ponastavitve in zanesljivost imajo privzeto utež nič. [Dejavniki točkovanja](./docs/routing/AUTO-COMBO.md#how-it-works-persisted-auto-combos)
 
-<img src="./docs/diagrams/resilience-layers.svg" width="100%" alt="Odpornost sistema OmniRoute — 3 neodvisne samodejno obnovljive plasti, prava plast za pravo napako. 1. plast: odklopnik ponudnika (celoten ponudnik): sproži se samo pri 408/5xx, pragovi OAuth 8× / ključ API 12× / lokalno 2×, ponastavi se po 60 s/30 s/15 s v poskusno stanje HALF-OPEN, postopna obnovitev; ko je stanje OPEN, kombinacija preusmeri zahteve k naslednjemu ponudniku. 2. plast: obdobje mirovanja povezave (en ključ/račun): osnovno trajanje 5 s za OAuth / 3 s za ključ API, eksponentno podaljševanje ×2 z zaščito pred stampedom zahtev, pri 429 upošteva Retry-After, uspeh počisti vsa stanja napak; ključ v obdobju mirovanja se preskoči, medtem ko sorodni ključi še naprej obdelujejo zahteve. 3. plast: zaklep modela (en model): omejitev 429 za posamezni model, lokalna napaka 404 ali zavrnitve načina zaklenejo samo ta model — nikoli celotne povezave. Končna stanja (prepovedan, potekel, dobroimetje izčrpano) mora obravnavati upravljavec in niso obdobja mirovanja."/>
+<img src="./docs/diagrams/strategies-grid.svg" width="100%" alt="Animirana mreža, ki prikazuje, kako vseh 22 javnih strategij usmerjanja kombinacij OmniRoute izbere, razvrsti ali veriži cilje."/>
 
-<sub>📖 [Mehanizem Auto-Combo](docs/routing/AUTO-COMBO.md) · [Vodnik po odpornosti](docs/architecture/RESILIENCE_GUIDE.md)</sub>
+V shranjeni kombinaciji s `strategy: "auto"` `config.routerStrategy` izbere `rules`, `score`, `cost` (`eco`), `latency` (`fast`), `sla-aware` (`sla`), `lkgp`, `nadir` ali `decision`. [Samodejne usmerjevalne strategije](./docs/routing/AUTO-COMBO.md#auto-router-strategies)
+
+<img src="./docs/diagrams/auto-router-strategies.svg" width="100%" alt="Osem samodejnih usmerjevalnih strategij s primeri izbir in združenimi vzdevki. Nadir in decision se vrneta na rules, ko njuna odločevalnika nista na voljo."/>
+
+### Vgrajena odpornost: 3 neodvisne plasti
+
+Napake se obravnavajo na treh ravneh, zato en nedelujoč model ne onesposobi njegovega računa, en nedelujoč račun pa ne onesposobi njegovega ponudnika.
+
+<img src="./docs/diagrams/resilience-layers.svg" width="100%" alt="Odpornost OmniRoute: 3 neodvisne samozdravilne plasti, prava plast za pravo napako. Plast 1, odklopnik ponudnika (celoten ponudnik): sproži se samo pri napakah 408/500/502/503/504, odpre se po 8 napakah za ponudnike OAuth ali 12 za ponudnike z API-ključem, po 60 s ali 30 s preide v preizkus HALF-OPEN, obnovitev je zakasnjena; med stanjem OPEN kombinacija preusmeri zahtevo na naslednjega ponudnika. Plast 2, ohlajanje povezave (en ključ ali račun): osnovno trajanje je 5 s za OAuth ali 3 s za API-ključ, eksponentno podaljševanje z zaščito pred hkratnim navalom zahtev; uspeh počisti stanje napake; ena ohlajajoča se povezava se preskoči, medtem ko povezane ključe še naprej strežejo. Plast 3, blokada modela (en model): napake 429, 404 ali zavrnitve dostopa za posamezni model zaklenejo samo ta model, nikoli celotne povezave. Končna stanja (prepovedan, potekel, porabljeni krediti) čakajo na posredovanje upravljavca; niso obdobja ohlajanja."/>
+
+#### Če celoten ponudnik ne deluje
+
+**Odklopnik ponudnika** se odpre po 8 (OAuth) ali 12 (API-ključ) napakah s statusom 408, 500, 502, 503 ali 504. Kombinacije preskočijo tega ponudnika, dokler je odklopnik odprt. Po 60 s ali 30 s ena preizkusna zahteva odloči, ali se zapre.
+
+#### Če je en ključ ali račun omejen zaradi pogostosti zahtev
+
+**Ohlajanje povezave** izloči samo to povezavo, pri čemer se eksponentno podaljševanje začne pri 5 s (OAuth) ali 3 s (API-ključ). Drugi ključi istega ponudnika še naprej strežejo.
+
+#### Če je en model zavrnjen
+
+**Blokada modela** po napaki 429, 404 ali zavrnitvi dostopa za posamezni model blokira samo ta model na tej povezavi. Drugi modeli na isti povezavi še naprej strežejo.
+
+Prepovedane povezave, povezave s pretečenim rokom in povezave brez kreditov so končna stanja, ne obdobja ohlajanja: počakajo, da jih odpravite.
+
+<sub>[Mehanizem Auto-Combo](docs/routing/AUTO-COMBO.md) · [Vodnik po odpornosti](docs/architecture/RESILIENCE_GUIDE.md)</sub>
 
 <br/>
 
-<div align="center">
+## Po čem OmniRoute izstopa
 
-## 🏆 Po čem OmniRoute izstopa
+<img src="./docs/diagrams/comparison-table.svg" width="100%" alt="Po čem OmniRoute izstopa — posnetek funkcij z datumom v primerjavi z 9router, OpenRouter, CLIProxyAPI in LiteLLM na področju 13 zmogljivosti. OmniRoute: 412 ponudnikov, več kot 130 ponudnikov z brezplačno ponudbo, 22 strategij usmerjanja, stiskanje žetonov s 13 mehanizmi, vgrajeni strežnik MCP s 110 orodji, protokol agentov A2A, trajni pomnilnik, zaščitni mehanizmi, agenti v oblaku, prikrivanje prstnega odtisa TLS, Desktop/Termux/PWA in 67 lokalnih nastavitev uporabniškega vmesnika. OmniRoute je licenciran pod MIT in ga lahko gostujete sami. Zmogljivosti in število zmogljivosti konkurentov se lahko spremenijo; glejte povezano metodologijo."/>
 
-</div>
-
-<img src="./docs/diagrams/comparison-table.svg" width="100%" alt="Po čem OmniRoute izstopa — časovno omejen posnetek primerjave funkcij s 9router, OpenRouter, CLIProxyAPI in LiteLLM pri 13 zmogljivostih. OmniRoute: 375 ponudnikov, več kot 150 vgrajenih brezplačnih paketov, 20 strategij usmerjanja, 12-mehanizemsko stiskanje žetonov, vgrajen strežnik MCP s 110 orodji, protokol agentov A2A, trajni pomnilnik, zaščitni mehanizmi, agenti v oblaku, prikrivanje prstnega odtisa TLS, Desktop/Termux/PWA in uporabniški vmesnik s 67 jeziki. OmniRoute uporablja licenco MIT in ga je mogoče gostiti na lastni infrastrukturi. Zmogljivosti in število funkcij konkurentov se lahko spremenijo; oglejte si povezano metodologijo."/>
-
-<sub>📊 Celotna metodologija in podrobnosti posameznih funkcij v primerjavi s 9router, OpenRouter, CLIProxyAPI in LiteLLM → [`docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md`](docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md)</sub>
+<sub>📊 Celotna metodologija in podrobnosti po funkcijah v primerjavi z 9router, OpenRouter, CLIProxyAPI in LiteLLM → [`docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md`](docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md)</sub>
 
 <br/>
 
-## 💚 Podprite OmniRoute
+<a id="-support-omniroute"></a>
+<a id="support"></a>
 
-OmniRoute ima licenco MIT in se vzdržuje odprto. Če vam prihrani čas ali denar, ga lahko pomagate ohraniti neodvisnega na način, ki vam najbolj ustreza. Sponzorstvo nikoli ne vpliva na prednost pri usmerjanju; kupi prepoznavnost, ne pa uvrstitve.
+## Podprite OmniRoute
+
+OmniRoute je licenciran pod MIT in se razvija javno. Če vam prihrani čas ali denar, so to načini, kako pomagati ohraniti njegovo neodvisnost. Sponzorstvo nikoli ne vpliva na usmerjanje: zagotavlja vidnost, ne uvrstitve.
 
 <table>
-  <tr><td nowrap>⭐ <b>Dodajte zvezdico repozitoriju</b></td><td>Brezplačno — resnično pripomore k prepoznavnosti</td><td><a href="https://github.com/diegosouzapw/OmniRoute">Dodajte zvezdico projektu OmniRoute</a></td></tr>
-  <tr><td nowrap>🐙 <b>GitHub Sponsors</b></td><td>Enkratno ali mesečno · brez provizije platforme</td><td><a href="https://github.com/sponsors/diegosouzapw">github.com/sponsors/diegosouzapw</a></td></tr>
-  <tr><td nowrap>☕ <b>Ko-fi</b></td><td>Hitra enkratna napitnina, brez registracije donatorja</td><td><a href="https://ko-fi.com/diegosouzapw">ko-fi.com/diegosouzapw</a></td></tr>
-  <tr><td nowrap>🧋 <b>Buy Me a Coffee</b></td><td>Majhna, neformalna gesta</td><td><a href="https://www.buymeacoffee.com/diegosouzapw">buymeacoffee.com/diegosouzapw</a></td></tr>
-  <tr><td nowrap>🖐 <b>Liberapay</b></td><td>Ponavljajoče se · neprofitno · odprtokodno</td><td><a href="https://liberapay.com/diegosouzapw">liberapay.com/diegosouzapw</a></td></tr>
-  <tr><td nowrap>🇧🇷 <b>PIX</b> (Brazilija)</td><td>Takojšnje, brez provizij</td><td>ključ in koda QR spodaj</td></tr>
-  <tr><td nowrap>₿ <b>Kriptovalute</b></td><td>BTC · ETH · USDT-TRC20 · USDC-Solana</td><td>naslovi spodaj</td></tr>
+  <tr><th align="left">Način</th><th align="left">Najprimernejše za</th><th align="left">Povezava</th></tr>
+  <tr><td nowrap><b>Označite repozitorij z zvezdico</b></td><td>Brezplačno in pomaga izboljšati vidnost</td><td><a href="https://github.com/cheaper-inference/OmniRoute">Označite OmniRoute z zvezdico</a></td></tr>
+  <tr><td nowrap><b>GitHub Sponsors</b></td><td>Enkratno ali mesečno. Pri sponzorstvih z osebnih računov ni pristojbine platforme</td><td><a href="https://github.com/sponsors/diegosouzapw">github.com/sponsors/diegosouzapw</a></td></tr>
+  <tr><td nowrap><b>Ko-fi</b></td><td>Hitra enkratna napitnina, darovalcu se ni treba registrirati</td><td><a href="https://ko-fi.com/diegosouzapw">ko-fi.com/diegosouzapw</a></td></tr>
+  <tr><td nowrap><b>Buy Me a Coffee</b></td><td>Majhna, neformalna gesta</td><td><a href="https://www.buymeacoffee.com/diegosouzapw">buymeacoffee.com/diegosouzapw</a></td></tr>
+  <tr><td nowrap><b>Liberapay</b></td><td>Ponavljajoča se podpora, ki jo upravlja neprofitna organizacija</td><td><a href="https://liberapay.com/diegosouzapw">liberapay.com/diegosouzapw</a></td></tr>
+  <tr><td nowrap><b>Open Collective</b><br/><sub>podjetja, računi</sub></td><td>Kmalu na voljo: kolektiv čaka na odobritev fiskalnega gostitelja in trenutno še ne sprejema prispevkov</td><td><a href="https://opencollective.com/omniroute">opencollective.com/omniroute</a></td></tr>
+  <tr><td nowrap><b>PIX</b> (Brazilija)</td><td>Takojšnje, brez provizij</td><td>Ključ in koda QR spodaj</td></tr>
+  <tr><td nowrap><b>Kriptovalute</b></td><td>BTC, ETH, USDT-TRC20, USDC-Solana (Monero kmalu)</td><td>Naslovi spodaj</td></tr>
 </table>
 
-**🇧🇷 PIX** — takojšnje, brez provizij (Brazilija)
+### Sponzorstvo kot podjetje
 
-<img src="docs/assets/pix-qr.png" width="140" align="right" alt="Koda QR za OmniRoute PIX"/>
+Podjetja lahko danes sponzorirajo projekt z računa organizacije GitHub prek storitve GitHub Sponsors, ki organizacijam omogoča obračunavanje na podlagi računov. Stran [Open Collective](https://opencollective.com/omniroute) je namenjena podjetjem, ki potrebujejo račune in javno računovodstvo, vendar bo odprta šele, ko jo odobri fiskalni gostitelj. Davčna obravnava bo odvisna od tega gostitelja in vaše države. OmniRoute ne zagotavlja, da je prispevek davčno priznan.
 
-Ključ (naključni): `5d865059-bc44-483a-962d-43ceb80126eb`
+### PIX (Brazilija)
 
-Pix za kopiranje in lepljenje:
+<img src="docs/assets/pix-qr.png" width="140" align="right" alt="Koda QR OmniRoute PIX"/>
+
+Ključ (naključen): `5d865059-bc44-483a-962d-43ceb80126eb`
+
+Pix copia-e-cola:
 
 ```
 00020101021126580014br.gov.bcb.pix01365d865059-bc44-483a-962d-43ceb80126eb5204000053039865802BR5922OMNIROUTE CONTRIBUICAO6006BRASIL62070503***630475DD
@@ -542,168 +476,236 @@ Pix za kopiranje in lepljenje:
 
 <br clear="right"/>
 
-<details>
-<summary><b>₿ Kriptovalute</b> — BTC · ETH · USDT-TRC20 · USDC-Solana (kliknite za razširitev)</summary>
+### Kriptovalute
 
 <table>
-  <tr><td nowrap><b>₿ BTC</b></td><td nowrap>Bitcoin (SegWit)</td><td><code>bc1qh00smz004sy85wyl28v77tenkt3ckl6eaep7fd</code></td></tr>
-  <tr><td nowrap><b>Ξ ETH</b></td><td nowrap>Ethereum (ERC20)</td><td><code>0x64Cf6B68A6Ff34288e89172950a2d00102337a84</code></td></tr>
-  <tr><td nowrap><b>₮ USDT</b></td><td nowrap>Tron (TRC20)</td><td><code>TKAF41JpuQrHbKTnsQa9svJE2T192Hvsc2</code></td></tr>
-  <tr><td nowrap><b>$ USDC</b></td><td nowrap>Solana</td><td><code>2emNNZzVVWQc3FQ2wk9M6qXUQmW8AKdjjL174fXR28Tu</code></td></tr>
+  <tr><th align="left">Kovanec</th><th align="left">Omrežje</th><th align="left"><img width="2000" height="0" alt=""> Naslov</th></tr>
+  <tr><td nowrap><b>BTC</b></td><td nowrap>Bitcoin (SegWit)</td><td><code>bc1qh00smz004sy85wyl28v77tenkt3ckl6eaep7fd</code></td></tr>
+  <tr><td nowrap><b>ETH</b></td><td nowrap>Ethereum (ERC20)</td><td><code>0x64Cf6B68A6Ff34288e89172950a2d00102337a84</code></td></tr>
+  <tr><td nowrap><b>USDT</b></td><td nowrap>Tron (TRC20)</td><td><code>TKAF41JpuQrHbKTnsQa9svJE2T192Hvsc2</code></td></tr>
+  <tr><td nowrap><b>USDC</b></td><td nowrap>Solana</td><td><code>2emNNZzVVWQc3FQ2wk9M6qXUQmW8AKdjjL174fXR28Tu</code></td></tr>
+  <tr><td nowrap><b>XMR</b></td><td nowrap>Monero</td><td>Naslov bo na voljo kmalu</td></tr>
 </table>
 
-<sub>⚠️ Vsak kovanec pošljite samo prek prikazanega omrežja — pošiljanje prek napačnega omrežja lahko povzroči izgubo sredstev.</sub>
+> [!IMPORTANT]
+> Vsak kovanec pošljite samo prek prikazanega omrežja. Prenos prek napačnega omrežja lahko povzroči izgubo sredstev.
 
-</details>
-
-🐛 Ste našli napako ali imate povratne informacije? Odprite [razpravo](https://github.com/diegosouzapw/OmniRoute/discussions).
-
-<br/>
-
-<p><strong>Opombe za razvijalce:</strong> Projekt lahko med npm install/postinstall zaradi priročnosti za razvijalce ustvari lokalno datoteko <code>.env</code>. Ta datoteka je namenoma prezrta prek <code>.gitignore</code> (glejte <code>.gitignore</code>) in ne sme biti nikoli vključena v commit — če jo pomotoma vključite, zamenjajte vse razkrite skrivnosti in odstranite datoteko iz zgodovine. Navodila za upravljanje lokalnih datotek okolja in skrivnosti najdete v <a href="docs/DEVELOPER-ENVIRONMENT.md">docs/DEVELOPER-ENVIRONMENT.md</a>.</p>
-
-## 📡 OmniRoute Radar
-
-Glavna navedba za brezplačno raven ostaja **~1,62 mrd. žetonov/mesec** iz zgoraj dokumentiranega
-kataloga z odstranjenimi podvojitvami med nabori. Začasna dobroimetja ponudnikov ob registraciji lahko prvi
-mesec ločeno povečajo na **~2,22 mrd.** Radar je izbirna, podpisana kataloška prekrivna plast za uporabnike, ki želijo ažurnejšo
-razpoložljivost brezplačnih modelov med izdajami OmniRoute; skupnostni katalog in vse obstoječe brezplačne
-funkcije ostajajo brezplačni.
-
-Podporniki lahko prejemajo katalog v živo in dodatne možnosti ponudnikov. Njegova ločena,
-spremenljiva zgornja meja je **največ približno 3 mrd. žetonov/mesec**, odvisno od razpoložljivosti ponudnikov.
-Ta zgornja meja ni zagotovilo: ponudniki lahko kadar koli spremenijo kvote, pogoje upravičenosti, modele ali regije.
-
-Radar je omogočen le po izbiri uporabnika in uporablja samo zahteve GET. Odjemalec OmniRoute ne nalaga pozivov, prometa, konfiguracije
-ponudnikov, telemetrije uporabe ali lokalnega stanja opuščenih obvestil. Več o pogojih upravičenosti in
-trenutnem katalogu najdete na **[radar.omniroute.online/planos](https://radar.omniroute.online/planos)**.
+Ste našli napako ali imate povratne informacije? Odprite [razpravo](https://github.com/cheaper-inference/OmniRoute/discussions).
 
 <br/>
 
-<div align="center">
+<p><strong>Opombe za razvijalce:</strong> Projekt lahko med npm install/postinstall zaradi priročnosti za razvijalce ustvari lokalno datoteko <code>.env</code>. Ta datoteka je namerno izključena prek <code>.gitignore</code> in je nikoli ne smete vključiti v repozitorij. Če je pomotoma vključena, zamenjajte vse razkrite skrivnosti in odstranite datoteko iz zgodovine. Za navodila o upravljanju lokalnih datotek okolja in skrivnosti glejte <a href="docs/DEVELOPER-ENVIRONMENT.md">docs/DEVELOPER-ENVIRONMENT.md</a>.</p>
 
-## ✨ Kaj je novega
+## OmniRoute Radar
 
-</div>
+Radar je sprotna, podpisana kopija zgornjega kataloga brezplačne ravni in je brezplačen za vse. Plačilnega zidu ali čakalne dobe ni. Uporaba je prostovoljna in omogoča samo zahteve GET. Odjemalec OmniRoute v Radar ne pošilja ničesar: nobenih pozivov, prometa, konfiguracije ponudnikov ali telemetrije uporabe.
 
-> Nedavni poudarki različic **v3.8.20 → v3.8.53**. Celotna zgodovina v [`CHANGELOG.md`](CHANGELOG.md).
+Zgornje številke izhajajo iz kataloga, priloženega tej izdaji. Radar lahko med izdajami prikazuje novejše podatke. Vsak teden so dodane nove brezplačne ponudbe in promocije. Spremljajte, kako na Radarju raste dejansko število.
 
-- **⚖️ Usmerjanje `quota-weighted`** — dvajseta kombinirana strategija preskoči izčrpane račune, nato med preostalimi izbira sorazmerno s preostalo kvoto ÷ obremenitvijo v teku, pri čemer obstoječi pogovori ostanejo pripeti. → [Auto-Combo](docs/routing/AUTO-COMBO.md)
-- **🧰 Način brez glave (headless)** — `omniroute serve --headless` (ali `OMNIROUTE_HEADLESS=1`) zažene samo proxy mehanizem `/v1/*`, nadzorna plošča in podsistemi, namenjeni izključno nadzorni plošči, pa so izklopljeni. → [Način brez glave](docs/guides/HEADLESS.md)
-- **🔎 Odkrivanje modelov** — `/v1/models` filtrira po zmožnosti, kontekstu, vrsti in besedilu, `POST /v1/models/query` pa vrne kratek determinističen izbor z enako vidnostjo po ključih. → [Referenca API](docs/reference/API_REFERENCE.md)
-- **🔑 Nadzor usmerjanja po ključih** — pripnite API ključ na en model ali kombinacijo s `forcedModel` ter atomarno dodajte ali odstranite modele in kombinacije ključa (`/api/keys/{id}/access`). → [Referenca API](docs/reference/API_REFERENCE.md) · [OpenAPI](docs/openapi.yaml)
-- **🛡️ Natančnejši nadzori PII** — izbira po vrstah, do 20 validiranih vzorcev maskiranja po meri in števci zaznavanja po vrstah; samo maskiranje ostaja opcijsko. → [Zaščitni mehanizmi](docs/security/GUARDRAILS.md)
-- **🌍 67 jezikov** — nadzorna plošča, ogledala dokumentacije in CLI, pri čemer `npm run i18n:add-locale` doda jezik povsod z enim samim ukazom. → [Vodnik i18n](docs/guides/I18N.md)
-- **🎛️ OmniConductor** — dohodna A2A delegacija vaši floti agentov, veščine Conductor na kartici agenta (Agent Card) in plošča na nadzorni plošči z Faro push-to-talk glasovnim klepetom. → [A2A strežnik](docs/frameworks/A2A-SERVER.md)
-- **🛂 Prilagodljiv sprejem in zaščita pred preobremenitvijo** — težke chat zahteve se uvrstijo v čakalno vrsto namesto da bi vrnejo napako 503, z atomarnimi drsečimi RPM zakupi na povezavo. → [Vodnik odpornosti](docs/architecture/RESILIENCE_GUIDE.md)
-- **🗂️ Kanoničen vrstni red `/v1/models`** — en neprekinjen, po ponudniku združen blok na ponudnika (kombinacije pripete najprej), stabilen v vseh virih kataloga. → [Referenca API](docs/reference/API_REFERENCE.md)
-- **🗜️ Utrditev kompresije** — privzeto vklopljena zaščita pred napihovanjem, paketi Caveman za DE / FR / JA + kitajščino (wényán), RTK filtri za Gradle & .NET. → [Kompresija](docs/compression/COMPRESSION_ENGINES.md)
-- **💸 Pošten strošek pavšalne tarife** — ponudniki z naročnino / paketom za kodiranje se v analitiki stroškov prikažejo kot **$0**; proračun, kvota in usmerjanje še naprej ocenjujejo. → [Referenca API](docs/reference/API_REFERENCE.md)
-- **⚖️ Usmerjanje Quota-Share** — pošteno razdelite kvoto skupnega računa med združene ključe, z ohranjanjem dela, tako da se nedejavni deleži izposojajo. → [Vodnik odpornosti](docs/architecture/RESILIENCE_GUIDE.md)
-- **🤖 Nastavitev CLI/agenta z enim ukazom** — 15 registriranih ukazov `setup-*`; `omniroute run` zažene 7 CLI-jev (Claude Code, Codex, Aider, Goose, OpenCode, Qwen Code, Gemini CLI); `omniroute configure` podpira 11 ciljev z interaktivnim izbirnikom ponudnika+modela in priljubljenimi po kontekstu. → [CLI integracije](docs/guides/CLI-INTEGRATIONS.md)
-- **🛰️ Oddaljeni način** — upravljajte oddaljeni OmniRoute z žetoni z omejenim obsegom (`connect` / `contexts` / `tokens`) + `antigravity` OAuth pomočnikom za namestitve na VPS. → [Oddaljeni način](docs/guides/REMOTE-MODE.md)
-- **🧭 Pametnejše samodejno usmerjanje** — kombinacije `auto/<category>:<tier>`, **Fusion** (panel modelov + sodnik), usmerjanje glede na nalogo, preglasitve modela / načina / USD proračuna po zahtevi. → [Auto-Combo](docs/routing/AUTO-COMBO.md)
-- **🗜️ Kompresija z vtičniki** — 12 sestavljivih mehanizmov + Compression Studios: LLMLingua-2, dvostopenjski Ultra, omniglyph, vrata zvestobe po korakih, GCF v3.2, urejevalnik s povleci in spremeni vrstni red. → [Kompresija](docs/compression/COMPRESSION_ENGINES.md)
-- **🕵️ Transparentno MITM dešifriranje (TPROXY)** — zajemite CLI-je, ki prezirajo okoljske spremenljivke proxyja, s CA po SNI + namestitvenim programom za shrambo zaupanja. → [MITM/TPROXY](docs/security/MITM-TPROXY-DECRYPT.md)
-- **💸 Telemetrija stroškov povsod** — glave `X-OmniRoute-*` o stroških/uporabi na vsaki končni točki, glava prihrankov ob zadetku predpomnilnika (cache-HIT), kvote porabe v USD po ključih. → [Referenca API](docs/reference/API_REFERENCE.md)
-- **🧠 Spomin, ki ga nadzirate** — privzeto izklopljen, opcijska int8 vektorska kvantizacija + tipizirano propadanje, po zahtevi `x-omniroute-no-memory`. → [Spomin](docs/frameworks/MEMORY.md)
-- **🛡️ Varnost** — zaščita pred vbrizgavanjem pozivov na vsaki LLM poti (red-team paket), opcijski varnostni mehanizem maskiranja poverilnic (prikrije ušle API ključe/skrivnosti v obe smeri), brezplačno spletno iskanje DuckDuckGo kot zadnja možnost in opcijska OIDC prijavna vrata za nadzorno ploščo (prijava z geslom ostaja vedno na voljo). → [Zaščitni mehanizmi](docs/security/GUARDRAILS.md)
-- **🖼️ Nove končne točke** — `/v1/ocr` (Mistral OCR) in `/v1/audio/translations` (v slogu Whisper) zaokrožujeta medijsko ponudbo. → [Referenca API](docs/reference/API_REFERENCE.md)
-- **🎨 Generiranje slik / videa / zvoka** — en API za medije: xAI Grok Imagine & Novita AI video, ComfyUI, Magnific, Adobe Firefly, Segmind in ponudniki govora, kot je ElevenLabs. → [Referenca API](docs/reference/API_REFERENCE.md)
-- **🌍 Namestitev in operacije** — `basePath` za povratni proxy, samodejno zaznavanje jezika brskalnika, sledenje naprav po ključih, MITM zaupanje brez roota, lokalizacija zh-TW. → [Okolje](docs/reference/ENVIRONMENT.md)
-- **🤝 Več ponudnikov in agentov** — oblak agenti (Codex Cloud, Cursor, Devin, Jules), Grok Build (xAI) z brskalnikom + OAuth prijavo, prvovrstna kartica Ollama, Claude Opus 5 & Sonnet 5, uradno partnerstvo Kimi (Code/Web/Moonshot), Zed, Requesty, SenseNova, Yuanbao, Agnes AI… in osvežen **katalog 375 ponudnikov**. → [Ponudniki](docs/reference/PROVIDER_REFERENCE.md)
-- **📡 Preglednost usmerjanja** — vsak odgovor nosi glavo `X-OmniRoute-Decision`, ki imenuje strategijo/ponudnika/zakasnitev, ki ga je postregla, nova kombinirana strategija `cache-optimized` + faktor `cacheAffinity` v Auto-Combo usmerjata ponovne zahteve nazaj na povezavo, ki hrani predpomnjeno predpono, končna točka samo za branje `/v1/auto-combo/{channel}/candidates` pa razkriva živi nabor kandidatov kanala `auto/*`. → [Auto-Combo](docs/routing/AUTO-COMBO.md)
-- **⚡ Lokalna zmogljivost in infrastruktura** — lokalni Redis z enim klikom, namestitelji posrednikov za Cloudflare Workers / Deno Deploy, Bifrost in Mux kot nadzorovani vdelani storitvi. → [Vdelane storitve](docs/frameworks/EMBEDDED-SERVICES.md)
-- **🧩 Prav tako v paketu** — ogrodje vtičnikov + tržnica, ogrodja znanj Omni/Agent/GitHub, integracija z Obsidian sefom (22 orodij MCP), z OpenAI združljiva API-ja Batch & Files, semantični predpomnilnik odzivov, gamifikacija z lestvicami, odkrivanje agentov ACP (15 vgrajenih agentov), načrtovani izvoz dnevnikov v BigQuery, `auto/chaos` vzporedno razvejanje med več modeli, most za Telegramove bote, upravitelj različic znotraj aplikacije in lestvice brezplačnih ponudnikov LMArena-ELO. → [Dokumentacija](docs/README.md)
+**[OmniRoute Radar →](docs/frameworks/RADAR.md)**
 
 <br/>
 
-<div align="center">
+## Kaj je novega
 
-## 🤖 Združljivi vmesniki CLI in programski agenti
+<a id="v3854"></a>
 
-> Ena konfiguracija — `http://localhost:20128/v1` — in **vsak** IDE ali CLI z umetno inteligenco deluje z brezplačnimi in cenovno ugodnimi modeli.
+### v3.8.54 (2026-11-17)
 
-<div align="center">
+Najnovejša izdaja. [Opombe ob izdaji](https://github.com/cheaper-inference/OmniRoute/releases/tag/v3.8.54).
+
+- **Usmerjanje računov.** Račune kombinacije Auto označite kot prednostne, običajne, rezervne ali izključene. Omogočite preklop na sorodni račun, če se prednostni račun počasi odziva. [Auto-Combo](docs/routing/AUTO-COMBO.md#account-preferences-for-saved-auto-combos) · [PR #19259](https://github.com/cheaper-inference/OmniRoute/pull/19259)
+- **Nove strategije kombinacij.** `expiry-first` daje prednost kvoti, ki ji bo kmalu potekla veljavnost. `jev` uporablja System One za izbiro cilja in njegovih nadomestnih možnosti. [Auto-Combo](docs/routing/AUTO-COMBO.md)
+- **Kombinacije po končni točki.** Nastavite ločene cilje in strategije za klepet, iskanje in pridobivanje, vdelave, ponovno razvrščanje, slike, video, glasbo, OCR in zvok. [PR #18731](https://github.com/cheaper-inference/OmniRoute/pull/18731)
+- **Agentski cevovodi.** Ponavljajoči se krogi orodij z nespremenjenimi rezultati ali zaporednimi napakami vrnejo nadzor načrtovalcu. [PR #19318](https://github.com/cheaper-inference/OmniRoute/pull/19318)
+- **Nadzor ključev API.** Shranite pravilnike za ponovno uporabo brez skrivnosti in za posamezen ključ nastavite drseče peturne omejitve porabe. [Predloge ključev](docs/guides/KEY-TEMPLATES.md) · [PR #18362](https://github.com/cheaper-inference/OmniRoute/pull/18362)
+- **Prijava pri ponudniku.** Uporabite Sign in with ChatGPT za javni API Responses ali se v Microsoft 365 Copilot prijavite z delovnim ali šolskim računom. [PR #15201](https://github.com/cheaper-inference/OmniRoute/pull/15201) · [Microsoft 365 Copilot](docs/providers/COPILOT-M365.md)
+- **Novi ponudniki.** Replicate dodaja klepet, poleg novih povezovalnikov za Cerebrium, Hetzner Inference in Grokified. [PR #19206](https://github.com/cheaper-inference/OmniRoute/pull/19206)
+
+<a id="v3853"></a>
+
+### v3.8.53 (2026-11-06)
+
+Prenovljena nadzorna plošča, stroškovna mesta ekip, Entra ID za dostop API, dvostopenjska prijava v nadzorno ploščo in manifesti Kubernetes. [Opombe ob izdaji](https://github.com/cheaper-inference/OmniRoute/releases/tag/v3.8.53).
+
+<a id="v3852"></a>
+
+### v3.8.52 (2026-10-19)
+
+Način brez uporabniškega vmesnika, filtri za odkrivanje modelov, pripenjanje modelov po ključih, usmerjevalnik Nadir in stranski vsebnik za stiskanje LLMLingua. [Opombe ob izdaji](https://github.com/cheaper-inference/OmniRoute/releases/tag/v3.8.52).
+
+<a id="v3851"></a>
+
+### v3.8.51 (2026-09-30)
+
+Usmerjanje s prednostjo naročnin, strategija `quota-weighted`, nadzorna plošča orkestracije, razširjena jezikovna podpora in vtičnik OpenCode v2. [Opombe ob izdaji](https://github.com/cheaper-inference/OmniRoute/releases/tag/v3.8.51).
+
+<a id="v3850"></a>
+
+### v3.8.50 (2026-08-26)
+
+Modality Bridge, katalog Radar z možnostjo prijave, delegiranje flote OmniConductor in podpora za povezavo namizne aplikacije z delujočim strežnikom. [Opombe ob izdaji](https://github.com/cheaper-inference/OmniRoute/releases/tag/v3.8.50).
+
+Za vse spremembe glejte [CHANGELOG.md](CHANGELOG.md), za načrtovano delo pa [ROADMAP.md](ROADMAP.md).
+
+<br/>
+
+## Združljivi CLI-ji in agenti za kodiranje
+
+Katalog nadzorne plošče navaja **39 integracij** (28 orodij za kodiranje in 11 agentov). Manifest CLI dodaja Gemini CLI, ki se zažene z `omniroute run`, ter štiri orodja, ki jih lahko samo zazna. Od vseh se jih **8** zažene z `omniroute run`, **12** jih je mogoče nastaviti z `omniroute configure`, **16** pa jih ima namenski ukaz `setup-*`. Izberite pot, ki ustreza vašim potrebam.
+
+### Če želite orodje zagnati z enim ukazom
+
+`omniroute run` zažene orodje z URL-jem in ključem OmniRoute v njegovem okolju. Na disk se ne zapiše nič.
+
 <table>
   <tr>
-    <td align="center" width="76"><a href="https://github.com/anthropics/claude-code"><img src="./public/providers/claude.svg" width="40" alt="Claude Code"/><br/><sub><b>Claude Code</b></sub><br/><sub>                           </sub></a></td>
-    <td align="center" width="76"><a href="https://github.com/openai/codex"><img src="./public/providers/codex.svg" width="40" alt="Codex CLI"/><br/><sub><b>Codex CLI</b></sub><br/><sub>                           </sub></a></td>
-    <td align="center" width="76"><picture><source media="(prefers-color-scheme:dark)" srcset="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-png@1.91.0/dark/cline.png"/><img src="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-svg@1.91.0/icons/cline.svg" width="40" alt="Cline"/></picture><br/><sub><b>Cline</b></sub><br/><sub>                           </sub></td>
-    <td align="center" width="76"><a href="https://github.com/Kilo-Org/kilocode"><img src="./public/providers/cli-generic.svg" width="40" alt="Kilo Code"/><br/><sub><b>Kilo Code</b></sub><br/><sub>                           </sub></a></td>
-    <td align="center" width="76"><a href="https://github.com/Zoo-Code-Org/Zoo-Code"><img src="./public/providers/cli-generic.svg" width="40" alt="Zoo Code"/><br/><sub><b>Zoo Code</b></sub><br/><sub>                           </sub></a></td>
-    <td align="center" width="76"><img src="./public/providers/continue.svg" width="40" alt="Continue"/><br/><sub><b>Continue</b></sub><br/><sub>                           </sub></td>
-  </tr>
-  <tr>
-    <td align="center" width="76"><img src="./public/providers/cli-generic.svg" width="40" alt="Aider"/><br/><sub><b>Aider</b></sub><br/><sub>                           </sub></td>
-    <td align="center" width="76"><img src="./public/providers/cli-generic.svg" width="40" alt="ForgeCode"/><br/><sub><b>ForgeCode</b></sub><br/><sub>                           </sub></td>
-    <td align="center" width="76"><img src="./public/providers/cli-generic.svg" width="40" alt="jcode"/><br/><sub><b>jcode</b></sub><br/><sub>                           </sub></td>
-    <td align="center" width="76"><img src="./public/providers/deepseek.svg" width="40" alt="DeepSeek TUI"/><br/><sub><b>DeepSeek TUI</b></sub><br/><sub>                           </sub></td>
-    <td align="center" width="76"><img src="./public/providers/cli-generic.svg" width="40" alt="CodeWhale"/><br/><sub><b>CodeWhale</b></sub><br/><sub>                           </sub></td>
-    <td align="center" width="76"><a href="https://github.com/anomalyco/opencode"><img src="./public/providers/cli-generic.svg" width="40" alt="OpenCode"/><br/><sub><b>OpenCode</b></sub><br/><sub>                           </sub></a></td>
-  </tr>
-  <tr>
-    <td align="center" width="76"><img src="./public/providers/cli-generic.svg" width="40" alt="Factory Droid"/><br/><sub><b>Factory Droid</b></sub><br/><sub>                           </sub></td>
-    <td align="center" width="76"><img src="./public/providers/copilot.svg" width="40" alt="GitHub Copilot CLI"/><br/><sub><b>Copilot CLI</b></sub><br/><sub>                           </sub></td>
-    <td align="center" width="76"><img src="./public/providers/cursor.svg" width="40" alt="Cursor CLI"/><br/><sub><b>Cursor CLI</b></sub><br/><sub>                           </sub></td>
-    <td align="center" width="76"><img src="./public/providers/cli-generic.svg" width="40" alt="Smelt"/><br/><sub><b>Smelt</b></sub><br/><sub>                           </sub></td>
-    <td align="center" width="76"><img src="./public/providers/cli-generic.svg" width="40" alt="Pi (pi-coding-agent)"/><br/><sub><b>Pi</b></sub><br/><sub>                           </sub></td>
-    <td align="center" width="76"><img src="./public/providers/grok.svg" width="40" alt="Grok Build (xAI)"/><br/><sub><b>Grok Build</b></sub><br/><sub>                           </sub></td>
-  </tr>
-  <tr>
-    <td align="center" width="76"><picture><source media="(prefers-color-scheme:dark)" srcset="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-png@1.91.0/dark/nousresearch.png"/><img src="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-svg@1.91.0/icons/nousresearch.svg" width="40" alt="Hermes Agent (Nous Research)"/></picture><br/><sub><b>Hermes Agent</b></sub><br/><sub>                           </sub></td>
-    <td align="center" width="76"><img src="./public/providers/openclaw.svg" width="40" alt="OpenClaw"/><br/><sub><b>OpenClaw</b></sub><br/><sub>                           </sub></td>
-    <td align="center" width="76"><picture><source media="(prefers-color-scheme:dark)" srcset="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-png@1.91.0/dark/goose.png"/><img src="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-svg@1.91.0/icons/goose.svg" width="40" alt="Goose"/></picture><br/><sub><b>Goose</b></sub><br/><sub>                           </sub></td>
-    <td align="center" width="76"><img src="./public/providers/cli-generic.svg" width="40" alt="Open Interpreter"/><br/><sub><b>Open Interpreter</b></sub><br/><sub>                           </sub></td>
-    <td align="center" width="76"><img src="./public/providers/cli-generic.svg" width="40" alt="Warp AI"/><br/><sub><b>Warp AI</b></sub><br/><sub>                           </sub></td>
-    <td align="center" width="76"><a href="https://deyin.ai"><img src="./public/deyin.svg" width="40" alt="deyin.ai"/><br/><sub><b>deyin.ai</b></sub><br/><sub>                           </sub></a></td>
+    <td align="center" width="96"><a href="https://github.com/anthropics/claude-code"><img src="./public/providers/claude.svg" width="40" height="40" alt="Claude Code"/><br/><sub><b>Claude Code</b></sub></a></td>
+    <td align="center" width="96"><a href="https://github.com/openai/codex"><img src="./public/providers/codex.svg" width="40" height="40" alt="Codex CLI"/><br/><sub><b>Codex CLI</b></sub></a></td>
+    <td align="center" width="96"><img src="./public/providers/gemini.svg" width="40" height="40" alt="Gemini CLI"/><br/><sub><b>Gemini CLI</b></sub></td>
+    <td align="center" width="96"><a href="https://qwenlm.github.io/qwen-code-docs/en/users/configuration/model-providers/"><img src="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-svg@1.91.0/icons/qwen-color.svg" width="40" height="40" alt="Qwen Code"/><br/><sub><b>Qwen Code</b></sub></a></td>
+    <td align="center" width="96"><a href="https://github.com/anomalyco/opencode"><img src="./docs/assets/cli-icons/opencode-tile.svg" width="40" height="40" alt="OpenCode"/><br/><sub><b>OpenCode</b></sub></a></td>
+    <td align="center" width="96"><a href="https://aider.chat/docs/config/options.html"><img src="./docs/assets/cli-icons/aider-tile.svg" width="40" height="40" alt="Aider"/><br/><sub><b>Aider</b></sub></a></td>
+    <td align="center" width="96"><a href="https://block.github.io/goose/"><picture><source media="(prefers-color-scheme:dark)" srcset="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-png@1.91.0/dark/goose.png"/><img src="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-svg@1.91.0/icons/goose.svg" width="40" height="40" alt="Goose"/></picture><br/><sub><b>Goose</b></sub></a></td>
+    <td align="center" width="96"><a href="https://github.com/whycorporation/whycodes"><img src="./docs/assets/cli-icons/whycodes-tile.svg" width="40" height="40" alt="WhyCodes"/><br/><sub><b>WhyCodes</b></sub></a></td>
   </tr>
 </table>
-</div>
-
-<div align="center">
-<b>＋ deluje tudi z</b> · Agent Deck · Kiro · Command Code · Antigravity · Windsurf · AMP · <b>katerim koli orodjem, združljivim z OpenAI</b>
-</div>
-
-<sub>📖 Nastavitev posameznega orodja za vseh 37 orodij (27 orodij CLI Code + 10 agentov CLI) → [`docs/reference/CLI-TOOLS.md`](docs/reference/CLI-TOOLS.md) · 🧩 Vtičnik OpenCode → [`@omniroute/opencode-provider`](https://www.npmjs.com/package/@omniroute/opencode-provider)</sub>
-
-</div>
-
-<br/>
-
-**Zaženite kateri koli podprti CLI prek OmniRoute z enim ukazom** — brez zapisovanja konfiguracijskih datotek,
-poverilnice se vstavijo za vsak proces posebej, Qwen/Gemini pa dobita začasen izoliran domači imenik:
 
 ```bash
 omniroute run claude   --model openai/gpt-5.4          # Claude Code
-omniroute run codex    --model glm/glm-5.2             # OpenAI Codex CLI
+omniroute run codex    --model glm/glm-5.2             # Codex CLI
 omniroute run aider    --model glm/glm-5.2 -- --message "reply OK"
 omniroute run goose    --model glm/glm-5.2
 omniroute run opencode --model glm/glm-5.2 -- run "reply OK"
 omniroute run qwen     --model glm/glm-5.2 -- -p "reply OK"
 omniroute run gemini   --model glm/glm-5.2 -- --skip-trust -p "reply OK"
+omniroute setup-whycodes && omniroute run whycodes --model glm/glm-5.2
 
-# Ali interaktivno izberite ponudnika in model ter zapišite lastno konfiguracijo orodja:
-omniroute configure codex          # na voljo tudi: claude opencode qwen aider goose gemini cline continue kilo 5dive
+# Ali pa interaktivno izberite ponudnika in model ter zapišite lastno konfiguracijo orodja:
+omniroute configure codex   # tudi: claude opencode qwen aider goose gemini whycodes cline continue kilo 5dive
 ```
 
-Vsak ukaz upošteva aktivni oddaljeni kontekst (`omniroute connect <host>`), `--dry-run`
-prikaže predogled točnih spremenljivk okolja/argumentov brez izvajanja, `--api-key-env NAME` pa prepreči, da bi skrivnosti
-končale v zgodovini vaše lupine. → [Integracije CLI](docs/guides/CLI-INTEGRATIONS.md)
+Vsak ukaz upošteva aktivni oddaljeni kontekst (`omniroute connect <host>`). `--dry-run` izpiše natančna okolja in argumente, ne da bi karkoli zagnal, `--api-key-env NAME` pa prepreči zapis ključa v zgodovino lupine. Qwen Code in Gemini CLI se izvajata v začasnem domačem imeniku, ki se po izhodu izbriše. WhyCodes ponudnika prebere samo iz datoteke `config.toml`, zato pred `run whycodes` enkrat zaženite `setup-whycodes`. → [Integracije CLI](docs/guides/CLI-INTEGRATIONS.md)
 
-<br/>
+### Če želite, da OmniRoute zapiše konfiguracijo orodja
+
+`omniroute configure <tool>` vam omogoča izbiro ponudnika in modela ter nato zapiše lastno konfiguracijsko datoteko orodja. Podpira ga vseh osem ciljnih orodij za zagon in tudi štiri spodnja orodja. Štiri dodatna orodja imajo namesto tega namenski ukaz `setup-*`.
+
+<table>
+  <tr>
+    <td align="center" width="96"><a href="https://docs.cline.bot/"><picture><source media="(prefers-color-scheme:dark)" srcset="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-png@1.91.0/dark/cline.png"/><img src="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-svg@1.91.0/icons/cline.svg" width="40" height="40" alt="Cline"/></picture><br/><sub><b>Cline</b></sub></a></td>
+    <td align="center" width="96"><a href="https://docs.continue.dev/"><img src="./public/providers/continue.svg" width="40" height="40" alt="Continue"/><br/><sub><b>Continue</b></sub></a></td>
+    <td align="center" width="96"><a href="https://github.com/Kilo-Org/kilocode"><img src="./docs/assets/cli-icons/kilo-tile.svg" width="40" height="40" alt="Kilo Code"/><br/><sub><b>Kilo Code</b></sub></a></td>
+    <td align="center" width="96"><a href="https://5dive.ai"><img src="./docs/assets/cli-icons/5dive-tile.svg" width="40" height="40" alt="5dive"/><br/><sub><b>5dive</b></sub></a></td>
+    <td align="center" width="96"><a href="https://docs.cursor.com/settings/models"><img src="./public/providers/cursor.svg" width="40" height="40" alt="Cursor"/><br/><sub><b>Cursor</b></sub></a></td>
+    <td align="center" width="96"><a href="https://docs.roocode.com/"><img src="./docs/assets/cli-icons/roocode-themed.svg" width="40" height="40" alt="Roo Code"/><br/><sub><b>Roo Code</b></sub></a></td>
+    <td align="center" width="96"><a href="https://github.com/charmbracelet/crush"><img src="./docs/assets/cli-icons/crush-tile.svg" width="40" height="40" alt="Crush"/><br/><sub><b>Crush</b></sub></a></td>
+    <td align="center" width="96"><a href="https://zed.dev/docs/ai/llm-providers#openai-api-compatible"><img src="./public/providers/zed-hosted.svg" width="40" height="40" alt="Zed"/><br/><sub><b>Zed</b></sub></a></td>
+  </tr>
+</table>
+
+| <img width="2000" height="0" alt=""> Orodje                                                  | Ukaz                           | Kaj zapiše                                     |
+| -------------------------------------------------------------------------------------------- | ------------------------------ | ---------------------------------------------- |
+| [Claude Code](https://github.com/anthropics/claude-code)                                     | `omniroute configure claude`   | ~/.claude/settings.json                        |
+| [Codex CLI](https://github.com/openai/codex)                                                 | `omniroute configure codex`    | ~/.codex/config.toml                           |
+| Gemini CLI                                                                                   | `omniroute configure gemini`   | ~/.gemini/settings.json                        |
+| [Qwen Code](https://qwenlm.github.io/qwen-code-docs/en/users/configuration/model-providers/) | `omniroute configure qwen`     | ~/.qwen/settings.json                          |
+| [OpenCode](https://github.com/anomalyco/opencode)                                            | `omniroute configure opencode` | ~/.config/opencode/opencode.json               |
+| [Aider](https://aider.chat/docs/config/options.html)                                         | `omniroute configure aider`    | ~/.aider.conf.yml                              |
+| [Goose](https://block.github.io/goose/)                                                      | `omniroute configure goose`    | ~/.config/goose/config.yaml                    |
+| [WhyCodes](https://github.com/whycorporation/whycodes)                                       | `omniroute configure whycodes` | ~/.whycodes/config.toml                        |
+| [Cline](https://docs.cline.bot/)                                                             | `omniroute configure cline`    | ~/.cline/data/globalState.json                 |
+| [Continue](https://docs.continue.dev/)                                                       | `omniroute configure continue` | ~/.continue/config.yaml                        |
+| [Kilo Code](https://github.com/Kilo-Org/kilocode)                                            | `omniroute configure kilo`     | ~/.local/share/kilo/auth.json                  |
+| [5dive](https://5dive.ai)                                                                    | `omniroute configure 5dive`    | profil za preverjanje pristnosti 5dive         |
+| [Cursor](https://docs.cursor.com/settings/models)                                            | `omniroute setup-cursor`       | Nič; izpiše korake za nastavitve Cursorja      |
+| [Roo Code](https://docs.roocode.com/)                                                        | `omniroute setup-roo`          | Roo uvozno datoteko JSON in kazalec autoImport |
+| [Crush](https://github.com/charmbracelet/crush)                                              | `omniroute setup-crush`        | ~/.config/crush/crush.json                     |
+| [Zed](https://zed.dev/docs/ai/llm-providers#openai-api-compatible)                           | `omniroute setup-zed`          | Zed settings.json                              |
+
+### Če vaše orodje sprejema samo osnovni URL
+
+Ti vnosi kataloga imajo v nadzorni plošči vodnik za posamezno orodje. Nastavite osnovni URL, združljiv z OpenAI ali Anthropic, na `http://localhost:20128/v1` in uporabite ključ API OmniRoute. Tri od njih (Factory Droid, Cursor Agent CLI in Warp AI) podpirajo osnovni URL po meri le delno.
+
+<table>
+  <tr>
+    <td align="center" width="96"><a href="https://github.com/Hmbown/CodeWhale"><img src="./docs/assets/cli-icons/codewhale-tile.svg" width="40" height="40" alt="CodeWhale"/><br/><sub><b>CodeWhale</b></sub></a></td>
+    <td align="center" width="96"><a href="https://github.com/hunterbown/deepseek-tui"><img src="./public/providers/deepseek.svg" width="40" height="40" alt="DeepSeek TUI"/><br/><sub><b>DeepSeek TUI</b></sub></a></td>
+    <td align="center" width="96"><img src="./public/providers/factory.svg" width="40" height="40" alt="Factory Droid"/><br/><sub><b>Factory Droid</b></sub></td>
+    <td align="center" width="96"><a href="https://github.com/antinomyhq/forge"><img src="./docs/assets/cli-icons/forge-tile.svg" width="40" height="40" alt="ForgeCode"/><br/><sub><b>ForgeCode</b></sub></a></td>
+    <td align="center" width="96"><a href="https://x.ai/cli"><img src="./public/providers/grok.svg" width="40" height="40" alt="Grok Build"/><br/><sub><b>Grok Build</b></sub></a></td>
+  </tr>
+  <tr>
+    <td align="center" width="96"><picture><source media="(prefers-color-scheme:dark)" srcset="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-png@1.91.0/dark/nousresearch.png"/><img src="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-svg@1.91.0/icons/nousresearch.svg" width="40" height="40" alt="Hermes Agent"/></picture><br/><sub><b>Hermes Agent</b></sub></td>
+    <td align="center" width="96"><a href="https://github.com/1jehuang/jcode"><img src="./docs/assets/cli-icons/jcode-tile.svg" width="40" height="40" alt="jcode"/><br/><sub><b>jcode</b></sub></a></td>
+    <td align="center" width="96"><a href="https://docs.letta.com"><img src="./docs/assets/cli-icons/letta-tile.svg" width="40" height="40" alt="Letta CLI"/><br/><sub><b>Letta CLI</b></sub></a></td>
+    <td align="center" width="96"><a href="https://github.com/can1357/oh-my-pi"><img src="./docs/assets/cli-icons/omp-tile.svg" width="40" height="40" alt="Oh My Pi"/><br/><sub><b>Oh My Pi</b></sub></a></td>
+    <td align="center" width="96"><img src="./public/providers/openclaw.svg" width="40" height="40" alt="OpenClaw"/><br/><sub><b>OpenClaw</b></sub></td>
+  </tr>
+  <tr>
+    <td align="center" width="96"><a href="https://github.com/badlogic/pi"><img src="./docs/assets/cli-icons/pi-tile.svg" width="40" height="40" alt="Pi"/><br/><sub><b>Pi</b></sub></a></td>
+    <td align="center" width="96"><a href="https://github.com/PrimeIntellect-ai/prime-agent"><img src="./docs/assets/cli-icons/prime-agent-tile.svg" width="40" height="40" alt="Prime Agent"/><br/><sub><b>Prime Agent</b></sub></a></td>
+    <td align="center" width="96"><a href="https://github.com/leonardcser/smelt"><img src="./docs/assets/cli-icons/smelt-tile.svg" width="40" height="40" alt="Smelt"/><br/><sub><b>Smelt</b></sub></a></td>
+    <td align="center" width="96"><a href="https://github.com/asheshgoplani/agent-deck"><img src="./docs/assets/cli-icons/agent-deck-tile.svg" width="40" height="40" alt="Agent Deck"/><br/><sub><b>Agent Deck</b></sub></a></td>
+    <td align="center" width="96"><a href="https://code.visualstudio.com/docs/copilot/overview"><img src="./public/providers/copilot.svg" width="40" height="40" alt="GitHub Copilot"/><br/><sub><b>GitHub Copilot</b></sub></a></td>
+  </tr>
+  <tr>
+    <td align="center" width="96"><a href="https://docs.cursor.com/advanced/api"><img src="./public/providers/cursor.svg" width="40" height="40" alt="Cursor Agent CLI"/><br/><sub><b>Cursor Agent CLI</b></sub></a></td>
+    <td align="center" width="96"><a href="https://docs.openinterpreter.com/"><img src="./docs/assets/cli-icons/interpreter-tile.svg" width="40" height="40" alt="Open Interpreter"/><br/><sub><b>Open Interpreter</b></sub></a></td>
+    <td align="center" width="96"><a href="https://github.com/Gitlawb/openclaude"><img src="./docs/assets/cli-icons/openclaude-tile.svg" width="40" height="40" alt="OpenClaude"/><br/><sub><b>OpenClaude</b></sub></a></td>
+    <td align="center" width="96"><a href="https://docs.warp.dev/"><img src="./docs/assets/cli-icons/warp-tile.svg" width="40" height="40" alt="Warp AI"/><br/><sub><b>Warp AI</b></sub></a></td>
+    <td align="center" width="96"><img src="./public/providers/cli-generic.svg" width="40" height="40" alt="Custom CLI"/><br/><sub><b>Custom CLI</b></sub></td>
+  </tr>
+</table>
+
+```bash
+export OPENAI_BASE_URL=http://localhost:20128/v1
+export OPENAI_API_KEY=<your OmniRoute API key>
+```
+
+### Če vaše orodje nima nastavitve osnovnega URL-ja ali je samo zaznano
+
+Ta orodja ne sprejemajo nastavitev osnovnega URL-ja po meri. ZCode se povezuje prek lokalnega aplikacijskega strežnika, Antigravity in Kiro prek ciljev MITM v OmniRoute, Hermes pa ima samo vnos z navodili (za nastavitev osnovnega URL-ja uporabite Hermes Agent). Amp, Devin CLI, Qoder CLI in Windsurf so zaznani v vašem računalniku, vendar niso v katalogu.
+
+<table>
+  <tr>
+    <td align="center" width="96"><a href="https://zcode.z.ai"><img src="./public/providers/zhipu.svg" width="40" height="40" alt="ZCode"/><br/><sub><b>ZCode</b></sub></a></td>
+    <td align="center" width="96"><picture><source media="(prefers-color-scheme:dark)" srcset="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-png@1.91.0/dark/nousresearch.png"/><img src="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-svg@1.91.0/icons/nousresearch.svg" width="40" height="40" alt="Hermes"/></picture><br/><sub><b>Hermes</b></sub></td>
+    <td align="center" width="96"><img src="./docs/assets/cli-icons/antigravity-tile.svg" width="40" height="40" alt="Antigravity"/><br/><sub><b>Antigravity</b></sub></td>
+    <td align="center" width="96"><img src="./public/providers/kiro.svg" width="40" height="40" alt="Kiro"/><br/><sub><b>Kiro</b></sub></td>
+    <td align="center" width="96"><img src="./docs/assets/cli-icons/amp-tile.svg" width="40" height="40" alt="Amp"/><br/><sub><b>Amp</b></sub></td>
+    <td align="center" width="96"><img src="./docs/assets/cli-icons/devin-tile.svg" width="40" height="40" alt="Devin CLI"/><br/><sub><b>Devin CLI</b></sub></td>
+    <td align="center" width="96"><picture><source media="(prefers-color-scheme:dark)" srcset="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-png@1.91.0/dark/qoder-color.png"/><img src="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-svg@1.91.0/icons/qoder-color.svg" width="40" height="40" alt="Qoder CLI"/></picture><br/><sub><b>Qoder CLI</b></sub></td>
+    <td align="center" width="96"><img src="./public/providers/windsurf.svg" width="40" height="40" alt="Windsurf"/><br/><sub><b>Windsurf</b></sub></td>
+  </tr>
+</table>
+
+### Poročano tudi, da delujejo
+
+deyin.ai in Zoo Code nista v katalogu ali manifestu CLI. Konfigurirajte ju kot generična odjemalca, združljiva z OpenAI.
+
+<table>
+  <tr>
+    <td align="center" width="96"><a href="https://deyin.ai"><img src="./public/deyin.svg" width="40" height="40" alt="deyin.ai"/><br/><sub><b>deyin.ai</b></sub></a></td>
+    <td align="center" width="96"><a href="https://github.com/Zoo-Code-Org/Zoo-Code"><img src="./docs/assets/cli-icons/zoo-code-tile.svg" width="40" height="40" alt="Zoo Code"/><br/><sub><b>Zoo Code</b></sub></a></td>
+  </tr>
+</table>
+
+<sub>Sive ploščice z besedilom označujejo orodja, katerih ikona ni shranjena v tem repozitoriju; so nadomestne ikone in ne logotipi projektov. Nastavitev za posamezno orodje → [`docs/reference/CLI-TOOLS.md`](docs/reference/CLI-TOOLS.md) · Paketi OpenCode: [`@omniroute/opencode-plugin`](https://www.npmjs.com/package/@omniroute/opencode-plugin) (OpenCode v1, nameščen z `omniroute setup opencode`) in [`@omniroute/opencode-plugin-v2`](https://www.npmjs.com/package/@omniroute/opencode-plugin-v2) (OpenCode v2). Starejši `@omniroute/opencode-provider` je opuščen.</sub>
+
+<a id="ai-providers"></a>
+
+## 412 ponudnikov umetne inteligence, 50 z brezplačnim dostopom
+
+Vsaka številka šteje nekaj drugega. Nobena se ne prišteva drugi.
+
+<img src="./docs/diagrams/provider-numbers.svg" width="100%" alt="Kaj šteje posamezna številka. 412 registriranih ponudnikov. Več kot 130 jih ima označeno brezplačno ponudbo. 50 jih ima brezplačen dostop: 47 z API-ključem, 2 brez ključa, 1 prek računa za orodje in 0 prek spletnega klepeta. 296 vrstic kataloga z brezplačnim dostopom, 262 različnih brezplačnih modelov, 40 ponudnikov z brezplačnim dostopom na podlagi ponavljajoče se ponudbe ali brez ključa in 26 skupin z objavljeno kvoto. Približno 11,7 milijarde brezplačnih žetonov na mesec, če seštejemo vse vrstice kataloga, vključno s končanimi ponudbami; približno 111 milijonov na mesec, če vsako skupno kvoto štejemo samo enkrat."/>
+
+<sub>Katalog klepeta: statični seznami modelov 255 ponudnikov, 3.335 parov ponudnik/model, 1.614 različnih neobdelanih ID-jev modelov.</sub>
+
+### Vsak vodilni laboratorij — prek ene končne točke
 
 <div align="center">
-
-## 🌐 375 ponudnikov umetne inteligence — 153 označenih v katalogu kot brezplačnih
-
-</div>
-
-> **375 registriranih ponudnikov** v kanoničnih zbirkah za klepet, predstavnost, iskanje, lokalno izvajanje, agente v oblaku in sistemske storitve, vključno s **153 ponudniki z metapodatkom za odkrivanje `hasFree: true`**. Register modelov za klepet zajema **239 ponudnikov / 3.059 različnih parov ponudnik–model / 1.475 neobdelanih ID-jev modelov**; ločeni katalog brezplačnih kvot vsebuje **471 vrstic za posamezne modele**, **34 ponavljajočih se skupnih kvot** in **51 ponudnikov s ponavljajočim se oziroma trajno brezplačnim dostopom brez ključa**. Ti imenovalci se namensko razlikujejo; definicije in izračuni z odstranjenimi podvojenimi skupnimi kvotami so na voljo v dokumentih [Referenca ponudnikov](docs/reference/PROVIDER_REFERENCE.md) in [Brezplačne ravni](docs/reference/FREE_TIERS.md).
-
-<div align="center">
-
-### 🏢 Vsi večji laboratoriji — prek ene končne točke
 
 <table>
   <tr>
@@ -732,213 +734,268 @@ končale v zgodovini vaše lupine. → [Integracije CLI](docs/guides/CLI-INTEGRA
   </tr>
 </table>
 
-<sub>…in še več kot 350 drugih — vsaka ikona se v živo pridobi iz kataloga ponudnikov na nadzorni plošči. 📖 [Referenca ponudnikov](docs/reference/PROVIDER_REFERENCE.md)</sub>
+<sub>Prikazanih je 18 od 412 registriranih ponudnikov. Oglejte si vse v [referenčnem seznamu ponudnikov](docs/reference/PROVIDER_REFERENCE.md).</sub>
 
-<br/>
+</div>
 
-### 🆓 Za vedno brezplačno — 0 $, brez kartice
+### Brezplačno vsak dan ali mesec
+
+Ti ponudniki ponujajo ponavljajoči se ali brezključni brezplačni dostop.
 
 <table>
   <tr>
-    <td align="center" width="150"><img src="./public/providers/cli-generic.svg" width="42" alt="OpenCode Zen"/><br/><b>OpenCode Zen</b><br/><sub>DeepSeek V4, Nemotron 3<br/>Brez omejitve žetonov</sub></td>
-    <td align="center" width="150"><img src="./public/providers/cli-generic.svg" width="42" alt="Kilo Code"/><br/><b>Kilo Code</b><br/><sub>Samodejni usmerjevalnik, Tencent Hy3<br/>Brezplačno za vedno</sub></td>
-    <td align="center" width="150"><img src="./public/providers/requesty.svg" width="42" alt="Requesty"/><br/><b>Requesty</b><br/><sub>GPT-OSS 120B, Nemotron<br/>Brezplačno za vedno</sub></td>
-    <td align="center" width="150"><img src="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-svg@1.91.0/icons/siliconcloud-color.svg" width="42" alt="SiliconFlow"/><br/><b>SiliconFlow</b><br/><sub>DeepSeek V3.2 / R1<br/>Brezplačna raven</sub></td>
-    <td align="center" width="150"><img src="./public/providers/zhipu.svg" width="42" alt="Z.AI GLM"/><br/><b>Z.AI GLM</b><br/><sub>GLM-4.7 / 4.5-Flash<br/>Brezplačno za vedno</sub></td>
-    <td align="center" width="150"><img src="./public/providers/baidu.svg" width="42" alt="Baidu ERNIE"/><br/><b>Baidu ERNIE</b><br/><sub>ERNIE 4.0<br/>Brezplačno za vedno</sub></td>
+    <td align="center" width="150"><img src="./docs/assets/provider-icons/kilo-gateway-tile.svg" width="42" alt="Kilo Gateway"/><br/><b>Kilo Gateway</b><br/><sub>Ponavljajoče<br/>Kilo Auto Free, Tencent Hy3<br/>12 brezplačnih modelov, brez objavljene omejitve žetonov</sub></td>
+    <td align="center" width="150"><img src="./public/providers/requesty.svg" width="42" alt="Requesty"/><br/><b>Requesty</b><br/><sub>Ponavljajoče<br/>GPT-OSS 120B, Nemotron 3 Nano 30B<br/>Približno 200 zahtev/dan</sub></td>
+    <td align="center" width="150"><img src="./public/providers/zhipu.svg" width="42" alt="Z.AI GLM"/><br/><b>Z.AI GLM</b><br/><sub>Ponavljajoče<br/>GLM-4.7-Flash, GLM-4.5-Flash<br/>Brez objavljene omejitve žetonov</sub></td>
+    <td align="center" width="150"><img src="./public/providers/baidu.svg" width="42" alt="Baidu ERNIE"/><br/><b>Baidu ERNIE</b><br/><sub>Ponavljajoče<br/>ERNIE 4.0 8K<br/>Brez objavljene omejitve žetonov</sub></td>
+    <td align="center" width="150"><img src="./docs/assets/provider-icons/pollinations-themed.svg" width="42" alt="Pollinations"/><br/><b>Pollinations</b><br/><sub>Brez ključa<br/>24 modelov, brez ključa<br/>Anonimni dostop je zagotovljen po najboljših močeh</sub></td>
+    <td align="center" width="150"><img src="./public/providers/cloudflare.svg" width="42" alt="Cloudflare Workers AI"/><br/><b>Cloudflare Workers AI</b><br/><sub>Dnevno<br/>9 modelov<br/>10K nevronov/dan</sub></td>
   </tr>
   <tr>
-    <td align="center" width="150"><img src="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-svg@1.91.0/icons/qoder-color.svg" width="42" alt="Qoder AI"/><br/><b>Qoder AI</b><br/><sub>Qwen3-Max, Kimi-K2<br/>NEOMEJENO BREZPLAČNO</sub></td>
-    <td align="center" width="150"><img src="./public/providers/pollinations.svg" width="42" alt="Pollinations"/><br/><b>Pollinations</b><br/><sub>GPT, Llama, Claude<br/>Ključ ni potreben</sub></td>
-    <td align="center" width="150"><img src="./public/providers/cloudflare.svg" width="42" alt="Cloudflare AI"/><br/><b>Cloudflare AI</b><br/><sub>Več kot 50 modelov<br/>10K nevronov/dan</sub></td>
-    <td align="center" width="150"><img src="./public/providers/nvidia.svg" width="42" alt="NVIDIA NIM"/><br/><b>NVIDIA NIM</b><br/><sub>GLM, MiniMax<br/>~40 RPM brezplačno</sub></td>
-    <td align="center" width="150"><img src="./public/providers/cerebras.svg" width="42" alt="Cerebras"/><br/><b>Cerebras</b><br/><sub>GLM 4.7, GPT-OSS<br/>Enkratno dobroimetje v višini 5 USD; kartica je obvezna</sub></td>
-    <td align="center" width="150"><img src="./public/providers/openrouter.svg" width="42" alt="OpenRouter"/><br/><b>OpenRouter</b><br/><sub>Modeli :free<br/>+10 USD → višji RPM</sub></td>
+    <td align="center" width="150"><img src="./public/providers/nvidia.svg" width="42" alt="NVIDIA NIM"/><br/><b>NVIDIA NIM</b><br/><sub>Ponavljajoče<br/>Gemma 4 31B, Nemotron 3.5 Super<br/>Približno 40 RPM</sub></td>
+    <td align="center" width="150"><img src="./public/providers/openrouter.svg" width="42" alt="OpenRouter"/><br/><b>OpenRouter</b><br/><sub>Dnevno<br/>Modeli <code>:free</code><br/>Enkratno doplačilo v višini 10 $ poveča omejitev na 1.000 zahtev/dan</sub></td>
+    <td align="center" width="150"><img src="./public/providers/gemini.svg" width="42" alt="Gemini"/><br/><b>Gemini</b><br/><sub>Ponavljajoče<br/>Gemini 2.5 Flash, Gemini 3 Flash Preview<br/>Omejeno s hitrostjo, brez objavljene omejitve žetonov</sub></td>
+    <td align="center" width="150"><img src="./public/providers/groq.svg" width="42" alt="Groq"/><br/><b>Groq</b><br/><sub>Dnevno<br/>GPT-OSS 120B, GPT-OSS 20B<br/>Dnevna omejitev za posamezni model</sub></td>
+    <td align="center" width="150"><img src="./public/providers/cohere.svg" width="42" alt="Cohere"/><br/><b>Cohere</b><br/><sub>Mesečno<br/>Družina Command A<br/>Približno 800K žetonov/mesec</sub></td>
+    <td align="center" width="150"><img src="./public/providers/morph.svg" width="42" alt="Morph"/><br/><b>Morph</b><br/><sub>Mesečno<br/>morph-v3-large, morph-v3-fast<br/>200 zahtev/mesec</sub></td>
   </tr>
 </table>
 
-📖 Celoten strojno berljiv katalog → [`docs/reference/PROVIDER_REFERENCE.md`](docs/reference/PROVIDER_REFERENCE.md)
+### Preizkusi in dobroimetje ob registraciji
 
-<br/>
-</div>
-
-<div align="center">
-
-## 🖥️ Kje deluje OmniRoute — kjer koli
-
-</div>
-
-> Ista aplikacija, vaša naprava, vaša pravila. Od globalne namestitve npm do **vašega telefona** prek Termuxa.
+Ti preizkusi in dobroimetja ob registraciji so enkratne ponudbe, ki se porabijo ali potečejo.
 
 <table>
-  <tr><th align="left">Platforma</th><th align="left">Namestitev</th><th align="left">Prednosti</th></tr>
-  <tr><td align="left" nowrap>📦 <b>npm (globalno)</b></td><td align="left" nowrap><code>npm install -g omniroute</code></td><td align="left">En ukaz, kateri koli OS</td></tr>
-  <tr><td align="left" nowrap>🐳 <b>Docker</b></td><td align="left" nowrap><code>docker run … diegosouzapw/omniroute</code></td><td align="left">Več arhitektur: <b>AMD64 + ARM64</b></td></tr>
-  <tr><td align="left" nowrap>🖥️ <b>Namizje (Electron)</b></td><td align="left" nowrap><code>npm run electron:build</code></td><td align="left">Izvorno okno + sistemski pladenj — <b>Windows / macOS / Linux</b></td></tr>
-  <tr><td align="left" nowrap>🎩 <b>Menijska vrstica (OmniRouteTray)</b></td><td align="left" nowrap><code>brew install --cask zoispag/tap/omniroute-tray</code></td><td align="left">Nadzira &amp; samodejno posodablja strežnik — <b>macOS</b></td></tr>
-  <tr><td align="left" nowrap>💪 <b>ARM</b></td><td align="left" nowrap>izvorni <code>arm64</code></td><td align="left">Raspberry Pi, strežniki ARM, Apple Silicon</td></tr>
-  <tr><td align="left" nowrap>📱 <b>Android (Termux)</b></td><td align="left" nowrap><code>pkg install nodejs && npx -y omniroute</code></td><td align="left">Deluje <b>na vašem telefonu</b>, 24/7, brez korenskega dostopa</td></tr>
-  <tr><td align="left" nowrap>📲 <b>PWA</b></td><td align="left" nowrap>"Dodaj na začetni zaslon"</td><td align="left">Celozaslonsko delovanje, delovanje brez povezave in namestitev iz brskalnika</td></tr>
-  <tr><td align="left" nowrap>🧩 <b>Vtičnik OpenCode</b></td><td align="left" nowrap><code>@omniroute/opencode-provider</code></td><td align="left">Izvorna integracija z OpenCode</td></tr>
-  <tr><td align="left" nowrap>🤖 <b>VS Code Copilot Chat</b></td><td align="left" nowrap>namestite razširitev <b>OmniCopilot</b></td><td align="left">Vsi modeli OmniRoute v izvornem izbirniku Copilot Chat — stabilna različica &amp; Insiders</td></tr>
-  <tr><td align="left" nowrap>🛠️ <b>Iz izvorne kode</b></td><td align="left" nowrap><code>npm install && npm run dev</code></td><td align="left">Prilagajajte ga in prispevajte</td></tr>
+  <tr>
+    <td align="center" width="150"><img src="./public/providers/cerebras.svg" width="42" alt="Cerebras"/><br/><b>Cerebras</b><br/><sub>GLM 4.7, GPT-OSS 120B<br/>Enkratno dobroimetje v višini 5 $, veljavno 30 dni. Zahtevana je kartica.</sub></td>
+    <td align="center" width="150"><picture><source media="(prefers-color-scheme:dark)" srcset="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-png@1.91.0/dark/qoder-color.png"/><img src="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-svg@1.91.0/icons/qoder-color.svg" width="42" alt="Qoder"/></picture><br/><b>Qoder</b><br/><sub>Qwen3.8-Max-Preview, Kimi-K3<br/>Dobroimetje ob registraciji za 9 modelov</sub></td>
+    <td align="center" width="150"><img src="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-svg@1.91.0/icons/siliconcloud-color.svg" width="42" alt="SiliconFlow"/><br/><b>SiliconFlow</b><br/><sub>Modeli za 0 $, ki jih navaja SiliconFlow<br/>Dobroimetje v višini 1 $ in modeli za 0 $ po preverjanju identitete</sub></td>
+    <td align="center" width="150"><img src="./public/providers/deepseek.svg" width="42" alt="DeepSeek"/><br/><b>DeepSeek</b><br/><sub>DeepSeek V4 Pro, V4 Flash<br/>5M žetonov ob registraciji, brez kartice</sub></td>
+    <td align="center" width="150"><img src="./public/providers/fireworks.svg" width="42" alt="Fireworks"/><br/><b>Fireworks</b><br/><sub>DeepSeek V4, GLM 5.1<br/>Začetno dobroimetje v višini 1 $</sub></td>
+    <td align="center" width="150"><img src="./public/providers/hyperbolic.svg" width="42" alt="Hyperbolic"/><br/><b>Hyperbolic</b><br/><sub>QwQ 32B, DeepSeek R1<br/>Preizkusno dobroimetje v višini 1–5 $</sub></td>
+  </tr>
 </table>
 
-<sub>📖 [Vodnik za Docker](docs/guides/DOCKER_GUIDE.md) · [Namizje](electron/README.md) · [Pladenj v menijski vrstici](https://github.com/zoispag/omniroute-tray) · [Termux](docs/guides/TERMUX_GUIDE.md) · [PWA](docs/guides/PWA_GUIDE.md) · [OpenCode](docs/frameworks/OPENCODE.md)</sub>
+Omejitve in upravičenost ponudnikov se spreminjajo; preden se zanesete na kvoto, preverite ponudnika. Celoten katalog → [Referenca ponudnikov](docs/reference/PROVIDER_REFERENCE.md) · Omejitve, skladi in izračun proračuna → [Brezplačne ravni](docs/reference/FREE_TIERS.md) · Poraba v živo → <code>/dashboard/free-tiers</code>
 
-<br/>
+## Kje se izvaja OmniRoute
 
-<div align="center">
+> En strežnik, mnogo okolij: globalna namestitev npm, vsebnik, namizna aplikacija, menijska vrstica macOS ali telefon Android. Odjemalci se nato povežejo z njim iz brskalnika, VS Code ali OpenCode.
 
-### 🧩 Novo: OmniRoute znotraj izvornega vmesnika Copilot Chat v VS Code
+<p align="center">
+  <a href="https://www.npmjs.com/package/omniroute"><img src="https://img.shields.io/npm/dm/omniroute?logo=npm&label=npm%20downloads&color=e5ac82&labelColor=20211c" alt="mesečni prenosi npm"/></a>
+  <a href="https://hub.docker.com/r/cheaperinference/omniroute"><img src="https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2Fcheaper-inference%2FOmniRoute%2FHEAD%2Fdocs%2Fbadges%2Fdocker-pulls.json&color=e5ac82&labelColor=20211c" alt="skupno število prenosov Docker za diegosouzapw/omniroute in cheaperinference/omniroute"/></a>
+  <a href="https://github.com/cheaper-inference/OmniRoute/releases"><img src="https://img.shields.io/github/downloads/cheaper-inference/OmniRoute/total?logo=github&label=release%20asset%20downloads&color=e5ac82&labelColor=20211c" alt="prenosi sredstev izdaj GitHub"/></a>
+  <a href="https://open-vsx.org/extension/diegosouzapw/omnicopilot"><img src="https://img.shields.io/open-vsx/v/diegosouzapw/omnicopilot?label=OmniCopilot%20on%20Open%20VSX&color=e5ac82&labelColor=20211c" alt="različica OmniCopilot na Open VSX"/></a>
+  <a href="https://github.com/zoispag/omniroute-tray/releases"><img src="https://img.shields.io/github/downloads/zoispag/omniroute-tray/total?logo=apple&label=OmniRouteTray%20downloads&color=e5ac82&labelColor=20211c" alt="prenosi DMG OmniRouteTray"/></a>
+</p>
 
-</div>
-
-> Brez nove stranske vrstice in brez novega uporabniškega vmesnika za klepet — vsak model, ki ga ponuja OmniRoute, se prikaže neposredno v
-> **izbirniku modelov Copilot Chat, ki ga že uporabljate**. Od različice VS Code 1.122 modeli ponudnikov delujejo
-> brez prijave v GitHub ali naročnine na Copilot — agentski način, klicanje orodij in vid, vse
-> brezplačno.
-
-Namestite razširitev **[OmniCopilot](https://github.com/diegosouzapw/OmniCopilot)**, usmerite jo
-na svoj strežnik OmniRoute (privzeto `localhost:20128`), nato odprite Copilot Chat → izbirnik modelov
-→ **Upravljanje modelov …** → **OmniRoute**.
+### Zaženite strežnik
 
 <table>
-  <tr><th align="left">Trgovina</th><th align="left">Povezava</th><th align="left">Deluje z</th></tr>
-  <tr><td align="left" nowrap>🧩 <b>VS Code Marketplace</b></td><td align="left"><a href="https://marketplace.visualstudio.com/items?itemName=diegosouzapw.omnicopilot">Namesti →</a></td><td align="left">VS Code — stabilna različica &amp; Insiders</td></tr>
-  <tr><td align="left" nowrap>🔓 <b>Open VSX Registry</b></td><td align="left"><a href="https://open-vsx.org/extension/diegosouzapw/omnicopilot">Namesti →</a></td><td align="left">Cursor, Windsurf, VSCodium, Theia, code-server, Gitpod, Antigravity, Kiro …</td></tr>
+  <tr><th align="left">Platforma</th><th align="left">Namestitev</th><th align="left">Opombe</th></tr>
+  <tr><td align="left" nowrap><b>npm (Node.js)</b></td><td align="left" nowrap><code>npm install -g --ignore-scripts --include=optional omniroute</code> → <code>omniroute</code></td><td align="left">Windows, macOS in Linux. Node.js <code>&gt;=22.22.2 &lt;23</code> ali <code>&gt;=24 &lt;27</code></td></tr>
+  <tr><td align="left" nowrap><b>Docker</b></td><td align="left"><code>docker run -d -p 20128:20128 -v omniroute-data:/app/data cheaperinference/omniroute:latest</code></td><td align="left"><code>linux/amd64</code> in <code>linux/arm64</code>. Starejše slike in kanal <code>next</code> ostajajo na <code>diegosouzapw/omniroute</code></td></tr>
+  <tr><td align="left" nowrap><b>Podman</b></td><td align="left" nowrap><code>podman compose</code> ali Quadlet</td><td align="left">Pripravljene enote v <a href="contrib/podman/README.md"><code>contrib/podman</code></a></td></tr>
+  <tr><td align="left" nowrap><b>Brezglavi strežnik / VPS</b></td><td align="left" nowrap><code>omniroute serve --headless</code></td><td align="left">Samo API, nadzorna plošča je izklopljena. Zaostren sveženj Compose v <a href="contrib/vps/README.md"><code>contrib/vps</code></a></td></tr>
+  <tr><td align="left" nowrap><b>Namizna aplikacija (Electron)</b></td><td align="left" nowrap><a href="https://github.com/cheaper-inference/OmniRoute/releases/latest">Prenesite iz izdaj</a></td><td align="left">Windows <code>.exe</code>, macOS <code>.dmg</code> (Intel in Apple Silicon), Linux <code>.AppImage</code> in <code>.deb</code> (x64 in arm64)</td></tr>
+  <tr><td align="left" nowrap><b>Sistemska vrstica iz CLI</b></td><td align="left" nowrap><code>omniroute serve --tray</code></td><td align="left">macOS, Windows in grafični Linux. Meni sistemske vrstice odpre nadzorno ploščo in dnevnike, preklopi samodejni zagon ter ustavi strežnik</td></tr>
+  <tr><td align="left" nowrap><b>Menijska vrstica macOS (OmniRouteTray)</b></td><td align="left" nowrap><code>brew install --cask zoispag/tap/omniroute-tray</code></td><td align="left">Aplikacija skupnosti. Nadzira strežnik in ga samodejno posodablja. Apple Silicon, macOS 13+. <a href="#omniroutetray">Podrobnosti spodaj</a></td></tr>
+  <tr><td align="left" nowrap><b>Android (Termux)</b></td><td align="left" nowrap><code>pkg install nodejs python build-essential git</code><br/><code>npx -y omniroute@latest</code></td><td align="left">Brez korenskega dostopa. Potrebujete Node 22.x ali 24.x+ in gradbena orodja za izvorne module. Onemogočite optimizacijo baterije, da bo deloval neprekinjeno</td></tr>
+  <tr><td align="left" nowrap><b>Iz izvorne kode</b></td><td align="left" nowrap><code>npm ci &amp;&amp; npm run setup:dev &amp;&amp; npm run dev</code></td><td align="left">Izboljšujte ga in prispevajte</td></tr>
 </table>
 
-V urejevalniku odprite pogled **Razširitve**, poiščite **"OmniRoute"** in kliknite **Namesti**
-— v obeh trgovinah deluje enako. Izvorna koda, težave in navodila za objavljanje so na voljo na
-[diegosouzapw/OmniCopilot](https://github.com/diegosouzapw/OmniCopilot).
+> [!NOTE]
+> **Node.js je podprto izvajalno okolje.** Pot združljivosti, ki je na voljo po najboljših močeh, omogoča, da se `bun install -g omniroute` zažene z `bun:sqlite`, vendar brez enakega jamstva za podporo.
 
-<sub>📖 [Vodnik za VS Code Copilot Chat](docs/guides/VSCODE-COPILOT.md) — nastavitev, vsebina izbirnika, nadzorna plošča v zavihku, odpravljanje težav</sub>
+### Povežite se z delujočim strežnikom
+
+<table>
+  <tr><th align="left">Odjemalec</th><th align="left">Kako</th><th align="left">Opombe</th></tr>
+  <tr><td align="left" nowrap><b>Brskalnik / PWA</b></td><td align="left" nowrap>Odprite nadzorno ploščo → »Dodaj na začetni zaslon« / »Namesti aplikacijo«</td><td align="left">Android, iOS in namizni Chrome/Edge. Deluje v celozaslonskem načinu in predpomni statična sredstva; strežnik mora ostati dosegljiv za usmerjanje</td></tr>
+  <tr><td align="left" nowrap><b>VS Code Copilot Chat</b></td><td align="left" nowrap>Namestite razširitev <b>OmniCopilot</b></td><td align="left">Modeli OmniRoute v izvornem izbirniku Copilot Chat. <a href="#omnicopilot">Podrobnosti spodaj</a></td></tr>
+  <tr><td align="left" nowrap><b>OpenCode</b></td><td align="left" nowrap><code>omniroute config opencode</code> ali <code>@omniroute/opencode-provider</code></td><td align="left">Zapiše konfiguracijo ponudnika OpenCode za vaš prehod</td></tr>
+</table>
+
+### Pregled distribucije
+
+Zbrano 2026-12-04.
+
+| Merilo                                     |    Število | Obseg                                                                                                       |
+| ------------------------------------------ | ---------: | ----------------------------------------------------------------------------------------------------------- |
+| Prenosi npm v zadnjih 30 dneh              |   312,000+ | `omniroute`, 30 dni pred datumom zbiranja                                                                   |
+| Prenosi obeh slik Docker                   | 2,284,000+ | `diegosouzapw/omniroute` in `cheaperinference/omniroute`, od februarja 2026                                 |
+| Vsi prenosi sredstev izdaj GitHub          |   668,000+ | Namestitveni programi ter manifesti posodobitev, izvorni arhivi, SBOM-i in izbirni paketi                   |
+| Prenosi npm od prve objave                 | 1,450,000+ | `omniroute`, 14. februar – 15. november 2026                                                                |
+| Zgodovinski prenosi slike Docker           |  2,167,893 | `diegosouzapw/omniroute`, februar – 29. november 2026                                                       |
+| Prenosi slike organizacije Docker          |      7,906 | `cheaperinference/omniroute`, uradna slika, 16.–29. november 2026                                           |
+| Prenosi namestitvenih programov za namizje |   201,000+ | Sredstva izdaj, ki se končajo z `.exe`, `.dmg`, `.AppImage` ali `.deb`, 283 izdaj, na dan 16. novembra 2026 |
+| OmniCopilot, tržnica VS Code               |    54,400+ | Statistika `install` na tržnici, na dan 2. decembra 2026                                                    |
+| OmniCopilot, Open VSX                      |    23,800+ | `downloadCount` Open VSX, na dan 2. decembra 2026                                                           |
+| Prenosi DMG-ja OmniRouteTray               |     1,600+ | Vse izdaje `zoispag/omniroute-tray`, na dan 16. novembra 2026                                               |
+
+<sub>Zbiralnik prve tri vrstice posodablja dnevno, vsaka preostala vrstica pa je ročna raziskava z datumom v celici Obseg. Prenosi, namestitve in prenosi slik ne predstavljajo edinstvenih uporabnikov, vsaka vrstica pa ima svoj obseg, zato se vrstice ne seštevajo. Viri: API za prenose npm, API Docker Hub, API GitHub Releases, API galerije Visual Studio Marketplace, API Open VSX. Značke zgoraj se posodabljajo v živo.</sub>
+
+<sub>Vodniki: [Docker](docs/guides/DOCKER_GUIDE.md) · [Način brez grafičnega vmesnika](docs/guides/HEADLESS.md) · [Namizje](docs/guides/ELECTRON_GUIDE.md) · [Termux](docs/guides/TERMUX_GUIDE.md) · [PWA](docs/guides/PWA_GUIDE.md) · [OpenCode](docs/frameworks/OPENCODE.md) · [Pladenj v menijski vrstici](https://github.com/zoispag/omniroute-tray)</sub>
 
 <br/>
 
-<div align="center">
+<a id="omnicopilot"></a>
 
-### 🎩 Novo: OmniRouteTray — vaš prehod v menijski vrstici
+### OmniCopilot: OmniRoute znotraj izvornega klepeta Copilot v VS Code
 
-</div>
+> Brez nove stranske vrstice in brez novega uporabniškega vmesnika za klepet. Vsak model klepeta, ki ga streže OmniRoute, se prikaže v **izbirniku modelov klepeta Copilot, ki ga že uporabljate**, način agenta Copilot, klicanje orodij, strežniki MCP in navodila po meri pa še naprej delujejo z izbranim modelom.
 
-> `omniroute serve` najbolje deluje, ko je vedno vklopljen. **[OmniRouteTray](https://github.com/zoispag/omniroute-tray)**
-> ga spremeni v aplikacijo za menijsko vrstico sistema macOS, ki jo nastavite in nanjo pozabite: zažene strežnik, ga ohranja pri delovanju
-> med ponovnimi zagoni, ga sproti posodablja in omogoča dostop do trenutne omejitve žetonov z enim klikom — **brez
-> odprtega terminalskega okna in brez potrebe po nadzorovanju ukaza `npm install -g omniroute`.**
-
-Zgrajen je s [Tauri v2](https://v2.tauri.app/) (jedrom Rust, majhnim kot zaokrožitvena napaka) ter vključuje
-lastno podpisano izvajalno okolje Node 24 in upravlja namestitev OmniRoute v lasti aplikacije, zato nikoli ne prihaja v spor z vašim
-globalnim okoljem `node`/`bun`. **Souporablja vašo obstoječo konfiguracijo in podatkovno zbirko v `~/.omniroute/`** — zato je to
-isti OmniRoute, ki ga že uporabljate, le da zdaj nosi klobuk. 🎩
+Namestite **OmniCopilot**, zaženite strežnik OmniRoute (razširitev privzeto uporablja `http://localhost:20128`), nato odprite Copilot Chat → izbirnik modelov → **Upravljanje modelov …** → **OmniRoute** in označite želene modele. V urejevalniku lahko odprete tudi pogled **Razširitve**, poiščete **"OmniRoute"** in kliknete **Namesti**.
 
 <table>
-  <tr><th align="left">Kaj počne</th><th align="left">Kako</th></tr>
-  <tr><td align="left" nowrap>🟢 <b>Nadzira strežnik</b></td><td align="left">Zažene <code>omniroute serve</code> in prevzame že delujoči primerek, namesto da bi ga podvojil</td></tr>
-  <tr><td align="left" nowrap>📊 <b>Sprotni pregled uporabe</b></td><td align="left">Vrstice kvot ponudnikov, omejitve seje/tedna za Claude z odštevanjem do ponastavitve in 30-dnevna razčlenitev stroškov</td></tr>
-  <tr><td align="left" nowrap>🔄 <b>Samodejno sprotno posodabljanje</b></td><td align="left">Postopna namestitev, atomska zamenjava in povrnitev ob napaki — vedno uporablja najnovejšo izdajo</td></tr>
-  <tr><td align="left" nowrap>🚀 <b>Zagon ob prijavi</b></td><td align="left">Izbirni zagon ob prijavi; samo v pladnju, brez ikone v vrstici Dock</td></tr>
-  <tr><td align="left" nowrap>🩺 <b>Diagnostika &amp; dnevniki</b></td><td align="left">Diagnostika in dostop do dnevnika strežnika z enim klikom</td></tr>
+  <tr><th align="left">Trgovina</th><th align="left">Namestitev</th><th align="left">Urejevalniki</th><th align="right">Posnetek, 2. december 2026</th></tr>
+  <tr><td align="left" nowrap><b>Tržnica VS Code</b></td><td align="left"><a href="https://marketplace.visualstudio.com/items?itemName=diegosouzapw.omnicopilot">diegosouzapw.omnicopilot</a></td><td align="left">VS Code Stable in Insiders</td><td align="right">54,400+ namestitev</td></tr>
+  <tr><td align="left" nowrap><b>Register Open VSX</b></td><td align="left"><a href="https://open-vsx.org/extension/diegosouzapw/omnicopilot">diegosouzapw/omnicopilot</a></td><td align="left">Cursor, Windsurf, VSCodium, Theia, code-server, Gitpod, Antigravity, Kiro</td><td align="right">23,800+ prenosov</td></tr>
+</table>
+
+<sub>Trenutna izdaja v obeh trgovinah: <b>1.5.3</b> (objavljena 29. novembra 2026). Namestitve s tržnice in prenosi Open VSX so različni meritvi in se ne seštevajo. Razcep mora implementirati API ponudnika klepeta VS Code, da se modeli prikažejo.</sub>
+
+<table>
+  <tr><th align="left">Zmogljivost</th><th align="left">Kaj dobite</th></tr>
+  <tr><td align="left" nowrap><b>Način agenta in klicanje orodij</b></td><td align="left">Deluje na izvornem API-ju ponudnika jezikovnih modelov v VS Code, zato način agenta Copilot, orodja, strežniki MCP in navodila delujejo nespremenjeno. Imena orodij MCP, daljša od 64 znakov, se pri prenosu skrajšajo in nato obnovijo</td></tr>
+  <tr><td align="left" nowrap><b>Vid</b></td><td align="left">Modeli, ki so v katalogu OmniRoute označeni kot sposobni obdelave slik, v klepetu sprejemajo slikovne priloge</td></tr>
+  <tr><td align="left" nowrap><b>Pretakanje razmišljanja</b></td><td align="left">Modeli za razmišljanje med pretakanjem nad odgovorom prikažejo svoje razmišljanje. V VS Code 1.120+ meni <b>Raven razmišljanja</b> pošlje <code>reasoning_effort</code></td></tr>
+  <tr><td align="left" nowrap><b>Cene in kombinacije v izbirniku</b></td><td align="left">Vsak model prikazuje svojo ceno in kontekstno okno. Kombinacije OmniRoute so prikazane kot modeli skupaj z njihovo strategijo in koraki</td></tr>
+  <tr><td align="left" nowrap><b>Povezava in uporaba</b></td><td align="left">Pika v vrstici stanja, odstotek dnevne omejitve in plošča v vrstici dejavnosti s porabo vašega ključa ter kvotami ponudnikov (zahteva strežnik OmniRoute različice v3.8.50 ali novejše)</td></tr>
+  <tr><td align="left" nowrap><b>Varnost ključev</b></td><td align="left">Ključ API v VS Code SecretStorage (sistemski obesek ključev), povezan s strežnikom, za katerega je bil shranjen. Izbirni ključ za posamezen delovni prostor</td></tr>
+  <tr><td align="left" nowrap><b>CLI-ji za kodiranje</b></td><td align="left"><code>OmniRoute: Configure Coding CLI</code> zapiše profile OmniRoute za Codex CLI, Claude Code, Cline, Continue, Cursor, Aider, OpenCode in druge</td></tr>
+  <tr><td align="left" nowrap><b>Nadzorna plošča v zavihku</b></td><td align="left">Odpre nadzorno ploščo OmniRoute v zavihku urejevalnika, če je bil strežnik zgrajen z <code>DASHBOARD_ALLOW_EMBED=vscode</code>; sicer se odpre v brskalniku</td></tr>
+  <tr><td align="left" nowrap><b>42 jezikov</b></td><td align="left">Uporabniški vmesnik razširitve sledi jeziku prikaza v VS Code</td></tr>
+</table>
+
+> [!NOTE]
+> **Zahteve.** OmniCopilot potrebuje **VS Code 1.104+**. Od različice **VS Code 1.122** modeli ponudnikov delujejo brez prijave v GitHub ali naročnine Copilot; starejše različice zahtevajo tudi prijavljeno naročnino Copilot. Vrstično dopolnjevanje in funkcije, ki temeljijo na vdelavah, ostajajo zunaj API-ja ponudnika in še vedno zahtevajo GitHub Copilot. Pri paketih Copilot Business/Enterprise lahko skrbniki onemogočijo ponudnike modelov drugih proizvajalcev. Uporaba pri ponudnikih sledi njihovim lastnim cenam in kvotam.
+
+<sub>Vir, težave in izdaje: [cheaper-inference/OmniCopilot](https://github.com/cheaper-inference/OmniCopilot) (MIT). Navodila za nastavitev, število modelov v izbirniku, zavihek nadzorne plošče in odpravljanje težav: [vodnik za Copilot Chat v VS Code](docs/guides/VSCODE-COPILOT.md).</sub>
+
+<br/>
+
+<a id="omniroutetray"></a>
+
+### OmniRouteTray: OmniRoute v menijski vrstici macOS
+
+> **[OmniRouteTray](https://github.com/zoispag/omniroute-tray)** ohranja `omniroute serve` v delovanju iz menijske vrstice: zažene strežnik, ga ohrani aktivnega po ponovnih zagonih in ga posodablja na mestu, ne da bi moral ostati odprt terminal. Zgrajen je z [Tauri v2](https://v2.tauri.app/), vključuje lastno podpisano izvajalno okolje Node 24 in namestitev OmniRoute v lastni aplikaciji ter uporablja vašo obstoječo konfiguracijo in zbirko podatkov v `~/.omniroute/`.
+
+<table>
+  <tr><th align="left">Funkcija</th><th align="left">Kaj počne</th></tr>
+  <tr><td align="left" nowrap><b>Nadzor strežnika</b></td><td align="left">Zažene <code>omniroute serve</code> ali prevzame že delujoči primerek; ponovni zagon z enim klikom</td></tr>
+  <tr><td align="left" nowrap><b>Stanje prehoda</b></td><td align="left">Aktivni ponudniki, zakasnitev p95, stopnja predpomnjenja pozivov in odprti odklopniki v enem stanju</td></tr>
+  <tr><td align="left" nowrap><b>Kvote</b></td><td align="left">Vrstice kvot ponudnikov ter seje Claude in tedenske omejitve z odštevanjem do ponastavitve, prikazane kot preostali ali porabljeni odstotek; račune, ki jih ne potrebujete, lahko skrijete</td></tr>
+  <tr><td align="left" nowrap><b>Stroški in trend</b></td><td align="left">Poraba za Danes, Včeraj, 1D, 7D ali 30D v dolarjih ali žetonih ter iskrni graf uporabe v 30 dneh</td></tr>
+  <tr><td align="left" nowrap><b>Samodejno posodabljanje</b></td><td align="left">Namesti nove izdaje OmniRoute na mestu: pripravljena namestitev, atomska zamenjava in povrnitev ob napaki. Opozori tudi na novejšo izdajo tray</td></tr>
+  <tr><td align="left" nowrap><b>Diagnosticiranje, dnevniki, nadzorna plošča</b></td><td align="left">Diagnostika z enim klikom, dnevniki strežnika in nadzorna plošča prek povezave do vrat</td></tr>
+  <tr><td align="left" nowrap><b>Samo v vrstici, zagon ob prijavi</b></td><td align="left">Brez ikone v vrstici Dock; sledi aktivnemu prostoru, vključno z celozaslonskimi aplikacijami; izbirni zagon ob prijavi</td></tr>
 </table>
 
 ```sh
 brew install --cask zoispag/tap/omniroute-tray
 ```
 
-<sub>Imate raje prenos? Prenesite najnovejšo datoteko <code>.dmg</code> iz razdelka
-<a href="https://github.com/zoispag/omniroute-tray/releases">Izdaje</a>. Izvorna koda, težave in dokumentacija za gradnjo
-so na voljo v repozitoriju <a href="https://github.com/zoispag/omniroute-tray">zoispag/omniroute-tray</a>.
-<br/>💛 Skupnostni projekt avtorja <a href="https://github.com/zoispag">@zoispag</a> — ni uradna izdaja OmniRoute.</sub>
+<sub>Apple Silicon, macOS 13 Ventura ali novejši. Najnovejša izdaja <b>v0.1.22</b>; <b>več kot 1.600 prenosov DMG</b> izdaj do 16. novembra 2026. Želite raje prenos? Datoteko <code>.dmg</code> dobite med <a href="https://github.com/zoispag/omniroute-tray/releases">izdajami</a>; gradnja je podpisana ad hoc, zato enkrat zaženite <code>xattr -dr com.apple.quarantine /Applications/OmniRouteTray.app</code> (Homebrew to naredi namesto vas).<br>Projekt skupnosti avtorja <a href="https://github.com/zoispag">@zoispag</a> (MIT), ne uradna izdaja OmniRoute.</sub>
 
 <br/>
 
-<div align="center">
+## Zasebno in lokalno na prvem mestu
 
-## 🔒 Zasebno in lokalno zasnovano
+<img src="./docs/diagrams/privacy-local.svg" width="100%" alt="Zasebno in lokalno na prvem mestu — prehod OmniRoute in nadzorna ravnina se izvajata v vašem računalniku. Pozivi se pošljejo ponudniku v ozadju, izbranemu za posamezno zahtevo; OmniRoute ne dodaja gostujočega vmesnega koraka za obdelavo pozivov, telemetrija pa je privzeto onemogočena. Poverilnice so šifrirane v mirovanju z AES-256-GCM; nadzori vključujejo omejevanje obsega ključev API, filtriranje IP-naslovov, omejitve hitrosti, zaščite pred vbrizganjem pozivov, čiščenje glav ponudnika v ozadju, izbirno odstranjevanje osebnih podatkov, prečiščene napake in lokalno revizijsko sled SQLite. OmniRoute je licenciran pod licenco MIT in ga je mogoče gostiti samostojno."/>
 
-</div>
-
-<img src="./docs/diagrams/privacy-local.svg" width="100%" alt="Zasebno in lokalno zasnovano — prehod in nadzorna ravnina OmniRoute se izvajata v vašem računalniku. Pozivi se pošljejo ponudniku v zaledju, izbranemu za posamezno zahtevo; OmniRoute ne dodaja nobenega gostovanega vmesnega koraka za obdelavo pozivov, telemetrija pa je privzeto onemogočena. Poverilnice so med mirovanjem šifrirane z AES-256-GCM; varnostni nadzor vključuje omejevanje obsega ključev API, filtriranje naslovov IP, omejevanje hitrosti, zaščito pred vrivanjem pozivov, čiščenje glav ponudnika v zaledju, izbirno prikrivanje osebnih podatkov, prečiščena sporočila o napakah in lokalno revizijsko sled SQLite. OmniRoute je licenciran z licenco MIT in ga je mogoče gostiti na lastni infrastrukturi."/>
-
-<sub>📖 [Avtorizacija](docs/architecture/AUTHZ_GUIDE.md) · [Zaščitni mehanizmi](docs/security/GUARDRAILS.md) · [Skladnost](docs/security/COMPLIANCE.md)</sub>
+<sub>📖 [Avtorizacija](docs/architecture/AUTHZ_GUIDE.md) · [Varnostne omejitve](docs/security/GUARDRAILS.md) · [Skladnost](docs/security/COMPLIANCE.md)</sub>
 
 <br/>
 
-<div align="center">
+<a id="-full-cli--a2a--mcp"></a>
+<a id="cli-protocols"></a>
 
-## 🔌 Celovit CLI + A2A in MCP
+## Polni CLI, MCP in A2A
 
-</div>
+> OmniRoute vključuje odjemalca ukazne vrstice z **91 ukazi najvišje ravni in skupinami ukazov** (754 ukazov, če štejemo podukaze), **strežnik MCP s 110 orodji in 33 obsegi** ter **agenta A2A s 6 veščinami**. Skripti, terminali in agenti UI lahko upravljajo isti prehod.
 
-> Poleg strežnika je OmniRoute **celovito ukaznovrstično nadzorno središče** z **več kot 80 ukazi** in odprtimi protokoli za agente, tako da ga lahko agent umetne inteligence upravlja **samostojno**.
-
-### ⌨️ Pravi CLI (ne le `start`)
-
-```bash
-omniroute               # zaženi prehod in nadzorno ploščo (vrata 20128)
-omniroute chat          # interaktivni odjemalec za klepet TUI (poševni ukazi: /model /combo /skill /memory)
-omniroute setup         # vodeni čarovnik za prvi zagon
-omniroute doctor        # diagnosticiraj ponudnike, vrata in izvorne odvisnosti
-```
-
-### 🛰️ Oddaljeni način — CLI zaženite tukaj, OmniRoute pa na VPS-u
-
-Je OmniRoute na strežniku? Upravljajte ga s prenosnika z **istim CLI-jem**. Enkrat se prijavite
-z žetonom za dostop z omejenim obsegom; vsak ukaz bo nato usmerjen v oddaljeni strežnik.
+### Pravi CLI, ne le `start`
 
 ```bash
-omniroute connect 192.168.0.15            # geslo → žeton z omejenim obsegom, shranjen kot kontekst
-omniroute models                         # ← izvede se na ODDALJENEM strežniku
-omniroute configure codex                 # ← izbere oddaljeni model in zapiše lokalni profil Codex
-omniroute tokens create --name ci --scope read   # ustvari žetone z ožjim obsegom za druge naprave
-omniroute contexts use default            # ← preklopi nazaj na lokalni strežnik
+omniroute                 # zažene prehod in nadzorno ploščo (vrata 20128)
+omniroute setup           # voden čarovnik za prvi zagon
+omniroute repl            # interaktivni klepet v terminalu (/model /combo /skill /memory)
+omniroute chat "hello"    # poziv za enkratno uporabo; bere tudi iz --file ali --stdin
+omniroute doctor          # preveri konfiguracijo, zbirko podatkov, vrata, izvajalno okolje Node in izvorne odvisnosti
 ```
 
-Žetoni imajo obseg `read` / `write` / `admin`; poti, ki zaganjajo procese, ostanejo dostopne le prek povratne zanke.
-<sub>📖 [Oddaljeni način](docs/guides/REMOTE-MODE.md)</sub>
+Globalna zastavica `--output table|json|jsonl|csv` omogoča uporabo istih ukazov v skriptah in CI.
+
+### Oddaljeni način: CLI na vašem prenosniku, OmniRoute na strežniku
+
+Enkrat se prijavite v oddaljeni strežnik. CLI ga shrani kot **kontekst**, poznejši ukazi pa se izvajajo v tem strežniku, dokler ne preklopite nazaj.
+
+```bash
+omniroute connect omniroute.example.com          # zahteva geslo in shrani žeton z omejenim obsegom kot kontekst
+omniroute models                                 # izvaja se v oddaljenem strežniku
+omniroute configure codex                        # izbere oddaljeni model in zapiše lokalni profil Codex
+omniroute tokens create --name ci --scope read   # ustvari ožji žeton za drug računalnik
+omniroute contexts use default                   # preklopi nazaj na lokalni strežnik
+```
+
+| Obseg žetona | <img width="2000" height="0" alt=""> Kaj omogoča                                        |
+| ------------ | --------------------------------------------------------------------------------------- |
+| `read`       | Navajanje in pregled: modeli, stanje, dnevniki, uporaba                                 |
+| `write`      | `read` ter konfiguriranje in uveljavljanje: nastavitev odjemalca, ključi, konfiguracija |
+| `admin`      | `write` ter upravljanje: žetoni, ponudniki, storitve, pravilnik                         |
+
+Golo ime gostitelja dobi `http://` in vrata 20128; ko je strežnik za TLS, posredujte celoten URL `https://`. Poti, ki lahko ustvarijo procese, ostanejo omejene na povratno zanko ne glede na žeton.
+<sub>[Vodnik za oddaljeni način](docs/guides/REMOTE-MODE.md)</sub>
 
 <div align="left">
 
-<img src="./docs/diagrams/cli-terminal.svg" width="50%" alt="Animirani terminalski prikaz CLI-ja OmniRoute — omniroute providers list, omniroute combo list in omniroute health — s kroženjem po 89 ukazih na najvišji ravni: providers · oauth · keys · combo · nodes · models · cache · compression · cost · usage · quota · health · resilience · telemetry · logs · audit · mcp · a2a · cloud · memory · skills · eval · tunnel · backup · sync · webhooks · policy · pricing · translator · simulate …"/>
+<img src="./docs/diagrams/cli-terminal.svg" width="50%" alt="Animirani predstavitveni prikaz terminala z delovanjem OmniRoute CLI in ukazi omniroute providers list, omniroute combo list ter omniroute health z vzorčnimi podatki, nad tekočim seznamom 91 ukazov najvišje ravni in skupin: providers, oauth, keys, combo, nodes, models, cache, compression, cost, usage, quota, health, resilience, telemetry, logs, audit, mcp, a2a, cloud, memory, skills, eval, doctor, repl, tunnel, backup, sync, webhooks, policy, pricing, translator, simulate in drugi."/>
 
 </div>
 
-### 🤝 Povežite agenta — in OmniRoute bo upravljal sam
+### Povežite agenta
 
-OmniRoute izpostavite prek **MCP-ja**, **A2A-ja**, **REST API-ja**, **spletnih kavljev** ali **oddaljenega CLI-ja** — vsak zmogljiv agent (ali vaša lastna koda) dobi ključe do celotnega prehoda: usmerjanja, ponudnikov, kombinacij, predpomnilnika, stiskanja in pomnilnika — vse to avtonomno. Spodnje končne točke HTTP so na voljo pod `http://localhost:20128`.
+Agent ali vaša lastna koda lahko upravlja usmerjanje, ponudnike, kombinacije, predpomnilnik, stiskanje in pomnilnik prek katerega koli od teh vmesnikov. Poti HTTP streže prehod, privzeto na `http://localhost:20128`.
 
-<table>
-  <tr><th align="left">Vmesnik</th><th align="left">Končna točka/ukaz</th><th align="left">Namen uporabe</th></tr>
-  <tr><td align="left" nowrap>🧰 <b>MCP (stdio)</b></td><td align="left" nowrap><code>omniroute --mcp</code></td><td align="left">Povežite s Claude Desktop, Cursorjem ali katerim koli odjemalcem MCP</td></tr>
-  <tr><td align="left" nowrap>🌊 <b>MCP (HTTP)</b></td><td align="left" nowrap><code>/api/mcp/stream</code></td><td align="left">Oddaljeni MCP — <b>110 orodij</b>, 33 obsegov (uveljavljanje je izbirno), popolna revizijska sled</td></tr>
-  <tr><td align="left" nowrap>📡 <b>MCP (SSE)</b></td><td align="left" nowrap><code>/api/mcp/sse</code></td><td align="left">Pretočni prenos MCP</td></tr>
-  <tr><td align="left" nowrap>🤝 <b>A2A</b></td><td align="left" nowrap><code>/.well-known/agent.json</code></td><td align="left">Komunikacija med agenti, <b>JSON-RPC 2.0</b> + SSE, 6 veščin</td></tr>
-  <tr><td align="left" nowrap>🌐 <b>REST API</b></td><td align="left" nowrap><code>/v1/*</code></td><td align="left">Združljiv z OpenAI — klepet, vdelave, slike, zvok, OCR</td></tr>
-  <tr><td align="left" nowrap>🔔 <b>Spletni kavlji</b></td><td align="left" nowrap><code>/api/webhooks</code></td><td align="left">Pošiljajte dogodke zahtev/kvot v Slack, Discord, Telegram ali na kateri koli URL</td></tr>
-  <tr><td align="left" nowrap>🛰️ <b>Oddaljeni CLI</b></td><td align="left" nowrap><code>omniroute connect <host></code></td><td align="left">Upravljajte oddaljeni primerek z žetoni za dostop z omejenim obsegom</td></tr>
-</table>
+| Vmesnik                  | Končna točka ali ukaz      | Uporabite za                                                                              |
+| ------------------------ | -------------------------- | ----------------------------------------------------------------------------------------- |
+| MCP prek stdio           | `omniroute --mcp`          | Claude Desktop, Cursor in drugi lokalni odjemalci MCP                                     |
+| MCP prek Streamable HTTP | `/api/mcp/stream`          | Oddaljeni odjemalci MCP: 110 orodij, 33 obsegov, vsak klic se zapiše v revizijski dnevnik |
+| MCP prek SSE             | `/api/mcp/sse`             | Odjemalci, ki še vedno uporabljajo prenos SSE                                             |
+| Odkrivanje A2A           | `/.well-known/agent.json`  | Kartica agenta: drugim agentom pove, kaj zmore OmniRoute                                  |
+| Izvajanje A2A            | `POST /a2a`                | Opravila JSON-RPC 2.0, sinhrono ali pretakano prek SSE, v okviru 6 veščin                 |
+| API REST                 | `/v1/*`                    | Klepet, Responses, vdelave, slike, zvok in OCR, združljivi z OpenAI                       |
+| Spletni kavlji           | `/api/webhooks`            | Dogodki za Slack, Discord, Telegram ali kateri koli URL s podpisovanjem HMAC              |
+| Oddaljeni CLI            | `omniroute connect <host>` | Upravljanje oddaljenega primerka z žetoni za dostop z omejenim obsegom                    |
+
+Šest veščin A2A je `smart-routing`, `quota-management`, `provider-discovery`, `cost-analysis`, `health-report` in `list-capabilities`.
+
+**Pred povezavo:**
+
+- **MCP prek HTTP se zažene onemogočen.** Vključite ga z `omniroute mcp enable --transport streamable-http` ali na strani Endpoints nadzorne plošče. Hkrati je aktiven en prenos HTTP: `streamable-http` streže `/api/mcp/stream`, `sse` pa streže `/api/mcp/sse`.
+- **A2A se zažene onemogočen.** Omogočite ga na strani Endpoints nadzorne plošče. `POST /a2a` nato upošteva ista pravila ključev API kot `/v1`.
+- **Oddaljeni MCP potrebuje ustrezen ključ.** `/api/mcp/*` privzeto odgovarja samo prek povratne zanke. Z drugega gostitelja pošljite ključ z `manage` ali `admin` (vsa orodja) oziroma z `mcp:connect` in obsegi orodij, ki jih potrebujete. Pri ključih brez `manage`/`admin` se obsegi orodij vedno uveljavljajo.
 
 ```bash
-# Omogočite Claude Code celoten nabor orodij OmniRoute prek MCP-ja:
-claude mcp add-server omniroute --type http --url http://localhost:20128/api/mcp/stream
+# Claude Codeu omogočite nabor orodij OmniRoute prek MCP:
+omniroute mcp enable --transport streamable-http
+claude mcp add --transport http omniroute http://localhost:20128/api/mcp/stream \
+  --header "Authorization: Bearer <api-key-with-manage-scope>"
 ```
 
-<sub>📖 [Strežnik MCP](docs/frameworks/MCP-SERVER.md) · [Strežnik A2A](docs/frameworks/A2A-SERVER.md) · [Protokoli za agente](docs/frameworks/AGENT_PROTOCOLS_GUIDE.md)</sub>
+<sub>[Strežnik MCP](docs/frameworks/MCP-SERVER.md) · [Strežnik A2A](docs/frameworks/A2A-SERVER.md) · [Protokoli agentov](docs/frameworks/AGENT_PROTOCOLS_GUIDE.md) · [Spletni kavlji](docs/frameworks/WEBHOOKS.md) · [Ravni zaščite poti](docs/security/ROUTE_GUARD_TIERS.md)</sub>
 
 <br/>
 
-<div align="center">
+## Prihranite 15–95 % žetonov — samodejno
 
-## 🗜️ Prihranite 15–95 % žetonov — samodejno
+### Kako deluje — cevovod, arhitektura in izračun prihrankov
 
-</div>
+<img src="./docs/diagrams/compression-pipeline.svg" width="100%" alt="Cevovod stiskanja OmniRoute: ilustrativna zahteva odjemalca z 10.000 žetoni gre skozi 13 sestavljivih mehanizmov — Session-Dedup, CCR, Lite, RTK, Responses Tool Output, Headroom, Relevance, Caveman, Aggressive, LLMLingua-2, Ultra in OmniGlyph — ter lahko pri ponudniku doseže približno 1.080 žetonov v dokumentiranem zloženem primeru. Strukturirano vsebino ščitijo varovala za ohranjanje in preverjanja zvestobe po posameznih korakih; izrecni načini z izgubami ali poskusni načini lahko preoblikujejo ustrezno vsebino."/>
 
-### 📖 Kako deluje — cevovod, arhitektura in računica prihrankov
-
-<img src="./docs/diagrams/compression-pipeline.svg" width="100%" alt="Cevovod stiskanja OmniRoute: ponazoritvena odjemalska zahteva z 10.000 žetoni gre skozi 12 sestavljivih pogonov — Session-Dedup, CCR, Lite, RTK, Responses Tool Output, Headroom, Relevance, Caveman, Aggressive, LLMLingua-2, Ultra in OmniGlyph — in lahko pri ponudniku prispe s približno 1.080 žetoni v dokumentiranem zloženem primeru. Strukturirano vsebino ščitijo varovala ohranjanja in kontrolne točke zvestobe na vsakem koraku; izrecni načini z izgubami ali poskusni načini lahko preoblikujejo primerno vsebino."/>
-
-Privzeta zložena kombinacija izvaja `RTK → Caveman`. Ko oba delujeta na isti vsebini orodja/konteksta, se prihranki stopnjujejo:
+Privzeta zložena kombinacija izvaja `RTK → Caveman`. Ko oba delujeta na istem koristnem bremenu orodja/konteksta, se prihranki seštevajo:
 
 ```txt
 combined = 1 − (1 − RTK) × (1 − Caveman_input)
@@ -946,134 +1003,170 @@ average  = 1 − (1 − 0.80) × (1 − 0.46) = 89.2%
 range    = 78.4 – 94.6%
 ```
 
-Bloki kode, URL-ji, JSON in strukturirani podatki so **vedno zaščiteni** s pogonom ohranjanja.
+Bloki kode, URL-ji, JSON in strukturirani podatki so z mehanizmom za ohranjanje **vedno zaščiteni**.
 
-> **Zakaj uporabljati veliko žetonov, ko jih malo zadostuje?** Vsaka zahteva gre skozi cevovod stiskanja OmniRoute **transparentno** — brez sprememb odjemalca. Zdaj je to **sklad 12 sestavljivih pogonov**, ki se izvajajo zaporedno in se mešajo ter kombinirajo glede na kombinacijo usmerjanja — gradijo na idejah iz [RTK](https://github.com/rtk-ai/rtk), [Caveman](https://github.com/JuliusBrussee/caveman) (⭐ 90K+), [LLMLingua-2](https://github.com/microsoft/LLMLingua) in [Troglodita](https://github.com/leninejunior/troglodita) (PT-BR).
+> **Zakaj uporabljati veliko žetonov, ko je delo mogoče opraviti z malo žetoni?** Vsaka zahteva gre **transparentno** skozi kompresijski cevovod OmniRoute — brez sprememb odjemalca. Zdaj gre za **sklad 13 sestavljivih mehanizmov**, ki se izvajajo po vrstnem redu in jih je mogoče poljubno kombinirati glede na kombinacijo usmerjanja — pri tem pa gradijo na zamislih projektov [RTK](https://github.com/rtk-ai/rtk), [Caveman](https://github.com/JuliusBrussee/caveman) (⭐ 90K+), [LLMLingua-2](https://github.com/microsoft/LLMLingua) in [Troglodita](https://github.com/leninejunior/troglodita) (PT-BR).
 
-### 🧱 Sklad 12 pogonov
+<a id="engine-stack"></a>
 
-Pogoni se izvajajo v vrstnem redu cevovoda; vsakega je mogoče neodvisno vklopiti/izklopiti in konfigurirati za vsako kombinacijo:
+### Sklad 13 mehanizmov
+
+Mehanizmi se izvajajo v vrstnem redu cevovoda; vsakega je mogoče neodvisno vklopiti ali izklopiti ter konfigurirati za posamezno kombinacijo:
 
 <table>
-  <tr><th align="center">#</th><th align="left">Pogon</th><th align="left">Kaj počne</th></tr>
-  <tr><td align="center" nowrap>1</td><td align="left" nowrap><b>Session-Dedup</b></td><td align="left">Odstrani vsebino, ki se ponavlja čez obrate (naslavljanje po vsebini, čez obrate)</td></tr>
-  <tr><td align="center" nowrap>2</td><td align="left" nowrap><b>CCR</b></td><td align="left">Arhivira velike bloke za označevalci pridobitve; pridobijo se na zahtevo</td></tr>
-  <tr><td align="center" nowrap>3</td><td align="left" nowrap><b>Lite</b></td><td align="left">Obrezovanje presledkov in URL-jev slik (osnovna raven z nizko zakasnitvijo)</td></tr>
-  <tr><td align="center" nowrap>4</td><td align="left" nowrap><b>RTK</b></td><td align="left">Pametno filtriranje rezultatov orodij, deduplikacija in odrezovanje (zavedanje ukazov)</td></tr>
-  <tr><td align="center" nowrap>5</td><td align="left" nowrap><b>Responses Tool Output</b></td><td align="left">Najprej brezizguben JSON + omejeno diagnostično stiskanje za izhode lupine, obližev, iskanja in gradnje (Responses API)</td></tr>
-  <tr><td align="center" nowrap>6</td><td align="left" nowrap><b>Headroom</b></td><td align="left">Brezizgubno tabelarično zgoščanje polj JSON (~30 %) prek priloženega kodeka <b>GCF</b></td></tr>
-  <tr><td align="center" nowrap>7</td><td align="left" nowrap><b>Relevance</b></td><td align="left">Ekstraktivno ocenjevanje stavkov glede na zadnjo uporabnikovo poizvedbo</td></tr>
-  <tr><td align="center" nowrap>8</td><td align="left" nowrap><b>Caveman</b></td><td align="left">Stiskanje proze na podlagi pravil (~65–75 % na izhodu)</td></tr>
-  <tr><td align="center" nowrap>9</td><td align="left" nowrap><b>Aggressive</b></td><td align="left">Povzemanje + postopno staranje starih obratov</td></tr>
+  <tr><th align="center">#</th><th align="left">Mehanizem</th><th align="left">Kaj počne</th></tr>
+  <tr><td align="center" nowrap>1</td><td align="left" nowrap><b>Session-Dedup</b></td><td align="left">Odstrani vsebino, ki se ponavlja med obrati (naslavljanje vsebine, med obrati)</td></tr>
+  <tr><td align="center" nowrap>2</td><td align="left" nowrap><b>CCR</b></td><td align="left">Velike bloke arhivira za oznakami za pridobivanje, ki se pridobijo na zahtevo</td></tr>
+  <tr><td align="center" nowrap>3</td><td align="left" nowrap><b>Lite</b></td><td align="left">Odstranjevanje odvečnih presledkov in krajšanje URL-jev slik (osnovna različica z majhno zakasnitvijo)</td></tr>
+  <tr><td align="center" nowrap>4</td><td align="left" nowrap><b>RTK</b></td><td align="left">Pametno filtriranje rezultatov orodij, odstranjevanje dvojnikov in krajšanje (upošteva ukaze)</td></tr>
+  <tr><td align="center" nowrap>5</td><td align="left" nowrap><b>Responses Tool Output</b></td><td align="left">JSON z načelom najprej brez izgub in omejeno diagnostično stiskanje izhodov ukazne lupine/krp, iskanja in gradnje (Responses API)</td></tr>
+  <tr><td align="center" nowrap>6</td><td align="left" nowrap><b>Headroom</b></td><td align="left">Stiskanje tabelarnih podatkov v poljih JSON brez izgub (~30 %) prek vključenega kodeka <b>GCF</b></td></tr>
+  <tr><td align="center" nowrap>7</td><td align="left" nowrap><b>Relevance</b></td><td align="left">Ekstraktivno ocenjevanje stavkov glede na zadnjo uporabniško poizvedbo</td></tr>
+  <tr><td align="center" nowrap>8</td><td align="left" nowrap><b>Caveman</b></td><td align="left">Stiskanje proze na podlagi pravil (~65–75 % pri izhodu)</td></tr>
+  <tr><td align="center" nowrap>9</td><td align="left" nowrap><b>Aggressive</b></td><td align="left">Povzemanje in postopno staranje starih obratov</td></tr>
   <tr><td align="center" nowrap>10</td><td align="left" nowrap><b>LLMLingua-2</b></td><td align="left">Semantično obrezovanje z ML prek MobileBERT ONNX — varno za kodo, asinhrono</td></tr>
-  <tr><td align="center" nowrap>11</td><td align="left" nowrap><b>Ultra</b></td><td align="left">Hevristično obrezovanje žetonov z izbirno ravnjo majhnega modela (SLM)</td></tr>
-  <tr><td align="center" nowrap>12</td><td align="left" nowrap><b>OmniGlyph</b></td><td align="left">Poskusno kodiranje konteksta kot slike za izmerjeni Claude Fable 5 na neposredni povezavi Anthropic; transformerji GPT 5.6 ostajajo fail-closed, dokler ni potrdil ponudnika. Štirje profili stiskanja (privzeto agresivni, uravnoteženi, varni za kodo, passthrough) (najbolj agresivni; po izbiri)</td></tr>
+  <tr><td align="center" nowrap>11</td><td align="left" nowrap><b>Ultra</b></td><td align="left">Hevristično obrezovanje žetonov z neobvezno ravnjo majhnega modela (SLM)</td></tr>
+  <tr><td align="center" nowrap>12</td><td align="left" nowrap><b>OmniGlyph</b></td><td align="left">Poskusno kodiranje konteksta kot slike za izmerjeni Claude Fable 5 na neposredni povezavi Anthropic; transformatorji GPT 5.6 do prejemanja potrdil ponudnika ostajajo v varnem načinu ob napaki. Štirje profili stiskanja (privzeto agresivni, uravnoteženi, varni za kodiranje, neposredni prenos) (najbolj agresivni; na zahtevo)</td></tr>
 </table>
 
-Bloki kode, URL-ji in strukturirani podatki so **vedno ohranjeni** do bajta natančno. **Prednastavitve na en klik** združujejo pogone:
+Bloki kode, URL-ji in strukturirani podatki so **vedno ohranjeni, popolnoma enaki na ravni bajtov**. **Prednastavitve z enim klikom** združujejo mehanizme:
 
 <table>
-  <tr><th align="left">Način</th><th align="left">Prihranki</th><th align="left">Najboljše za</th></tr>
-  <tr><td align="left" nowrap>🪶 <b>Lite</b></td><td align="left" nowrap>~15 %</td><td align="left">Vedno vklopljena varna privzeta raven</td></tr>
-  <tr><td align="left" nowrap>🪨 <b>Standard (Caveman)</b></td><td align="left" nowrap>~30 %</td><td align="left">Vsakodnevno kodiranje</td></tr>
-  <tr><td align="left" nowrap>⚡ <b>Aggressive</b></td><td align="left" nowrap>~50 %</td><td align="left">Dolge seje z intenzivno uporabo orodij</td></tr>
-  <tr><td align="left" nowrap>🔥 <b>Ultra</b></td><td align="left" nowrap>~75 %</td><td align="left">Največji prihranki</td></tr>
-  <tr><td align="left" nowrap>🧰 <b>RTK</b></td><td align="left" nowrap>60–90 %</td><td align="left">Izhod shell/test/build/git</td></tr>
-  <tr><td align="left" nowrap>🔗 <b>Stacked (RTK → Caveman)</b></td><td align="left" nowrap><b>78–95 %</b></td><td align="left">Mešani pozivi + dnevniki orodij</td></tr>
+  <tr><th align="left">Način</th><th align="left">Prihranek</th><th align="left"><img width="2000" height="0" alt=""> Najbolj primerno za</th></tr>
+  <tr><td align="left" nowrap>🪶 <b>Lite</b></td><td align="left" nowrap>~15 %</td><td align="left">Vedno vklopljena varna privzeta možnost</td></tr>
+  <tr><td align="left" nowrap>🪨 <b>Standard (Caveman)</b></td><td align="left" nowrap>~30 %</td><td align="left">Vsakodnevno programiranje</td></tr>
+  <tr><td align="left" nowrap>⚡ <b>Aggressive</b></td><td align="left" nowrap>~50 %</td><td align="left">Dolge seje z veliko orodji</td></tr>
+  <tr><td align="left" nowrap>🔥 <b>Ultra</b></td><td align="left" nowrap>~75 %</td><td align="left">Največji prihranek</td></tr>
+  <tr><td align="left" nowrap>🧰 <b>RTK</b></td><td align="left" nowrap>60–90 %</td><td align="left">Izhod ukazne lupine/testov/gradnje/git</td></tr>
+  <tr><td align="left" nowrap>🔗 <b>Stacked (RTK → Caveman)</b></td><td align="left" nowrap><b>78–95 %</b></td><td align="left">Mešane zahteve in dnevniki orodij</td></tr>
 </table>
 
 **Resnični primer — način Standard:**
 
-> **Pred (69 žetonov):** _"Razlog, da se vaša komponenta React ponovno upodablja, je verjetno v tem, da v vsakem ciklu upodabljanja ustvarjate novo referenco na objekt. Ko kot lastnost (prop) posredujete inline objekt, ga Reactova plitva primerjava vsakič vidi kot drug objekt, kar sproži ponovno upodabljanje. Priporočal bi uporabo useMemo za memoizacijo objekta."_
+> **Prej (69 žetonov):** _"Razlog za ponovno izrisovanje vaše komponente React je verjetno ta, da ob vsakem ciklu izrisa ustvarite novo referenco objekta. Ko kot lastnost posredujete vrstični objekt, ga Reactova plitva primerjava vsakič prepozna kot drug objekt, kar sproži ponovno izrisovanje. Priporočam uporabo useMemo za pomnjenje objekta."_
 >
-> **Po (19 žetonov):** _"Nova referenca objekta ob vsakem upodabljanju. Inline objekt kot prop = nova referenca = ponovno upodabljanje. Ovijte v useMemo."_
+> **Potem (19 žetonov):** _"Nova referenca objekta pri vsakem izrisu. Lastnost z vrstičnim objektom = nova referenca = ponovno izrisovanje. Ovoj z useMemo."_
 >
-> **Isti odgovor. 72 % manj žetonov. Nič izgube natančnosti.** ✅
+> **Isti odgovor. 72 % manj žetonov. Brez izgube natančnosti.** ✅
 
 **Primer PT-BR — način [Troglodita](https://github.com/leninejunior/troglodita):**
 
-> **Pred (42 žetonov):** _"Težava je v tem, da se komponenta ponovno upodablja, ker se v vsakem ciklu upodabljanja ustvari nova referenca objekta. Priporočal bi uporabo useMemo."_
+> **Prej (42 žetonov):** _"Težava je v tem, da se komponenta znova izrisuje, ker se v vsakem ciklu izrisovanja ustvari nova referenca objekta. Priporočam uporabo useMemo."_
 >
-> **Po (12 žetonov):** _"Ponovno upodabljanje: nova ref. v vsakem ciklu (objekt inline ponovno ustvarjen). Uporabite `useMemo`."_
+> **Potem (12 žetonov):** _"Ponovni izris: nova referenca v vsakem ciklu (v vrstici znova ustvarjen objekt). Uporabi `useMemo`."_
 >
-> **Isti odgovor. ~70 % manj žetonov. Tehnična natančnost nedotaknjena.** ✅
+> **Isti odgovor. ~70 % manj žetonov. Tehnična natančnost je ohranjena.** ✅
 
 <br/>
 
-### 🎚️ Poleg pogonov — izhodni slogi, prilagodljiv gumb in nadzor po zahtevku
+### Onkraj pogonov — slogi izhoda, prilagodljivi gumb in nadzor za posamezno zahtevo
 
-Zgornjih 12 pogonov skrči tisto, kar gre **noter**. Tri dodatne plasti oblikujejo, **kako**, **kdaj** in kaj pride **ven**:
+Oblikujte odgovor, prilagodite kontekstno okno modela ali izberite načrt stiskanja za posamezno zahtevo.
 
-- **🪄 Izhodni slogi** _(usmerjanje po izhodni osi)_ — vstavijo deterministična, za predpomnilnik varna navodila za oblikovanje odgovorov; med seboj združljivi, vsak z intenzivnostjo `lite` / `full` / `ultra`. Dodajanje sloga je enovrstični vnos v register:
-  - **Jedrnata proza** — opusti polnilne besede / členke / ovinkarjenje; ohrani natančno tehnično vsebino.
-  - **Manj kode** — YAGNI "lenega senior razvijalca": najmanjša delujoča sprememba, brez nezahtevanega ogrodja.
-  - **Ponytail (leni senior razvijalec)** — povzpne se po lestvici YAGNI, odpravi korenski vzrok, najmanjši delujoči diff.
-  - **Imam ADHD (najprej dejanje)** — naslednje dejanje vodi, koraki so oštevilčeni, en konkreten naslednji korak, brez uvoda.
-  - **Jedrnata CJK (文言)** — izjemno jedrnat slog klasične kitajščine (omejeno na področno nastavitev `zh`).
-- **🎯 Prilagodljiv kontekstni proračun** _(gumb)_ — namesto enega samega praga žetonov za vklop/izklop stopnjuje najcenejše, najbolj brezizgubne pogone le toliko, kolikor je potrebno, da se vsebina **prilega kontekstnemu oknu modela**. Politika: `reserve-output` (privzeto, glede na model) · `percentage` · `absolute`. Način: `floor` (zagotovljeno prileganje) · `replace-autotrigger` (vaša izrecna izbira ima prednost) · `off` (podedovan prag).
-- **🎛️ Kje se odloča o stiskanju** _(prednost, visoka → nizka)_ — glava `x-omniroute-compression` na zahtevo › preglasitev kombinacije usmerjanja › aktivni poimenovani profil › prilagodljivo / samodejni sprožilec › privzeta nastavitev plošče › izklopljeno. Uporabljeni načrt se odzove nazaj v glavi odgovora `X-OmniRoute-Compression: <mode>; source=<source>`.
+#### Slogi izhoda
 
-Samodejno sproženje po pragu žetonov, vklop prilagodljivega gumba, pripetje poimenovanega profila, enkratna nastavitev na zahtevo ali dodelitev cevovoda na kombinacijo usmerjanja — kar koli ustreza delovni obremenitvi. Izbirno brezpovezavno **ocenjevalno ogrodje** (`npm run eval:compression`) na pripetem korpusu oceni zvestobo glede na prihranke, preden spremembo uveljavite.
+| Slog                           | <img width="2000" height="0" alt=""> Kaj naredi                                              |
+| ------------------------------ | -------------------------------------------------------------------------------------------- |
+| Jedrnata proza                 | Odstrani mašila in omiljevanje, pri tem pa ohrani tehnične podrobnosti.                      |
+| Manj kode                      | Zahteva najmanjšo delujočo spremembo in znova uporabi obstoječo kodo.                        |
+| Čop (leni izkušeni razvijalec) | Preveri, kaj je mogoče znova uporabiti ali odstraniti, in zahteva odpravo temeljnega vzroka. |
+| Imam ADHD (najprej dejanje)    | Začne z dejanjem, oštevilči korake in konča z enim konkretnim naslednjim korakom.            |
+| Jedrnati CJK (文言)            | Uporablja jedrnato klasično kitajščino. Na voljo za `zh`.                                    |
 
-📖 [`COMPRESSION_GUIDE.md`](docs/compression/COMPRESSION_GUIDE.md) · [`RTK_COMPRESSION.md`](docs/compression/RTK_COMPRESSION.md) · [`COMPRESSION_ENGINES.md`](docs/compression/COMPRESSION_ENGINES.md)
+Vsak slog ima intenzivnosti `lite`, `full` in `ultra`. Dodajte slog z vnosom v register slogov izhoda.
+
+#### Prilagodljivi proračun konteksta
+
+| Nastavitev | Možnosti                                                                                                                                                                                             |
+| ---------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Politika   | `reserve-output` (privzeto) rezervira prostor za odgovor in varnostno rezervo. `percentage` uporabi delež kontekstnega okna. `absolute` določi fiksni cilj žetonov.                                  |
+| Način      | `floor` lahko stopnjuje izbrani načrt, da se prilega kontekstnemu oknu. `replace-autotrigger` uporabi proračun za samodejno stopnjevanje. `off` ohrani samodejni sprožilec na podlagi praga žetonov. |
+
+#### Kje se določi stiskanje
+
+| Vrstni red | <img width="2000" height="0" alt=""> Vir                                          |
+| ---------- | --------------------------------------------------------------------------------- |
+| 1          | Prepoznana glava zahteve `x-omniroute-compression`                                |
+| 2          | Preglasitev kombinacije usmerjanja                                                |
+| 3          | Aktivni poimenovani profil                                                        |
+| 4          | Prilagodljivi proračun konteksta ali samodejni sprožilec na podlagi praga žetonov |
+| 5          | Privzeta vrednost plošče za stiskanje                                             |
+| 6          | Izklopljeno, ko ni uporaben noben načrt                                           |
+
+Globalno stikalo za stiskanje ima prednost pred to tabelo. Odzivna glava `X-OmniRoute-Compression` poroča o `<mode>; source=<source>`.
+
+[Vodnik za stiskanje](docs/compression/COMPRESSION_GUIDE.md) · [Stiskanje RTK](docs/compression/RTK_COMPRESSION.md) · [Pogoni stiskanja](docs/compression/COMPRESSION_ENGINES.md)
+
+Neobvezni evalvacijski izvajalnik (`npm run eval:compression`) primerja zvestobo odgovorov in prihranek žetonov na fiksnem korpusu.
 
 <br/>
 
-<div align="center">
+<a id="quick-start"></a>
 
-# ⚡ Hitri začetek
+# Hiter začetek
 
-</div>
+<img src="./docs/diagrams/quick-start-steps.svg" width="100%" alt="Hiter začetek OmniRoute v šestih korakih. Z ukazom node --version preverite različico Node.js 22.22.2 ali novejšo v veji 22.x oziroma 24.x, 25.x ali 26.x. Zaženite npm install -g omniroute in nato omniroute. Odprite nadzorno ploščo na naslovu http://localhost:20128, nastavite geslo in povežite ponudnika. V razdelku API Keys ustvarite ključ OmniRoute in ga shranite, ko se prikaže. Pošljite POST na /v1/chat/completions z modelom auto. GET /v1/models prikaže, do česa lahko dostopa vaš ključ. Zaženite omniroute configure codex ali omniroute run claude --model auto, da povežete svoje orodje za programiranje.">
 
-**1) Namestitev in zagon**
+<sub>Razpon Node.js iz <code>engines.node</code> v <a href="package.json">package.json</a>. Brez gesla za nadzorno ploščo med nastavitvijo ne morete dodati ponudnikov. Ročna nastavitev orodja: <a href="docs/guides/CLI-INTEGRATIONS.md">Integracije CLI</a>.</sub>
+
+**Prva zahteva**
 
 ```bash
-npm install -g omniroute
-omniroute
+curl http://localhost:20128/v1/chat/completions \
+  -H "Authorization: Bearer YOUR_OMNIROUTE_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{"model":"auto","messages":[{"role":"user","content":"Hello!"}]}'
 ```
 
-> 💡 Vidite `npm warn ERESOLVE` ali opozorila o peer-odvisnostih? [Nedolžna so](docs/guides/TROUBLESHOOTING.md#npm-install-warnings-eresolve--peer--deprecated).
-> **Uporabljate npm 11 ali novejši?** npm lahko blokira skripte življenjskega cikla paketov, če niso dovoljene. OmniRoutov `postinstall` (`node scripts/build/postinstall.mjs`) je potreben za pripravo njegovih izvornih izvajalnih datotek. Pri globalni namestitvi dovolite pakete, navedene v opozorilu npm. Za nabor paketov, ki ga navaja OmniRoute 3.8.53:
->
-> ```bash
-> npm install -g --allow-scripts=omniroute,keytar,onnxruntime-node,@parcel/watcher,@swc/core,protobufjs,esbuild omniroute
-> ```
->
-> Če želite ta seznam dovoljenih ponovno uporabiti pri prihodnjih globalnih namestitvah, ga enkrat konfigurirajte, nato pa nameščajte običajno:
->
-> ```bash
-> npm config set allow-scripts=omniroute,keytar,onnxruntime-node,@parcel/watcher,@swc/core,protobufjs,esbuild --location=user
-> npm install -g omniroute
-> ```
->
-> Seznam odvisnosti se lahko med izdajami spremeni; če npm javi drugačen seznam, uporabite imena paketov iz tistega opozorila. Če paket dovolite, se lahko zaženejo njegove namestitvene skripte.
-> **Uporabljate Gemini Web ali drugega ponudnika prek spletnih piškotkov?** Paket npm vključuje
-> Playwright, ne pa njegove binarne datoteke Chromium. Pred prvo zahtevo do spletnega ponudnika si oglejte opombo
-> [Nastavitev Playwright Chromium](docs/guides/TROUBLESHOOTING.md#gemini-web-and-playwright-chromium).
+**Preverite, do katerih modelov lahko dostopa vaš ključ**
 
-Nadzorna plošča na `http://localhost:20128` · API na `http://localhost:20128/v1`.
+```bash
+curl http://localhost:20128/v1/models -H "Authorization: Bearer YOUR_OMNIROUTE_KEY"
+```
 
-**2) Povežite primernega ponudnika s svojim računom**
-
-Nadzorna plošča → **Ponudniki** → izberite ponudnika, katerega trenutni pogoji in kvota ustrezajo vašemu primeru uporabe → dodajte njegov ključ API ali dokončajte postopek povezave računa. Brezplačne ravni lahko zahtevajo registracijo, odobritev ali plačilno sredstvo. Preglejte [Vodnik po brezplačnih ravneh](docs/getting-started/FREE-TIERS-GUIDE.md); razpoložljivost brez ključa ni zagotovljena, ponudniki z oznako `tos: avoid` pa so privzeto izključeni iz `auto`.
-
-**3) Usmerite svoje orodje za kodiranje**
+**Ročne nastavitve orodja**
 
 ```txt
 Base URL: http://localhost:20128/v1
-API Key:  [copy from Dashboard → Endpoints]
+API Key:  [the key from Dashboard → API Keys]
 Model:    auto            (routes among eligible connections — or choose provider/model)
 ```
 
-**4) Preverite, ali deluje**
+> [!IMPORTANT]
+> **Izbira ponudnika.** Izberite ponudnika, katerega trenutni pogoji in kvota ustrezajo vašemu primeru uporabe. Brezplačne ravni lahko zahtevajo registracijo, odobritev ali način plačila. Oglejte si [Vodnik po brezplačnih ravneh](docs/getting-started/FREE-TIERS-GUIDE.md); razpoložljivost brez ključa ni zagotovljena, ponudniki z oznako `tos: avoid` pa so privzeto izključeni iz `auto`.
 
-```bash
-curl http://localhost:20128/v1/models -H "Authorization: Bearer YOUR_KEY"
-```
+> [!TIP]
+> **Opozorila pri namestitvi.** `npm warn ERESOLVE` in opozorila glede odvisnosti peer [so neškodljiva](docs/guides/TROUBLESHOOTING.md#npm-install-warnings-eresolve--peer--deprecated).
+>
+> **Namestitev z blokiranimi kavlji življenjskega cikla.**
+>
+> ```bash
+> npm install -g --ignore-scripts --include=optional omniroute
+> omniroute
+> ```
+>
+> Potrošniško drevo npm zagotavlja vnaprej prevedeno različico SQLite, vezavo wreq, specifično za platformo, in izbirno izvajalno okolje ONNX CPU. Če poverilnice CLI že shranjujete v sistemski zbirki ključev, zaženite `omniroute runtime repair --keytar`, da to vezavo izrecno pripravite. Oglejte si [odpravljanje težav pri namestitvi npm](docs/guides/TROUBLESHOOTING.md#npm-install-scripts-blocked-warning-global-install).
+>
+> **Gemini Web in drugi ponudniki spletnih piškotkov.** Paket npm vključuje Playwright, ne pa tudi njegove binarne datoteke Chromium. Pred prvo zahtevo ponudniku spletnih storitev si oglejte opombo [nastavitev Playwright Chromium](docs/guides/TROUBLESHOOTING.md#gemini-web-and-playwright-chromium).
 
-Videti bi morali navedene povezane modele. 🎉 To je vse — začnite kodirati, OmniRoute pa bo namesto vas samodejno usmerjal in preklapljal v rezervo.
+<table>
+  <tr>
+    <td valign="top" width="50%">
+      <b>Drugi načini namestitve</b><br/>
+      Docker, izvorna koda, pnpm, Arch Linux in namizna aplikacija.<br/>
+      <sub><a href="docs/guides/SETUP_GUIDE.md#install-methods">Vodnik za nastavitev → Načini namestitve</a> · <a href="docs/guides/DOCKER_GUIDE.md">Vodnik za Docker</a></sub>
+    </td>
+    <td valign="top" width="50%">
+      <b>Nekaj ne deluje?</b><br/>
+      <code>omniroute doctor</code> preveri zbirko podatkov in končno točko zdravstvenega stanja strežnika.<br/>
+      <sub><a href="docs/guides/TROUBLESHOOTING.md">Odpravljanje težav</a></sub>
+    </td>
+  </tr>
+</table>
 
-Če vaš odjemalec ne more pošiljati glav po meri, OmniRoute razkriva tudi žetonirane vzdevke za združljivost:
+**Odjemalci, ki ne morejo pošiljati glav po meri**
+
+OmniRoute ponuja tudi združljive vzdevke z žetoni:
 
 ```txt
 OpenAI catalog:   http://localhost:20128/vscode/YOUR_KEY/
@@ -1084,51 +1177,53 @@ Ollama chat:      http://localhost:20128/vscode/YOUR_KEY/api/chat
 Ollama tags:      http://localhost:20128/vscode/YOUR_KEY/api/tags
 ```
 
-Te uporabite le za odjemalce, ki ne morejo priložiti `Authorization: Bearer ...`. Avtentikacija z glavo ostane prednostni način.
+Uporabite jih samo za odjemalce, ki ne morejo dodati `Authorization: Bearer ...`. Preverjanje pristnosti z glavo ostaja prednostni način.
 
 <br/>
 
-## 📦 Več načinov namestitve — Docker, izvorna koda, pnpm, Arch
+<br/>
+
+## Več načinov namestitve — Docker, izvorna koda, pnpm, Arch
 
 **🐳 Docker**
 
 ```bash
 docker run -d --name omniroute --restart unless-stopped --stop-timeout 40 \
-  -p 127.0.0.1:20128:20128 -v omniroute-data:/app/data diegosouzapw/omniroute:latest
+  -p 127.0.0.1:20128:20128 -v omniroute-data:/app/data cheaperinference/omniroute:latest
 ```
 
-`:latest` sledi najvišji **objavljeni** stabilni različici SemVer. Ne sledi veji git `main`. Za GitOps pripnite `:X.Y.Z`. Glejte [Kanali izdaj Docker](docs/guides/DOCKER_GUIDE.md#release-channels). Slika ima nastavljeno **`OMNIROUTE_MEMORY_MB=1024`**. To zadostuje za nadzorno ploščo in lažji klepet. **Agenti za programiranje** (`POST /v1/responses` iz Claude Code, Codex, Grok, …) potrebujejo precej večjo kopico V8, sicer se proces pri približno 12 GiB in dveh prekrivajočih se dolgih kontekstih konča z napako `FATAL ERROR`. Velikost vsebnika nastavite nad velikostjo kopice (izvorni medpomnilniki so zunaj V8):
+`:latest` sledi najvišji **objavljeni** stabilni različici SemVer. Ne sledi veji git `main`. Za GitOps uporabite `:X.Y.Z`. Oglejte si [kanale izdaj Dockerja](docs/guides/DOCKER_GUIDE.md#release-channels). Slika ima fiksno nastavitev **`OMNIROUTE_MEMORY_MB=1024`**. To zadostuje za nadzorno ploščo in lahek klepet. **Agenti za programiranje** (`POST /v1/responses` iz Claude Code, Codex, Grok, …) potrebujejo precej večji V8-jev kopiček, sicer proces pri približno 12 GiB ob dveh prekrivajočih se dolgih kontekstih povzroči `FATAL ERROR`. Velikost vsebnika nastavite nad velikostjo kopička (izvorni medpomnilniki so zunaj V8):
 
-| Delovna obremenitev               | Kopica (`-e OMNIROUTE_MEMORY_MB`) | Vsebnik (`--memory`) |
-| --------------------------------- | --------------------------------- | -------------------- |
-| Nadzorna plošča / lažji klepet    | `1024` (privzeto v sliki)         | ≥2 g                 |
-| En agent za programiranje         | `8192`                            | ≥10 g                |
-| Dva sočasna dolga `/v1/responses` | `10240`–`12288`                   | ≥12–16 g             |
+| <img width="2000" height="0" alt=""> Delovna obremenitev | Kopiček (`-e OMNIROUTE_MEMORY_MB`) | Vsebnik (`--memory`) |
+| -------------------------------------------------------- | ---------------------------------- | -------------------- |
+| Nadzorna plošča / lahek klepet                           | `1024` (privzeto za sliko)         | ≥2 g                 |
+| En agent za programiranje                                | `8192`                             | ≥10 g                |
+| Dva sočasna dolga `/v1/responses`                        | `10240`–`12288`                    | ≥12–16 g             |
 
 ```bash
 docker run -d --name omniroute --restart unless-stopped --stop-timeout 40 \
   -e OMNIROUTE_MEMORY_MB=8192 --memory=10g \
-  -p 127.0.0.1:20128:20128 -v omniroute-data:/app/data diegosouzapw/omniroute:latest
+  -p 127.0.0.1:20128:20128 -v omniroute-data:/app/data cheaperinference/omniroute:latest
 ```
 
-Celotna tabela: [Vodnik za Docker — pomnilnik RAM med izvajanjem](docs/guides/DOCKER_GUIDE.md#runtime-ram-for-coding-agents).
+Celotna tabela: [Dockerjev vodnik — RAM med izvajanjem](docs/guides/DOCKER_GUIDE.md#runtime-ram-for-coding-agents).
 
-> **Kanal predizdaj Docker:** `diegosouzapw/omniroute:next` in
+> **Predizdajni kanal Dockerja:** `diegosouzapw/omniroute:next` in
 > `diegosouzapw/omniroute:next-web` sledita trenutni privzeti veji `release/v*`.
-> Ti spremenljivi oznaki sta namenjeni samo preizkušanju še neobjavljenih popravkov in
-> **nista podprti za produkcijsko uporabo**. Glejte
-> [Kanali izdaj Docker](docs/guides/DOCKER_GUIDE.md#release-channels).
+> Ti spremenljivi oznaki sta namenjeni samo preizkušanju neobjavljenih popravkov in
+> **nista podprti za produkcijo**. Oglejte si
+> [kanale izdaj Dockerja](docs/guides/DOCKER_GUIDE.md#release-channels).
 
 **🥟 Bun**
 
-Standardna ukaza `bun install` in globalna namestitev (`bun install -g omniroute`) sta podprta prek zaznavanja izvajalnega okolja Bun:
+Standardna namestitev z `bun install` in globalna namestitev (`bun install -g omniroute`) sta podprti prek zaznavanja izvajalnega okolja Bun:
 
-- **Vgrajeni `bun:sqlite`**: OmniRoute med izvajanjem v okolju Bun uporablja njegov vgrajeni gonilnik `bun:sqlite`, v okolju Node.js pa preklopi na `better-sqlite3` ali `sql.js`.
-- **Samodejna izbira pakirnika Webpack med razvojem**: Razvojno izvajanje (`bun run dev`) samodejno zazna Bun in onemogoči Turbopack v korist Webpacka, da prepreči nezdružljivosti izvornih vezav V8. Produkcijske gradnje (`bun run build`) upoštevajo `OMNIROUTE_USE_TURBOPACK` povsem enako kot v okolju Node: privzeto uporabljajo Turbopack, z `OMNIROUTE_USE_TURBOPACK=0` pa se gradijo z Webpackom (`Dockerfile.bun` to izpostavi kot `--build-arg`).
-- **Namenska datoteka Dockerfile za Bun**: Večstopenjska datoteka `Dockerfile.bun` za izvorne produkcijske uvedbe Bun (`docker build -f Dockerfile.bun -t omniroute:bun .`).
+- **Vgrajeni `bun:sqlite`**: OmniRoute uporablja Bunov vgrajeni gonilnik `bun:sqlite`, kadar se izvaja pod Bunom, sicer pa uporabi `better-sqlite3` v Node.js ali `sql.js`.
+- **Samodejna izbira povezovalnika Webpack v razvoju**: razvoj (`bun run dev`) samodejno zazna Bun in onemogoči Turbopack v korist Webpacka, da prepreči nezdružljivosti izvornih vezav V8. Produkcijske gradnje (`bun run build`) natančno sledijo `OMNIROUTE_USE_TURBOPACK`, enako kot v Nodeu: Turbopack je privzet, `OMNIROUTE_USE_TURBOPACK=0` pa omogoči gradnjo z Webpackom (`Dockerfile.bun` ga izpostavlja kot `--build-arg`).
+- **Namenski Dockerfile za Bun**: večstopenjski `Dockerfile.bun` za izvorne produkcijske namestitve Bunu (`docker build -f Dockerfile.bun -t omniroute:bun .`).
 
 ```bash
-# Namestitev in zagon z okoljem Bun
+# Namestitev in zagon z Bunom
 bun install
 bun run dev
 ```
@@ -1155,23 +1250,23 @@ yay -S omniroute-bin && systemctl --user enable --now omniroute.service
 **🔧 Nix (Flake)**
 
 ```bash
-# Uporaba paketov Flake Nix
+# Uporaba Nix flakes
 nix develop
 npm run dev
 
-# Ali uporaba okolja devbox
+# Ali uporaba devbox
 devbox run npm run dev
 ```
 
-📖 [Vodnik za Docker](docs/guides/DOCKER_GUIDE.md) — profili Compose, Caddy HTTPS in tuneli Cloudflare.
+📖 [Dockerjev vodnik](docs/guides/DOCKER_GUIDE.md) — profili Compose, HTTPS s Caddyjem, tuneli Cloudflare.
 
 **🦭 Podman**
 
 ```bash
-# 1. Pripravite priklopljeni podatkovni imenik
+# 1. Pripravite podatkovni imenik, priklopljen z vezavo
 mkdir -p data
 
-# 2. Samo Linux in lokalni brezkorenski Podman (nikoli oddaljeni odjemalec Podman Machine):
+# 2. Samo Linux + lokalni Podman brez korenskih pravic (nikoli odjemalec oddaljenega Podman Machine):
 podman unshare chown 1000:1000 ./data
 
 # 3. Nastavite namig izvajalnega okolja, zgradite lokalno sliko Compose in jo zaženite
@@ -1179,271 +1274,562 @@ echo "CONTAINER_HOST=podman" >> .env
 podman compose --profile base up -d --build
 ```
 
-V sistemih macOS ali Windows uporablja Podman oddaljeni Podman Machine: preskočite `podman unshare` in
-upoštevajte [navodila za podatkovni imenik glede na topologijo](contrib/podman/README.md#data-directory-permissions-by-topology).
+V sistemih macOS ali Windows Podman uporablja oddaljeni Podman Machine: preskočite
+`podman unshare` in upoštevajte [navodila za podatkovni imenik, specifična za topologijo](contrib/podman/README.md#data-directory-permissions-by-topology).
 
-📖 [Vodnik za Podman](contrib/podman/README.md) — gradnje Compose, Podman Machine in
-nastavitev Quadlet za Linux/systemd.
+📖 [Vodnik za Podman](contrib/podman/README.md) — gradnje Compose, Podman Machine ter
+nastavitev Linux/systemd Quadlet.
 
-**⚡ Hitrejša / varčnejša namestitev (brez izvorne gradnje)**
+**Lokalni razvoj**
 
-Izvorni mehanizem SQLite (`better-sqlite3`) je **izbirna** odvisnost, zato globalna
-namestitev nikoli ne čaka na prevajanje iz izvorne kode: če je na voljo vnaprej prevedena binarna datoteka,
-ki ustreza vaši platformi/različici Node, jo uporabi, sicer pa neopazno preklopi na mehanizem v čistem JS
-(`node:sqlite` v Node 22+, sicer priloženi `sql.js` WASM) — orodja za gradnjo niso potrebna.
+V izvorni kopiji zaženite `npm ci` in nato `npm run setup:dev`. Ukaz za nastavitev
+pripravi preverjena razvojna orodja, preveri izvorne odvisnosti, ustvari ali posodobi
+`.env` in namesti kavlje Husky. Aplikacijo zaženite z `npm run dev`.
 
-Če želite v celoti preskočiti **izvorno ogrevanje** po namestitvi (v okoljih CI, brez grafičnega vmesnika ali na počasnih napravah).
-Opomba: s tem preskočite samo korak ogrevanja izvornega SQLite (`scripts/postinstall.mjs`);
-kavelj za kopiranje/popravilo binarne datoteke (`scripts/build/postinstall.mjs`) se še vedno izvede kot običajno:
-
-```bash
-OMNIROUTE_SKIP_POSTINSTALL=1 npm install -g omniroute   # Preskoči ga tudi CI=1
-```
-
-Za najhitrejše namestitve izberite **pnpm** (vsebinsko naslovljena shramba + trde povezave — glejte zgoraj).
-Za izvajalno okolje brez nadzorne plošče in grafičnega vmesnika uporabite profil Docker `base` (zgoraj) ali
-[vodnik za Termux](docs/guides/TERMUX_GUIDE.md). Vmesnik ukazne vrstice in spletno nadzorno ploščo zagotavlja
-isti proces na enih vratih, zato trenutno ni ločenega paketa samo za vmesnik ukazne vrstice.
+Za izvajanje brez nadzorne plošče in brez grafičnega vmesnika uporabite profil Docker `base` (zgoraj) ali
+[vodnik za Termux](docs/guides/TERMUX_GUIDE.md). CLI in spletno nadzorno ploščo zagotavlja
+isti proces na istih vratih, zato trenutno ni ločenega paketa samo za CLI.
 
 <br/>
 
-<div align="center">
+# OmniRoute v praksi
 
-# 🎬 OmniRoute v akciji
+## Video vodiči
 
-</div>
+Ustvarjalci iz skupnosti so objavili na tisoče videoposnetkov o OmniRoute. Uporabite seznam, ki ustreza vašim potrebam.
 
-## 📹 Video vodniki
+### Če si želite ogledati, kako ga nekdo nastavi
 
-<div align="center">
-
-<sub>Posnetek nadzorne plošče z dne 2026-10-18 · Neobdelani katalog: YT 1.352 | TT 334 | IG 290 · Svežina (dni): YT 5 | TT 48 | IG 49</sub>
+Novejši vodiči po postopku. Vsaka povezava je bila preverjena glede na končno točko YouTube oEmbed dne 2026-11-16.
 
 <table>
   <tr>
-    <td align="center" width="320">
-      <a href="https://www.instagram.com/reel/Da8ZthUPK98/">
-        <img src="https://placehold.co/320x180/111827/FFFFFF?text=Instagram+Reel+%7C+nick_saraev&font=montserrat&bold=true" alt="Instagram Reel — nick_saraev" width="300"/>
-      </a><br/>
-      <b>🎬 #1 — Instagram</b><br/>
-      <sub>nick_saraev — 3,042,474 ogledov</sub>
-    </td>
-    <td align="center" width="320">
-      <a href="https://www.instagram.com/reel/Dbp7wv_CIO0/">
-        <img src="https://placehold.co/320x180/111827/FFFFFF?text=Instagram+Reel+%7C+nnapier7&font=montserrat&bold=true" alt="Instagram Reel — nnapier7" width="300"/>
-      </a><br/>
-      <b>🎬 #2 — Instagram</b><br/>
-      <sub>nnapier7 — 1,454,535 ogledov</sub>
-    </td>
-    <td align="center" width="320">
-      <a href="https://www.youtube.com/watch?v=NJ0TQ-pyMDY">
-        <img src="https://img.youtube.com/vi/NJ0TQ-pyMDY/maxresdefault.jpg" alt="YouTube — Amidia AI & Tech" width="300"/>
-      </a><br/>
-      <b>🎬 #3 — YouTube</b><br/>
-      <sub>Amidia AI & Tech — 794,974 ogledov</sub>
-    </td>
-    <td align="center" width="320">
-      <a href="https://www.instagram.com/reel/DaSs65mMrHk/">
-        <img src="https://placehold.co/320x180/111827/FFFFFF?text=Instagram+Reel+%7C+theopenstack&font=montserrat&bold=true" alt="Instagram Reel — theopenstack" width="300"/>
-      </a><br/>
-      <b>🎬 #4 — Instagram</b><br/>
-      <sub>theopenstack — 692,419 ogledov</sub>
-    </td>
-    <td align="center" width="320">
-      <a href="https://www.tiktok.com/@migue.baena/video/7670919268216622358">
-        <img src="https://placehold.co/320x180/111827/FFFFFF?text=TikTok+%7C+migue.baena&font=montserrat&bold=true" alt="TikTok — migue.baena" width="300"/>
-      </a><br/>
-      <b>🎬 #5 — TikTok</b><br/>
-      <sub>migue.baena — 685,788 ogledov</sub>
-    </td>
+    <td valign="top" width="33%"><a href="https://www.youtube.com/watch?v=1GWGCjrgppI"><img src="https://i.ytimg.com/vi/1GWGCjrgppI/hqdefault.jpg" alt="YouTube — Remigiusz Zalewski" width="100%"/></a><br/><sub>Remigiusz Zalewski · 2026-11-04</sub></td>
+    <td valign="top" width="33%"><a href="https://www.youtube.com/watch?v=Ib-boTvKCIY"><img src="https://i.ytimg.com/vi/Ib-boTvKCIY/hqdefault.jpg" alt="YouTube — Abi" width="100%"/></a><br/><sub>Abi · 2026-10-23</sub></td>
+    <td valign="top" width="33%"><a href="https://www.youtube.com/watch?v=z5VAMUixQBc"><img src="https://i.ytimg.com/vi/z5VAMUixQBc/hqdefault.jpg" alt="YouTube — Mostafa-JoOo" width="100%"/></a><br/><sub>Mostafa-JoOo · 2026-11-05</sub></td>
   </tr>
 </table>
 
-</div>
+| Ustvarjalec                                                       | Kaj zajema                                                                     | Objavljeno | Ogledi ob posnetku |
+| ----------------------------------------------------------------- | ------------------------------------------------------------------------------ | ---------- | -----------------: |
+| [Remigiusz Zalewski](https://www.youtube.com/watch?v=1GWGCjrgppI) | Namestitev in konfiguracija OmniRoute z brezplačnimi API-ji LLM za Claude Code | 2026-11-04 |             55,951 |
+| [Abi](https://www.youtube.com/watch?v=Ib-boTvKCIY)                | Povezovanje Claude, GPT in Gemini z OmniRoute                                  | 2026-10-23 |              1,873 |
+| [Mostafa-JoOo](https://www.youtube.com/watch?v=z5VAMUixQBc)       | Zagon Hermes Agent prek OmniRoute (v arabščini)                                | 2026-11-05 |             12,711 |
 
-**Celotna lestvica (podvojeni kanonični URL-ji odstranjeni, `v > 0`, največji doseg):**
+### Če si želite ogledati najbolj gledane videoposnetke
 
-| #1                                                                                     | #2                                                                                  | #3                                                                                      | #4                                                                                    | #5                                                                                                  |
-| -------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
-| [nick_saraev — Instagram](https://www.instagram.com/reel/Da8ZthUPK98/) — **3,042,474** | [nnapier7 — Instagram](https://www.instagram.com/reel/Dbp7wv_CIO0/) — **1,454,535** | [Amidia AI & Tech — YouTube](https://www.youtube.com/watch?v=NJ0TQ-pyMDY) — **794,974** | [theopenstack — Instagram](https://www.instagram.com/reel/DaSs65mMrHk/) — **692,419** | [migue.baena — TikTok](https://www.tiktok.com/@migue.baena/video/7670919268216622358) — **685,788** |
+<table>
+  <tr>
+    <td align="center" width="20%"><a href="https://www.instagram.com/reel/Da8ZthUPK98/"><img src="https://placehold.co/320x180/191a16/f2f0e8?text=Instagram+Reel+%7C+nick_saraev&font=montserrat&bold=true" alt="Instagram — nick_saraev" width="160"/></a><br/><sub>#1 · nick_saraev</sub></td>
+    <td align="center" width="20%"><a href="https://www.instagram.com/reel/Dbp7wv_CIO0/"><img src="https://placehold.co/320x180/191a16/f2f0e8?text=Instagram+Reel+%7C+nnapier7&font=montserrat&bold=true" alt="Instagram — nnapier7" width="160"/></a><br/><sub>#2 · nnapier7</sub></td>
+    <td align="center" width="20%"><a href="https://www.youtube.com/watch?v=NJ0TQ-pyMDY"><img src="https://i.ytimg.com/vi/NJ0TQ-pyMDY/hqdefault.jpg" alt="YouTube — Amidia AI & Tech" width="160"/></a><br/><sub>#3 · Amidia AI & Tech</sub></td>
+    <td align="center" width="20%"><a href="https://www.youtube.com/watch?v=l3WLKr56gQQ"><img src="https://i.ytimg.com/vi/l3WLKr56gQQ/hqdefault.jpg" alt="YouTube — Umair Alam Chaudhry" width="160"/></a><br/><sub>#4 · Umair Alam Chaudhry</sub></td>
+    <td align="center" width="20%"><a href="https://www.instagram.com/reel/DaSs65mMrHk/"><img src="https://placehold.co/320x180/191a16/f2f0e8?text=Instagram+Reel+%7C+theopenstack&font=montserrat&bold=true" alt="Instagram — theopenstack" width="160"/></a><br/><sub>#5 · theopenstack</sub></td>
+  </tr>
+  <tr>
+    <td align="center" width="20%"><a href="https://www.tiktok.com/@migue.baena/video/7670919268216622358"><img src="https://placehold.co/320x180/191a16/f2f0e8?text=TikTok+%7C+migue.baena&font=montserrat&bold=true" alt="TikTok — migue.baena" width="160"/></a><br/><sub>#6 · migue.baena</sub></td>
+    <td align="center" width="20%"><a href="https://www.tiktok.com/@milesreevesai/video/7667980059189366019"><img src="https://placehold.co/320x180/191a16/f2f0e8?text=TikTok+%7C+milesreevesai&font=montserrat&bold=true" alt="TikTok — milesreevesai" width="160"/></a><br/><sub>#7 · milesreevesai</sub></td>
+    <td align="center" width="20%"><a href="https://www.tiktok.com/@nikothetech/video/7671890769665477918"><img src="https://placehold.co/320x180/191a16/f2f0e8?text=TikTok+%7C+nikothetech&font=montserrat&bold=true" alt="TikTok — nikothetech" width="160"/></a><br/><sub>#8 · nikothetech</sub></td>
+    <td align="center" width="20%"><a href="https://www.youtube.com/watch?v=QucgvbO5gsM"><img src="https://i.ytimg.com/vi/QucgvbO5gsM/hqdefault.jpg" alt="YouTube — Vaibhav Sisinty" width="160"/></a><br/><sub>#9 · Vaibhav Sisinty</sub></td>
+    <td align="center" width="20%"><a href="https://www.youtube.com/shorts/fZIBK_4fKq8"><img src="https://i.ytimg.com/vi/fZIBK_4fKq8/hqdefault.jpg" alt="YouTube Shorts — Nick Automates" width="160"/></a><br/><sub>#10 · Nick Automates</sub></td>
+  </tr>
+</table>
 
-| #6                                                                                                      | #7                                                                                                  | #8                                                                                     | #9                                                                                        | #10                                                                                 |
-| ------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
-| [milesreevesai — TikTok](https://www.tiktok.com/@milesreevesai/video/7667980059189366019) — **620,400** | [nikothetech — TikTok](https://www.tiktok.com/@nikothetech/video/7671890769665477918) — **610,803** | [Vaibhav Sisinty — YouTube](https://www.youtube.com/watch?v=QucgvbO5gsM) — **509,281** | [buildwithai.club — Instagram](https://www.instagram.com/reel/DbIt9AjK7-U/) — **347,652** | [nivedan.ai — Instagram](https://www.instagram.com/reel/DbIrCksJiqq/) — **331,973** |
+|   # | <img width="2000" height="0" alt=""> Ustvarjalec                                 | Platforma      | Objavljeno | Znani ogledi |
+| --: | -------------------------------------------------------------------------------- | -------------- | ---------- | -----------: |
+|   1 | [nick_saraev](https://www.instagram.com/reel/Da8ZthUPK98/)                       | Instagram      | 2026-07-18 |    3,042,474 |
+|   2 | [nnapier7](https://www.instagram.com/reel/Dbp7wv_CIO0/)                          | Instagram      | 2026-08-05 |    1,454,535 |
+|   3 | [Amidia AI & Tech](https://www.youtube.com/watch?v=NJ0TQ-pyMDY)                  | YouTube        | 2026-08-21 |    1,073,166 |
+|   4 | [Umair Alam Chaudhry](https://www.youtube.com/watch?v=l3WLKr56gQQ)               | YouTube        | 2026-07-26 |      785,126 |
+|   5 | [theopenstack](https://www.instagram.com/reel/DaSs65mMrHk/)                      | Instagram      | 2026-07-02 |      692,419 |
+|   6 | [migue.baena](https://www.tiktok.com/@migue.baena/video/7670919268216622358)     | TikTok         | 2026-08-06 |      685,788 |
+|   7 | [milesreevesai](https://www.tiktok.com/@milesreevesai/video/7667980059189366019) | TikTok         | 2026-07-29 |      620,400 |
+|   8 | [nikothetech](https://www.tiktok.com/@nikothetech/video/7671890769665477918)     | TikTok         | 2026-08-09 |      610,803 |
+|   9 | [Vaibhav Sisinty](https://www.youtube.com/watch?v=QucgvbO5gsM)                   | YouTube        | 2026-07-22 |      547,609 |
+|  10 | [Nick Automates](https://www.youtube.com/shorts/fZIBK_4fKq8)                     | YouTube Shorts | 2026-07-18 |      426,596 |
 
-Kanonične metrike na dan 2026-10-18: **1.976 edinstvenih videoposnetkov** · **20.220.289 znanih ogledov** (`v > 0`) · **1.210 kanalov/profilov po omrežjih**. Neobdelana nadzorna plošča vsebuje 1.976 vrstic (YouTube 1.352 = 740 dolgih videoposnetkov + 612 Shorts · TikTok 334 · Instagram 290); po normalizaciji na podlagi kanoničnega URL-ja, ki za vsak videoposnetek ohrani največje število ogledov, ni ostal noben dvojnik. Zbiranje podatkov iz YouTuba je zamrznjeno pri datumu 2026-10-13 (kvota API-ja je bila izčrpana od 14. do 18. 10.), zbiranje podatkov iz TikToka/Instagrama pa pri datumu 2026-09-02 (ni dobroimetja za zbiranje podatkov); 76 videoposnetkov še vedno nima podatka o številu ogledov.
+Naslovi in opisi ustvarjalcev so njihovi. Nekateri obljubljajo več, kot zagotavlja OmniRoute; kvote in pogoji ponudnikov določajo, kaj boste dejansko dobili.
 
-> 🎬 **Ste ustvarili videoposnetek o OmniRoute?** Odprite [zahtevek](https://github.com/diegosouzapw/OmniRoute/issues/new) ali [razpravo](https://github.com/diegosouzapw/OmniRoute/discussions) s povezavo — predstavili ga bomo tukaj.
+### Če želite številke
+
+| <img width="2000" height="0" alt=""> Platforma | Videoposnetki |   Znani ogledi |
+| ---------------------------------------------- | ------------: | -------------: |
+| YouTube                                        |         2,221 |     15,629,909 |
+| Instagram                                      |           613 |     17,481,636 |
+| TikTok                                         |           687 |     11,554,438 |
+| **Skupaj**                                     |     **3,521** | **44,665,983** |
+
+Posnetek stanja na dan 2026-12-04: **3,521 edinstvenih videoposnetkov** (YouTube 2,221 · TikTok 687 · Instagram 613), **44,665,983 znanih ogledov**, **2,129 kanalov in profilov**. Dvojniki so združeni glede na kanonični URL, pri čemer se ohrani najvišje število; videoposnetki, pri katerih število ogledov še ni znano, niso všteti. Časi zbiranja se med platformami razlikujejo.
+
+### Če ste ustvarili videoposnetek
+
+**Ste ustvarili videoposnetek o OmniRoute?** Odprite [zahtevek](https://github.com/cheaper-inference/OmniRoute/issues/new) ali [razpravo](https://github.com/cheaper-inference/OmniRoute/discussions) s povezavo in dodali ga bomo sem.
+
+<br/>
 
 <br/>
 
 <div align="center">
 
-# 📧 Skupnost in pomoč
+# Skupnost in pomoč
 
-> Vse na enem mestu — spremljajte vzdrževalca, klepetajte s skupnostjo ali odprite zahtevek.
+> Vse na enem mestu — sledite vzdrževalcu, klepetajte s skupnostjo ali odprite zahtevek.
 
-| Kanal                                           | Kje / kako                                                                                                           |
-| ----------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
-| 💼 **LinkedIn** — sledite vzdrževalcu           | [linkedin.com/in/diegosouzapw](https://www.linkedin.com/in/diegosouzapw/)                                            |
-| 🐙 **GitHub** — sledite za izdaje in nasvete    | [@diegosouzapw](https://github.com/diegosouzapw)                                                                     |
-| 💬 **Discord**                                  | [discord.gg/U47eFqAXCn](https://discord.gg/U47eFqAXCn)                                                               |
-| ✈️ **Telegram**                                 | [t.me/omnirouteOficial](https://t.me/omnirouteOficial)                                                               |
-| 🟢 **WhatsApp — 🌍 globalno**                   | [pridružite se skupini](https://chat.whatsapp.com/FvuCbrpZmQ6I85n2vW5QIC?s=cl&p=a&mlu=4)                             |
-| 🟢 **WhatsApp — 🇧🇷 Brazilija**                  | [pridružite se skupini](https://chat.whatsapp.com/KWgatljAjmbELQory59Oti?s=cl&p=a&mlu=4)                             |
-| 🌍 **Spletno mesto**                            | [omniroute.online](https://omniroute.online)                                                                         |
-| 🌍 **🌍 Skupnost StHub OmniRoute (brezplačno)** | [portal StHub](https://portal.sthub.com.br/communities/groups/st-hub/channels/Omniroute-World-8kRjmK)                |
-| 📦 **Izvorna koda**                             | [github.com/diegosouzapw/OmniRoute](https://github.com/diegosouzapw/OmniRoute)                                       |
-| 🐛 **Prijavite napako**                         | [odprite težavo](https://github.com/diegosouzapw/OmniRoute/issues) — priložite izpis ukaza `npm run system-info`     |
-| 🤝 **Prispevajte**                              | [CONTRIBUTING.md](CONTRIBUTING.md) · [Model vej in izdaj](docs/ops/BRANCHING_MODEL.md) · izberite `good first issue` |
-| 💚 **Podprite projekt**                         | [Načini podpore ↑](#-support-omniroute) · [GitHub Sponsors](https://github.com/sponsors/diegosouzapw)                |
+| Kanal                                           | Kje / kako                                                                                                                      |
+| ----------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| 💼 **LinkedIn** — sledite vzdrževalcu           | [linkedin.com/in/diegosouzapw](https://www.linkedin.com/in/diegosouzapw/)                                                       |
+| 🐙 **GitHub** — sledite za izdaje in nasvete    | [@diegosouzapw](https://github.com/diegosouzapw)                                                                                |
+| 💬 **Discord**                                  | [discord.gg/U47eFqAXCn](https://discord.gg/U47eFqAXCn)                                                                          |
+| ✈️ **Telegram**                                 | [t.me/omnirouteOficial](https://t.me/omnirouteOficial)                                                                          |
+| 🟢 **WhatsApp — 🌍 Globalno**                   | [pridružite se skupini](https://chat.whatsapp.com/FvuCbrpZmQ6I85n2vW5QIC?s=cl&p=a&mlu=4)                                        |
+| 🟢 **WhatsApp — 🇧🇷 Brazilija**                  | [vstopite v skupino](https://chat.whatsapp.com/KWgatljAjmbELQory59Oti?s=cl&p=a&mlu=4)                                           |
+| 🌍 **Spletno mesto**                            | [omniroute.online](https://omniroute.online)                                                                                    |
+| 🌍 **🌍StHub OmniRoute Community (brezplačno)** | [portal sthub](https://portal.sthub.com.br/communities/groups/st-hub/channels/Omniroute-World-8kRjmK)                           |
+| 📦 **Izvorna koda**                             | [github.com/cheaper-inference/OmniRoute](https://github.com/cheaper-inference/OmniRoute)                                        |
+| 🐛 **Prijavite napako**                         | [odprite zahtevek](https://github.com/cheaper-inference/OmniRoute/issues) — priložite izhod ukaza `npm run system-info`         |
+| 🤝 **Sodelujte**                                | [CONTRIBUTING.md](CONTRIBUTING.md) · [Model razvejanja in izdajanja](docs/ops/BRANCHING_MODEL.md) · izberite `good first issue` |
+| 💚 **Podprite projekt**                         | [Načini podpore ↑](#-support-omniroute) · [GitHub Sponsors](https://github.com/sponsors/diegosouzapw)                           |
 
 </div>
 
 ---
 
 <br/>
-<div align="center">
+<br/>
 
-## 🛠️ Tehnološki sklad
+## Tehnološki sklad
 
-</div>
+S čim je zgrajen OmniRoute, kot je navedeno v [`package.json`](package.json) na `release/v3.8.55`.
 
 <table>
   <tr><th align="left">Plast</th><th align="left">Tehnologija</th></tr>
-  <tr><td nowrap><b>Izvajalno okolje</b></td><td>Node.js 22.x / 24.x LTS — <code>&gt;=22.22.2 &lt;23 || &gt;=24.0.0 &lt;27</code></td></tr>
-  <tr><td nowrap><b>Jezik</b></td><td>TypeScript 6.0 — <b>100 % TypeScript</b> v <code>src/</code> in <code>open-sse/</code> (brez <code>any</code> v jedru od različice v2.0)</td></tr>
-  <tr><td nowrap><b>Ogrodje</b></td><td>Next.js 16 + React 19 + Tailwind CSS 4</td></tr>
-  <tr><td nowrap><b>Podatkovna baza</b></td><td>better-sqlite3 (SQLite, beleženje WAL) + LowDB (podedovani JSON) — 147 domenskih modulov, 209 migracij</td></tr>
-  <tr><td nowrap><b>Pomnilnik</b></td><td>SQLite FTS5 polnobesedilno iskanje + int8-kvantizirane vektorske vdelave, tipizirano propadanje</td></tr>
-  <tr><td nowrap><b>Sheme</b></td><td>Zod 4 — preverjanje veljavnosti V/I orodij MCP + pogodbe API</td></tr>
-  <tr><td nowrap><b>Protokoli</b></td><td>MCP (stdio / HTTP / SSE) + A2A v0.3 (JSON-RPC 2.0 + SSE)</td></tr>
-  <tr><td nowrap><b>Pretakanje</b></td><td>Server-Sent Events (SSE) + most WebSocket (<code>/v1/ws</code>)</td></tr>
-  <tr><td nowrap><b>Stiskanje</b></td><td>12-motorni cevovod — RTK, Caveman, LLMLingua-2 (MobileBERT ONNX), GCF, OmniGlyph</td></tr>
-  <tr><td nowrap><b>Avtentikacija in varnost</b></td><td>OAuth 2.0 (PKCE) + JWT + ključi API + avtentikacija MCP z obsegi · AES-256-GCM v mirovanju · DOMPurify</td></tr>
-  <tr><td nowrap><b>Prikritost</b></td><td>wreq-js — posnemanje TLS prstnih odtisov JA3 / JA4, 3-nivojski proxy</td></tr>
-  <tr><td nowrap><b>Odpornost</b></td><td>prekinjevalec tokokroga, eksponentni backoff, zaščita pred učinkom thundering herd, samozdravljenje z auto-combo</td></tr>
+  <tr><td nowrap><b>Izvajalno okolje</b></td><td>Node.js <code>&gt;=22.22.2 &lt;23 || &gt;=24.0.0 &lt;27</code> (22.x od 22.22.2 naprej in 24.x do 26.x). Bun 1.4.2 je zaklenjen samo za izvajanje nekaj gradbenih skript in pot združljivosti z najboljšim možnim prizadevanjem; ni podprto izvajalno okolje</td></tr>
+  <tr><td nowrap><b>Jezik</b></td><td>TypeScript 6 za aplikacijo in pretočni mehanizem (<code>src/</code> in <code>open-sse/</code>); CLI <code>omniroute</code> v <code>bin/</code> je JavaScript z moduli ES</td></tr>
+  <tr><td nowrap><b>Ogrodje</b></td><td>Next.js 16 + React 19 + Tailwind CSS 4 z vključenim Keak CI UI Kit (<code>packages/ui-kit</code>)</td></tr>
+  <tr><td nowrap><b>Podatkovna zbirka</b></td><td>SQLite z beleženjem WAL prek better-sqlite3 in verigo nadomestnih gonilnikov — 178 modulov v <code>src/lib/db/</code>, 271 migracij</td></tr>
+  <tr><td nowrap><b>Pomnilnik</b></td><td>SQLite FTS5 za iskanje po celotnem besedilu + vektorske vstavitve s kvantizacijo int8 in tipiziranim upadanjem; izbirni Qdrant</td></tr>
+  <tr><td nowrap><b>Sheme</b></td><td>Zod 4 — pogodbe API in preverjanje vhodnih/izhodnih podatkov orodij MCP</td></tr>
+  <tr><td nowrap><b>Protokoli</b></td><td>MCP (stdio / SSE / Streamable HTTP, 110 orodij) + A2A v0.3 (JSON-RPC 2.0 + SSE) z združljivostjo odjemalca A2A v1.0</td></tr>
+  <tr><td nowrap><b>Pretočno izvajanje</b></td><td>Server-Sent Events (SSE) + most WebSocket (<code>/v1/ws</code>)</td></tr>
+  <tr><td nowrap><b>Stiskanje</b></td><td>15 vgrajenih mehanizmov, vključno z RTK, Caveman, LLMLingua-2 (ONNX, privzeto TinyBERT), headroom in OmniGlyph</td></tr>
+  <tr><td nowrap><b>Preverjanje pristnosti &amp; varnost</b></td><td>OAuth 2.0 (PKCE) + JWT + ključi API + omejeno preverjanje pristnosti MCP · izbirni Entra ID, OIDC in prijava TOTP · AES-256-GCM v mirovanju · DOMPurify</td></tr>
+  <tr><td nowrap><b>Prikritost</b></td><td>wreq-js — posnemanje prstnega odtisa TLS JA3 / JA4, 3-stopenjski posredniški strežnik</td></tr>
+  <tr><td nowrap><b>Odpornost</b></td><td>Odklopnik ponudnika, ohlajanje povezave, zaklepanje modela, eksponentno povratno čakanje, prilagodljiv sprejem</td></tr>
   <tr><td nowrap><b>Beleženje</b></td><td>pino — strukturirani dnevniki JSON s kontekstom zahteve</td></tr>
-  <tr><td nowrap><b>Testiranje</b></td><td>Node.js test runner + Vitest — <b>56.000+ statičnih deklaracij testov</b> v 7.800+ spremljanih testnih datotekah (enotski, integracijski, E2E, varnostni, ekosistemski)</td></tr>
-  <tr><td nowrap><b>Platforme</b></td><td>Namizje (Electron) · Android (Termux) · PWA (kateri koli brskalnik)</td></tr>
-  <tr><td nowrap><b>CI/CD</b></td><td>GitHub Actions — samodejna objava na npm + Docker Hub ob izdaji</td></tr>
-  <tr><td nowrap><b>Povezave</b></td><td><a href="https://omniroute.online">Spletno mesto</a> · <a href="https://www.npmjs.com/package/omniroute">npm</a> · <a href="https://hub.docker.com/r/diegosouzapw/omniroute">Docker Hub</a></td></tr>
-</table>
-
-<div align="center">
-
-<br/>
-
-## 📖 Dokumentacija
-
-</div>
-
-### 📘 Začetek uporabe
-
-<table>
-  <tr><th align="left">Dokument</th><th align="left">Opis</th></tr>
-  <tr><td nowrap><b><a href="docs/guides/USER_GUIDE.md">Uporabniški priročnik</a></b></td><td>Ponudniki, kombinacije, integracija s CLI-jem, uvajanje</td></tr>
-  <tr><td nowrap><b><a href="docs/guides/SETUP_GUIDE.md">Priročnik za nastavitev</a></b></td><td>Vsi načini namestitve, konfiguracije orodij CLI, nastavitev protokolov, prilagajanje časovnih omejitev</td></tr>
-  <tr><td nowrap><b><a href="docs/reference/CLI-TOOLS.md">Priročnik za orodja CLI</a></b></td><td>Nastavitev posameznih orodij Claude Code, Codex, Cursor, Cline, OpenClaw, Kilo in Copilot</td></tr>
-  <tr><td nowrap><b><a href="docs/guides/REMOTE-MODE.md">Oddaljeni način</a></b></td><td>Upravljajte oddaljeni OmniRoute (VPS) prek CLI-ja na svojem prenosniku z dostopnimi žetoni z omejenim obsegom</td></tr>
-  <tr><td nowrap><b><a href="docs/guides/CLAUDE-CODE-CONFIGURATION.md">Konfiguracija za Claude Code</a></b></td><td>Usmerite Claude Code v OmniRoute (lokalni/oddaljeni) z ukazom <code>launch</code> in profili za posamezne modele</td></tr>
-  <tr><td nowrap><b><a href="README.md#-quick-start">Hiter začetek</a></b></td><td>Namestitev v 3 korakih → povezava → konfiguracija</td></tr>
-</table>
-
-### 🔧 Upravljanje in uvajanje
-
-<table>
-  <tr><th align="left">Dokument</th><th align="left">Opis</th></tr>
-  <tr><td nowrap><b><a href="docs/guides/DOCKER_GUIDE.md">Priročnik za Docker</a></b></td><td>Docker run, profili Compose, Caddy HTTPS, tuneli, oznake slik</td></tr>
-  <tr><td nowrap><b><a href="contrib/podman/README.md">Priročnik za Podman</a></b></td><td>Integracija Quadlet s systemd, podman-compose, SELinux</td></tr>
-  <tr><td nowrap><b><a href="docs/ops/VM_DEPLOYMENT_GUIDE.md">Uvajanje v navidezni stroj</a></b></td><td>Celovit priročnik: nastavitev navideznega stroja, nginx in Cloudflare</td></tr>
-  <tr><td nowrap><b><a href="docs/ops/FLY_IO_DEPLOYMENT_GUIDE.md">Uvajanje v Fly.io</a></b></td><td>Uvedba v Fly.io s trajnim shranjevanjem</td></tr>
-  <tr><td nowrap><b><a href="docs/guides/TERMUX_GUIDE.md">Priročnik za Termux</a></b></td><td>Zagon OmniRoute v sistemu Android prek aplikacije Termux</td></tr>
-  <tr><td nowrap><b><a href="docs/guides/PWA_GUIDE.md">Priročnik za PWA</a></b></td><td>Namestitev progresivne spletne aplikacije, predpomnjenje, arhitektura</td></tr>
-  <tr><td nowrap><b><a href="docs/guides/UNINSTALL.md">Priročnik za odstranitev</a></b></td><td>Čista odstranitev za vse načine namestitve</td></tr>
-  <tr><td nowrap><b><a href="docs/reference/ENVIRONMENT.md">Konfiguracija okolja</a></b></td><td>Celoten seznam spremenljivk <code>.env</code> in referenc</td></tr>
-</table>
-
-### 🧠 Funkcionalnosti in arhitektura
-
-<table>
-  <tr><th align="left">Dokument</th><th align="left">Opis</th></tr>
-  <tr><td nowrap><b><a href="docs/architecture/ARCHITECTURE.md">Arhitektura</a></b></td><td>Sistemska arhitektura, pretok podatkov in notranje delovanje</td></tr>
-  <tr><td nowrap><b><a href="docs/compression/COMPRESSION_GUIDE.md">Priročnik za stiskanje</a></b></td><td>Cevovod s 7 možnostmi: off / lite / standard / aggressive / ultra / RTK / stacked</td></tr>
-  <tr><td nowrap><b><a href="docs/compression/RTK_COMPRESSION.md">Stiskanje RTK</a></b></td><td>Stiskanje izhodnih podatkov ukazov, filtri, zaupanje, preverjanje, obnovitev neobdelanega izhoda</td></tr>
-  <tr><td nowrap><b><a href="docs/compression/COMPRESSION_ENGINES.md">Mehanizmi za stiskanje</a></b></td><td>Caveman, RTK, zloženi cevovodi, nadzorna plošča ter vmesniki API in MCP</td></tr>
-  <tr><td nowrap><b><a href="docs/compression/COMPRESSION_RULES_FORMAT.md">Oblika pravil za stiskanje</a></b></td><td>Sheme paketov pravil JSON za filtre Caveman in RTK</td></tr>
-  <tr><td nowrap><b><a href="docs/compression/COMPRESSION_LANGUAGE_PACKS.md">Jezikovni paketi za stiskanje</a></b></td><td>Zaznavanje jezika in priprava paketov pravil Caveman</td></tr>
-  <tr><td nowrap><b><a href="docs/architecture/RESILIENCE_GUIDE.md">Priročnik za odpornost</a></b></td><td>Odklopniki, obdobja mirovanja, čakalna vrsta, preprečevanje nenadnih množičnih zahtev, prikrivanje TLS</td></tr>
-  <tr><td nowrap><b><a href="docs/routing/AUTO-COMBO.md">Mehanizem Auto-Combo</a></b></td><td>Ocenjevanje s 16 dejavniki, paketi načinov, samodejno obnavljanje</td></tr>
-  <tr><td nowrap><b><a href="docs/ops/PROXY_GUIDE.md">Priročnik za posredniški strežnik</a></b></td><td>Tristopenjski sistem posredniških strežnikov, tržnica 1proxy, operacije CRUD za register</td></tr>
-  <tr><td nowrap><b><a href="docs/reference/FREE_TIERS.md">Brezplačne ravni</a></b></td><td>Združen imenik: 34 dokumentiranih ponavljajočih se skupin / 471 katalogiziranih vnosov brezplačne ravni</td></tr>
-  <tr><td nowrap><b><a href="docs/guides/FEATURES.md">Galerija funkcionalnosti</a></b></td><td>Vizualni ogled nadzorne plošče s posnetki zaslona</td></tr>
-  <tr><td nowrap><b><a href="docs/architecture/CODEBASE_DOCUMENTATION.md">Dokumentacija kodne zbirke</a></b></td><td>Začetnikom prijazen vodeni pregled kodne zbirke</td></tr>
-</table>
-
-### 🤖 Protokoli in API-ji
-
-<table>
-  <tr><th align="left">Dokument</th><th align="left">Opis</th></tr>
-  <tr><td nowrap><b><a href="docs/reference/API_REFERENCE.md">Referenca API-ja</a></b></td><td>Vse končne točke s primeri</td></tr>
-  <tr><td nowrap><b><a href="docs/openapi.yaml">Specifikacija OpenAPI</a></b></td><td>Specifikacija OpenAPI 3.0</td></tr>
-  <tr><td nowrap><b><a href="open-sse/mcp-server/README.md">Strežnik MCP</a></b></td><td>110 orodij MCP, konfiguracije IDE, odjemalci Python/TS/Go</td></tr>
-  <tr><td nowrap><b><a href="docs/frameworks/MCP-SERVER.md">Priročnik za strežnik MCP</a></b></td><td>Namestitev MCP, prenosi in referenca orodij</td></tr>
-  <tr><td nowrap><b><a href="src/lib/a2a/README.md">Strežnik A2A</a></b></td><td>Protokol JSON-RPC 2.0, veščine, pretočno prenašanje, upravljanje opravil</td></tr>
-  <tr><td nowrap><b><a href="docs/frameworks/A2A-SERVER.md">Priročnik za strežnik A2A</a></b></td><td>Kartica agenta A2A, opravila, veščine in pretočno prenašanje</td></tr>
-</table>
-
-### 📋 Projekt in kakovost
-
-<table>
-  <tr><th align="left">Dokument</th><th align="left">Opis</th></tr>
-  <tr><td nowrap><b><a href="CONTRIBUTING.md">Prispevanje</a></b></td><td>Nastavitev razvojnega okolja in smernice</td></tr>
-  <tr><td nowrap><b><a href="docs/ops/BRANCHING_MODEL.md">Model razvejanja in izdaj</a></b></td><td>Kam so usmerjeni PR-ji (<code>release/*</code>) ter kaj pomenijo <code>main</code> in oznake</td></tr>
-  <tr><td nowrap><b><a href="CHANGELOG.md">Dnevnik sprememb</a></b></td><td>Celotna zgodovina izdaj po različicah</td></tr>
-  <tr><td nowrap><b><a href="SECURITY.md">Varnostna politika</a></b></td><td>Prijavljanje ranljivosti in varnostne prakse</td></tr>
-  <tr><td nowrap><b><a href="docs/guides/I18N.md">Vodnik za i18n</a></b></td><td>Podpora za 67 jezikov, potek prevajanja in RTL</td></tr>
-  <tr><td nowrap><b><a href="docs/ops/RELEASE_CHECKLIST.md">Kontrolni seznam za izdajo</a></b></td><td>Koraki preverjanja pred izdajo</td></tr>
-  <tr><td nowrap><b><a href="docs/ops/COVERAGE_PLAN.md">Načrt pokritosti</a></b></td><td>Strategija pokritosti s testi za več kot 56,000 statičnih deklaracij testov v več kot 7,800 spremljanih testnih datotekah</td></tr>
+  <tr><td nowrap><b>Preizkušanje</b></td><td>Testni izvajalnik Node.js + Vitest + Playwright — več kot 9.500 testnih datotek v <code>tests/</code> (enotski, integracijski, E2E, varnostni, ekosistemski testi)</td></tr>
+  <tr><td nowrap><b>Platforme</b></td><td>npm (Windows / macOS / Linux) · Docker (linux/amd64, linux/arm64) · Kubernetes (Kustomize + Helm) · Namizje (Electron) · Android (Termux) · PWA</td></tr>
+  <tr><td nowrap><b>CI/CD</b></td><td>GitHub Actions — objava npm prek zaupanja vrednega objavljanja (OIDC) in slike Docker Hub ob izdaji</td></tr>
+  <tr><td nowrap><b>Povezave</b></td><td><a href="https://omniroute.online">Spletno mesto</a> · <a href="https://www.npmjs.com/package/omniroute">npm</a> · <a href="https://hub.docker.com/r/cheaperinference/omniroute">Docker Hub</a></td></tr>
 </table>
 
 <br/>
 
+## Dokumentacija
+
+Vsaka datoteka Markdown v imeniku [`docs/`](docs/) zunaj prevodov je navedena spodaj, skupaj z dokumenti, ki se nahajajo drugje v repozitoriju (vodnik za prispevke, dnevnik sprememb, datoteke README paketov in datoteka OpenAPI). Iskalni indeks je [`docs/README.md`](docs/README.md). Prevodi v 66 jezikov so v imeniku [`docs/i18n/`](docs/i18n/README.md).
+
+| Če …                                                    | <img width="2000" height="0" alt=""> Najprej preberite       | Nato prebrskajte                   |
+| ------------------------------------------------------- | ------------------------------------------------------------ | ---------------------------------- |
+| ste novi v OmniRoute                                    | [Indeks dokumentacije](docs/README.md)                       | [13 dokumentov](#docs-start)       |
+| nameščate ali upravljate strežnik                       | [Vodnik za Docker](docs/guides/DOCKER_GUIDE.md)              | [24 dokumentov](#docs-deploy)      |
+| želite nadzorovati usmerjanje zahtev                    | [Mehanizem Auto-Combo](docs/routing/AUTO-COMBO.md)           | [20 dokumentov](#docs-routing)     |
+| želite spremljati porabo in kvoto                       | [Sledenje stroškom in porabi](docs/guides/COST_TRACKING.md)  | [10 dokumentov](#docs-usage)       |
+| povezujete določenega ponudnika                         | [Referenca ponudnikov](docs/reference/PROVIDER_REFERENCE.md) | [33 dokumentov](#docs-providers)   |
+| želite shraniti žetone ali dodati kontekst              | [Vodnik za stiskanje](docs/compression/COMPRESSION_GUIDE.md) | [11 dokumentov](#docs-compression) |
+| uporabljate orodje za programiranje ali CLI omniroute   | [Integracije CLI](docs/guides/CLI-INTEGRATIONS.md)           | [17 dokumentov](#docs-cli)         |
+| razvijate na podlagi API-ja                             | [Referenca API-ja](docs/reference/API_REFERENCE.md)          | [17 dokumentov](#docs-api)         |
+| želite razširiti OmniRoute ali spremljati njegov promet | [Tržnica vtičnikov](docs/frameworks/PLUGIN_MARKETPLACE.md)   | [16 dokumentov](#docs-extend)      |
+| usmerjate promet navzgor prek posredniških strežnikov   | [Vodnik za posredniške strežnike](docs/ops/PROXY_GUIDE.md)   | [6 dokumentov](#docs-network)      |
+| pregledujete varnost                                    | [Varnostna politika](SECURITY.md)                            | [17 dokumentov](#docs-security)    |
+| želite razumeti kodo                                    | [Arhitektura](docs/architecture/ARCHITECTURE.md)             | [10 dokumentov](#docs-internals)   |
+| želite prispevati                                       | [Prispevanje](CONTRIBUTING.md)                               | [25 dokumentov](#docs-project)     |
+| iščete opombe o sredstvih                               | [Ikone zastav](docs/assets/flags/README.md)                  | [1 dokument](#docs-records)        |
+
+<a id="docs-start"></a>
+
+### Če ste novi v OmniRoute
+
+Namestite, povežite prvega ponudnika in spoznajte nadzorno ploščo. Tema: **Uvod**.
+
+| Dokument                                                                   | <img width="2000" height="0" alt=""> Na katero vprašanje odgovarja                                    | Datoteka                                   |
+| -------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- | ------------------------------------------ |
+| [Indeks dokumentacije](docs/README.md)                                     | Indeks celotnega nabora dokumentacije, po katerem lahko krmarite in ki je razvrščen glede na namen    | `docs/README.md`                           |
+| [Vodnik za hiter začetek](docs/getting-started/QUICK-START.md)             | Namestite, povežite ustreznega ponudnika in usmerite svoj IDE v OmniRoute                             | `docs/getting-started/QUICK-START.md`      |
+| [Vodnik za ponudnike](docs/getting-started/PROVIDERS-GUIDE.md)             | Kaj je ponudnik in kako povezati modele umetne inteligence z OmniRoute                                | `docs/getting-started/PROVIDERS-GUIDE.md`  |
+| [Vodnik po brezplačnih paketih](docs/getting-started/FREE-TIERS-GUIDE.md)  | Kako deluje brezplačni dostop ponudnikov in kako ga odgovorno kombinirati                             | `docs/getting-started/FREE-TIERS-GUIDE.md` |
+| [Vodnik za Auto-Combo](docs/getting-started/AUTO-COMBO-GUIDE.md)           | Uvod za začetnike v prepuščanje izbire modela za posamezno zahtevo OmniRoute                          | `docs/getting-started/AUTO-COMBO-GUIDE.md` |
+| [Spletni ponudniki s piškotki](docs/getting-started/WEB-COOKIE-GUIDE.md)   | Uporabljajte storitev umetne inteligence prek obstoječe seje brskalnika namesto ključa API            | `docs/getting-started/WEB-COOKIE-GUIDE.md` |
+| [Vodnik za samostojno gostovanje](docs/getting-started/SELF_HOST_GUIDE.md) | Namestitev z Docker Compose v petih minutah na lastnem strežniku                                      | `docs/getting-started/SELF_HOST_GUIDE.md`  |
+| [Uporabniški vodnik](docs/guides/USER_GUIDE.md)                            | Ponudniki, kombinacije, integracija CLI in namestitev                                                 | `docs/guides/USER_GUIDE.md`                |
+| [Vodnik za nastavitev](docs/guides/SETUP_GUIDE.md)                         | Vsi načini namestitve, konfiguracija orodja CLI, nastavitev MCP/A2A in prilagajanje časovnih omejitev | `docs/guides/SETUP_GUIDE.md`               |
+| [Galerija funkcij](docs/guides/FEATURES.md)                                | Vizualni ogled vsakega razdelka nadzorne plošče                                                       | `docs/guides/FEATURES.md`                  |
+| [Paketi](docs/guides/TIERS.md)                                             | Kako so ponudniki za namene usmerjanja razvrščeni v tri ekonomske pakete                              | `docs/guides/TIERS.md`                     |
+| [Odpravljanje težav](docs/guides/TROUBLESHOOTING.md)                       | Pogoste težave in njihove rešitve, vključno z opozorili pri namestitvi                                | `docs/guides/TROUBLESHOOTING.md`           |
+| [Vodnik za odstranitev](docs/guides/UNINSTALL.md)                          | Čista odstranitev za vsak način namestitve                                                            | `docs/guides/UNINSTALL.md`                 |
+
+<a id="docs-deploy"></a>
+
+### Če nameščate ali upravljate strežnik
+
+Zaženite OmniRoute na prenosniku, VPS-u, vsebniški platformi ali telefonu in ga konfigurirajte. Tema: **Namestitev, uvedba in konfiguracija**.
+
+| <img width="2000" height="0" alt=""> Dokument                            | Na katero vprašanje odgovarja                                                | Datoteka                                  |
+| ------------------------------------------------------------------------ | ---------------------------------------------------------------------------- | ----------------------------------------- |
+| [Vodnik za Docker](docs/guides/DOCKER_GUIDE.md)                          | Zagon Dockerja, profili Compose, HTTPS s Caddyjem, tuneli in oznake slik     | `docs/guides/DOCKER_GUIDE.md`             |
+| [Vodnik za Podman](contrib/podman/README.md)                             | Podman compose in integracija Quadlet s systemd, opombe o SELinuxu           | `contrib/podman/README.md`                |
+| [Paket za brezglavi Linux VPS](contrib/vps/README.md)                    | Zagon objavljene strežniške slike na Linux VPS-u brez namiznega okolja       | `contrib/vps/README.md`                   |
+| [Pomožna orodja za Windows](contrib/windows/README.md)                   | Skripte za zagon OmniRoute z dvoklikom iz izvornega repozitorija za Windows  | `contrib/windows/README.md`               |
+| [Uvedba navideznega stroja](docs/ops/VM_DEPLOYMENT_GUIDE.md)             | Uvedba z navideznim strojem, nginxom in Cloudflare, od začetka do konca      | `docs/ops/VM_DEPLOYMENT_GUIDE.md`         |
+| [Uvedba na Fly.io](docs/ops/FLY_IO_DEPLOYMENT_GUIDE.md)                  | Uvedba na Fly.io z obstojnim shranjevanjem                                   | `docs/ops/FLY_IO_DEPLOYMENT_GUIDE.md`     |
+| [Uvedba v Kubernetes](docs/ops/KUBERNETES_DEPLOYMENT_GUIDE.md)           | Plasti Kustomize za k3s in k8s ter graf Helm                                 | `docs/ops/KUBERNETES_DEPLOYMENT_GUIDE.md` |
+| [Brezglavi način](docs/guides/HEADLESS.md)                               | Zagon samo posrednika `/v1/*` brez nadzorne plošče                           | `docs/guides/HEADLESS.md`                 |
+| [Namizni vodnik za Electron](docs/guides/ELECTRON_GUIDE.md)              | Namizna aplikacija za Windows, macOS in Linux                                | `docs/guides/ELECTRON_GUIDE.md`           |
+| [Izvorna koda aplikacije Electron](electron/README.md)                   | Kako je namizni ovoj zgrajen in zapakiran                                    | `electron/README.md`                      |
+| [Vodnik za Termux](docs/guides/TERMUX_GUIDE.md)                          | Zagon OmniRoute kot brezglavega strežnika v sistemu Android                  | `docs/guides/TERMUX_GUIDE.md`             |
+| [Vodnik za PWA](docs/guides/PWA_GUIDE.md)                                | Namestitev nadzorne plošče kot progresivne spletne aplikacije                | `docs/guides/PWA_GUIDE.md`                |
+| [Lokalni Ollama + Docker](docs/guides/LOCAL_OLLAMA_DOCKER.md)            | OmniRoute v Dockerju z Ollamo, ki se izvaja na gostitelju                    | `docs/guides/LOCAL_OLLAMA_DOCKER.md`      |
+| [Docker Model Runner](docs/guides/DOCKER_MODEL_RUNNER.md)                | Uporaba Docker Model Runnerja kot lokalnega ponudnika                        | `docs/guides/DOCKER_MODEL_RUNNER.md`      |
+| [Vsebnik za prijavo v brskalniku](docker/vnc-browser/README.md)          | Izoliran brskalnik za ponudnike, ki potrebujejo interaktivno spletno prijavo | `docker/vnc-browser/README.md`            |
+| [Oddaljeni način](docs/guides/REMOTE-MODE.md)                            | Upravljanje oddaljenega OmniRoute iz CLI-ja na prenosniku z omejenimi žetoni | `docs/guides/REMOTE-MODE.md`              |
+| [Vodnik za tunele](docs/ops/TUNNELS_GUIDE.md)                            | Javno izpostavljanje lokalnega strežnika prek tunelov                        | `docs/ops/TUNNELS_GUIDE.md`               |
+| [Produkcijska konfiguracija Redisa](docs/ops/REDIS_PRODUCTION_CONFIG.md) | Izbirni Redis za predpomnilnike, afiniteto in nastavitve z več instancami    | `docs/ops/REDIS_PRODUCTION_CONFIG.md`     |
+| [Vodnik po podatkovni zbirki](docs/ops/DATABASE_GUIDE.md)                | Shema, migracije in operacije podatkovne zbirke                              | `docs/ops/DATABASE_GUIDE.md`              |
+| [Izvajalno okolje SQLite](docs/ops/SQLITE_RUNTIME.md)                    | Kako se gonilnik SQLite razreši ob zagonu                                    | `docs/ops/SQLITE_RUNTIME.md`              |
+| [Spremenljivke okolja](docs/reference/ENVIRONMENT.md)                    | Vse spremenljivke `.env` in njihove privzete vrednosti                       | `docs/reference/ENVIRONMENT.md`           |
+| [Zastavice funkcij](docs/reference/FEATURE_FLAGS.md)                     | Preklopi izvajalnega okolja in kako jih spremeniti                           | `docs/reference/FEATURE_FLAGS.md`         |
+| [Preverjanje pristnosti za upravljanje](docs/guides/MANAGEMENT-AUTH.md)  | Štiri družine poverilnic, ki lahko avtorizirajo upravljavske poti            | `docs/guides/MANAGEMENT-AUTH.md`          |
+| [Vodnik za i18n](docs/guides/I18N.md)                                    | Podpora za 67 jezikov, potek prevajanja in RTL                               | `docs/guides/I18N.md`                     |
+
+<a id="docs-routing"></a>
+
+### Če želite nadzorovati usmerjanje zahtev
+
+Kombinacije, strategije, nadomestne možnosti in trije mehanizmi odpornosti. Tema: **Usmerjanje, kombinacije in odpornost**.
+
+| <img width="2000" height="0" alt=""> Dokument                                          | Na katera vprašanja odgovarja                                                  | Datoteka                                        |
+| -------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------ | ----------------------------------------------- |
+| [Mehanizem Auto-Combo](docs/routing/AUTO-COMBO.md)                                     | Dejavniki ocenjevanja, strategije, paketi načinov in samozdravljenje           | `docs/routing/AUTO-COMBO.md`                    |
+| [Usmerjanje najprej prek naročnine](docs/routing/SUBSCRIPTION_LADDER.md)               | Prednost povezavam, vključenim v paket, pred plačljivimi                       | `docs/routing/SUBSCRIPTION_LADDER.md`           |
+| [STRICT_ZERO_COST](docs/routing/STRICT_ZERO_COST.md)                                   | Zavrne vsak cilj, za katerega ni mogoče preveriti, da je brezplačen            | `docs/routing/STRICT_ZERO_COST.md`              |
+| [Mehanizem za deljenje kvote](docs/routing/QUOTA_SHARE.md)                             | Razdeli časovno omejeno kvoto skupnega računa med ključe                       | `docs/routing/QUOTA_SHARE.md`                   |
+| [Prednost povezave API-key](docs/routing/API_KEY_CONNECTION_PREFERENCE.md)             | Vsak projekt usmeri v lasten primarni račun z nadomestno možnostjo             | `docs/routing/API_KEY_CONNECTION_PREFERENCE.md` |
+| [Seznam dovoljenih/zavrnjenih modelov](docs/routing/MODEL_EXPOSURE_LIST.md)            | Določi, katere modele oglašuje `/v1/models`                                    | `docs/routing/MODEL_EXPOSURE_LIST.md`           |
+| [Inteligenca modelov](docs/routing/MODEL_INTELLIGENCE.md)                              | Kakovostni signal ELO iz množice, ki se uporablja pri usmerjanju               | `docs/routing/MODEL_INTELLIGENCE.md`            |
+| [Usmerjanje razmišljanja](docs/routing/REASONING_ROUTING.md)                           | Pravila za usmerjanje glede na potrebe po razmišljanju                         | `docs/routing/REASONING_ROUTING.md`             |
+| [Ponovitev razmišljanja](docs/routing/REASONING_REPLAY.md)                             | Ponovi vsebino razmišljanja ponudnikom, ki jo zahtevajo pri nadaljnjih obratih | `docs/routing/REASONING_REPLAY.md`              |
+| [Deterministično usmerjanje](docs/routing/DETERMINISTIC_ROUTING.md)                    | Deterministične strategije za vstopno točko z lastnim gostovanjem              | `docs/routing/DETERMINISTIC_ROUTING.md`         |
+| [Vstopna točka OpenAI z lastnim gostovanjem](docs/routing/SELF_HOSTED_OPENAI_ENTRY.md) | Usmeri `/v1/chat/completions` v vaše lastne strežnike, združljive z OpenAI     | `docs/routing/SELF_HOSTED_OPENAI_ENTRY.md`      |
+| [Veljavni prazni obrati](docs/routing/EMPTY_TURNS.md)                                  | Kako se ohranijo obrati pomočnika brez vidnega besedila                        | `docs/routing/EMPTY_TURNS.md`                   |
+| [Način Chaos](docs/guides/CHAOS-MODE.md)                                               | Eno opravilo hkrati pošlje več ponudnikom                                      | `docs/guides/CHAOS-MODE.md`                     |
+| [Proračun razmišljanja](docs/guides/THINKING_BUDGET.md)                                | Na poti do ponudnikov prepiše parametre razmišljanja in sklepanja odjemalca    | `docs/guides/THINKING_BUDGET.md`                |
+| [Vodnik po odpornosti](docs/architecture/RESILIENCE_GUIDE.md)                          | Odklopnik, ohlajanje povezav in blokada modelov                                | `docs/architecture/RESILIENCE_GUIDE.md`         |
+| [Prilagodljivo usmerjanje](docs/architecture/ADAPTIVE_ROUTING.md)                      | Dogodki usmerjanja, povratne informacije o kakovosti in razložljivost          | `docs/architecture/ADAPTIVE_ROUTING.md`         |
+| [Dostopne steze](docs/architecture/admission-lanes.md)                                 | Oba sistema stez, kaj nadzoruje vsakega od njiju in kam poročata               | `docs/architecture/admission-lanes.md`          |
+| [Pravilnik usmerjanja](docs/OMNIROUTE_ROUTING_POLICY.md)                               | Vrstni red uporabe pravil za dodeljevanje, stanje, kvoto in zakasnitev         | `docs/OMNIROUTE_ROUTING_POLICY.md`              |
+| [Preklop ponudnika](docs/OMNIROUTE_PROVIDER_FAILOVER.md)                               | Kako se napake razvrstijo pred odločitvami o ponovnem poskusu                  | `docs/OMNIROUTE_PROVIDER_FAILOVER.md`           |
+| [Predaja dodelitve](docs/OMNIROUTE_ALLOCATION_HANDOFF.md)                              | Dodelitev v primerjavi s kvoto ponudnika                                       | `docs/OMNIROUTE_ALLOCATION_HANDOFF.md`          |
+
+<a id="docs-usage"></a>
+
+### Če želite spremljati porabo in kvoto
+
+Ocena stroškov, spremljanje kvote, proračuni ekip in podatki o brezplačnih paketih. Tema: **Poraba, kvota in stroški**.
+
+| <img width="2000" height="0" alt=""> Dokument                                     | Na kaj odgovarja                                                              | Datoteka                                   |
+| --------------------------------------------------------------------------------- | ----------------------------------------------------------------------------- | ------------------------------------------ |
+| [Sledenje stroškom in porabi](docs/guides/COST_TRACKING.md)                       | Kako se ocenjujejo, beležijo in poročajo stroški zahtev                       | `docs/guides/COST_TRACKING.md`             |
+| [Poraba, kvota in stroški](docs/guides/USAGE_QUOTA_GUIDE.md)                      | Analitika porabe, kartice kvot in omejitve na ključ                           | `docs/guides/USAGE_QUOTA_GUIDE.md`         |
+| [Stroškovna mesta ekip](docs/guides/TEAM_COST_CENTERS.md)                         | Združevanje ključev pod enega lastnika obračunavanja s skupnimi proračuni     | `docs/guides/TEAM_COST_CENTERS.md`         |
+| [Predloge ključev](docs/guides/KEY-TEMPLATES.md)                                  | Ponovno uporabni posnetki nastavitev ključev API brez skrivnosti              | `docs/guides/KEY-TEMPLATES.md`             |
+| [Poročanje o predpomnjenem vnosu](docs/ops/CACHED_INPUT_REPORTING.md)             | Kako so žetoni branja iz predpomnilnika prikazani v analitiki                 | `docs/ops/CACHED_INPUT_REPORTING.md`       |
+| [Telemetrija kvot](docs/OMNIROUTE_QUOTA_TELEMETRY.md)                             | Telemetrija kvot ponudnika v primerjavi z obračunavanjem                      | `docs/OMNIROUTE_QUOTA_TELEMETRY.md`        |
+| [Brezplačne ravni in proračun brezplačnih žetonov](docs/reference/FREE_TIERS.md)  | 26 zbirk z objavljeno kvoto in 296 vrstic kataloga z brezplačnim dostopom     | `docs/reference/FREE_TIERS.md`             |
+| [Lestvice brezplačnih ponudnikov](docs/guides/FREE_PROVIDER_RANKINGS.md)          | Lestvice Arena ELO in zanesljivost brezplačnih ponudnikov v resničnem prometu | `docs/guides/FREE_PROVIDER_RANKINGS.md`    |
+| [Spremljanje in opazljivost](docs/ops/MONITORING_GUIDE.md)                        | Končne točke za stanje, metrike in dnevniki                                   | `docs/ops/MONITORING_GUIDE.md`             |
+| [Krmarjenje po spremljanju in stroških](docs/architecture/MONITORING_SECTIONS.md) | Struktura strani za spremljanje in stroške                                    | `docs/architecture/MONITORING_SECTIONS.md` |
+
+<a id="docs-providers"></a>
+
+### Če povezujete določenega ponudnika
+
+Katalog ponudnikov ter vodniki za ponudnike s posebno nastavitvijo. Tema: **Ponudniki**.
+
+| <img width="2000" height="0" alt=""> Dokument                                | Na kaj odgovarja                                                                | Datoteka                                           |
+| ---------------------------------------------------------------------------- | ------------------------------------------------------------------------------- | -------------------------------------------------- |
+| [Referenca ponudnikov](docs/reference/PROVIDER_REFERENCE.md)                 | Ustvarjen katalog vseh registriranih ponudnikov                                 | `docs/reference/PROVIDER_REFERENCE.md`             |
+| [Odstranjeni ponudniki](docs/reference/REMOVED_PROVIDERS.md)                 | Ponudniki, odstranjeni na zahtevo svojih upravljavcev                           | `docs/reference/REMOVED_PROVIDERS.md`              |
+| [Manifest vtičnika ponudnika](docs/reference/PROVIDER_PLUGIN_MANIFEST.md)    | Manifest zmogljivosti ponudnika, varen za JSON                                  | `docs/reference/PROVIDER_PLUGIN_MANIFEST.md`       |
+| [Claude Code (OAuth)](docs/providers/CLAUDE_CODE.md)                         | Uporaba modelov Claude prek računa Claude Code                                  | `docs/providers/CLAUDE_CODE.md`                    |
+| [Žeton za nastavitev Claude Code](docs/providers/CLAUDE_CODE_SETUP_TOKEN.md) | Povezava z žetonom `claude setup-token`                                         | `docs/providers/CLAUDE_CODE_SETUP_TOKEN.md`        |
+| [Claude Web](docs/providers/CLAUDE_WEB.md)                                   | Zahteve v formatu OpenAI prek preverjene seje claude.ai                         | `docs/providers/CLAUDE_WEB.md`                     |
+| [ChatGPT Web (Codex)](docs/providers/CHATGPT_WEB.md)                         | Posredovanje izmenjav Codex Responses prek ChatGPT Web                          | `docs/providers/CHATGPT_WEB.md`                    |
+| [Trajni CDP-profil ChatGPT Web](docs/guides/CHATGPT-WEB-PERSISTENT-CDP.md)   | Ponovna uporaba trajnega profila Chrome DevTools                                | `docs/guides/CHATGPT-WEB-PERSISTENT-CDP.md`        |
+| [Ponudnik Codex App-Server](docs/guides/CODEX-APP-SERVER-PROVIDER.md)        | Dva načina uporabe OpenAI Codex prek OmniRoute                                  | `docs/guides/CODEX-APP-SERVER-PROVIDER.md`         |
+| [GitHub Copilot](docs/providers/GITHUB-COPILOT.md)                           | Eksperimentalni ponudnik Copilot in omejitve njegovih pravilnikov               | `docs/providers/GITHUB-COPILOT.md`                 |
+| [Microsoft 365 Copilot](docs/providers/COPILOT-M365.md)                      | Zahteve v formatu OpenAI prek Microsoft 365 Copilot                             | `docs/providers/COPILOT-M365.md`                   |
+| [Ključ API in CLI za Cursor](docs/providers/CURSOR-API-KEY-AND-CLI.md)       | Uporaba Cursorja prek OmniRoute brez seje IDE                                   | `docs/providers/CURSOR-API-KEY-AND-CLI.md`         |
+| [Cursor v Dockerju](docs/providers/CURSOR-DOCKER.md)                         | Nastavitev ponudnika Cursor, ko OmniRoute deluje v vsebniku                     | `docs/providers/CURSOR-DOCKER.md`                  |
+| [Ustvarjanje slik v Cursorju](docs/providers/CURSOR_IMAGE.md)                | Slike naročnine Cursor na `/v1/images/generations`                              | `docs/providers/CURSOR_IMAGE.md`                   |
+| [Zed v Dockerju](docs/providers/ZED-DOCKER.md)                               | Uvoz računa Zed, ko OmniRoute deluje v vsebniku                                 | `docs/providers/ZED-DOCKER.md`                     |
+| [Uvajanje Antigravity](docs/guides/ANTIGRAVITY-ONBOARDING.md)                | Povezava računov Google One AI (Antigravity)                                    | `docs/guides/ANTIGRAVITY-ONBOARDING.md`            |
+| [Nastavitev Kiro](docs/guides/KIRO_SETUP.md)                                 | Dodajanje računov Kiro (pomočnik za programiranje, gostovan v AWS)              | `docs/guides/KIRO_SETUP.md`                        |
+| [AgentRouter](docs/providers/AGENTROUTER.md)                                 | Nastavitev releja AgentRouter, združljivega z Anthropic                         | `docs/providers/AGENTROUTER.md`                    |
+| [Družine Alibaba in Qwen](docs/providers/ALIBABA-QWEN-PROVIDER-FAMILIES.md)  | Kako so razdeljene družine ponudnikov Alibaba in Qwen                           | `docs/providers/ALIBABA-QWEN-PROVIDER-FAMILIES.md` |
+| [ChatPlayground](docs/providers/CHATPLAYGROUND.md)                           | Usmerjanje prek končnih točk Azure, LMSYS in Perplexity storitve ChatPlayground | `docs/providers/CHATPLAYGROUND.md`                 |
+| [Demon Route](docs/providers/DEMON_ROUTE.md)                                 | Zunanje gostujoči prehod, združljiv z OpenAI                                    | `docs/providers/DEMON_ROUTE.md`                    |
+| [MiniMax Code](docs/providers/MINIMAX_CODE.md)                               | Usmerjanje klepeta prek upravljanega prehoda naročnine MiniMax                  | `docs/providers/MINIMAX_CODE.md`                   |
+| [Replicate in Cerebrium](docs/providers/REPLICATE-CEREBRIUM.md)              | Ponudniki klepeta, dodani iz imenika Free-LLM                                   | `docs/providers/REPLICATE-CEREBRIUM.md`            |
+| [Predstavnost Grok Build OAuth](docs/providers/grok-cli-media.md)            | Slike, videoposnetki in govor prek povezave Grok Build                          | `docs/providers/grok-cli-media.md`                 |
+| [Ustvarjanje slik Grok](docs/guides/GROK_IMAGES.md)                          | Slike Grok na `/v1/images/generations`                                          | `docs/guides/GROK_IMAGES.md`                       |
+| [Vnos slik ZCode](docs/ops/ZCODE_IMAGES.md)                                  | Izvorni slikovni bloki za izvajalnik ZCode                                      | `docs/ops/ZCODE_IMAGES.md`                         |
+| [Devin Claude Bridge](docs/DEVIN_CLAUDE_BRIDGE.md)                           | Zaženite pravi izvajalnik Claude Code prek Anthropicove končne točke OmniRoute  | `docs/DEVIN_CLAUDE_BRIDGE.md`                      |
+| [fal native APIs](docs/integrations/FAL_NATIVE.md)                           | Izbirni izvorni multimodalni API-ji fal                                         | `docs/integrations/FAL_NATIVE.md`                  |
+| [Custom JSON API nodes](docs/guides/CUSTOM_JSON_API.md)                      | Povežite končne točke JSON, ki ne uporabljajo formata OpenAI                    | `docs/guides/CUSTOM_JSON_API.md`                   |
+| [Import providers from CSV or JSON](docs/providers/CSV-IMPORT.md)            | Ustvarite več povezav s ključi API iz ene datoteke                              | `docs/providers/CSV-IMPORT.md`                     |
+| [Browser Session Sync extension](docs/guides/SESSION-SYNC-EXTENSION.md)      | Ohranite seje spletnih ponudnikov sinhronizirane                                | `docs/guides/SESSION-SYNC-EXTENSION.md`            |
+| [Session Sync extension source](contrib/session-sync/README.md)              | Razširitev za Chrome in povratna zanka, ki sinhronizira piškotke sej            | `contrib/session-sync/README.md`                   |
+| [Validate a custom model](docs/guides/MODEL-VALIDATION.md)                   | `omniroute models test-add` pred dodajanjem modela                              | `docs/guides/MODEL-VALIDATION.md`                  |
+
+<a id="docs-compression"></a>
+
+### Če želite prihraniti žetone ali dodati kontekst
+
+Mehanizmi za stiskanje pozivov, viri konteksta in trajni pomnilnik. Tema: **Stiskanje, kontekst in pomnilnik**.
+
+| <img width="2000" height="0" alt=""> Dokument                                | Na katera vprašanja odgovarja                                                   | Datoteka                                         |
+| ---------------------------------------------------------------------------- | ------------------------------------------------------------------------------- | ------------------------------------------------ |
+| [Compression Guide](docs/compression/COMPRESSION_GUIDE.md)                   | Načini, sprožilci in proaktivni cevovod za stiskanje                            | `docs/compression/COMPRESSION_GUIDE.md`          |
+| [Compression Engines](docs/compression/COMPRESSION_ENGINES.md)               | Pogodbe mehanizmov, zloženi cevovodi ter površine nadzorne plošče/API-ja/MCP-ja | `docs/compression/COMPRESSION_ENGINES.md`        |
+| [RTK Compression](docs/compression/RTK_COMPRESSION.md)                       | Stiskanje izhoda ukazov, filtri in obnova neobdelanega izhoda                   | `docs/compression/RTK_COMPRESSION.md`            |
+| [Compression Rules Format](docs/compression/COMPRESSION_RULES_FORMAT.md)     | Sheme paketov pravil JSON za Caveman in RTK                                     | `docs/compression/COMPRESSION_RULES_FORMAT.md`   |
+| [Compression Language Packs](docs/compression/COMPRESSION_LANGUAGE_PACKS.md) | Zaznavanje jezika in ustvarjanje paketov pravil Caveman                         | `docs/compression/COMPRESSION_LANGUAGE_PACKS.md` |
+| [Extending Compression](docs/compression/EXTENDING_COMPRESSION.md)           | V cevovod dodajte svoj mehanizem ali korak                                      | `docs/compression/EXTENDING_COMPRESSION.md`      |
+| [Delegated Context Editing](docs/compression/CONTEXT_EDITING.md)             | Upravljanje konteksta, namenjeno samo Claude, ki je delegirano Anthropic        | `docs/compression/CONTEXT_EDITING.md`            |
+| [Memory](docs/frameworks/MEMORY.md)                                          | Trajni pogovorni pomnilnik z FTS5 in vektorji                                   | `docs/frameworks/MEMORY.md`                      |
+| [Local Corpus context](docs/frameworks/LOCAL_CORPUS_CONTEXT.md)              | Izpostavite eno odobreno mapo z besedilnimi datotekami kot kontekst             | `docs/frameworks/LOCAL_CORPUS_CONTEXT.md`        |
+| [Notion context](docs/frameworks/NOTION_CONTEXT.md)                          | Uporabite delovni prostor Notion kot vir konteksta                              | `docs/frameworks/NOTION_CONTEXT.md`              |
+| [Obsidian context](docs/frameworks/OBSIDIAN_CONTEXT.md)                      | Uporabite trezor Obsidian kot vir konteksta                                     | `docs/frameworks/OBSIDIAN_CONTEXT.md`            |
+
+<a id="docs-cli"></a>
+
+### Če uporabljate orodje za programiranje ali CLI omniroute
+
+Konfigurirajte CLI-je in urejevalnike za programiranje ter uporabite ukaz `omniroute`. Tema: **Orodja CLI in agenti za programiranje**.
+
+| <img width="2000" height="0" alt=""> Dokument                           | Na kaj odgovarja                                                  | Datoteka                                      |
+| ----------------------------------------------------------------------- | ----------------------------------------------------------------- | --------------------------------------------- |
+| [Integracije CLI](docs/guides/CLI-INTEGRATIONS.md)                      | `setup-*`, `configure` in `run` za vsako podprto orodje           | `docs/guides/CLI-INTEGRATIONS.md`             |
+| [Referenca orodij CLI](docs/reference/CLI-TOOLS.md)                     | Opombe za nastavitev posameznih orodij za CLI-je in urejevalnike  | `docs/reference/CLI-TOOLS.md`                 |
+| [Konfiguracija Claude Code](docs/guides/CLAUDE-CODE-CONFIGURATION.md)   | Kako Claude Code usmeriti na lokalni ali oddaljeni OmniRoute      | `docs/guides/CLAUDE-CODE-CONFIGURATION.md`    |
+| [Konfiguracija Codex CLI](docs/guides/CODEX-CLI-CONFIGURATION.md)       | Uporaba Codex CLI z OmniRoute kot zaledjem                        | `docs/guides/CODEX-CLI-CONFIGURATION.md`      |
+| [Integracija OpenCode](docs/frameworks/OPENCODE.md)                     | Kako OpenCode bere katalog OmniRoute                              | `docs/frameworks/OPENCODE.md`                 |
+| [Vtičnik OpenCode v2](docs/guides/OPENCODE-V2-PLUGIN.md)                | Namestitev in konfiguracija `@omniroute/opencode-plugin-v2`       | `docs/guides/OPENCODE-V2-PLUGIN.md`           |
+| [paket opencode-plugin-v2](@omniroute/opencode-plugin-v2/README.md)     | README paketa za vtičnik OpenCode v2                              | `@omniroute/opencode-plugin-v2/README.md`     |
+| [paket opencode-plugin](@omniroute/opencode-plugin/README.md)           | README paketa za vtičnik OpenCode v1                              | `@omniroute/opencode-plugin/README.md`        |
+| [paket opencode-provider](@omniroute/opencode-provider/README.md)       | Podedovani generator konfiguracije za OpenCode                    | `@omniroute/opencode-provider/README.md`      |
+| [Identiteta seje OpenCode](docs/reference/OPENCODE-SESSION-IDENTITY.md) | Kako se ID-ji pogovorov OpenCode ohranijo med posameznimi obrati  | `docs/reference/OPENCODE-SESSION-IDENTITY.md` |
+| [VS Code Copilot Chat (OmniCopilot)](docs/guides/VSCODE-COPILOT.md)     | Modeli OmniRoute v izvornem izbirniku Copilot Chat v VS Code      | `docs/guides/VSCODE-COPILOT.md`               |
+| [Spremljevalec CLI](docs/guides/CLI-COMPANION.md)                       | Spremljevalna nadzorna plošča CLI samo za kopiranje               | `docs/guides/CLI-COMPANION.md`                |
+| [Katalog modelov CLI](docs/guides/CLI-MANUAL-MODELS.md)                 | Branje kataloga in upravljanje metapodatkov ročnih modelov iz CLI | `docs/guides/CLI-MANUAL-MODELS.md`            |
+| [Pogodbe zagona CLI](docs/guides/CLI-LAUNCH-CONTRACTS.md)               | Skupni manifest za ID-je CLI, zagon in konfiguracijo              | `docs/guides/CLI-LAUNCH-CONTRACTS.md`         |
+| [Preizkusi CLI smoke](docs/guides/CLI-SMOKE-TESTS.md)                   | Izolirano ogrodje za nameščene CLI-je za programiranje            | `docs/guides/CLI-SMOKE-TESTS.md`              |
+| [Predogledi konfiguracije CLI](docs/security/CLI-CONFIGURATION.md)      | Kako so predogledi konfiguracije in zapisi avtorizirani           | `docs/security/CLI-CONFIGURATION.md`          |
+| [Žeton strojnega ID-ja CLI](docs/security/CLI_TOKEN.md)                 | Kako se ukazi CLI overijo pri lokalnem API-ju za upravljanje      | `docs/security/CLI_TOKEN.md`                  |
+
+<a id="docs-api"></a>
+
+### Če razvijate na podlagi API-ja
+
+HTTP API, OpenAPI, MCP, A2A, ACP in agenti v oblaku. Tema: **API-ji in protokoli agentov**.
+
+| <img width="2000" height="0" alt=""> Dokument                               | Na kaj odgovarja                                                            | Datoteka                                   |
+| --------------------------------------------------------------------------- | --------------------------------------------------------------------------- | ------------------------------------------ |
+| [Referenca API-ja](docs/reference/API_REFERENCE.md)                         | Javni vmesnik `/v1` in najpogosteje uporabljane končne točke za upravljanje | `docs/reference/API_REFERENCE.md`          |
+| [Specifikacija OpenAPI](docs/openapi.yaml)                                  | Strojno berljiva specifikacija OpenAPI 3.1                                  | `docs/openapi.yaml`                        |
+| [Združljivost z OpenAI](docs/reference/OPENAI_COMPATIBILITY.md)             | Odjemalski API v slogu OpenAI na `/v1`                                      | `docs/reference/OPENAI_COMPATIBILITY.md`   |
+| [Priročnik za embeddings](docs/reference/EMBEDDINGS.md)                     | Opombe za operaterje o `POST /v1/embeddings`                                | `docs/reference/EMBEDDINGS.md`             |
+| [Primeri kode za hiter začetek](examples/quickstart/README.md)              | Skripte Python, Node.js, PHP in cURL za kopiranje in lepljenje              | `examples/quickstart/README.md`            |
+| [Strategija zaledja posrednika](docs/reference/RELAY_BACKEND_STRATEGY.md)   | Trije načini posredovanja za `/api/v1/relay/chat/completions`               | `docs/reference/RELAY_BACKEND_STRATEGY.md` |
+| [Odpravljanje težav s posrednikom](docs/reference/RELAY_TROUBLESHOOTING.md) | Težave s posredovanjem Vercel, Deno in Cloudflare                           | `docs/reference/RELAY_TROUBLESHOOTING.md`  |
+| [Vodnik za strežnik MCP](docs/frameworks/MCP-SERVER.md)                     | Namestitev, prenosi in referenca 110 orodij                                 | `docs/frameworks/MCP-SERVER.md`            |
+| [README strežnika MCP](open-sse/mcp-server/README.md)                       | 110 orodij MCP, konfiguracije IDE-jev, odjemalci Python/TS/Go               | `open-sse/mcp-server/README.md`            |
+| [MarkItDown MCP](docs/integrations/MARKITDOWN_MCP.md)                       | Integracija strežnika MCP za pretvorbo dokumentov v Markdown                | `docs/integrations/MARKITDOWN_MCP.md`      |
+| [Kazalo integracij](docs/integrations/README.md)                            | Zunanje storitve in orodja, ki se integrirajo z OmniRoute                   | `docs/integrations/README.md`              |
+| [Vodnik za strežnik A2A](docs/frameworks/A2A-SERVER.md)                     | Kartica agenta, opravila, veščine in pretakanje                             | `docs/frameworks/A2A-SERVER.md`            |
+| [README strežnika A2A](src/lib/a2a/README.md)                               | Protokol JSON-RPC 2.0, veščine in upravljanje opravil                       | `src/lib/a2a/README.md`                    |
+| [Vodnik po protokolih agentov](docs/frameworks/AGENT_PROTOCOLS_GUIDE.md)    | Kdaj uporabiti A2A, ACP ali agente v oblaku                                 | `docs/frameworks/AGENT_PROTOCOLS_GUIDE.md` |
+| [ACP](docs/frameworks/ACP.md)                                               | Register protokola odjemalcev agentov in zaganjalniki CLI                   | `docs/frameworks/ACP.md`                   |
+| [Agenti v oblaku](docs/frameworks/CLOUD_AGENT.md)                           | Orkestriranje Codex Cloud, Cursor, Devin in Jules                           | `docs/frameworks/CLOUD_AGENT.md`           |
+| [AgentBridge](docs/frameworks/AGENTBRIDGE.md)                               | Preusmerjanje HTTPS-prometa agentov IDE prek OmniRoute                      | `docs/frameworks/AGENTBRIDGE.md`           |
+
+<a id="docs-extend"></a>
+
+### Če želite razširiti OmniRoute ali spremljati njegov promet
+
+Vtičniki, veščine, vdelane storitve, spletni kavlji, izvozi in studii. Tema: **Razširjanje in opazovanje**.
+
+| <img width="2000" height="0" alt=""> Dokument                    | Na kaj odgovarja                                                     | Datoteka                                 |
+| ---------------------------------------------------------------- | -------------------------------------------------------------------- | ---------------------------------------- |
+| [Tržnica vtičnikov](docs/frameworks/PLUGIN_MARKETPLACE.md)       | Samostojni strežniški vtičniki in njihova namestitev                 | `docs/frameworks/PLUGIN_MARKETPLACE.md`  |
+| [Sistem vtičnikov CLI](docs/frameworks/PLUGINS.md)               | Razširitev CLI-ja `omniroute` z vtičniki `omniroute-cmd-*`           | `docs/frameworks/PLUGINS.md`             |
+| [SDK za vtičnike](docs/frameworks/PLUGIN_SDK.md)                 | Referenca API-ja za vtičnike                                         | `docs/frameworks/PLUGIN_SDK.md`          |
+| [Primer vtičnika Langfuse](examples/plugins/langfuse/README.md)  | Ustvarjanje sledov Langfuse za vsak usmerjeni zaključek              | `examples/plugins/langfuse/README.md`    |
+| [Ogrodje veščin](docs/frameworks/SKILLS.md)                      | Ponovno uporabne zmogljivosti za modele in operaterje                | `docs/frameworks/SKILLS.md`              |
+| [Katalog veščin agentov](docs/frameworks/AGENT-SKILLS.md)        | Datoteke SKILL.md, ki agente učijo uporabljati OmniRoute             | `docs/frameworks/AGENT-SKILLS.md`        |
+| [Vdelane storitve](docs/frameworks/EMBEDDED-SERVICES.md)         | Pomožna orodja, ki jih OmniRoute namesti in nadzoruje                | `docs/frameworks/EMBEDDED-SERVICES.md`   |
+| [Usmerjevalna zaledja](docs/architecture/ROUTER_BACKENDS.md)     | Pogodba za izvorna zaledja, Bifrost, CLIProxy in druga zaledja       | `docs/architecture/ROUTER_BACKENDS.md`   |
+| [Spletni kavlji](docs/frameworks/WEBHOOKS.md)                    | Spletni kavlji HTTP ob dogodkih platforme                            | `docs/frameworks/WEBHOOKS.md`            |
+| [Izvoz dnevnikov](docs/frameworks/LOG-EXPORT.md)                 | Neprekinjen izvoz dnevnikov klicev v analitična podatkovna skladišča | `docs/frameworks/LOG-EXPORT.md`          |
+| [Evalvacije](docs/frameworks/EVALS.md)                           | Primerjalno testiranje usmerjanja in kakovosti modelov               | `docs/frameworks/EVALS.md`               |
+| [Pregledovalnik prometa](docs/frameworks/TRAFFIC_INSPECTOR.md)   | Razhroščevalnik prometa HTTPS, ki upošteva LLM-je                    | `docs/frameworks/TRAFFIC_INSPECTOR.md`   |
+| [Studio Playground](docs/frameworks/PLAYGROUND_STUDIO.md)        | Preizkusno okolje nadzorne plošče                                    | `docs/frameworks/PLAYGROUND_STUDIO.md`   |
+| [Studio iskalnih orodij](docs/frameworks/SEARCH_TOOLS_STUDIO.md) | Ponudniki spletnega iskanja in pridobivanja vsebine v enem studiu    | `docs/frameworks/SEARCH_TOOLS_STUDIO.md` |
+| [Radar](docs/frameworks/RADAR.md)                                | Izbirni prekrivni katalog podpisanih brezplačnih modelov             | `docs/frameworks/RADAR.md`               |
+| [Igrifikacija](docs/frameworks/GAMIFICATION.md)                  | Lokalni XP, nizi dosežkov in lestvice                                | `docs/frameworks/GAMIFICATION.md`        |
+
+<a id="docs-network"></a>
+
+### Če odhodni promet usmerjate prek posredniških strežnikov
+
+Odhodni posredniški strežniki, skupine posredniških strežnikov in nadzor izhoda. Tema: **Posredniški strežniki in omrežje**.
+
+| <img width="2000" height="0" alt=""> Dokument                                              | Na kaj odgovarja                                                          | Datoteka                             |
+| ------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------- | ------------------------------------ |
+| [Vodnik po posredniških strežnikih](docs/ops/PROXY_GUIDE.md)                               | Posredniški strežniki HTTP, HTTPS in SOCKS5 za odhodni promet             | `docs/ops/PROXY_GUIDE.md`            |
+| [Množični uvoz imenovanih posredniških strežnikov](docs/ops/PROXY_BULK_IMPORT.md)          | Hkratno lepljenje številnih imenovanih posredniških strežnikov            | `docs/ops/PROXY_BULK_IMPORT.md`      |
+| [Promet tovora prek posredniških strežnikov](docs/ops/PROXY_PAYLOAD_TRAFFIC.md)            | Števci naloženega in prenesenega tovora za posamezen posredniški strežnik | `docs/ops/PROXY_PAYLOAD_TRAFFIC.md`  |
+| [Konfiguracija lokalnega jedra posredniškega strežnika](docs/routing/PROXY_CORE_CONFIG.md) | Ustvarjanje konfiguracije lokalnega jedra iz naročnine                    | `docs/routing/PROXY_CORE_CONFIG.md`  |
+| [API brezplačnih posredniških strežnikov](docs/reference/FREE_PROXIES_API.md)              | Izbrana skupina brezplačnih posredniških strežnikov in njen API           | `docs/reference/FREE_PROXIES_API.md` |
+| [Pravilnik družine naslovov IP za izhodni promet](docs/security/EGRESS_POLICY.md)          | Vsili IPv4 ali IPv6 za posamezen posredniški strežnik                     | `docs/security/EGRESS_POLICY.md`     |
+
+<a id="docs-security"></a>
+
+### Če pregledujete varnost
+
+Preverjanje pristnosti, zaščitni ukrepi, utrjevanje in dobavna veriga. Tema: **Varnost in skladnost**.
+
+| <img width="2000" height="0" alt=""> Dokument                                                    | Na kaj odgovarja                                                                       | Datoteka                                  |
+| ------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------- | ----------------------------------------- |
+| [Varnostna politika](SECURITY.md)                                                                | Poročanje o ranljivostih in podprte različice                                          | `SECURITY.md`                             |
+| [Varnostne omejitve](docs/security/GUARDRAILS.md)                                                | Varnostne omejitve za PII, prompt injection in modalnost                               | `docs/security/GUARDRAILS.md`             |
+| [Varnostni položaj preverjanja pristnosti za inference](docs/security/INFERENCE_AUTH_POSTURE.md) | Kako sta `/v1/models` in končni točki inference zaščiteni                              | `docs/security/INFERENCE_AUTH_POSTURE.md` |
+| [Vodnik po avtorizaciji](docs/architecture/AUTHZ_GUIDE.md)                                       | Potek avtorizacije, ki upošteva poti in ob napaki zavrne dostop                        | `docs/architecture/AUTHZ_GUIDE.md`        |
+| [Ravni zaščite poti](docs/security/ROUTE_GUARD_TIERS.md)                                         | Tri ravni zaščite za upravljavske poti                                                 | `docs/security/ROUTE_GUARD_TIERS.md`      |
+| [Entra ID SSO](docs/security/ENTRA_SSO.md)                                                       | Žetoni Microsoft Entra ID za odjemalski API                                            | `docs/security/ENTRA_SSO.md`              |
+| [CORS](docs/security/CORS.md)                                                                    | Kateri izvori brskalnika lahko berejo odzive                                           | `docs/security/CORS.md`                   |
+| [Skladnost in revizija](docs/security/COMPLIANCE.md)                                             | Revizijski zapisi za skrbniška dejanja in dejanja ponudnikov                           | `docs/security/COMPLIANCE.md`             |
+| [Vodnik po prikritosti](docs/security/STEALTH_GUIDE.md)                                          | Obravnava prstnih odtisov TLS in glav                                                  | `docs/security/STEALTH_GUIDE.md`          |
+| [Dešifriranje MITM TPROXY](docs/security/MITM-TPROXY-DECRYPT.md)                                 | Transparentno zajemanje za CLI-je, ki ne upoštevajo nastavitev posredniškega strežnika | `docs/security/MITM-TPROXY-DECRYPT.md`    |
+| [Zaznavanje blokad](docs/security/BAN_DETECTION.md)                                              | Zaznavanje blokad računov iz napak upstreama                                           | `docs/security/BAN_DETECTION.md`          |
+| [AgentRouter WAF](docs/security/AGENTROUTER_WAF.md)                                              | Vsebinskega filtra na podlagi ključnih besed v upstreamu agentrouter                   | `docs/security/AGENTROUTER_WAF.md`        |
+| [Sanitizacija napak](docs/security/ERROR_SANITIZATION.md)                                        | Preprečevanje izpisovanja sledi sklada v odzivih                                       | `docs/security/ERROR_SANITIZATION.md`     |
+| [Javne poverilnice](docs/security/PUBLIC_CREDS.md)                                               | Kako so javne vrednosti OAuth za upstream vdelane                                      | `docs/security/PUBLIC_CREDS.md`           |
+| [Dobavna veriga](docs/security/SUPPLY_CHAIN.md)                                                  | Preverjanje izvora in celovitosti za npm in Docker                                     | `docs/security/SUPPLY_CHAIN.md`           |
+| [Ugotovitve Socket.dev](docs/security/SOCKET_DEV_FINDINGS.md)                                    | Potrdilo vzdrževalcev za ugotovitve dobavne verige                                     | `docs/security/SOCKET_DEV_FINDINGS.md`    |
+| [Varnostna osnova LTS](docs/security/LTS_SECURITY_BASELINE.md)                                   | Varnostna priprava za vejo LTS v3.9.x                                                  | `docs/security/LTS_SECURITY_BASELINE.md`  |
+
+<a id="docs-internals"></a>
+
+### Če želite razumeti kodo
+
+Kako je sistem sestavljen in kako ga spreminjati. Tema: **Arhitektura in notranjost**.
+
+| <img width="2000" height="0" alt=""> Dokument                                          | Na kaj odgovarja                                          | Datoteka                                            |
+| -------------------------------------------------------------------------------------- | --------------------------------------------------------- | --------------------------------------------------- |
+| [Arhitektura](docs/architecture/ARCHITECTURE.md)                                       | Arhitektura sistema, tok podatkov in notranjost           | `docs/architecture/ARCHITECTURE.md`                 |
+| [Dokumentacija kode](docs/architecture/CODEBASE_DOCUMENTATION.md)                      | Pregled tega, kar obstaja v repozitoriju                  | `docs/architecture/CODEBASE_DOCUMENTATION.md`       |
+| [Zemljevid repozitorija](docs/architecture/REPOSITORY_MAP.md)                          | Kje v kodi se nahaja posamezen del                        | `docs/architecture/REPOSITORY_MAP.md`               |
+| [Arhitektura open-sse](docs/frameworks/OPEN_SSE_ARCHITECTURE.md)                       | Delovni prostor mehanizma za pretakanje                   | `docs/frameworks/OPEN_SSE_ARCHITECTURE.md`          |
+| [Scenariji spreminjanja](docs/architecture/MODIFICATION_SCENARIOS.md)                  | Recepti po korakih za pogoste spremembe                   | `docs/architecture/MODIFICATION_SCENARIOS.md`       |
+| [Oblikovni sistem](docs/architecture/DESIGN_SYSTEM.md)                                 | Vizualna identiteta in priloženi komplet UI               | `docs/architecture/DESIGN_SYSTEM.md`                |
+| [ADR meje obstojnosti](docs/architecture/persistence-backend-boundary.md)              | Priklopljiva obstojnost za `src/lib/db/`                  | `docs/architecture/persistence-backend-boundary.md` |
+| [Odločitve glede gruče](docs/architecture/cluster-decisions.md)                        | Predlog za neobvezne profile stranskih procesov           | `docs/architecture/cluster-decisions.md`            |
+| [OmniRoute v primerjavi z alternativami](docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md) | Primerjava funkcij z drugimi odprtokodnimi usmerjevalniki | `docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md`      |
+| [Diagrami](docs/diagrams/README.md)                                                    | Viri Mermaid in izvoženi SVG-ji                           | `docs/diagrams/README.md`                           |
+
+<a id="docs-project"></a>
+
+### Če želite prispevati
+
+Kako delo pride v projekt in kako se pripravijo izdaje. Tema: **Prispevanje, kakovost in izdaje**.
+
+| <img width="2000" height="0" alt=""> Dokument                                   | Na kaj odgovarja                                                                | Datoteka                                         |
+| ------------------------------------------------------------------------------- | ------------------------------------------------------------------------------- | ------------------------------------------------ |
+| [Prispevanje](CONTRIBUTING.md)                                                  | Nastavitev razvojnega okolja in smernice                                        | `CONTRIBUTING.md`                                |
+| [Kodeks ravnanja](CODE_OF_CONDUCT.md)                                           | Zaveza sodelujočih                                                              | `CODE_OF_CONDUCT.md`                             |
+| [Dnevnik sprememb](CHANGELOG.md)                                                | Zgodovina izdaj po različicah                                                   | `CHANGELOG.md`                                   |
+| [Načrt](ROADMAP.md)                                                             | Načrtovani mejniki do vključno v3.9.0 LTS in naprej                             | `ROADMAP.md`                                     |
+| [Razvojno okolje](docs/DEVELOPER-ENVIRONMENT.md)                                | Delovanje lokalne datoteke `.env` in skrivnosti med razvojem                    | `docs/DEVELOPER-ENVIRONMENT.md`                  |
+| [Zlata pot prispevka](docs/ops/CONTRIBUTION_GOLDEN_PATH.md)                     | Najmanjši zanesljivi razvojni cikel za PR                                       | `docs/ops/CONTRIBUTION_GOLDEN_PATH.md`           |
+| [Model vej in izdaj](docs/ops/BRANCHING_MODEL.md)                               | Kam so namenjeni PR-ji ter kaj pomenita `main` in oznake                        | `docs/ops/BRANCHING_MODEL.md`                    |
+| [Izolacija delovnega drevesa](docs/ops/WORKTREE_ISOLATION.md)                   | Eno delovno drevo in veja za vsako opravilo                                     | `docs/ops/WORKTREE_ISOLATION.md`                 |
+| [Stroga pravila](docs/ops/HARD_RULES_DETAIL.md)                                 | Celotno besedilo strogih pravil projekta in njihova utemeljitev                 | `docs/ops/HARD_RULES_DETAIL.md`                  |
+| [Zaščita veje main](docs/ops/BRANCH_PROTECTION_MAIN.md)                         | Zahtevane nastavitve zaščite                                                    | `docs/ops/BRANCH_PROTECTION_MAIN.md`             |
+| [Omni Queue](docs/ops/OMNI_QUEUE.md)                                            | Lastna čakalna vrsta za združevanje v projektu                                  | `docs/ops/OMNI_QUEUE.md`                         |
+| [Priročnik za merge train](docs/ops/MERGE_TRAIN.md)                             | Čakalna vrsta za združevanje in ročni postopek merge train                      | `docs/ops/MERGE_TRAIN.md`                        |
+| [Čakalna vrsta integracij Relay](docs/ops/RELAY_INTEGRATION_QUEUE.md)           | Pravilo čakalne vrste z možnostjo vključitve za vnaprej sestavljene integracije | `docs/ops/RELAY_INTEGRATION_QUEUE.md`            |
+| [Vrata kakovosti](docs/architecture/QUALITY_GATES.md)                           | Vsaka vrata kakovosti CI                                                        | `docs/architecture/QUALITY_GATES.md`             |
+| [Priročnik za vrata kakovosti](docs/ops/QUALITY_GATE_PLAYBOOK.md)               | Vodnik za ocenjevanje in posnemanje sistema vrat                                | `docs/ops/QUALITY_GATE_PLAYBOOK.md`              |
+| [Pogodba o dokazilih kakovosti](docs/architecture/QUALITY_EVIDENCE_CONTRACT.md) | Različicno obliko poročila o sprejemu izdaje                                    | `docs/architecture/QUALITY_EVIDENCE_CONTRACT.md` |
+| [Načrt pokritosti](docs/ops/COVERAGE_PLAN.md)                                   | Strategija pokritosti s testi                                                   | `docs/ops/COVERAGE_PLAN.md`                      |
+| [Opozorila pri gradnji](docs/ops/BUILD_WARNINGS.md)                             | Pričakovana opozorila pri gradnji in odpravljanje težav v Bun                   | `docs/ops/BUILD_WARNINGS.md`                     |
+| [Kontrolni seznam izdaje](docs/ops/RELEASE_CHECKLIST.md)                        | Koraki preverjanja pred izdajo                                                  | `docs/ops/RELEASE_CHECKLIST.md`                  |
+| [Release-Green](docs/ops/RELEASE_GREEN.md)                                      | Ohranjanje zelene čakalne vrste in veje izdaje                                  | `docs/ops/RELEASE_GREEN.md`                      |
+| [Strategija izdaj](docs/ops/RELEASE_STRATEGY.md)                                | Tir LTS, kanali in oznake                                                       | `docs/ops/RELEASE_STRATEGY.md`                   |
+| [3.9.0 LTS GO/NO-GO](docs/ops/LTS_GO_NO_GO.md)                                  | Kontrolni seznam odločitve vzdrževalca ob koncu v3.8.59                         | `docs/ops/LTS_GO_NO_GO.md`                       |
+| [Osnovna zmogljivost](docs/ops/PERF_BASELINE.md)                                | Ponovljiva osnovna meritev zmogljivosti za tir LTS                              | `docs/ops/PERF_BASELINE.md`                      |
+| [Paket homologacije](docs/ops/HOMOLOGATION.md)                                  | Validacija E2E v resničnem okolju                                               | `docs/ops/HOMOLOGATION.md`                       |
+| [Upravljanje izvajalnega sistema](docs/ops/RUNNER_BOX.md)                       | Upravljanje CI-izvajalnika v lastnem gostovanju                                 | `docs/ops/RUNNER_BOX.md`                         |
+
+<a id="docs-records"></a>
+
+### Če iščete opombe o sredstvih
+
+Opombe o slikovnih sredstvih, shranjenih v `docs/`. Tema: **Delovni zapisi**.
+
+| Dokument                                    | <img width="2000" height="0" alt=""> Na kaj odgovarja | Datoteka                      |
+| ------------------------------------------- | ----------------------------------------------------- | ----------------------------- |
+| [Ikone zastav](docs/assets/flags/README.md) | Državne zastave, ki jih uporablja izbirnik jezika     | `docs/assets/flags/README.md` |
+
+<br/>
+
+<br/>
+
 <div align="center">
 
-# ⭐ Največji prispevatelji
+# Največji sodelujoči
 
-> OmniRoute oblikuje predana odprtokodna skupnost. Ti posamezniki so izjemno prispevali ter neposredno vplivajo na kakovost, stabilnost in doseg projekta. **Hvala.**
+> OmniRoute oblikuje strastna odprtokodna skupnost. Ti posamezniki so izjemno prispevali ter neposredno vplivali na kakovost, stabilnost in doseg projekta. **Hvala.**
 
-### Zunanji prispevatelji po številu združenih zahtev za poteg
+### Zunanji sodelavci glede na združene zahtevke za spremembe
 
 <table>
-  <tr><th align="center">Mesto</th><th align="left">Prispevatelj</th><th align="center">Združeni PR-ji</th><th align="right">~Spremenjene vrstice</th></tr>
-  <tr><td align="center">1</td><td align="left"><a href="https://github.com/maxmad64bis"><b>maxmad64bis</b></a></td><td align="center">371</td><td align="right">25,326,561</td></tr>
-  <tr><td align="center">2</td><td align="left"><a href="https://github.com/HouMinXi"><b>HouMinXi</b></a></td><td align="center">269</td><td align="right">13,456,272</td></tr>
-  <tr><td align="center">3</td><td align="left"><a href="https://github.com/backryun"><b>backryun</b></a></td><td align="center">210</td><td align="right">270,562</td></tr>
-  <tr><td align="center">4</td><td align="left"><a href="https://github.com/oyi77"><b>oyi77</b></a></td><td align="center">190</td><td align="right">411,243</td></tr>
-  <tr><td align="center">5</td><td align="left"><a href="https://github.com/pacocartones"><b>pacocartones</b></a></td><td align="center">174</td><td align="right">78,276</td></tr>
-  <tr><td align="center">6</td><td align="left"><a href="https://github.com/JxnLexn"><b>JxnLexn</b></a></td><td align="center">151</td><td align="right">3,562,936</td></tr>
-  <tr><td align="center">6</td><td align="left"><a href="https://github.com/KooshaPari"><b>KooshaPari</b></a></td><td align="center">151</td><td align="right">5,972,314</td></tr>
+  <tr><th align="center">Mesto</th><th align="left">Sodelavec</th><th align="center">Združeni zahtevki za spremembe</th><th align="right">~Spremenjene vrstice</th></tr>
+  <tr><td align="center">1</td><td align="left"><a href="https://github.com/maxmad64bis"><b>maxmad64bis</b></a></td><td align="center">429</td><td align="right">25,379,104</td></tr>
+  <tr><td align="center">2</td><td align="left"><a href="https://github.com/HouMinXi"><b>HouMinXi</b></a></td><td align="center">345</td><td align="right">13,590,900</td></tr>
+  <tr><td align="center">3</td><td align="left"><a href="https://github.com/pacocartones"><b>pacocartones</b></a></td><td align="center">222</td><td align="right">81,551</td></tr>
+  <tr><td align="center">4</td><td align="left"><a href="https://github.com/backryun"><b>backryun</b></a></td><td align="center">210</td><td align="right">270,562</td></tr>
+  <tr><td align="center">5</td><td align="left"><a href="https://github.com/JxnLexn"><b>JxnLexn</b></a></td><td align="center">201</td><td align="right">3,583,349</td></tr>
+  <tr><td align="center">6</td><td align="left"><a href="https://github.com/oyi77"><b>oyi77</b></a></td><td align="center">191</td><td align="right">412,053</td></tr>
+  <tr><td align="center">7</td><td align="left"><a href="https://github.com/KooshaPari"><b>KooshaPari</b></a></td><td align="center">151</td><td align="right">5,972,314</td></tr>
   <tr><td align="center">8</td><td align="left"><a href="https://github.com/rdself"><b>rdself</b></a></td><td align="center">145</td><td align="right">80,663</td></tr>
-  <tr><td align="center">9</td><td align="left"><a href="https://github.com/RaviTharuma"><b>RaviTharuma</b></a></td><td align="center">123</td><td align="right">500,065</td></tr>
-  <tr><td align="center">10</td><td align="left"><a href="https://github.com/herjarsa"><b>herjarsa</b></a></td><td align="center">88</td><td align="right">230,872</td></tr>
-  <tr><td align="center">11</td><td align="left"><a href="https://github.com/hartmark"><b>hartmark</b></a></td><td align="center">84</td><td align="right">2,849,554</td></tr>
-  <tr><td align="center">12</td><td align="left"><a href="https://github.com/jonlwheat2-gif"><b>jonlwheat2-gif</b></a></td><td align="center">67</td><td align="right">68,548</td></tr>
-  <tr><td align="center">13</td><td align="left"><a href="https://github.com/artickc"><b>artickc</b></a></td><td align="center">62</td><td align="right">43,502</td></tr>
-  <tr><td align="center">14</td><td align="left"><a href="https://github.com/chirag127"><b>chirag127</b></a></td><td align="center">52</td><td align="right">6,661</td></tr>
-  <tr><td align="center">15</td><td align="left"><a href="https://github.com/xz-dev"><b>xz-dev</b></a></td><td align="center">50</td><td align="right">245,976</td></tr>
-  <tr><td align="center">16</td><td align="left"><a href="https://github.com/xiaoyaner0201"><b>xiaoyaner0201</b></a></td><td align="center">47</td><td align="right">33,626</td></tr>
-  <tr><td align="center">17</td><td align="left"><a href="https://github.com/woodsonl"><b>woodsonl</b></a></td><td align="center">46</td><td align="right">809,391</td></tr>
-  <tr><td align="center">18</td><td align="left"><a href="https://github.com/rqzbeh"><b>rqzbeh</b></a></td><td align="center">44</td><td align="right">147,896</td></tr>
-  <tr><td align="center">19</td><td align="left"><a href="https://github.com/QuangBlue"><b>QuangBlue</b></a></td><td align="center">43</td><td align="right">13,112</td></tr>
-  <tr><td align="center">20</td><td align="left"><a href="https://github.com/MumuTW"><b>MumuTW</b></a></td><td align="center">40</td><td align="right">26,093</td></tr>
+  <tr><td align="center">9</td><td align="left"><a href="https://github.com/RaviTharuma"><b>RaviTharuma</b></a></td><td align="center">125</td><td align="right">500,381</td></tr>
+  <tr><td align="center">10</td><td align="left"><a href="https://github.com/herjarsa"><b>herjarsa</b></a></td><td align="center">89</td><td align="right">231,099</td></tr>
+  <tr><td align="center">11</td><td align="left"><a href="https://github.com/hartmark"><b>hartmark</b></a></td><td align="center">87</td><td align="right">2,850,688</td></tr>
+  <tr><td align="center">12</td><td align="left"><a href="https://github.com/xiaoyaner0201"><b>xiaoyaner0201</b></a></td><td align="center">75</td><td align="right">153,717</td></tr>
+  <tr><td align="center">13</td><td align="left"><a href="https://github.com/serenity-X"><b>serenity-X</b></a></td><td align="center">69</td><td align="right">27,510</td></tr>
+  <tr><td align="center">14</td><td align="left"><a href="https://github.com/jonlwheat2-gif"><b>jonlwheat2-gif</b></a></td><td align="center">68</td><td align="right">69,097</td></tr>
+  <tr><td align="center">15</td><td align="left"><a href="https://github.com/artickc"><b>artickc</b></a></td><td align="center">62</td><td align="right">43,502</td></tr>
+  <tr><td align="center">16</td><td align="left"><a href="https://github.com/chirag127"><b>chirag127</b></a></td><td align="center">52</td><td align="right">6,661</td></tr>
+  <tr><td align="center">17</td><td align="left"><a href="https://github.com/xz-dev"><b>xz-dev</b></a></td><td align="center">50</td><td align="right">245,976</td></tr>
+  <tr><td align="center">18</td><td align="left"><a href="https://github.com/Bl0ck154"><b>Bl0ck154</b></a></td><td align="center">49</td><td align="right">11,872</td></tr>
+  <tr><td align="center">18</td><td align="left"><a href="https://github.com/woodsonl"><b>woodsonl</b></a></td><td align="center">49</td><td align="right">812,132</td></tr>
+  <tr><td align="center">20</td><td align="left"><a href="https://github.com/rqzbeh"><b>rqzbeh</b></a></td><td align="center">47</td><td align="right">152,462</td></tr>
 </table>
 
-<sub>Popis je bil izveden 2026-10-18 15:09:09 UTC s trenutnim vrhom <code>release/v3.8.52</code> <code>656f01cb43</code>. Oštevilčeni popis GitHub GraphQL vsebuje 9,191 združenih PR-jev: 3,834 lastnika repozitorija, 229 od Dependabot, 6 od drugih botov/aplikacij in <b>5,122 zunanjih PR-jev 835 različnih prispevateljev</b>. »Spremenjene vrstice« so vsota dodanih in izbrisanih vrstic v GitHubu ter vključujejo ustvarjene datoteke, zaklepne datoteke, kataloge, prevode in dokumentacijo; predstavljajo obseg sprememb, ne pa števila vrstic kode, ki jih je napisal avtor. Pri 49 PR-jih GitHub poroča o razlikah, večjih od 500,000 vrstic (na primer #13399, ki dodaja enega ponudnika, navaja 2,347 spremenjenih datotek), kar napihne več zgornjih skupnih vrednosti. Izenačeni prispevatelji si delijo isto mesto.</sub>
+<sub>Popis je bil izveden 2026-11-16 ob 15:55:12 UTC na <code>release/v3.8.54</code> in ponovno preverjen glede poznejših združitev 2026-11-17 ob 00:12 UTC. Pagirani popis GitHub GraphQL vsebuje 10,685 združenih zahtevkov za spremembe: 4,399 jih je izvedel lastnik repozitorija, 249 Dependabot, 6 drugi boti/aplikacije, <b>6,031 zunanjih zahtevkov za spremembe pa 922 različnih sodelavcev</b>. »Spremenjene vrstice« so GitHubovi dodatki + izbrisi, prebrani 2026-11-17 za vsak zahtevek za spremembo, štet v tej tabeli, in vključujejo ustvarjene datoteke, datoteke zaklepanja, kataloge, prevode in dokumentacijo; gre za obseg sprememb, ne za število vrstic kode, ki jih je napisal avtor. 46 od 2,716 zahtevkov za spremembe v tej tabeli poroča o razlikah GitHub nad 500,000 vrsticami (na primer #13399, en sam dodatek ponudnika, navaja 2,347 spremenjenih datotek), kar napihuje več zgornjih skupnih vrednosti. Izenačena mesta so razvrščena skupaj.</sub>
 
-### Uveljavitve, pripisane v GitHubu
+### GitHubu pripisane objave veljavnih različic
 
 <table>
   <tr>
@@ -1452,86 +1838,137 @@ Kanonične metrike na dan 2026-10-18: **1.976 edinstvenih videoposnetkov** · **
         <img src="https://github.com/maxmad64bis.png" width="40" style="border-radius:50%" alt="Dizzle"/><br/>
         <b>Dizzle</b>
       </a><br/>
-      <sub>🥇 367 prispevkov, pripisanih GitHubu</sub>
+      <sub>🥇 429 potrditev, pripisanih GitHubu</sub>
     </td>
     <td align="center" width="160">
       <a href="https://github.com/HouMinXi">
-        <img src="https://github.com/HouMinXi.png" width="40" style="border-radius:50%" alt="Bob.Hou"/><br/>
-        <b>Bob.Hou</b>
+        <img src="https://github.com/HouMinXi.png" width="40" style="border-radius:50%" alt="Minxi Hou"/><br/>
+        <b>Minxi Hou</b>
       </a><br/>
-      <sub>🥈 269 prispevkov, pripisanih GitHubu</sub>
+      <sub>🥈 345 potrditev, pripisanih GitHubu</sub>
     </td>
     <td align="center" width="160">
       <a href="https://github.com/oyi77">
         <img src="https://github.com/oyi77.png" width="40" style="border-radius:50%" alt="Paijo"/><br/>
         <b>Paijo</b>
       </a><br/>
-      <sub>🥉 229 prispevkov, pripisanih GitHubu</sub>
-    </td>
-    <td align="center" width="160">
-      <a href="https://github.com/backryun">
-        <img src="https://github.com/backryun.png" width="40" style="border-radius:50%" alt="backryun"/><br/>
-        <b>backryun</b>
-      </a><br/>
-      <sub>🏅 202 prispevka, pripisana GitHubu</sub>
+      <sub>🥉 230 potrditev, pripisanih GitHubu</sub>
     </td>
     <td align="center" width="160">
       <a href="https://github.com/pacocartones">
         <img src="https://github.com/pacocartones.png" width="40" style="border-radius:50%" alt="Paco Cartones"/><br/>
         <b>Paco Cartones</b>
       </a><br/>
-      <sub>🏅 174 prispevkov, pripisanih GitHubu</sub>
+      <sub>🏅 222 potrditev, pripisanih GitHubu</sub>
     </td>
     <td align="center" width="160">
-      <a href="https://github.com/RaviTharuma">
-        <img src="https://github.com/RaviTharuma.png" width="40" style="border-radius:50%" alt="Ravi Tharuma"/><br/>
-        <b>Ravi Tharuma</b>
+      <a href="https://github.com/backryun">
+        <img src="https://github.com/backryun.png" width="40" style="border-radius:50%" alt="backryun"/><br/>
+        <b>backryun</b>
       </a><br/>
-      <sub>🏅 126 prispevkov, pripisanih GitHubu</sub>
-    </td>
-  </tr>
-  <tr>
-    <td align="center" width="160">
-      <a href="https://github.com/hartmark">
-        <img src="https://github.com/hartmark.png" width="40" style="border-radius:50%" alt="Markus Hartung"/><br/>
-        <b>Markus Hartung</b>
-      </a><br/>
-      <sub>🏅 114 prispevkov, pripisanih GitHubu</sub>
-    </td>
-    <td align="center" width="160">
-      <a href="https://github.com/rdself">
-        <img src="https://github.com/rdself.png" width="40" style="border-radius:50%" alt="Randi"/><br/>
-        <b>Randi</b>
-      </a><br/>
-      <sub>🏅 108 prispevkov, pripisanih GitHubu</sub>
+      <sub>🏅 202 potrditvi, pripisani GitHubu</sub>
     </td>
     <td align="center" width="160">
       <a href="https://github.com/JxnLexn">
         <img src="https://github.com/JxnLexn.png" width="40" style="border-radius:50%" alt="Jan Leon"/><br/>
         <b>Jan Leon</b>
       </a><br/>
-      <sub>🏅 87 prispevkov, pripisanih GitHubu</sub>
+      <sub>🏅 137 potrditev, pripisanih GitHubu</sub>
+    </td>
+  </tr>
+  <tr>
+    <td align="center" width="160">
+      <a href="https://github.com/RaviTharuma">
+        <img src="https://github.com/RaviTharuma.png" width="40" style="border-radius:50%" alt="Ravi Tharuma"/><br/>
+        <b>Ravi Tharuma</b>
+      </a><br/>
+      <sub>🏅 128 potrditev, pripisanih GitHubu</sub>
+    </td>
+    <td align="center" width="160">
+      <a href="https://github.com/hartmark">
+        <img src="https://github.com/hartmark.png" width="40" style="border-radius:50%" alt="Markus Hartung"/><br/>
+        <b>Markus Hartung</b>
+      </a><br/>
+      <sub>🏅 117 potrditev, pripisanih GitHubu</sub>
+    </td>
+    <td align="center" width="160">
+      <a href="https://github.com/rdself">
+        <img src="https://github.com/rdself.png" width="40" style="border-radius:50%" alt="Randi"/><br/>
+        <b>Randi</b>
+      </a><br/>
+      <sub>🏅 108 potrditev, pripisanih GitHubu</sub>
+    </td>
+    <td align="center" width="160">
+      <a href="https://github.com/xiaoyaner0201">
+        <img src="https://github.com/xiaoyaner0201.png" width="40" style="border-radius:50%" alt="小妍儿"/><br/>
+        <b>小妍儿</b>
+      </a><br/>
+      <sub>🏅 75 potrditev, pripisanih GitHubu</sub>
     </td>
     <td align="center" width="160">
       <a href="https://github.com/christopher-s">
         <img src="https://github.com/christopher-s.png" width="40" style="border-radius:50%" alt="Chris"/><br/>
         <b>Chris</b>
       </a><br/>
-      <sub>🏅 70 prispevkov, pripisanih GitHubu</sub>
+      <sub>🏅 70 potrditev, pripisanih GitHubu</sub>
+    </td>
+    <td align="center" width="160">
+      <a href="https://github.com/serenity-X">
+        <img src="https://github.com/serenity-X.png" width="40" style="border-radius:50%" alt="serenity"/><br/>
+        <b>serenity</b>
+      </a><br/>
+      <sub>🏅 69 potrditev, pripisanih GitHubu</sub>
+    </td>
+  </tr>
+  <tr>
+    <td align="center" width="160">
+      <a href="https://github.com/jonlwheat2-gif">
+        <img src="https://github.com/jonlwheat2-gif.png" width="40" style="border-radius:50%" alt="WebPerson"/><br/>
+        <b>WebPerson</b>
+      </a><br/>
+      <sub>🏅 68 potrditev, pripisanih GitHubu</sub>
     </td>
     <td align="center" width="160">
       <a href="https://github.com/KooshaPari">
         <img src="https://github.com/KooshaPari.png" width="40" style="border-radius:50%" alt="Koosha Paridehpour"/><br/>
         <b>Koosha Paridehpour</b>
       </a><br/>
-      <sub>🏅 68 prispevkov, pripisanih GitHubu</sub>
+      <sub>🏅 68 potrditev, pripisanih GitHubu</sub>
+    </td>
+    <td align="center" width="160">
+      <a href="https://github.com/zen0bit">
+        <img src="https://github.com/zen0bit.png" width="40" style="border-radius:50%" alt="zenobit"/><br/>
+        <b>zenobit</b>
+      </a><br/>
+      <sub>🏅 62 potrditev, pripisanih GitHubu</sub>
+    </td>
+    <td align="center" width="160">
+      <a href="https://github.com/xz-dev">
+        <img src="https://github.com/xz-dev.png" width="40" style="border-radius:50%" alt="Xiangzhe"/><br/>
+        <b>Xiangzhe</b>
+      </a><br/>
+      <sub>🏅 51 potrditev, pripisanih GitHubu</sub>
+    </td>
+    <td align="center" width="160">
+      <a href="https://github.com/woodsonl">
+        <img src="https://github.com/woodsonl.png" width="40" style="border-radius:50%" alt="Lance Woodson"/><br/>
+        <b>Lance Woodson</b>
+      </a><br/>
+      <sub>🏅 49 potrditev, pripisanih GitHubu</sub>
+    </td>
+    <td align="center" width="160">
+      <a href="https://github.com/Bl0ck154">
+        <img src="https://github.com/Bl0ck154.png" width="40" style="border-radius:50%" alt="Bl0ck"/><br/>
+        <b>Bl0ck</b>
+      </a><br/>
+      <sub>🏅 49 potrditev, pripisanih GitHubu</sub>
     </td>
   </tr>
 </table>
 
-<sub>Ponovno preverjeno 2026-10-18 14:44:45 UTC: prispevki, pripisani GitHubu, kot jih je za privzeto vejo <code>release/v3.8.52</code> sporočil API sodelavcev repozitorija. API je vrnil 849 identitet (429 uporabnikov, 2 bota, 418 anonimnih); ta tabela izključuje vzdrževalca, bote in anonimne identitete ter ohranja izenačena mesta. Razlikuje se tako od zgornje razvrstitve združenih zahtev za spremembe kot tudi od spodnjega popisa metapodatkov Git.</sub>
+<sub>Ponovno preverjeno 2026-11-17 00:12:50 UTC: potrditve, pripisane GitHubu, ki jih je API Contributors repozitorija prijavil za privzeto vejo <code>release/v3.8.54</code>. API je vrnil 944 identitet (430 uporabnikov, 2 bota, 512 anonimnih); ta tabela izključuje vzdrževalca, bote in anonimne identitete ter ohranja izenačenja. Razlikuje se od razvrstitve združenih PR-jev zgoraj in spodnjega popisa metapodatkov Git.</sub>
 
-> 🙏 Funkcionalnosti, popravki napak in izboljšave infrastrukture teh sodelavcev so **ključni del** tega, zaradi česar je OmniRoute zanesljiv in bogat s funkcionalnostmi. Pomembni so vsaka zahteva za spremembo, vsak testni primer in vsaka datoteka s prevodi i18n. Odprtokodno programsko opremo gradijo ljudje, kot so oni.
+> 🙏 Funkcije, popravki napak in izboljšave infrastrukture teh sodelavcev so **ključni del** tega, zaradi česar je OmniRoute zanesljiv in bogat s funkcijami. Vsaka zahteva za vključitev, vsak testni primer in vsaka prevajalska datoteka i18n so pomembni. Odprtokodne projekte gradijo ljudje, kot so oni.
 
 </div>
 
@@ -1539,21 +1976,14 @@ Kanonične metrike na dan 2026-10-18: **1.976 edinstvenih videoposnetkov** · **
 
 <br/>
 
-## 💖 Sponzorji
+## Sponzorji
 
 <div align="center">
 
-Iskrena hvala ljudem, ki OmniRoute financirajo iz lastnega žepa — vsak prispevek pomaga, da projekt ostaja brezplačen, neodvisen in se še naprej razvija.
+Iskrena hvala ljudem, ki OmniRoute financirajo iz lastnega žepa — vsak prispevek pomaga ohranjati projekt brezplačen, neodvisen in v razvoju.
 
 <table>
   <tr>
-    <td align="center" width="160">
-      <a href="https://github.com/drewbitt">
-        <img src="https://github.com/drewbitt.png?size=140" width="72" style="border-radius:50%" alt="Andrew"/><br/>
-        <b>Andrew</b>
-      </a><br/>
-      <sub>💛 Aktivni mesečni sponzor</sub>
-    </td>
     <td align="center" width="160">
       <a href="https://github.com/psylligent">
         <img src="https://github.com/psylligent.png?size=140" width="72" style="border-radius:50%" alt="Vlad I"/><br/>
@@ -1569,28 +1999,49 @@ Iskrena hvala ljudem, ki OmniRoute financirajo iz lastnega žepa — vsak prispe
       <sub>💛 Aktivni mesečni sponzor</sub>
     </td>
     <td align="center" width="160">
+      <a href="https://github.com/lak-is-law">
+        <img src="https://github.com/lak-is-law.png?size=140" width="72" style="border-radius:50%" alt="Lakshya Agarwal"/><br/>
+        <b>Lakshya Agarwal</b>
+      </a><br/>
+      <sub>💛 Aktivni enkratni sponzor</sub>
+    </td>
+    <td align="center" width="160">
+      <a href="https://github.com/rafacpti23">
+        <img src="https://github.com/rafacpti23.png?size=140" width="72" style="border-radius:50%" alt="Rafa Martins"/><br/>
+        <b>Rafa Martins</b>
+      </a><br/>
+      <sub>💛 Aktivni enkratni sponzor</sub>
+    </td>
+    <td align="center" width="160">
+      <a href="https://github.com/drewbitt">
+        <img src="https://github.com/drewbitt.png?size=140" width="72" style="border-radius:50%" alt="Andrew"/><br/>
+        <b>Andrew</b>
+      </a><br/>
+      <sub>💛 Nekdanji mesečni podpornik</sub>
+    </td>
+  </tr>
+  <tr>
+    <td align="center" width="160">
       <a href="https://github.com/Guilsc">
         <img src="https://github.com/Guilsc.png?size=140" width="72" style="border-radius:50%" alt="Guilherme Costa"/><br/>
         <b>Guilherme Costa</b>
       </a><br/>
-      <sub>💛 Aktivni enkratni sponzor</sub>
+      <sub>💛 Nekdanji enkratni podpornik</sub>
     </td>
     <td align="center" width="160">
       <a href="https://github.com/TheVingance">
         <img src="https://github.com/TheVingance.png?size=140" width="72" style="border-radius:50%" alt="Henrique Triches Iurkiv"/><br/>
         <b>Henrique Iurkiv</b>
       </a><br/>
-      <sub>💛 Aktivni enkratni sponzor</sub>
+      <sub>💛 Nekdanji enkratni podpornik</sub>
     </td>
     <td align="center" width="160">
       <a href="https://github.com/somesh-ghaturle">
         <img src="https://github.com/somesh-ghaturle.png?size=140" width="72" style="border-radius:50%" alt="Somesh Ghaturle"/><br/>
         <b>Somesh Ghaturle</b>
       </a><br/>
-      <sub>💛 Aktivni enkratni sponzor</sub>
+      <sub>💛 Nekdanji enkratni podpornik</sub>
     </td>
-  </tr>
-  <tr>
     <td align="center" width="160">
       <a href="https://github.com/Kolonie-AI">
         <img src="https://github.com/Kolonie-AI.png?size=140" width="72" style="border-radius:50%" alt="Kolonie AI"/><br/>
@@ -1605,6 +2056,11 @@ Iskrena hvala ljudem, ki OmniRoute financirajo iz lastnega žepa — vsak prispe
       </a><br/>
       <sub>💛 Nekdanji enkratni podpornik</sub>
     </td>
+  </tr>
+</table>
+
+<table>
+  <tr>
     <td align="center" width="160">
       <a href="https://github.com/PixmaNts">
         <img src="https://github.com/PixmaNts.png?size=140" width="72" style="border-radius:50%" alt="Pixma"/><br/>
@@ -1631,9 +2087,9 @@ Iskrena hvala ljudem, ki OmniRoute financirajo iz lastnega žepa — vsak prispe
 
 <sub>… in drugi, ki želijo ostati zasebni 💛</sub>
 
-<sub>Javni sponzorji GitHub Sponsors so bili ponovno preverjeni 2026-10-18 prek vmesnika GitHub Sponsors GraphQL API: 11 javnih sponzorstev (6 aktivnih, 5 nekdanjih) od skupno 14. Stanje <code>isActive</code> v storitvi GitHub določa zgornje oznake aktivnosti; nekdanjim javnim enkratnim podpornikom se še vedno zahvaljujemo, zasebni sponzorji pa ostajajo anonimni. Donacije prek Ko-fi, Buy Me a Coffee, Liberapay, PIX in kriptovalut niso navedene, ker zanje ni javnega zapisa o sponzorju.</sub>
+<sub>Javni sponzorji GitHub Sponsors so bili ponovno preverjeni 17. 11. 2026 prek API-ja GitHub Sponsors GraphQL: 13 javnih sponzorstev (4 aktivna, 9 preteklih) od skupno 17. GitHubov status <code>isActive</code> določa zgornje aktivne oznake; pretekli javni enkratni podporniki ostajajo navedeni v zahvali, zasebni sponzorji pa ostajajo anonimni. Donacije prek Ko-fi, Buy Me a Coffee, Liberapay, PIX in kriptovalut niso navedene, ker zanje ni javnega zapisa o sponzorju.</sub>
 
-<b><a href="https://github.com/sponsors/diegosouzapw">💖 Postanite sponzor →</a></b> — vsak dolar pomaga, da OmniRoute ostaja brezplačen in neodvisen.
+<b><a href="https://github.com/sponsors/diegosouzapw">💖 Postanite sponzor →</a></b> — vsak dolar pomaga ohranjati OmniRoute brezplačen in neodvisen.
 
 </div>
 
@@ -1641,29 +2097,29 @@ Iskrena hvala ljudem, ki OmniRoute financirajo iz lastnega žepa — vsak prispe
 
 <div align="center">
 
-## 👥 Več kot 900 sodelujočih
+## Več kot 1.200 sodelujočih
 
 </div>
 
-[![Sodelujoči](https://contrib.rocks/image?repo=diegosouzapw/OmniRoute&max=993&columns=20&anon=1)](https://github.com/diegosouzapw/OmniRoute/graphs/contributors)
+[![Sodelujoči](https://contrib.rocks/image?repo=cheaper-inference/OmniRoute&max=1317&columns=20&anon=1)](https://github.com/cheaper-inference/OmniRoute/graphs/contributors)
 
-<sub>Revizija je bila opravljena 2026-10-18 na aktualni konici veje <code>release/v3.8.52</code>, pri potrditvi <code>ad160ab2d1</code> (6.826 potrditev): <b>993 normaliziranih človeških identitet Git</b> — 707 jih je navedenih kot avtorjev potrditev (vključno z vzdrževalcem), 286 pa samo v izrecnih priklopnikih <code>Co-authored-by</code>. Popis uporablja <code>.mailmap</code>, e-poštne naslove primerja brez razlikovanja med velikimi in malimi črkami, številske in običajne GitHubove naslove noreply združi samo, kadar vsebujejo isti uporabniški vzdevek, izključuje 26 identitet botov/agentov/storitev/oznak mesta ter običajnih e-poštnih naslovov ne združuje zgolj zato, ker se njihova prikazna imena ujemajo. Revizija z dne 2026-08-24 je objavila število 639; ponovna izvedba te metode na osnovi navedene revizije <code>ac02c5b42f</code> da rezultat 619, zato povečanje izhaja iz novih sodelujočih in ne iz manj stroge metode.</sub>
+<sub>Revidirano 17. 11. 2026 ob <code>release/v3.8.54</code>, pri potrditvi <code>a9539085bd</code> (13.520 potrditev, celotna zgodovina): <b>1.317 normaliziranih človeških identitet Git</b> — 943 se jih pojavlja kot avtorji potrditev (vključno z vzdrževalcem), 374 pa le v izrecnih dodatkih <code>Co-authored-by</code>. Popis uporablja <code>.mailmap</code>, primerja e-poštne naslove brez upoštevanja velikosti črk, združuje številčne in navadne naslove GitHub noreply le, kadar kodirajo isti ročaj, izloči 138 identitet botov/agentov/storitev/rezerviranih vrednosti ter vrednosti dodatkov, ki niso e-poštni naslovi, in ne združuje navadnih e-poštnih naslovov zgolj zato, ker se njihova prikazna imena ujemajo. Prejšnja številka (1.074 pri <code>1c7135e0fb</code>) je bila izmerjena na zgodovini, ki je vsebovala le 7.972 od 12.041 potrditev te potrditve; ponovni zagon te metode nad celotno zgodovino <code>1c7135e0fb</code> da 1.235, zato povečanje od takrat izhaja iz novih sodelujočih, ne iz ohlapnejše metode. Zgornja slika je ustvarjena iz API-ja GitHub Contributors (944 identitet) in prikazuje manj obrazov kot popis Git.</sub>
 
 ### Kako prispevati
 
-1. Razvejite repozitorij
-2. Ustvarite vejo iz **aktivne** konice `release/vX.Y.Z` (ne iz `main`) — glejte [Model vej in izdaj](docs/ops/BRANCHING_MODEL.md)
-3. Ustvarite svojo funkcijsko vejo (`git checkout -b feat/amazing-feature`)
+1. Ustvarite fork repozitorija
+2. Ustvarite vejo iz **aktivne** končne različice `release/vX.Y.Z` (ne iz `main`) — glejte [Model vej in izdaj](docs/ops/BRANCHING_MODEL.md)
+3. Ustvarite vejo z novo funkcionalnostjo (`git checkout -b feat/amazing-feature`)
 4. Potrdite svoje spremembe (`git commit -m 'feat: add amazing feature'`)
-5. Potisnite spremembe v vejo (`git push origin feat/amazing-feature`)
-6. Odprite zahtevo za spojitev z nastavitvijo **base = ta veja `release/vX.Y.Z`**
+5. Potisnite vejo (`git push origin feat/amazing-feature`)
+6. Odprite zahtevo za združitev z **osnovo = ta veja `release/vX.Y.Z`**
 
-Za podrobna navodila glejte [CONTRIBUTING.md](CONTRIBUTING.md).
+Za podrobne smernice glejte [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ### Izdaja nove različice
 
 ```bash
-# Ustvarite izdajo — objava v npm se izvede samodejno
+# Ustvarite izdajo — npm publish se izvede samodejno
 VERSION=x.y.z
 gh release create "v${VERSION}" --title "v${VERSION}" --generate-notes
 ```
@@ -1672,21 +2128,23 @@ gh release create "v${VERSION}" --title "v${VERSION}" --generate-notes
 
 <div align="center">
 
-## 📊 Zvezdice
+## Zvezdice
 
-<a href="https://www.star-history.com/?repos=diegosouzapw%2FOmniRoute&type=date&legend=top-left">
+<a href="https://www.star-history.com/?repos=cheaper-inference%2FOmniRoute&type=date&legend=top-left">
  <picture>
-   <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/chart?repos=diegosouzapw/OmniRoute&type=date&theme=dark&legend=top-left&sealed_token=XP_ycEjv7s31p1edvhsMOXry51OWYsUjDRWjflSG7jQKRpO9hPGg7i_EHvwhI6QtrARTMH-YGjJhi8sumRYflEJD0DPlH_MMHjizhBYCX8fbHFrHEiNvVA" />
-   <source media="(prefers-color-scheme: light)" srcset="https://api.star-history.com/chart?repos=diegosouzapw/OmniRoute&type=date&legend=top-left&sealed_token=XP_ycEjv7s31p1edvhsMOXry51OWYsUjDRWjflSG7jQKRpO9hPGg7i_EHvwhI6QtrARTMH-YGjJhi8sumRYflEJD0DPlH_MMHjizhBYCX8fbHFrHEiNvVA" />
-   <img alt="Graf zgodovine zvezdic" src="https://api.star-history.com/chart?repos=diegosouzapw/OmniRoute&type=date&legend=top-left&sealed_token=XP_ycEjv7s31p1edvhsMOXry51OWYsUjDRWjflSG7jQKRpO9hPGg7i_EHvwhI6QtrARTMH-YGjJhi8sumRYflEJD0DPlH_MMHjizhBYCX8fbHFrHEiNvVA" />
+   <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/chart?repos=cheaper-inference/OmniRoute&type=date&theme=dark&legend=top-left" />
+   <source media="(prefers-color-scheme: light)" srcset="https://api.star-history.com/chart?repos=cheaper-inference/OmniRoute&type=date&legend=top-left" />
+   <img alt="Grafikon zgodovine zvezdic" src="https://api.star-history.com/chart?repos=cheaper-inference/OmniRoute&type=date&legend=top-left" />
  </picture>
 </a>
+
+</div>
 
 <br/>
 
 <div align="center">
 
-## 🌍 StarMapper
+## StarMapper
 
 <a href="https://starmapper.bruniaux.com/diegosouzapw/omniroute">
   <picture>
@@ -1699,128 +2157,124 @@ gh release create "v${VERSION}" --title "v${VERSION}" --generate-notes
 
 <br/>
 
-<div align="center">
+## Zahvale
 
-## 🙏 Zahvale
+OmniRoute stoji na ramenih velikanov. Začel se je kot razcep projekta **[9router](https://github.com/decolua/9router)** in prenos projekta Go **[CLIProxyAPI](https://github.com/router-for-me/CLIProxyAPI)** v TypeScript — od tam naprej pa je vsak spodnji podsistem navdihnil odprtokodni projekt, ki je do tega prišel prvi. Vsak od njih je oblikoval konkreten del OmniRoute. To je naša zahvala vsem. 🙏
 
-</div>
+> ⭐ Število zvezdic je bilo preverjeno prek GitHubovega REST API-ja 16. novembra 2026 — podarite tem projektom zvezdico. Števila so natančen posnetek na določen datum in se bodo seveda spreminjala. GrokBridge je na ta datum vrnil HTTP 404; njegova navedba je ohranjena.
 
-OmniRoute stoji na ramenih velikanov. Začel se je kot razcep projekta **[9router](https://github.com/decolua/9router)** in prenos projekta **[CLIProxyAPI](https://github.com/router-for-me/CLIProxyAPI)** iz jezika Go v TypeScript — od tam naprej pa je vsak spodaj navedeni podsistem navdihnil odprtokodni projekt, ki je to dosegel prvi. Vsak od njih je oblikoval konkreten del OmniRoute. S tem se zahvaljujemo vsem. 🙏
-
-> ⭐ število zvezdic je bilo preverjeno prek GitHubovega API-ja REST 18. oktobra 2026 — podarite tem projektom zvezdico. Števila so natančen posnetek na navedeni datum in se bodo sčasoma seveda spremenila.
-
-### 🧬 Izvor in prehod
+### Izvor in prehod
 
 <table>
   <tr><th align="left">Projekt</th><th align="center">⭐</th><th align="left">Kako je navdihnil OmniRoute</th></tr>
-  <tr><td nowrap><b><a href="https://github.com/decolua/9router">9router</a></b></td><td align="center">31,004</td><td>Izvirni projekt, na katerem temelji ta razcep — tukaj razširjen z večmodalnimi API-ji in popolnim prepisom v TypeScriptu.</td></tr>
-  <tr><td nowrap><b><a href="https://github.com/router-for-me/CLIProxyAPI">CLIProxyAPI</a></b></td><td align="center">55,591</td><td>Implementacija v jeziku Go, ki je navdihnila ta prenos v JavaScript / TypeScript.</td></tr>
-  <tr><td nowrap><b><a href="https://github.com/BerriAI/litellm">LiteLLM</a></b></td><td align="center">61,482</td><td>Prehod za umetno inteligenco, katerega javni nabor podatkov o cenah napaja našo sinhronizacijo sledenja stroškom in katerega model normalizacije ponudnikov je sooblikoval naše usmerjanje.</td></tr>
-  <tr><td nowrap><b><a href="https://github.com/miuuyy/codex-chatgpt-web">codex-chatgpt-web</a></b></td><td align="center">14,526</td><td>Izvorna koda z licenco MIT, prilagojena za vključeni most ChatGPT Web → Codex Responses, vključno z vmesniki za sejo brskalnika, oblikovanje odgovorov, beleženje uporabe in spletno iskanje.</td></tr>
-  <tr><td nowrap><b><a href="https://github.com/Alishahryar1/free-claude-code">free-claude-code</a></b></td><td align="center">61,430</td><td>Vzorci, preneseni v obnovitev pretakanja, vzdevke brez razmišljanja, nadomestno spletno iskanje, omejitve drsečega okna, redigiranje dnevnikov in utrjene postopke zaganjalnika.</td></tr>
-  <tr><td nowrap><b><a href="https://github.com/standardagents/composer-api">composer-api</a></b></td><td align="center">346</td><td>Vzorci za izbiro orodij, omejitve izhodnih podatkov in potrditev orodij v Cursor Composerju, prilagojeni za izvorni izvajalnik Cursor.</td></tr>
-  <tr><td nowrap><b><a href="https://github.com/ndycode/codex-multi-auth">codex-multi-auth</a></b></td><td align="center">553</td><td>Vzorci za novo prijavo in rotacijo žetonov za osvežitev, preneseni v ponovno preverjanje pristnosti Codex OAuth.</td></tr>
-  <tr><td nowrap><b><a href="https://github.com/ex-machina-co/opencode-anthropic-auth">opencode-anthropic-auth</a></b></td><td align="center">558</td><td>Privzete pretvorbe, združljive s Claude Code, in vedenje glav za obračunavanje, posplošeni v OmniRoutov most, ki ga krmili konfiguracija.</td></tr>
-  <tr><td nowrap><b><a href="https://github.com/520mmxx/grok2api-merged">grok2api-merged</a></b></td><td align="center">2</td><td>Njegove preslikave modelov Grok, generator Statsig z lažnim TypeError, privzete nastavitve zahtev in naprav ter obdelovalnik odgovorov NDJSON so bili v znatni meri prilagojeni za OmniRoutov izvajalnik Grok Web.</td></tr>
-  <tr><td nowrap><b><a href="https://github.com/TQZHR/grok2api">TQZHR/grok2api</a></b></td><td align="center">706</td><td>Glavni posredni vir kode za grok2api-merged; njegove implementacije modelov, glav, koristne vsebine, Statsig in obdelovalnikov so ohranjene v izvorni liniji Grok Web.</td></tr>
-  <tr><td nowrap><b><a href="https://github.com/chenyme/grok2api">chenyme/grok2api</a></b></td><td align="center">7,819</td><td>Temeljni vir z licenco MIT za koristno vsebino Grok in privzete nastavitve naprav, generator Statsig ter obdelovalnik <code>result.response</code>, prenesen prek TQZHR in grok2api-merged.</td></tr>
-  <tr><td nowrap><b><a href="https://github.com/miuzhaii/grok2api-pro">grok2api-pro</a></b></td><td align="center">27</td><td>Posredni vir, ki ga grok2api-merged navaja za svojo plast skupine posredniških strežnikov; OmniRoute ohranja to navedbo izvora, vendar ne trdi, da je v njegov omejeni izvajalnik Grok Web prenesena skupina posredniških strežnikov.</td></tr>
-  <tr><td nowrap><b><a href="https://github.com/CNFlyCat/GrokProxy">GrokProxy</a></b></td><td align="center">51</td><td>Njegov posredniški strežnik Grok s preverjanjem pristnosti s piškotki in vzorec pretakanja <code>result.response.token</code> sta sooblikovala OmniRoutov prenos Grok Web.</td></tr>
-  <tr><td nowrap><b><a href="https://github.com/lianying1716/GrokBridge">GrokBridge</a></b></td><td align="center">5</td><td>Izvirna implementacija Grok Web se je zgledovala po njegovi zasnovi zaledja HTTP/brskalnika; njena neposredna pot HTTP izhaja iz GrokProxy, zato se ne uveljavlja neodvisen prenos kode.</td></tr>
+  <tr><td nowrap><b><a href="https://github.com/decolua/9router">9router</a></b></td><td align="center">32,509</td><td>Izvorni projekt, na katerem temelji ta razcep — tukaj razširjen z večmodalnimi API-ji in celovitim prepisom v TypeScript.</td></tr>
+  <tr><td nowrap><b><a href="https://github.com/router-for-me/CLIProxyAPI">CLIProxyAPI</a></b></td><td align="center">58,717</td><td>Implementacija v Go, ki je navdihnila ta prenos v JavaScript / TypeScript.</td></tr>
+  <tr><td nowrap><b><a href="https://github.com/BerriAI/litellm">LiteLLM</a></b></td><td align="center">63,346</td><td>Prehod AI, katerega javni nabor podatkov o cenah napaja našo sinhronizacijo za sledenje stroškom, njegov model normalizacije ponudnikov pa je vplival na naše usmerjanje.</td></tr>
+  <tr><td nowrap><b><a href="https://github.com/miuuyy/codex-chatgpt-web">codex-chatgpt-web</a></b></td><td align="center">15,747</td><td>Vir MIT, prilagojen v vgrajeni most ChatGPT Web → Codex Responses, vključno z adapterji za sejo brskalnika, okvirjanje odgovorov, uporabo in spletno iskanje.</td></tr>
+  <tr><td nowrap><b><a href="https://github.com/Alishahryar1/free-claude-code">free-claude-code</a></b></td><td align="center">70,769</td><td>Vzorci, preneseni v obnovitev pretoka, vzdevke brez razmišljanja, nadomestno spletno iskanje, omejitve drsečega okna, odstranjevanje občutljivih podatkov iz dnevnikov in utrjene zagonske tokove.</td></tr>
+  <tr><td nowrap><b><a href="https://github.com/standardagents/composer-api">composer-api</a></b></td><td align="center">350</td><td>Vzorci izbire orodij Cursor Composer, omejitev izhoda in potrditve orodij, prilagojeni izvornemu izvajalniku Cursor.</td></tr>
+  <tr><td nowrap><b><a href="https://github.com/ndycode/codex-multi-auth">codex-multi-auth</a></b></td><td align="center">565</td><td>Vzorci sveže prijave in rotacije osvežitvenih žetonov, preneseni v ponovno preverjanje pristnosti OAuth za Codex.</td></tr>
+  <tr><td nowrap><b><a href="https://github.com/ex-machina-co/opencode-anthropic-auth">opencode-anthropic-auth</a></b></td><td align="center">563</td><td>Privzete nastavitve transformacije, združljive s Claude Code, in vedenje obračunskih glav, posplošeni v most OmniRoute, ki temelji na konfiguraciji.</td></tr>
+  <tr><td nowrap><b><a href="https://github.com/520mmxx/grok2api-merged">grok2api-merged</a></b></td><td align="center">2</td><td>Njegove preslikave modelov Grok, generator Statsig z lažnim TypeError, privzete nastavitve zahtev in naprave ter procesor odgovorov NDJSON so bili vsebinsko prilagojeni v izvajalnik Grok Web za OmniRoute.</td></tr>
+  <tr><td nowrap><b><a href="https://github.com/TQZHR/grok2api">TQZHR/grok2api</a></b></td><td align="center">703</td><td>Glavni prehodni vir kode za grok2api-merged; njegove implementacije modelov, glav, koristnega tovora, Statsig in procesorjev so ohranjene v izvorni veji Grok Web.</td></tr>
+  <tr><td nowrap><b><a href="https://github.com/chenyme/grok2api">chenyme/grok2api</a></b></td><td align="center">7,902</td><td>Osnovni vir MIT za privzete nastavitve koristnega tovora in naprave Grok, generator Statsig ter procesor <code>result.response</code>, prenesen prek TQZHR in grok2api-merged.</td></tr>
+  <tr><td nowrap><b><a href="https://github.com/miuzhaii/grok2api-pro">grok2api-pro</a></b></td><td align="center">27</td><td>Prehodni vir, ki ga grok2api-merged navaja za plast skupine posredniških strežnikov; OmniRoute ohranja to obvestilo o izvoru, vendar v svojem omejenem izvajalniku Grok Web ne trdi, da je prenesel skupino posredniških strežnikov.</td></tr>
+  <tr><td nowrap><b><a href="https://github.com/CNFlyCat/GrokProxy">GrokProxy</a></b></td><td align="center">53</td><td>Njegov posrednik Grok, preverjen s piškotki, in vzorec pretakanja <code>result.response.token</code> sta vplivala na transport Grok Web v OmniRoute.</td></tr>
+  <tr><td nowrap><b><a href="https://github.com/lianying1716/GrokBridge">GrokBridge</a></b></td><td align="center">—</td><td>Pri izvirni implementaciji Grok Web smo se posvetovali o njeni zasnovi HTTP/brskalniškega zaledja; njena neposredna pot HTTP izhaja iz GrokProxy, zato ne trdimo, da je bila koda neodvisno prenesena.</td></tr>
 </table>
 
-### 🗜️ Stiskanje konteksta in žetonov — pogoni
+### Stiskanje konteksta in žetonov — pogoni
 
 <table>
   <tr><th align="left">Projekt</th><th align="center">⭐</th><th align="left">Kako je navdihnil OmniRoute</th></tr>
-  <tr><td nowrap><b><a href="https://github.com/JuliusBrussee/caveman">Caveman</a></b></td><td align="center">113,396</td><td>Viralni projekt »zakaj uporabiti veliko žetonov, ko malo žetonov opravi nalogo« — njegova filozofija jamskega govora poganja naš standardni način stiskanja ter več kot 30 pravil za odstranjevanje mašil in zgoščevanje.</td></tr>
-  <tr><td nowrap><b><a href="https://github.com/rtk-ai/rtk">RTK – Rust Token Killer</a></b></td><td align="center">83,835</td><td>Visokozmogljivo stiskanje izpisa ukazov — navdihnilo je naš mehanizem RTK, DSL za filtriranje JSON, obnovitev neobdelanega izpisa in zaporedni cevovod RTK → Caveman.</td></tr>
-  <tr><td nowrap><b><a href="https://github.com/headroomlabs-ai/headroom">headroom</a></b></td><td align="center">75,741</td><td>Reverzibilno stiskanje konteksta (SmartCrusher) — navdihnilo je naš mehanizem <code>headroom</code> in vzorec označevalnika za pridobivanje <code>ccr</code>.</td></tr>
-  <tr><td nowrap><b><a href="https://github.com/microsoft/LLMLingua">LLMLingua</a></b></td><td align="center">6,757</td><td>Raziskave stiskanja pozivov (LLMLingua / LLMLingua-2) — navdihnile so naš asinhroni, za kodo varen mehanizem <code>llmlingua</code>, ki ob napaki nadaljuje brez stiskanja.</td></tr>
-  <tr><td nowrap><b><a href="https://github.com/atjsh/llmlingua-2-js">llmlingua-2-js</a></b></td><td align="center">32</td><td>Različica za JS/ONNX (MobileBERT / XLM-RoBERTa), ki se uporablja kot zaledje z delovnimi nitmi za naš mehanizem LLMLingua.</td></tr>
-  <tr><td nowrap><b><a href="https://github.com/leninejunior/troglodita">Troglodita</a></b></td><td align="center">50</td><td>Stiskanje žetonov za brazilsko portugalščino — poganja naš jezikovni paket pt-BR: zmanjševanje pleonazmov in odstranjevanje mašil, prilagojeno slovnici brazilske portugalščine.</td></tr>
-  <tr><td nowrap><b><a href="https://github.com/DietrichGebert/ponytail">ponytail</a></b></td><td align="center">166,731</td><td>Viralna spretnost kodiranja »lenega izkušenega razvijalca« po načelu YAGNI — navdihnila je naš izhodni slog <b>less-code</b>: usmerjanje k najmanjši delujoči spremembi, ki zmanjša _ustvarjeno_ kodo (ustreznik jedrnati prozi projekta Caveman na osi izhoda).</td></tr>
-  <tr><td nowrap><b><a href="https://github.com/ayghri/i-have-adhd">i-have-adhd</a></b></td><td align="center">57,628</td><td>Njegov način odgovarjanja, ki daje prednost dejanjem in je prijazen osebam z ADHD, je bil prilagojen v jedrnat izhodni slog OmniRoute v petih jezikih.</td></tr>
+  <tr><td nowrap><b><a href="https://github.com/JuliusBrussee/caveman">Caveman</a></b></td><td align="center">120,680</td><td>Viralni projekt »zakaj uporabiti veliko žetonov, ko malo žetonov zadostuje« — njegova filozofija jamskega govora poganja naš standardni način stiskanja in več kot 30 pravil za odstranjevanje mašil in zgoščevanje.</td></tr>
+  <tr><td nowrap><b><a href="https://github.com/rtk-ai/rtk">RTK – Rust Token Killer</a></b></td><td align="center">86,744</td><td>Visokozmogljivo stiskanje izhoda ukazov — navdihnilo je naš mehanizem RTK, DSL za filtriranje JSON, obnovitev neobdelanega izhoda in sestavljeni cevovod RTK → Caveman.</td></tr>
+  <tr><td nowrap><b><a href="https://github.com/headroomlabs-ai/headroom">headroom</a></b></td><td align="center">79,813</td><td>Povratno stiskanje konteksta (SmartCrusher) — navdihnilo je naš mehanizem <code>headroom</code> in vzorec označevalnika za pridobivanje <code>ccr</code>.</td></tr>
+  <tr><td nowrap><b><a href="https://github.com/microsoft/LLMLingua">LLMLingua</a></b></td><td align="center">6,823</td><td>Raziskave stiskanja pozivov (LLMLingua / LLMLingua-2) — navdihnile so naš asinhroni mehanizem <code>llmlingua</code>, ki je varen za kodo in ob napaki nadaljuje brez stiskanja.</td></tr>
+  <tr><td nowrap><b><a href="https://github.com/atjsh/llmlingua-2-js">llmlingua-2-js</a></b></td><td align="center">33</td><td>Vrata JS/ONNX (MobileBERT / XLM-RoBERTa), uporabljena kot zaledje v delovni niti za naš mehanizem LLMLingua.</td></tr>
+  <tr><td nowrap><b><a href="https://github.com/leninejunior/troglodita">Troglodita</a></b></td><td align="center">51</td><td>Stiskanje žetonov za pt-BR — poganja naš jezikovni paket pt-BR: zmanjševanje pleonazmov in odstranjevanje mašil, prilagojeno slovnici brazilske portugalščine.</td></tr>
+  <tr><td nowrap><b><a href="https://github.com/DietrichGebert/ponytail">ponytail</a></b></td><td align="center">191,931</td><td>Viralna veščina YAGNI za »lenega starejšega razvijalca« — navdihnila je naš izhodni slog <b>less-code</b>: usmerjanje k najmanjši delujoči spremembi, ki zmanjšuje _ustvarjeno_ kodo (sorodnik jedrnate proze Caveman na osi izhoda).</td></tr>
+  <tr><td nowrap><b><a href="https://github.com/ayghri/i-have-adhd">i-have-adhd</a></b></td><td align="center">61,370</td><td>Njegov odzivni slog, osredotočen na dejanja in prilagojen osebam z ADHD, je bil prirejen v jedrnat izhodni slog OmniRoute v petih jezikih.</td></tr>
 </table>
 
-### 🧩 Kompaktni formati, raziskave žetonov in orodja, ki upoštevajo kodo
+### Kompaktni formati, raziskave žetonov in orodja, ki upoštevajo kodo
 
 <table>
   <tr><th align="left">Projekt</th><th align="center">⭐</th><th align="left">Kako je navdihnil OmniRoute</th></tr>
-  <tr><td nowrap><b><a href="https://github.com/toon-format/toon">TOON</a></b></td><td align="center">25,509</td><td>Objektni zapis, usmerjen v žetone — njegov stolpčni model z glavo in vrsticami je oblikoval našo fazo tabelaričnega zgoščevanja.</td></tr>
-  <tr><td nowrap><b><a href="https://github.com/blackwell-systems/gcf">GCF – Graph Compact Format</a></b></td><td align="center">59</td><td>Njegova kompaktna oblika grafa in zasnova splošnega profila sta vplivali na tabelarično zgoščevanje OmniRoute ter obliko kodeka Headroom.</td></tr>
-  <tr><td nowrap><b><a href="https://github.com/blackwell-systems/gcf-typescript">gcf-typescript</a></b></td><td align="center">4</td><td>Implementacija MIT za TypeScript, neposredno vključena in razširjena kot kodek splošnega profila Headroom.</td></tr>
-  <tr><td nowrap><b><a href="https://github.com/ooples/token-optimizer-mcp">token-optimizer-mcp</a></b></td><td align="center">551</td><td>Predpomnilnik Brotli/SQLite in razlika konteksta za posamezno sejo — navdihnila sta naš mehanizem <code>session-dedup</code>.</td></tr>
-  <tr><td nowrap><b><a href="https://github.com/Mibayy/token-savior">token-savior</a></b></td><td align="center">1,182</td><td>Zgoščevanje izpisa Bash in profili MCP — navdihnili so naš discipliniran odstop od stiskanja ter zmanjševanje manifestov orodij MCP.</td></tr>
-  <tr><td nowrap><b><a href="https://github.com/ppgranger/token-saver">token-saver</a></b></td><td align="center">154</td><td>Stiskanje izpisa glede na vsebino in vrsto datoteke z odstopom ob napakah — potrdilo je naše usmerjanje glede na vrsto in preskok ob premajhnem prihranku.</td></tr>
-  <tr><td nowrap><b><a href="https://github.com/alexgreensh/token-optimizer">token-optimizer</a></b></td><td align="center">2,595</td><td>»Poiščite fantomske žetone« — njegov vzorec razbremenjevanja z obnovljivimi ročicami je vplival na naš pristop k razbremenjevanju CCR.</td></tr>
-  <tr><td nowrap><b><a href="https://github.com/Shweta-Mishra-ai/tokenmizer">TokenMizer</a></b></td><td align="center">33</td><td>Načrt grafa seje in odstranjevanja podvojenih vrstic med izmenjavami, ki je vplival na zasnovo našega mehanizma za odstranjevanje dvojnikov med sejami.</td></tr>
-  <tr><td nowrap><b><a href="https://github.com/jessefreitas/OmniCompress">OmniCompress</a></b></td><td align="center">3</td><td>Stolpčni JSON v jeziku Rust, vsebinsko naslovljeno pridobivanje in odstranjevanje dvojnikov med sporočili — potrdili so zasnovo naših mehanizmov <code>headroom</code>/<code>ccr</code>/<code>session-dedup</code> ter invarianto za stabilnost predpomnilnika »stisnjena oblika je neodvisna od položaja«.</td></tr>
-  <tr><td nowrap><b><a href="https://github.com/atlassian-labs/mcp-compressor">mcp-compressor</a></b></td><td align="center">133</td><td>Stiskanje shem in opisov orodij MCP — vplivalo je na naše zmanjševanje kardinalnosti manifestov orodij MCP.</td></tr>
-  <tr><td nowrap><b><a href="https://github.com/pdavis68/RepoMapper">RepoMapper</a></b></td><td align="center">217</td><td>Razvrščanje zemljevidov repozitorijev v slogu Aider — vplivalo je na naše raziskovanje zemljevidov repozitorijev in razvrščanja pri pridobivanju.</td></tr>
-  <tr><td nowrap><b><a href="https://github.com/mrsimpson/quiet-shell-mcp">quiet-shell-mcp</a></b></td><td align="center">4</td><td>Deklarativno zmanjševanje lupinskega izpisa prek MCP — potrdilo je naše deklarativno zgoščevanje izpisa Bash.</td></tr>
-  <tr><td nowrap><b><a href="https://github.com/dsherret/ts-morph">ts-morph</a></b></td><td align="center">6,205</td><td>Zbirka orodij za TypeScript Compiler API — navdihnila je naše odstranjevanje komentarjev na podlagi razčlenjevalnika, ki ohrani literale nizov, predlog in regularnih izrazov.</td></tr>
+  <tr><td nowrap><b><a href="https://github.com/toon-format/toon">TOON</a></b></td><td align="center">25,634</td><td>Token-Oriented Object Notation — njegov stolpčni model z glavo in vrsticami je oblikoval našo stopnjo tabelaričnega zgoščevanja.</td></tr>
+  <tr><td nowrap><b><a href="https://github.com/blackwell-systems/gcf">GCF – Graph Compact Format</a></b></td><td align="center">62</td><td>Njegova kompaktna oblika grafov in zasnova splošnega profila sta vplivali na tabelarično zgoščevanje OmniRoute in obliko kodeka Headroom.</td></tr>
+  <tr><td nowrap><b><a href="https://github.com/blackwell-systems/gcf-typescript">gcf-typescript</a></b></td><td align="center">5</td><td>Implementacija MIT za TypeScript, neposredno vključena in razširjena kot kodek splošnega profila Headroom.</td></tr>
+  <tr><td nowrap><b><a href="https://github.com/ooples/token-optimizer-mcp">token-optimizer-mcp</a></b></td><td align="center">585</td><td>Predpomnilnik Brotli/SQLite in razlika konteksta po seji — navdihnila sta naš mehanizem <code>session-dedup</code>.</td></tr>
+  <tr><td nowrap><b><a href="https://github.com/Mibayy/token-savior">token-savior</a></b></td><td align="center">1,222</td><td>Zgoščevanje izhoda Bash in profili MCP — navdihnili so naše načelo opustitve stiskanja in zmanjševanje manifesta orodij MCP.</td></tr>
+  <tr><td nowrap><b><a href="https://github.com/ppgranger/token-saver">token-saver</a></b></td><td align="center">166</td><td>Stiskanje izhoda, ki upošteva vsebino in vrsto datoteke ter se zna ob napaki opustiti — potrdilo je naše usmerjanje po vrstah in preskok ob premajhnem prihranku.</td></tr>
+  <tr><td nowrap><b><a href="https://github.com/alexgreensh/token-optimizer">token-optimizer</a></b></td><td align="center">2,998</td><td>»Poiščite žetone duhove« — njegov vzorec razbremenitve in obnovljivega sklica je vplival na naš pristop k razbremenitvi CCR.</td></tr>
+  <tr><td nowrap><b><a href="https://github.com/Shweta-Mishra-ai/tokenmizer">TokenMizer</a></b></td><td align="center">35</td><td>Načrt grafa seje in odstranjevanja podvojenih vrstic med izmenjavami, ki je vplival na zasnovo našega mehanizma session-dedup.</td></tr>
+  <tr><td nowrap><b><a href="https://github.com/jessefreitas/OmniCompress">OmniCompress</a></b></td><td align="center">3</td><td>Stolpčni JSON v Rustu, pridobivanje po naslovih vsebine in odstranjevanje podvojitev med sporočili — potrdili so zasnovo naših mehanizmov <code>headroom</code>/<code>ccr</code>/<code>session-dedup</code> in predpomnilniško stabilno invarianto »stisnjena oblika je neodvisna od položaja«.</td></tr>
+  <tr><td nowrap><b><a href="https://github.com/atlassian-labs/mcp-compressor">mcp-compressor</a></b></td><td align="center">143</td><td>Stiskanje shem in opisov orodij MCP — vplivalo je na naše zmanjševanje kardinalnosti manifesta orodij MCP.</td></tr>
+  <tr><td nowrap><b><a href="https://github.com/pdavis68/RepoMapper">RepoMapper</a></b></td><td align="center">219</td><td>Razvrščanje zemljevidov repozitorija v slogu Aider — vplivalo je na naše raziskovanje zemljevidov repozitorija in razvrščanja pridobivanja.</td></tr>
+  <tr><td nowrap><b><a href="https://github.com/mrsimpson/quiet-shell-mcp">quiet-shell-mcp</a></b></td><td align="center">4</td><td>Deklarativno zmanjševanje izhoda lupine prek MCP — potrdilo je naše deklarativno zgoščevanje izhoda Bash.</td></tr>
+  <tr><td nowrap><b><a href="https://github.com/dsherret/ts-morph">ts-morph</a></b></td><td align="center">6,229</td><td>Komplet orodij za TypeScript Compiler API — navdihnil je naše odstranjevanje komentarjev na osnovi razčlenjevalnika, ki ohranja nize, predloge in literale regularnih izrazov.</td></tr>
 </table>
 
-### 🧠 Pomnilnik in RAG
+### Pomnilnik in RAG
 
 <table>
   <tr><th align="left">Projekt</th><th align="center">⭐</th><th align="left">Kako je navdihnil OmniRoute</th></tr>
-  <tr><td nowrap><b><a href="https://github.com/mem0ai/mem0">Mem0</a></b></td><td align="center">67,385</td><td>Univerzalna pomnilniška plast — njen model posredniškega strežnika kot meje za pisanje/branje je oblikoval našo pomnilniško arhitekturo.</td></tr>
-  <tr><td nowrap><b><a href="https://github.com/letta-ai/letta">Letta (MemGPT)</a></b></td><td align="center">25,179</td><td>Agenti s stanjem in večnivojskim pomnilnikom — navdih za naš večnivojski model nadzora in obnovitve konteksta (CCR).</td></tr>
-  <tr><td nowrap><b><a href="https://github.com/onestardao/WFGY">WFGY</a></b></td><td align="center">1,800</td><td>Taksonomija ProblemMap s 16 ponavljajočimi se načini odpovedi RAG/LLM — skupno izrazje v našem vodniku za odpravljanje težav.</td></tr>
+  <tr><td nowrap><b><a href="https://github.com/mem0ai/mem0">Mem0</a></b></td><td align="center">69,065</td><td>Univerzalna pomnilniška plast — njen model proxyja kot meje za pisanje/branje je oblikoval našo arhitekturo pomnilnika.</td></tr>
+  <tr><td nowrap><b><a href="https://github.com/letta-ai/letta">Letta (MemGPT)</a></b></td><td align="center">25,463</td><td>Agenti s stanjem in večnivojskim pomnilnikom — navdihnili so naš večnivojski model Context Control & Recovery (CCR).</td></tr>
+  <tr><td nowrap><b><a href="https://github.com/onestardao/WFGY">WFGY</a></b></td><td align="center">1,805</td><td>Taksonomija ProblemMap s 16 ponavljajočimi se načini odpovedi RAG/LLM — skupno izrazje v našem priročniku za odpravljanje težav.</td></tr>
 </table>
 
-### 🛰️ Pregled prometa, MITM in transparentni posredniški strežnik
+### Pregled prometa, MITM in transparentni proxy
 
 <table>
   <tr><th align="left">Projekt</th><th align="center">⭐</th><th align="left">Kako je navdihnil OmniRoute</th></tr>
-  <tr><td nowrap><b><a href="https://github.com/chouzz/llm-interceptor">llm-interceptor</a></b></td><td align="center">79</td><td>Prestrezanje/analiza prometa med pomočnikom za programiranje ↔ LLM z uporabo MITM je vplivala na zgodnje zahteve za pregledovalnik prometa. Štiri predhodno izpeljane module — združevanje SSE, normalizacijo pogovorov, maskiranje skrivnosti in čiščenje glav — so nadomestile neodvisne implementacije iz čiste sobe, ki temeljijo na javnih protokolarnih standardih. Dve površini za neposreden prehod gostitelja (<code>passthrough.ts</code> in <code>_internal/bypass.cjs</code>) ostajata interni implementaciji OmniRoute, razvrščeni neodvisno; v okviru te zamenjave nista bili na novo napisani.</td></tr>
-  <tr><td nowrap><b><a href="https://github.com/InterceptSuite/ProxyBridge">ProxyBridge</a></b></td><td align="center">6,814</td><td>Transparentno usmerjanje prek posredniškega strežnika za vsak proces posebej — navdih za našo zaustavitev MITM, varno ob zrušitvah, časovne omejitve nedejavnosti vtičnic, pripisovanje procesov prek <code>/proc</code> in zajem TPROXY.</td></tr>
+  <tr><td nowrap><b><a href="https://github.com/chouzz/llm-interceptor">llm-interceptor</a></b></td><td align="center">83</td><td>Prestrezanje in analiza MITM-prometa med pomočnikom za programiranje in LLM sta vplivala na zgodnje zahteve za Traffic Inspector. Štirje prej izpeljani moduli — združevanje SSE, normalizacija pogovorov, maskiranje skrivnosti in sanitizacija glav — so bili nadomeščeni z neodvisnimi izvedbami, ustvarjenimi v čistem okolju na podlagi javnih protokolnih standardov. Površini za posredovanje gostitelja (<code>passthrough.ts</code> in <code>_internal/bypass.cjs</code>) ostajata notranji izvedbi OmniRoute, razvrščeni neodvisno; v okviru te zamenjave nista bili ponovno napisani.</td></tr>
+  <tr><td nowrap><b><a href="https://github.com/InterceptSuite/ProxyBridge">ProxyBridge</a></b></td><td align="center">7,138</td><td>Transparentno usmerjanje proxyja za posamezen proces — navdihnilo je našo za sesutja varno razgradnjo MITM, časovne omejitve nedejavnosti vtičnic, pripisovanje procesov prek <code>/proc</code> in zajem TPROXY.</td></tr>
 </table>
 
-### 📚 Podatki o modelih, opazljivost in uporabniški vmesnik
+### Podatki o modelih, opazljivost in uporabniški vmesnik
 
 <table>
   <tr><th align="left">Projekt</th><th align="center">⭐</th><th align="left">Kako je navdihnil OmniRoute</th></tr>
-  <tr><td nowrap><b><a href="https://github.com/anomalyco/models.dev">models.dev</a></b></td><td align="center">7,286</td><td>Odprta zbirka podatkov s specifikacijami, cenami in zmogljivostmi modelov umetne inteligence — izvorno sinhronizirana z našim katalogom modelov.</td></tr>
-  <tr><td nowrap><b><a href="https://github.com/xyflow/xyflow">React Flow / xyflow</a></b></td><td align="center">38,705</td><td>Knjižnica grafov na osnovi vozlišč, ki poganja naš Compression Studio in Combo/Routing Studio v realnem času.</td></tr>
-  <tr><td nowrap><b><a href="https://github.com/langchain-ai/langgraph">LangGraph</a></b></td><td align="center">43,443</td><td>Vizualizacija grafa poteka dela v živo v LangGraph Studio je navdihnila prikaz kaskade v realnem času v naših studiih.</td></tr>
-  <tr><td nowrap><b><a href="https://github.com/langfuse/langfuse">Langfuse</a></b></td><td align="center">35,990</td><td>Njegov model opazljivosti sled → razpon → generiranje je oblikoval naš slapovni prikaz v Compression Studio.</td></tr>
-  <tr><td nowrap><b><a href="https://github.com/kiali/kiali">Kiali</a></b></td><td align="center">3,645</td><td>Opazljivost storitvenega omrežja Istio — navdih za naše značke prekinjevalnikov tokokroga in vizualne prikaze povezav z napakami v Routing/Combo Studio.</td></tr>
-  <tr><td nowrap><b><a href="https://github.com/lobehub/lobe-icons">lobe-icons</a></b></td><td align="center">2,615</td><td>Logotipi blagovnih znamk AI/LLM, ki prikazujejo ikone ponudnikov na naši nadzorni plošči.</td></tr>
-  <tr><td nowrap><b><a href="https://github.com/lipis/flag-icons">flag-icons</a></b></td><td align="center">12,473</td><td>Zagotavlja zastave SVG z licenco MIT, ki jih uporablja izbirnik jezika v README.</td></tr>
+  <tr><td nowrap><b><a href="https://github.com/anomalyco/models.dev">models.dev</a></b></td><td align="center">7,657</td><td>Odprta zbirka specifikacij, cen in zmogljivosti modelov umetne inteligence — izvorno sinhronizirana v naš katalog modelov.</td></tr>
+  <tr><td nowrap><b><a href="https://github.com/xyflow/xyflow">React Flow / xyflow</a></b></td><td align="center">39,037</td><td>Knjižnica grafov, ki temelji na vozliščih in poganja naš Studio za stiskanje ter Studio za kombinacije/usmerjanje v realnem času.</td></tr>
+  <tr><td nowrap><b><a href="https://github.com/langchain-ai/langgraph">LangGraph</a></b></td><td align="center">45,027</td><td>Vizualizacija grafov delovnih tokov v živo v LangGraph Studio je navdihnila realnočasovni kaskadni pogled naših Studiov.</td></tr>
+  <tr><td nowrap><b><a href="https://github.com/langfuse/langfuse">Langfuse</a></b></td><td align="center">37,494</td><td>Njegov model opazljivosti trace → span → generation je oblikoval slapni prikaz v našem Studiu za stiskanje.</td></tr>
+  <tr><td nowrap><b><a href="https://github.com/kiali/kiali">Kiali</a></b></td><td align="center">3,649</td><td>Opazljivost servisne mreže Istio — navdihnila je naše značke odklopnikov in vizualizacije robov napak v Studiu za usmerjanje/kombinacije.</td></tr>
+  <tr><td nowrap><b><a href="https://github.com/lobehub/lobe-icons">lobe-icons</a></b></td><td align="center">2,705</td><td>Logotipi blagovnih znamk AI/LLM, ki izrisujejo ikone ponudnikov na naši nadzorni plošči.</td></tr>
+  <tr><td nowrap><b><a href="https://github.com/lipis/flag-icons">flag-icons</a></b></td><td align="center">12,532</td><td>Zagotavlja zastavice SVG z licenco MIT, ki jih uporablja jezikovni izbirnik README.</td></tr>
 </table>
 
-### 🛡️ Varnost
+### Varnost
 
 <table>
   <tr><th align="left">Projekt</th><th align="center">⭐</th><th align="left">Kako je navdihnil OmniRoute</th></tr>
-  <tr><td nowrap><b><a href="https://github.com/tldrsec/awesome-secure-defaults">awesome-secure-defaults</a></b></td><td align="center">722</td><td>Kuriran seznam knjižnic, ki so privzeto varne in usmerjajo naše varnostne odločitve (Helmet.js, DOMPurify, ssrf-req-filter, safe-regex, Google Tink).</td></tr>
+  <tr><td nowrap><b><a href="https://github.com/tldrsec/awesome-secure-defaults">awesome-secure-defaults</a></b></td><td align="center">724</td><td>Izbran seznam knjižnic z varnimi privzetimi nastavitvami, ki usmerja naše varnostne izbire (Helmet.js, DOMPurify, ssrf-req-filter, safe-regex, Google Tink).</td></tr>
 </table>
 
-### 🧭 Dopolnilna orodja
+### Dopolnilna orodja
 
 <table>
   <tr><th align="left">Projekt</th><th align="center">⭐</th><th align="left">Kako je navdihnil OmniRoute</th></tr>
-  <tr><td nowrap><b><a href="https://github.com/BlockRunAI/ClawRouter">ClawRouter</a></b></td><td align="center">6,628</td><td>Navdih za odpravljanje podvojenih zahtev, rezervno možnost brez stroškov za nujne primere, priklopljive strategije Auto-Combo in večjezično razvrščanje namenov.</td></tr>
-  <tr><td nowrap><b><a href="https://github.com/lbjlaq/Antigravity-Manager">Antigravity-Manager</a></b></td><td align="center">32,333</td><td>Njegovo preslikovanje modelov glede na račun, preverjanje poti do izvedljive datoteke in vedenje oznak paketov so vplivali na izvajalno okolje Antigravity v OmniRoute.</td></tr>
-  <tr><td nowrap><b><a href="https://github.com/jlcodes99/vscode-antigravity-cockpit">vscode-antigravity-cockpit</a></b></td><td align="center">4,850</td><td>Njegova kompaktna oblika odštevanja do ponastavitve kvote je navdihnila ustrezen prikaz omejitev ponudnika v OmniRoute.</td></tr>
-  <tr><td nowrap><b><a href="https://github.com/iOfficeAI/AionUi">AionUi</a></b></td><td align="center">33,611</td><td>Njegove integracije ACP so navdihnile samodejno zaznavanje nameščenih agentov CLI v OmniRoute.</td></tr>
-  <tr><td nowrap><b><a href="https://github.com/steipete/CodexBar">CodexBar</a></b></td><td align="center">22,616</td><td>Prepoznal je vmesnik kvote Grok Build; OmniRoute je nato neodvisno preveril in popravil dejanski format podatkov na povezavi.</td></tr>
+  <tr><td nowrap><b><a href="https://github.com/BlockRunAI/ClawRouter">ClawRouter</a></b></td><td align="center">6,666</td><td>Navdihnil je deduplikacijo zahtev, nujni brezplačni nadomestni mehanizem, priklopljive strategije Auto-Combo in večjezično razvrščanje namenov.</td></tr>
+  <tr><td nowrap><b><a href="https://github.com/lbjlaq/Antigravity-Manager">Antigravity-Manager</a></b></td><td align="center">33,173</td><td>Njegovo preslikavanje modelov glede na račun, preverjanje poti do izvršljivih datotek in vedenje oznak paketov so vplivali na izvajalno okolje Antigravity v OmniRoute.</td></tr>
+  <tr><td nowrap><b><a href="https://github.com/jlcodes99/vscode-antigravity-cockpit">vscode-antigravity-cockpit</a></b></td><td align="center">4,852</td><td>Njegova strnjena oblika odštevanja do ponastavitve kvote je navdihnila ustrezen prikaz omejitev ponudnikov v OmniRoute.</td></tr>
+  <tr><td nowrap><b><a href="https://github.com/iOfficeAI/AionUi">AionUi</a></b></td><td align="center">34,320</td><td>Njegove integracije ACP so navdihnile samodejno zaznavanje nameščenih agentov CLI v OmniRoute.</td></tr>
+  <tr><td nowrap><b><a href="https://github.com/steipete/CodexBar">CodexBar</a></b></td><td align="center">23,182</td><td>Prepoznal je površino kvote Grok Build; OmniRoute je nato neodvisno preveril in popravil dejansko obliko komunikacije.</td></tr>
 </table>
 
-## 📄 Licenca
+## Licenca
 
-Licenca MIT – podrobnosti si oglejte v datoteki [LICENSE](LICENSE).
+Licenca MIT – za podrobnosti glejte [LICENSE](LICENSE).
 
 ---
 
 <div align="center">
 
-**[⬆ Nazaj na vrh](#-omniroute)** · Zgrajeno z ❤️ za odprtokodno skupnost umetne inteligence.
+**[⬆ Nazaj na vrh](#omniroute--the-free-ai-gateway)** · Ustvarjeno ❤️ za odprtokodno skupnost umetne inteligence.
 
-<sub>OmniRoute v3.8.53 · Node ≥22.22.2 · Licenca MIT · <a href="https://omniroute.online">omniroute.online</a></sub>
+<sub>Ustvaril <a href="https://github.com/diegosouzapw">Diego Souza</a> · OmniRoute v3.8.56 · Node ≥22.22.2 · Licenca MIT · <a href="https://omniroute.online">omniroute.online</a></sub>
 
 </div>
-<!-- Razprave GitHub so omogočene za vprašanja in odgovore skupnosti -->
+<!-- GitHub Discussions omogočen za vprašanja in odgovore skupnosti -->

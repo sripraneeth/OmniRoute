@@ -98,11 +98,54 @@ function parseEvent(event: string): ParsedEvent {
       protectedPhase = true;
     }
   }
+  const gemini = scanGeminiCandidates(record);
+  if (gemini.protectedPhase) protectedPhase = true;
+  if (gemini.useful) useful += gemini.useful;
   if (protectedPhase) useful = "";
   return {
     usefulBytes: useful ? new TextEncoder().encode(useful).byteLength : 0,
     protectedPhase,
   };
+}
+
+function extractCandidateParts(candidate: unknown): unknown[] {
+  if (!candidate || typeof candidate !== "object") return [];
+  const content = (candidate as Record<string, unknown>).content;
+  if (!content || typeof content !== "object") return [];
+  const parts = (content as Record<string, unknown>).parts;
+  return Array.isArray(parts) ? parts : [];
+}
+
+function isProtectedGeminiPart(part: Record<string, unknown>): boolean {
+  return Boolean(
+    part.thought === true ||
+    typeof part.thoughtSignature === "string" ||
+    part.functionCall ||
+    part.executableCode ||
+    part.codeExecutionResult
+  );
+}
+
+function scanGeminiCandidates(record: Record<string, unknown>): {
+  useful: string;
+  protectedPhase: boolean;
+} {
+  const direct = record.candidates;
+  const resp = record.response;
+  const nested =
+    resp && typeof resp === "object" ? (resp as Record<string, unknown>).candidates : undefined;
+  const candidates = Array.isArray(direct) ? direct : Array.isArray(nested) ? nested : [];
+  let useful = "";
+  let protectedPhase = false;
+  for (const candidate of candidates) {
+    for (const part of extractCandidateParts(candidate)) {
+      if (!part || typeof part !== "object") continue;
+      const partRecord = part as Record<string, unknown>;
+      if (isProtectedGeminiPart(partRecord)) protectedPhase = true;
+      else if (typeof partRecord.text === "string") useful += partRecord.text;
+    }
+  }
+  return { useful, protectedPhase };
 }
 
 export class ThroughputWatchdog {
@@ -113,6 +156,8 @@ export class ThroughputWatchdog {
   private readonly minimumBytes: number;
   private readonly now: () => number;
   private startedAt: number | null = null;
+  /** Set by restartWindow(): no verdict until a full window has passed since then. */
+  private windowRestartedAt: number | null = null;
   private buffer = "";
   private readonly decoder = new TextDecoder();
   private samples: Array<{ at: number; bytes: number }> = [];
@@ -125,6 +170,16 @@ export class ThroughputWatchdog {
     this.minimumRate = Math.max(0, options.minUsefulBytesPerSecond ?? 1);
     this.minimumBytes = Math.max(1, Math.floor(options.minUsefulBytes ?? 1));
     this.now = options.now ?? (() => Date.now());
+  }
+
+  /**
+   * Forget the rolling samples and wait a full window before judging again. For an interval in
+   * which the stream was held back on purpose (not upstream silence), so it must not count
+   * against the throughput. A stream that stays slow after the restart is still aborted.
+   */
+  restartWindow(): void {
+    this.samples = [];
+    this.windowRestartedAt = this.now();
   }
 
   observe(chunk: Uint8Array | string): ThroughputWatchdogDecision {
@@ -147,10 +202,16 @@ export class ThroughputWatchdog {
     const windowBytes = this.samples.reduce((sum, sample) => sum + sample.bytes, 0);
     const elapsed = at - (this.startedAt ?? at);
     const rate = windowBytes / Math.max(1, this.windowMs / 1000);
-    const ready = elapsed >= this.warmupMs + this.windowMs;
+    const ready = this.isReady(at, elapsed);
     const measurable = windowBytes === 0 || windowBytes >= this.minimumBytes;
     const abort = ready && !this.protectedPhase && measurable && rate < this.minimumRate;
     return this.decision(abort, windowBytes, rate);
+  }
+
+  /** Warm-up and a full window are over, and any restartWindow() has had a full window too. */
+  private isReady(at: number, elapsed: number): boolean {
+    if (elapsed < this.warmupMs + this.windowMs) return false;
+    return this.windowRestartedAt === null || at - this.windowRestartedAt >= this.windowMs;
   }
 
   private decision(

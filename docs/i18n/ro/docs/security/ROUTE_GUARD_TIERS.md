@@ -6,348 +6,239 @@
 
 ## Prezentare generală
 
-Toate rutele API de administrare OmniRoute sunt clasificate într-unul dintre cele trei niveluri de
-protecție. Clasificarea este statică, definită în `src/server/authz/routeGuard.ts`
-și evaluată înainte de executarea oricărei alte ramuri de autentificare.
+Toate rutele API de gestionare OmniRoute sunt clasificate într-unul dintre cele trei niveluri de protecție. Clasificarea este statică, definită în `src/server/authz/routeGuard.ts`, și este evaluată înainte de executarea oricărei alte ramuri de autentificare.
 
 ## Niveluri
 
 ### Nivelul 1 — LOCAL_ONLY
 
-**Aplicat de:** `isLocalOnlyPath(path)` → verificarea gazdei loopback  
-**Ocolire:** Niciuna în mod implicit. Excepție restrânsă pentru căile din
-`LOCAL_ONLY_MANAGE_SCOPE_BYPASS_PREFIXES` atunci când cererea conține o cheie
-API validă cu permisiunea `manage` (consultați [Excepția pentru permisiunea manage](#manage-scope-carve-out)).
+**Aplicat de:** `isLocalOnlyPath(path)` → loopback gazdă verificare** Bypass:** Nici unul implicit. Delimitare restrânsă pentru căile în `LOCAL_ONLY_MANAGE_SCOPE_BYPASS_PREFIXES` atunci când cererea poartă o cheie API validă cu domeniul de aplicare `manage` (a se vedea [Manage-scope carve-out](#manage-scope-carve-out) ).
 
-Aceste rute lansează procese copil sau execută cod în mediul de execuție. Expunerea
-lor la trafic care nu provine de la interfața loopback i-ar permite unui atacator
-care a obținut un JWT valid (de exemplu, printr-un tunel Cloudflared/Ngrok) să
-declanșeze lansarea de procese — o clasă cunoscută de vulnerabilități CVE
-([GHSA-fhh6-4qxv-rpqj](https://github.com/advisories/GHSA-fhh6-4qxv-rpqj)).
+Aceste rute generează procese copil sau execută codul de rulare. Expunerea acestora la trafic non-loopback ar permite unui atacator care a obținut un JWT valid (de exemplu, printr-un tunel Cloudflared/Ngrok ) să declanșeze generarea procesului — o clasă CVE cunoscută ( [GHSA-fhh6-4qxv-rpqj](https://github.com/advisories/GHSA-fhh6-4qxv-rpqj) ).
 
-**Ce este GHSA-fhh6-4qxv-rpqj (clasa de atac):** un server de administrare/agent
-expune un endpoint care lansează un subproces (`npm install`, `node`, un browser,
-un proxy, `git`, `tar`, …). Dacă acel endpoint poate fi accesat din afara gazdei —
-deoarece operatorul a plasat OmniRoute în spatele unui tunel nginx/Cloudflare/Tailscale
-și un JWT s-a scurs sau autentificarea a fost configurată incorect — atacatorul
-transformă „apelarea unui API” în „executarea unei comenzi pe gazdă” (execuție de
-cod de la distanță). OmniRoute împiedică acest lucru aplicând **necondiționat o
-verificare a gazdei loopback, înaintea oricărei verificări de autentificare**,
-pentru fiecare rută capabilă să lanseze procese: un token compromis printr-un
-tunel tot nu poate accesa funcționalitatea de lansare.
+**Ce este GHSA-fhh6-4qxv-rpqj (clasa de atac):** un server management/agent expune un punct final care lansează un subproces (`npm install`, `node`, un browser, un proxy, `git`, `tar`, …). Dacă acel punct final este accesibil din afara gazdei — deoarece operatorul a pus OmniRoute în spatele unui tunel nginx/Cloudflare/Tailscale și s-a scurs un JWT sau auth a fost configurat greșit — atacatorul transformă „call an API” în „run a command on host” (execuție de cod de la distanță). OmniRoute închide acest lucru prin aplicarea a** verificare necondiționată a gazdei loopback, înainte de orice verificare de autentificare** , pe fiecare rută capabilă de apariție: un jeton scurs peste un tunel încă nu poate ajunge la apariție.
 
-**Setul LOCAL_ONLY complet.** Sursa autoritativă este
-`LOCAL_ONLY_API_PREFIXES` / `LOCAL_ONLY_API_PATTERNS` din
-`src/server/authz/routeGuard.ts`; tabelul de mai jos reflectă starea curentă.
-Mecanismul de control `check-route-guard-membership` enumeră fiecare `route.ts`
-din prefixele capabile să lanseze procese și face ca CI să eșueze dacă vreunul
-nu este clasificat drept exclusiv local.
+**Setul complet LOCAL_ONLY.** Sursa autorizată este `LOCAL_ONLY_API_PREFIXES` / `LOCAL_ONLY_API_PATTERNS` în `src/server/authz/routeGuard.ts`; tabelul de mai jos reflectă starea curentă. Poarta `check-route-guard-membership` enumeră fiecare `route.ts` sub prefixele capabile de apariție și eșuează CI dacă oricare nu este clasificat doar local.
 
-| Prefix / model                                                                                           | De ce este disponibil doar local                                                                                                        |
-| -------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
-| `/api/mcp/`                                                                                              | Server MCP — pornește punți stdio + gestionari SSE                                                                                      |
-| `/api/cli-tools/runtime/`                                                                                | Mediu de execuție pentru instrumente CLI — execută cod arbitrar din pluginuri                                                           |
-| `/api/cli-tools/{omp,letta,grok-build,forge,jcode,qwen}-settings`                                        | Componente de scriere a setărilor pentru fiecare instrument, care pot modifica binarele/configurația instrumentului pe gazdă            |
-| `/api/cli-tools/{claude,cline,codewhale,codex,crush,deepseek-tui,droid,kilo,openclaw,pi,smelt}-settings` | Aceeași lansare `getCliRuntimeStatus()` ca pentru cele șase elemente similare de mai sus (GHSA-35fw-cv32-2373)                          |
-| `/api/cli-tools/{all-statuses,status,detect}`                                                            | Verificări ale inventarului CLI — lansează `command -v` / `--version` pentru fiecare instrument (GHSA-35fw-cv32-2373)                   |
-| `/api/cli-tools/antigravity-mitm`                                                                        | Controlul proxy-ului MITM Antigravity (pornește/configurează proxy-ul de sistem)                                                        |
-| `/api/modality-bridge/video/`                                                                            | Verificare în timpul execuției pentru Video Bridge, limitată strict la loopback de încredere, și punte internă de extragere             |
-| `/api/services/`                                                                                         | Servicii încorporate (9Router / CLIProxy / Bifrost / Mux / Dario) — `npm install` + pornire                                             |
-| `/dashboard/providers/services/`                                                                         | Proxy invers către interfețele serviciilor încorporate                                                                                  |
-| `/api/tunnels/cloudflared`                                                                               | Instalează/pornește binarul cloudflared                                                                                                 |
-| `/api/tunnels/tailscale/{install,enable,disable,login,start-daemon}`                                     | Instalează/controlează tailscaled pe gazdă                                                                                              |
-| `/api/copilot/`                                                                                          | Driver LLM neautentificat — în mod implicit, disponibil doar prin CLI                                                                   |
-| `/api/tools/agent-bridge/`                                                                               | AgentBridge — pornește serverul MITM + modifică setările DNS                                                                            |
-| `/api/tools/traffic-inspector/`                                                                          | Traffic Inspector — ascultător http-proxy + proxy de sistem                                                                             |
-| `/api/settings/mitm`                                                                                     | Activează interceptarea MITM (starea proxy-ului la nivel de sistem)                                                                     |
-| `/api/issue-agent/`                                                                                      | Agent pentru probleme — pornește instrumente locale asupra depozitului                                                                  |
-| `/api/plugins/`, `/api/plugins`                                                                          | Pluginuri — încărcate/executate prin `worker_threads` + `child_process`                                                                 |
-| `/api/middleware/`                                                                                       | Middleware utilizator — încarcă/execută în proces codul operatorului                                                                    |
-| `/api/system/version`                                                                                    | Actualizare automată (doar POST; GET/HEAD/OPTIONS sunt exceptate) — pornește `git checkout` + `npm install`                             |
-| `/api/db-backups/exportAll`                                                                              | Pornește `tar` pentru arhiva de export                                                                                                  |
-| `/api/local/`                                                                                            | Lansatoare locale cu un singur clic (în prezent Redis) — pornesc podman/docker                                                          |
-| `/api/headroom/start`, `/api/headroom/stop`                                                              | Ciclul de viață al proxy-ului Headroom — pornește CLI-ul python / trimite semnale către PID                                             |
-| `/api/jobs`, `/api/jobs/`                                                                                | Controlul executorului de sarcini — execută activități programate pe gazdă                                                              |
-| `/api/oauth/cursor/auto-import`                                                                          | `execFile("which", ["cursor"])` înainte de importarea acreditărilor                                                                     |
-| `/api/oauth/kiro/auto-import`                                                                            | Citește fișierele cu acreditările CLI Kiro de pe gazdă                                                                                  |
-| `/api/skills/collect/`                                                                                   | Colectarea abilităților — detectează/instalează instrumente locale                                                                      |
-| `/api/skills/install`, `/api/skills/executions`                                                          | Înregistrarea handlerului de skill-uri + execuție — ajunge la pornirea containerului sandbox (GHSA-jx89)                                |
-| `/api/discovery/`                                                                                        | Sonde pentru descoperirea rețelei locale/furnizorilor                                                                                   |
-| `/api/vnc-session` (`VNC_ROUTE_PREFIX`)                                                                  | Pornește un browser cu interfață grafică + o sesiune VNC pentru autentificări interactive                                               |
-| `/api/acp/agents`                                                                                        | ACP — descoperă și pornește binare locale ale agenților CLI                                                                             |
-| `/api/resilience/connections`                                                                            | JSON de reziliență per cont (perioadă de așteptare, întrerupător, blocare). HTML-ul panoului de control nu este limitat la acces local. |
-| `/api/providers/cursor/agent-availability`                                                               | Verificarea din panoul de control care sugerează instalarea — pornește `cursor-agent status --format json`                              |
-| `/api/providers/{id}/login` (regex)                                                                      | Lansează un Chromium Playwright cu interfață grafică pentru autentificarea prin cookie-uri web                                          |
-| `/api/providers/volcengine-plan/connect` (regex)                                                         | Flux manual cu interfață grafică + autentificare automată prin telefon/SMS bazată pe sesiune (pornește Playwright)                      |
-| `/api/providers/{id}/refresh-cursor` (regex)                                                             | Reînnoirea manuală a sesiunii Cursor — solicită `cursor-agent`                                                                          |
-| `/api/providers/{id}/chatgpt-web-codex-doctor` (regex)                                                   | Diagnostichează instalarea locală a Codex CLI (pornește binarul)                                                                        |
+| Prefix / model                                                                                           | De ce este doar local                                                                                     |
+| -------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
+| `/api/mcp/`                                                                                              | serverul MCP — generează poduri stdio + handlere SSE                                                      |
+| `/api/cli-tools/runtime/`                                                                                | CLI tool runtime — execută cod de plugin arbitrar                                                         |
+| `/api/cli-tools/{omp,letta,grok-build,forge,jcode,qwen}-settings`                                        | Scriitori de setări per instrument care pot atinge instrumentul binaries/config pe gazdă                  |
+| `/api/cli-tools/{claude,cline,codewhale,codex,crush,deepseek-tui,droid,kilo,openclaw,pi,smelt}-settings` | Același `getCliRuntimeStatus()` apare ca cei șase frați de mai sus (GHSA-35fw-cv32-2373)                  |
+| `/api/cli-tools/{all-statuses,status,detect}`                                                            | probe de inventar CLI — spawn `command -v` / `--version` per instrument (GHSA-35fw-cv32-2373)             |
+| `/api/cli-tools/antigravity-mitm`                                                                        | Control proxy Antigravity MITM (proxy de sistem spawns/points )                                           |
+| `/api/modality-bridge/video/`                                                                            | Sondă de rulare a podului video strict de încredere și punte de extracție internă                         |
+| `/api/services/`                                                                                         | Servicii încorporate (9Router / CLIProxy / Bifrost / Mux / Dario) — `npm install` + spawn                 |
+| `/dashboard/providers/services/`                                                                         | Proxy invers la serviciul încorporat UIs                                                                  |
+| `/api/tunnels/cloudflared`                                                                               | Installs/spawns binarul învățat de nori                                                                   |
+| `/api/tunnels/tailscale/{install,enable,disable,login,start-daemon}`                                     | Installs/controls coada pe gazdă                                                                          |
+| `/api/copilot/`                                                                                          | Driver LLM neautentificat — numai CLI-ul implicit                                                         |
+| `/api/tools/agent-bridge/`                                                                               | AgentBridge — generează editări MITM serverului + DNS                                                     |
+| `/api/tools/traffic-inspector/`                                                                          | Traffic Inspector — http-proxy ascultător + system proxy                                                  |
+| `/api/settings/mitm`                                                                                     | Activează interceptarea MITM (starea proxy la nivel de sistem)                                            |
+| `/api/issue-agent/`                                                                                      | Agentul de probleme — generează instrumente locale împotriva depozitului                                  |
+| `/api/plugins/`, `/api/plugins`                                                                          | Pluginuri — load/execute prin `worker_threads` + `child_process`                                          |
+| `/api/middleware/`                                                                                       | Utilizator middleware — loads/executes cod operator în proces                                             |
+| `/api/system/version`                                                                                    | Actualizare automată (numai POST ; exceptat GET/HEAD/OPTIONS ) — generează `git checkout` + `npm install` |
+| `/api/db-backups/exportAll`                                                                              | Afișează `tar` pentru arhiva de export                                                                    |
+| `/api/local/`                                                                                            | Lansatoare locale cu 1 clic (Redis today) — generează podman/docker                                       |
+| `/api/headroom/start`, `/api/headroom/stop`                                                              | Ciclul de viață al proxy-ului headroom — generează python CLI / semnalează PID                            |
+| `/api/jobs`, `/api/jobs/`                                                                                | Job Runner Control — execută lucrul programat la nivelul gazdei                                           |
+| `/api/oauth/cursor/auto-import`                                                                          | `execFile("which", ["cursor"])` înainte de a importa credite                                              |
+| `/api/oauth/kiro/auto-import`                                                                            | Citește fișierele de acreditări Kiro CLI de la gazdă                                                      |
+| `/api/skills/collect/`                                                                                   | Colecția de aptitudini — detects/installs instrumente locale                                              |
+| `/api/skills/install`, `/api/skills/executions`                                                          | Skill handler înregistrare + execuție — ajunge la spawn container sandbox (GHSA-jx89)                     |
+| `/api/discovery/`                                                                                        | Sonde locale de descoperire network/provider                                                              |
+| `/api/vnc-session` (`VNC_ROUTE_PREFIX`)                                                                  | Afișează o sesiune de browser + VNC plină de autentificare interactive                                    |
+| `/api/acp/agents`                                                                                        | ACP — descoperă și generează binarele agentului CLI local                                                 |
+| `/api/resilience/connections`                                                                            | Reziliența pe cont JSON (recedere, întrerupere, blocare). Tabloul de bord HTML nu este doar local.        |
+| `/api/providers/cursor/agent-availability`                                                               | Dashboard install-nudge check — spawns `cursor-agent status --format json`                                |
+| `/api/providers/{id}/login` (regex)                                                                      | Lansează un headful Playwright Chromium pentru autentificarea pe cookie-uri web                           |
+| `/api/providers/volcengine-plan/connect` (regex)                                                         | Autentificare automată phone/SMS bazată pe sesiune + flux manual (da Playwright)                          |
+| `/api/providers/{id}/refresh-cursor` (regex)                                                             | Reînnoirea manuală a sesiunii Cursor — nudges `cursor-agent`                                              |
+| `/api/providers/{id}/chatgpt-web-codex-doctor` (regex)                                                   | Diagnozează instalarea locală Codex CLI (afișează binarul)                                                |
 
-**Răspuns în caz de încălcare:** `403 LOCAL_ONLY`
+**Răspuns la încălcare:** `403 LOCAL_ONLY`
 
-#### Excepție pentru domeniul manage
+#### Administrează sfera de aplicare
 
-Un subset de căi LOCAL_ONLY POATE fi accesat și din afara interfeței loopback dacă și
-numai dacă solicitarea conține un antet `Authorization: Bearer <api-key>` ale cărui
-metadate includ domeniul `manage` (sau `admin`). Excepția este activată
-explicit pentru fiecare cale prin `LOCAL_ONLY_MANAGE_SCOPE_BYPASS_PREFIXES`, astfel încât
-comportamentul implicit pentru orice cale LOCAL_ONLY nouă rămâne strict limitat la loopback. Solicitările
-neautentificate și solicitările cu chei care nu au domeniul manage sunt în continuare respinse cu
-`403 LOCAL_ONLY`.
+Un subset de căi LOCAL_ONLY MAY poate fi accesat și din non-loopback dacă și numai dacă cererea poartă un `Authorization: Bearer <api-key>` ale cărui metadate includ domeniul `manage` (sau `admin`). Carve-out este blocat în mod explicit pe cale prin `LOCAL_ONLY_MANAGE_SCOPE_BYPASS_PREFIXES` astfel încât implicit pentru orice cale nouă LOCAL_ONLY rămâne strict-loopback. Solicitările neautentificate și cererile cu chei care nu sunt gestionate sunt în continuare respinse cu `403 LOCAL_ONLY`.
 
-În prezent, singurul prefix care poate beneficia de excepție este `/api/mcp/`. `/api/cli-tools/runtime/` și
-`/api/services/` sunt excluse intenționat deoarece pot porni
-subprocese arbitrare (`npm install`, `node`), aceasta fiind exact clasa de CVE-uri pe care
-nivelul LOCAL_ONLY există pentru a o preveni.
+Prefixele implicite care pot fi ocolite sunt `/api/mcp/` și `/api/resilience/connections`. Al doilea este JSON numai pentru citire care nu generează nimic; este pe listă, astfel încât Resilience > Connections să se încarce pe un tablou de bord la distanță (instanță gestionată, tunel, proxy invers) pentru o sesiune de tablou de bord autentificată sau o cheie `manage`, în timp ce un apelant la distanță anonim primește în continuare `403 LOCAL_ONLY` — și atunci când `requireLogin=false`. O instalare care și-a stocat propria listă păstrează această listă. `/api/cli-tools/runtime/` și `/api/services/` sunt excluse în mod intenționat deoarece pot genera subprocese arbitrare (`npm install`, `node`), care este clasa CVE exactă pe care nivelul LOCAL_ONLY există pentru a o preveni.
 
-**#7895 — domeniul restrâns `mcp:connect`:** excepția pentru `/api/mcp/` acceptă DE ASEMENEA
-o cheie Bearer care deține domeniul restrâns `mcp:connect`
-(`src/shared/constants/managementScopes.ts::MCP_CONNECT_SCOPE`), verificat prin
-`hasMcpConnectOrManageScope()` în `src/server/authz/policies/management.ts`.
-Acesta este limitat EXCLUSIV la `/api/mcp/` — `mcp:connect` nu acordă nimic pentru nicio altă
-rută de administrare (inclusiv orice alt prefix de excepție LOCAL_ONLY, dacă va fi
-adăugat vreodată) și este exclus în mod deliberat din
-`MANAGEMENT_API_KEY_SCOPES`. O cheie care deține `manage`/`admin` beneficiază în continuare de
-excepție exact ca înainte; `mcp:connect` este o alternativă cu privilegii mai reduse
-pentru apelanții MCP la distanță care nu ar trebui să aibă nevoie de acces extins de administrare.
+#### Scutiri de metoda de citire
 
-| Solicitare                                             | Cale                       | Rezultat                          |
-| ------------------------------------------------------ | -------------------------- | --------------------------------- |
-| Din afara loopback, fără Bearer                        | `/api/mcp/*`               | 403 LOCAL_ONLY                    |
-| Din afara loopback, Bearer cu domeniul `manage`        | `/api/mcp/*`               | Permis                            |
-| Din afara loopback, Bearer cu domeniul `mcp:connect`   | `/api/mcp/*`               | Permis                            |
-| Din afara loopback, Bearer fără `manage`/`mcp:connect` | `/api/mcp/*`               | 403 LOCAL_ONLY                    |
-| Din afara loopback, Bearer cu domeniul `mcp:connect`   | `/api/cli-tools/runtime/*` | 403 LOCAL_ONLY                    |
-| Din afara loopback, Bearer cu domeniul `manage`        | `/api/cli-tools/runtime/*` | 403 LOCAL_ONLY                    |
-| Loopback, cu orice Bearer/fără Bearer                  | orice cale LOCAL_ONLY      | Permis (verificarea este trecută) |
+Câteva căi LOCAL_ONLY sunt scutite numai pentru `GET`/`HEAD`/`OPTIONS`, după calea exactă (`LOCAL_ONLY_API_GET_EXEMPTIONS`): citirea nu efectuează spawn, metodele de scriere. `GET /api/skills/executions` este unul dintre ele — listează rândurile de execuție stocate (două citiri SQLite ), astfel încât Skills > Executions se încarcă pe un tablou de bord de la distanță, în timp ce `POST /api/skills/executions`, care rulează o abilitate și ajunge la spawn-ul containerului sandbox, rămâne doar loopback. O citire scutită cade la nivelul MANAGEMENT.
 
-#### Îndrumări pentru operatori și auditare
+**#7895 — `mcp:connect` domeniu îngust:** `/api/mcp/` carve-out ALSO acceptă o cheie Bearer care deține domeniul îngust `mcp:connect` (`src/shared/constants/managementScopes.ts::MCP_CONNECT_SCOPE`), verificată prin `hasMcpConnectOrManageScope()` în `src/server/authz/policies/management.ts`. Acest lucru se limitează la `/api/mcp/` ONLY — `mcp:connect` nu acordă nimic pe nicio altă rută de gestionare (inclusiv orice alt prefix de ocolire LOCAL_ONLY, dacă ar fi adăugat vreodată), și este exclus în mod deliberat din `MANAGEMENT_API_KEY_SCOPES`. O cheie care ține `manage`/`admin` încă trece decupajul exact ca înainte; `mcp:connect` este o alternativă cu privilegii mai mici pentru apelanții de la distanță doar MCP care nu ar trebui să aibă nevoie de acces larg de gestionare.
 
-Dacă rulați OmniRoute în spatele unui proxy invers sau al unui tunel (nginx, Caddy, Cloudflare
-Tunnel, Tailscale, Ngrok), verificarea loopback protejează în continuare rutele de mai sus
-capabile să pornească procese — o solicitare a cărei adresă de client nu este loopback este respinsă cu
-`403 LOCAL_ONLY` **înainte de rularea autentificării**, astfel încât un JWT divulgat nu poate iniția un proces. Rămân două
-responsabilități pentru operatori:
+| Cerere                                             | Cale                       | Rezultat                  |
+| -------------------------------------------------- | -------------------------- | ------------------------- |
+| Non-buclă, fără purtător                           | `/api/mcp/*`               | 403 LOCAL_ONLY            |
+| Non-loopback, purtător cu lunetă `manage`          | `/api/mcp/*`               | Permite                   |
+| Non-loopback, purtător cu lunetă `mcp:connect`     | `/api/mcp/*`               | Permite                   |
+| Non-loopback, Purtător fără `manage`/`mcp:connect` | `/api/mcp/*`               | 403 LOCAL_ONLY            |
+| Non-loopback, purtător cu lunetă `mcp:connect`     | `/api/cli-tools/runtime/*` | 403 LOCAL_ONLY            |
+| Non-loopback, purtător cu lunetă `manage`          | `/api/cli-tools/runtime/*` | 403 LOCAL_ONLY            |
+| Loopback, any/no Bearer                            | orice LOCAL_ONLY           | Permite (trece de poartă) |
 
-- **Nu „remediați” o eroare 403 falsificând IP-ul clientului ca adresă de loopback.** Setarea
-  `X-Forwarded-For: 127.0.0.1` sau utilizarea unui proxy care rescrie adresa sursă ca
-  loopback redeschide exact clasa de vulnerabilități RCE pe care acest nivel o închide. Expuneți
-  panoul de control/API-ul prin proxy — niciodată rutele capabile să lanseze procese.
-- **Mențineți excepția pentru domeniul de acces manage la minimum.** Numai `/api/mcp/` poate fi exceptat și
-  numai cu o cheie API cu domeniul de acces `manage`. Elementele `SPAWN_CAPABLE_PREFIXES` nu pot fi
-  adăugate niciodată în lista de excepții — schema zod le respinge, iar
-  `isLocalOnlyBypassableByManageScope` le refuză în timpul execuției (apărare în profunzime),
-  ceea ce înseamnă în panoul de control mesajul „nu poate fi făcut exceptabil”. Aceeași
-  listă de interdicții include și câteva rute LOCAL_ONLY care nu lansează procese, dar care nici ele nu trebuie să fie
-  accesibile vreodată de la distanță — `/api/oauth/kiro/auto-import` (citește fișierele locale ale gazdei
-  cu datele de autentificare Kiro), `/api/discovery/` și `/api/issue-agent/`. Încărcătorul instantaneului
-  din timpul execuției elimină, de asemenea, astfel de intrări dintr-un rând de setări stocat, iar
-  importul JSON moștenit (`/api/settings/import-json`) nu scrie niciodată cheile de exceptare.
-  Fiecare intrare `LOCAL_ONLY_API_PREFIXES` trebuie fie să se afle în lista de interdicții, fie
-  să fie evaluată ca eligibilă pentru exceptare (`tests/unit/authz/local-only-bypass-spawn-denylist.test.ts`). Rutele capabile
-  să lanseze procese, cu segmente dinamice și căi statice, de sub `/api/providers/` (de exemplu, `/login`,
-  `/refresh-cursor`) sunt acoperite de setul complementar bazat pe expresii regulate `SPAWN_CAPABLE_PATTERNS` /
-  `SPAWN_CAPABLE_PATTERN_ANCESTORS` din
-  `src/shared/constants/spawnCapablePrefixes.ts`, nu de matricea simplă
-  `SPAWN_CAPABLE_PREFIXES` — matricea simplă ar trebui să acopere întregul
-  prefix `/api/providers/` pentru a le detecta, extinzând excesiv un arbore de rute
-  pe care panourile de control la distanță îl utilizează în mod legitim pentru operațiuni CRUD asupra furnizorilor.
+#### Îndrumarea operatorului și auditul
 
-**Auditarea accesului** — pentru a verifica dacă nimic din afara gazdei nu ajunge la aceste rute:
+Dacă rulați OmniRoute în spatele unui proxy sau tunel invers (nginx, Caddy, Cloudflare Tunnel, Tailscale, Ngrok), verificarea loopback protejează în continuare rutele capabile de spawn de deasupra — o cerere a cărei adresă client este non-loopback este respinsă cu `403 LOCAL_ONLY`** înainte ca auth să ruleze** , deci un JWT scurs nu poate ajunge la un spawn. Rămân două responsabilități ale operatorului:
 
-- Deschideți **Inventarul de autorizare** la `/dashboard/settings/security`: acesta afișează
-  lista activă de prefixe LOCAL_ONLY, prefixele care pot fi exceptate și setul de rute
-  capabile să lanseze procese („nu pot fi făcute exceptabile”), stabilit la compilare.
-- Căutați în jurnalele proxy-ului invers/de acces prefixele de mai sus asociate cu o
-  adresă de client care nu este de loopback. Orice astfel de acces care a returnat `200` în loc de
-  `403 LOCAL_ONLY` înseamnă că proxy-ul maschează IP-ul real al clientului — remediați proxy-ul.
-- Un `403 LOCAL_ONLY` în jurnalele OmniRoute pentru una dintre aceste căi indică faptul că mecanismul de protecție
-  funcționează conform intenției, nu o eroare care trebuie suprimată.
+- **Nu „remediați” un 403 falsificând clientul IP ca loopback.** Setarea `X-Forwarded-For: 127.0.0.1` sau a unui proxy care rescrie adresa sursă în loopback, redeschide exact clasa RCE pe care o închide acest nivel. Expuneți dashboard/API prin proxy — niciodată rutele capabile de spawn.
+- **Păstrați limita de ocolire a domeniului de administrare.** În mod implicit, numai `/api/mcp/` și `/api/resilience/connections` numai pentru citire pot fi ocolite și numai cu o cheie `manage` -scoped API sau cu o sesiune de tablou de bord autentificată. `SPAWN_CAPABLE_PREFIXES` nu poate fi adăugat niciodată la lista de bypass — schema zod le respinge și `isLocalOnlyBypassableByManageScope` le respinge în timpul execuției (defence-in-depth), ceea ce înseamnă tabloul de bord prin „nu poate fi făcut ocolibil”. Aceeași listă de refuz conține, de asemenea, câteva rute LOCAL_ONLY care nu apar, dar nu trebuie să fie niciodată accesibile de la distanță, fie — `/api/oauth/kiro/auto-import` (citește fișierele de acreditări Kiro locale ale gazdei), `/api/discovery/` și `/api/issue-agent/`. Încărcătorul de instantanee de rulare elimină, de asemenea, astfel de intrări dintr-un rând de setări stocate, iar importul JSON moștenit (`/api/settings/import-json`) nu scrie niciodată cheile de ocolire. Fiecare intrare `LOCAL_ONLY_API_PREFIXES` trebuie să fie fie în lista de respingere, fie revizuită ca eligibilă pentru ocolire (`tests/unit/authz/local-only-bypass-spawn-denylist.test.ts`). Rutele capabile de generare cu segmente dinamice și trasee statice sub `/api/providers/` (de exemplu, `/login`, `/refresh-cursor`) sunt acoperite de însoțitorul `SPAWN_CAPABLE_PATTERNS` / `SPAWN_CAPABLE_PATTERN_ANCESTORS` bazat pe regex în `src/shared/constants/spawnCapablePrefixes.ts`, nu de matricea `SPAWN_CAPABLE_PREFIXES` plată — matricea plată ar trebui să acopere întregul prefix `/api/providers/`, prefixul de traseu over-broade dash legitim pentru a le folosi de la distanță pentru furnizorul CRUD.
 
-#### Rute accesibile de la distanță cu o barieră de sondare la locul apelului
+**Auditarea accesului** — pentru a verifica nimic din afara gazdei nu ajunge la aceste rute:
 
-Unele rute trebuie să rămână accesibile dintr-un panou de control la distanță, dar să ruleze o sondare pe gazdă
-(`which <binary>`, `<binary> --version`, `tailscale status --json`) pentru apelanții locali.
-Acestea nu sunt LOCAL_ONLY pentru `GET`; în schimb, handlerul citește verdictul de încredere privind perechea
-cu `getRequestPeerLocality()` (`src/shared/utils/apiAuth.ts`) și rulează sondarea numai
-pentru apelanții `loopback` / `lan`. Un apelant `remote` primește aceeași structură de răspuns, construită din
-surse care nu lansează procese (stare persistentă, setări, verificări fs), marcată cu `probed: false`.
+- Deschideți** Inventar de autorizare** pe `/dashboard/settings/security`: redă lista de prefixe LOCAL_ONLY live, care prefixe pot fi ocolite și setul capabil de generare în timp de compilare („nu poate fi ocolit”).
+- Grep-ți jurnalele de reverse-proxy/acces pentru prefixele de mai sus asociate cu o adresă client non-loopback. Orice astfel de accesare care a returnat `200` în loc de `403 LOCAL_ONLY` înseamnă că proxy-ul maschează clientul real IP — fix the proxy.
+- O `403 LOCAL_ONLY` în jurnalele lui OmniRoute pentru una dintre aceste căi este garda care funcționează conform intenției, nu o eroare de suprimat.
 
-| Rută                                                             | Sondare omisă pentru apelanții de la distanță                                           |
-| ---------------------------------------------------------------- | --------------------------------------------------------------------------------------- |
-| `POST /api/providers/{id}/test`, `/api/providers/test-batch`     | Sondarea mediului de execuție CLI (`allowLocalRuntimeProbe`) și lansarea CLI de rezervă |
-| `GET /api/headroom/status`                                       | `which headroom` și sondările python cu `--version`                                     |
-| `GET /api/tunnels/tailscale`, `GET /api/tunnels/tailscale/check` | `which tailscale`, `tailscale status/funnel --json`, `which brew`                       |
-| `GET /api/tunnels/cloudflared` (GET exceptat de la LOCAL_ONLY)   | Căutarea `which cloudflared` în PATH                                                    |
+#### Rute accesibile de la distanță cu o poartă de sondă la locul apelului
 
-O nouă rută de citire care sondează gazda urmează același model sau este clasificată
-direct drept LOCAL_ONLY.
+Unele rute trebuie să rămână accesibile de la un tablou de bord la distanță, dar rulează o sondă de la partea gazdă (`which <binary>`, `<binary> --version`, `tailscale status --json`) pentru apelanții locali. Nu sunt LOCAL_ONLY pentru `GET`; în schimb, handlerul citește verdictul peer de încredere cu `getRequestPeerLocality()` (`src/shared/utils/apiAuth.ts`) și rulează doar proba pentru apelanții `loopback` / `lan`. Un apelant `remote` primește aceeași formă de răspuns construită din surse care nu apar (stare persistentă, setări, verificări fs), marcată `probed: false`.
+
+| Traseu                                                           | Sonda omisă pentru apelanții de la distanță                        |
+| ---------------------------------------------------------------- | ------------------------------------------------------------------ |
+| `POST /api/providers/{id}/test`, `/api/providers/test-batch`     | CLI runtime probe (`allowLocalRuntimeProbe`) și spawn CLI-fallback |
+| `GET /api/headroom/status`                                       | `which headroom` și sondele python `--version`                     |
+| `GET /api/tunnels/tailscale`, `GET /api/tunnels/tailscale/check` | `which tailscale`, `tailscale status/funnel --json`, `which brew`  |
+| `GET /api/tunnels/cloudflared` (GET-exceptat de LOCAL_ONLY)      | căutare `which cloudflared` PATH                                   |
+
+O nouă rută de citire care sondează gazda urmează același model sau este clasificată LOCAL_ONLY.
 
 ### Nivelul 2 — ALWAYS_PROTECTED
 
-**Aplicat de:** `isAlwaysProtectedPath(path)` → ignoră excepția `requireLogin=false`
-**Exceptare:** Niciuna când `requireLogin=false`; JWT este întotdeauna necesar
+**Aplicat de:** `isAlwaysProtectedPath(path)` → ignora `requireLogin=false` bypass** Bypass:** Nici unul când `requireLogin=false`; JWT întotdeauna necesar
 
-Aceste rute sunt distructive sau ireversibile. Permiterea lor într-o instalare „fără parolă”
-ar însemna că oricine din aceeași rețea LAN ar putea șterge baza de date sau opri
-procesul serverului.
+Aceste rute sunt distructive sau ireversibile. Permiterea acestora într-o instalare „fără parolă” ar însemna că oricine pe același LAN ar putea șterge baza de date sau ar putea ucide procesul serverului.
 
-| Cale                                      | Motiv                                                                          |
-| ----------------------------------------- | ------------------------------------------------------------------------------ |
-| `/api/shutdown`                           | Oprește procesul serverului                                                    |
-| `/api/settings/database`                  | Exportă, importă și șterge baza de date                                        |
-| `/api/db-backups`                         | Acces la arhiva completă de backup a bazei de date                             |
-| `/api/settings/export-json`               | Exportă întregul blob de setări (inclusiv secretele)                           |
-| `/api/settings/import-json`               | Înlocuiește întregul blob de setări                                            |
-| `/api/providers/health-autopilot/actions` | Execută acțiuni de remediere automată                                          |
-| `/api/settings/obsidian`                  | Emite date de autentificare WebDAV reutilizabile pentru orice rădăcină de seif |
-| `/api/relay/tokens`                       | Mints, lists, edits and revokes relay tokens                                   |
+| Cale                                      | Motiv                                                             |
+| ----------------------------------------- | ----------------------------------------------------------------- |
+| `/api/shutdown`                           | Încheie procesul serverului                                       |
+| `/api/settings/database`                  | Export, import și ștergere baze de date                           |
+| `/api/db-backups`                         | Acces complet la arhiva de backup la baza de date                 |
+| `/api/settings/export-json`               | Exportă blob-ul complet de setări (inclusiv secretele)            |
+| `/api/settings/import-json`               | Înlocuiește blob-ul complet de setări                             |
+| `/api/providers/health-autopilot/actions` | Execută acțiuni de remediere a pilotului automat                  |
+| `/api/settings/obsidian`                  | Mintează WebDAV creds reutilizabile pentru orice rădăcină de seif |
+| `/api/relay/tokens`                       | Mintează, listează, editează și revocă jetoanele releu            |
+| `/api/agent-skills/generate`              | Scrie și elimină folderele de abilități de pe gazdă               |
+| `/api/skills/marketplace/install`         | Instalează o abilitate globală pentru fiecare cheie               |
+| `/api/skills/skillssh/install`            | Instalează o abilitate globală pentru fiecare cheie               |
+| `/api/cli-tools/apply`                    | Rescrie configurația CLI a gazdei operatorului                    |
+| `/api/cli-tools/guide-settings`           | Scrie fișiere de configurare CLI bazate pe ghid                   |
+| `/api/cli-tools/hermes-agent-settings`    | Scrie configurația agentului Hermes                               |
+| `/api/cli-tools/backups`                  | Restabilește și șterge copiile de siguranță ale configurației CLI |
+| `/api/log-export`                         | Livrează jurnalele de apeluri către o destinație configurată      |
+| `/api/restart`                            | Repornește procesul serverului                                    |
 
 **Răspuns la încălcare:** `401 Authentication required`
 
-`/api/settings/obsidian` acoperă ruta sa copil `/webdav`: `POST` direcționează serviciul de fișiere WebDAV —
-furnizat de stratul Node personalizat înainte de Next.js, în afara acestui flux de procesare — către o rădăcină
-aleasă de apelant și returnează noile date de autentificare Basic, `DELETE` le rotește, iar cererea `POST` către ruta părinte stochează
-tokenul API REST Obsidian. GHSA-62vw a mascat doar dezvăluirea parolei prin `GET`; emiterea
-se afla încă la nivelul fail-open (GHSA-7pq4-8pvv-rx7r). În plus, `enableObsidianVaultSync()`
-refuză un seif care este directorul de date, se află în interiorul acestuia sau îl conține.
+`/api/settings/obsidian` își acoperă copilul `/webdav` : `POST` indică serviciul de fișiere WebDAV — deservit de stratul personalizat Node înainte de Next.js, în afara acestei conducte — la o rădăcină aleasă de apelant și ecou acreditările de bază proaspăt bătute, `DELETE` le rotește, iar părintele `POST` REST API Obsidian GHSA-62vw a mascat doar dezvăluirea parolei `GET` ; Emisiunea era încă pe nivelul de deschidere a erorilor (GHSA-7pq4-8pvv-rx7r). `enableObsidianVaultSync()` refuză în plus un seif care este, se află în interior sau conține directorul de date.
 
-#### Exporturile datelor de autentificare sunt rezervate operatorilor
+#### Exporturile și restaurările de acreditări sunt numai pentru operator
 
-Nivelul de mai sus decide doar dacă este necesară _vreo_ credențială. Rutele care descarcă
-credențialele stocate adaugă o a doua verificare în handler: `GET /api/settings/export-json` (conexiuni
-decriptate la furnizori și chei API brute), `GET /api/db-backups/export` (fișierul SQLite) și
-`GET /api/db-backups/exportAll` (arhiva completă) apelează `requireOperatorCredential()`
-(`src/lib/api/operatorCredential.ts`). Acesta acceptă o sesiune de dashboard, subiectul CLI local sau
-o instanță cu autentificarea dezactivată și răspunde cu `403` pentru cheile API cu orice domeniu de acces (inclusiv `manage`
-și `admin`) și pentru tokenurile de acces `oma_`. Emiterea tokenurilor de sincronizare (`POST /api/sync/tokens`) utilizează
-același helper, plus tokenul serviciului intern de loopback considerat de încredere.
+Nivelul de mai sus decide doar dacă este necesară o acreditare. Rutele care descarcă acreditările stocate adaugă o a doua verificare în handler: `GET /api/settings/export-json` (conexiuni la furnizor decriptate și chei API brute), `GET /api/db-backups/export` (fișierul SQLite ) și `GET /api/db-backups/exportAll` (arhiva completă) apel `requireOperatorCredential()` (`src/lib/api/operatorCredential.ts`). Acceptă o sesiune de tablou de bord, subiectul CLI local sau o instanță cu autentificarea dezactivată și răspunde la chei `403` la API de orice domeniu (inclusiv `manage` și `admin`) și la jetoane de acces `oma_`. Omoloagele distructive dețin aceeași limită: `POST /api/db-backups/import` ( `.sqlite` încărcat, `dryRun=true` inclus), `POST /api/db-backups` (restaurează o copie de rezervă stocată prin id) și `POST /api/settings/import-json` (restaurare JSON moștenire) înlocuiesc baza de date live sau întregul set settings/connections/API-key, așa că nici un acreditiv de mașină nu le poate declanșa. Distrugerea punctelor de restaurare are aceeași limită: `DELETE /api/db-backups` (curățarea — păstrează ultimele N / picături mai vechi de D zile) și `PATCH /api/db-backups` (setările de reținere), deoarece reținerea persistentă este exact ceea ce se aplică `cleanupDbBackups()` după fiecare backup automat (`src/lib/db/backup.ts`), așa că o acreditări a mașinii care ar putea salva `keepLatest: 1` ar tăia totul în următorul. Listarea și crearea de copii de rezervă (`GET`/`PUT /api/db-backups`) păstrează auth. Emiterea simbolului de sincronizare (`POST /api/sync/tokens`) folosește același ajutor, plus jetonul de serviciu intern de loopback de încredere.
 
-#### Credential exports and restores are operator-only
+### Bootstrap-ul proaspăt instalat este — numai pentru buclă inversă de la egalul real, nu `Host`
 
-The tier above only decides whether _some_ credential is required. The routes that download
-stored credentials add a second check in the handler: `GET /api/settings/export-json` (decrypted
-provider connections and raw API keys), `GET /api/db-backups/export` (the SQLite file) and
-`GET /api/db-backups/exportAll` (the full archive) call `requireOperatorCredential()`
-(`src/lib/api/operatorCredential.ts`). It accepts a dashboard session, the local CLI subject, or
-an instance with login disabled, and answers `403` to API keys of any scope (including `manage`
-and `admin`) and to `oma_` access tokens. The destructive counterparts hold the same boundary:
-`POST /api/db-backups/import` (uploaded `.sqlite`, `dryRun=true` included), `POST /api/db-backups`
-(restore a stored backup by id) and `POST /api/settings/import-json` (legacy JSON restore)
-replace the live database or the whole settings/connections/API-key set, so a machine credential
-cannot trigger them either. Listing, creating, retention and cleanup of backups
-(`GET`/`PUT`/`PATCH`/`DELETE /api/db-backups`) keep ordinary management auth. Sync token
-issuance (`POST /api/sync/tokens`) uses the same helper, plus the trusted loopback
-internal-service token.
-
-### Bootstrap-ul instalării noi este disponibil numai prin loopback — pe baza peer-ului real, nu a antetului `Host`
-
-Dacă nu este configurată nicio parolă de administrare (și nu există `INITIAL_PASSWORD`), `isAuthRequired()` din
-`src/shared/utils/apiAuth.ts` menține bootstrap-ul anonim deschis **numai pentru peer-ii loopback**.
-Caracterul loopback este determinat din semnalele de încredere ale peer-ului, în următoarea ordine: peer-ul TCP real
-marcat prin token (`PEER_IP_HEADER` + `VIA_PROXY_HEADER`, ceea ce vede politica), verdictul propriu al
-pipeline-ului `AUTHZ_HEADER_PEER_LOCALITY` (ceea ce văd handler-ele rutelor, considerat de încredere numai cât timp
-este setat `OMNIROUTE_PEER_STAMP_TOKEN`) sau un peer real al socketului pentru apelanții direcți. `Host` /
-`nextUrl.hostname` nu sunt consultate niciodată, iar setarea primei parole
-(`POST /api/settings/require-login`) este supusă aceleiași restricții, în loc să fie deschisă tuturor
-peer-ilor din rețea (GHSA-7pq4-8pvv-rx7r). `managementPolicy` transmite explicit mai departe propriul verdict
-`peerContext`, astfel încât antetele cererii ORIGINALE (de dinaintea eliminării) nu îl determină niciodată.
+Fără o parolă de gestionare configurată (și fără `INITIAL_PASSWORD`), `isAuthRequired()` în `src/shared/utils/apiAuth.ts` păstrează bootstrap-ul anonim deschis** numai pentru loopback peers** . Loopback-ul este decis din semnalele de încredere peer, în ordine: peer-ul TCP real ștampilat cu jeton (`PEER_IP_HEADER` + `VIA_PROXY_HEADER`, ceea ce vede politica), verdictul `AUTHZ_HEADER_PEER_LOCALITY` al pipelinei (ce văd handlerii de rută, de încredere numai când `OMNIROUTE_PEER_STAMP_TOKEN` este setat) sau un peer socket real pentru apelanții direcți. `Host` / `nextUrl.hostname` nu sunt niciodată consultate, iar scrierea primei parole (`POST /api/settings/require-login`) se află sub aceeași constrângere, mai degrabă decât deschisă fiecărui peer de rețea (GHSA-7pq4-8pvv-rx7r). `managementPolicy` își transmite propriul verdict `peerContext` în mod explicit, astfel încât anteturile cererii ORIGINAL (pre-strip) nu o decid niciodată.
 
 ### Nivelul 3 — MANAGEMENT (implicit)
 
-Toate celelalte rute de administrare. Autentificarea este necesară dacă nu este
-configurat `requireLogin=false`. Tokenurile CLI pot autentifica aceste rute (loopback + HMAC valid).
+Toate celelalte rute de management. Este necesară autentificarea, cu excepția cazului în care `requireLogin=false` este configurat. Tokenurile CLI pot autentifica aceste rute (loopback + valid HMAC).
 
-## Ordinea evaluării
+## Ordin de evaluare
 
 ```
 managementPolicy.evaluate(ctx)
   1. isLocalOnlyPath(path)?
-     → loopback                                  → continuă evaluarea
-     → non-loopback, Bearer cu scope-ul manage
-        ȘI isLocalOnlyBypassableByManageScope    → permite (management_key)
-     → în caz contrar                            → respinge cu 403 LOCAL_ONLY
+     → loopback                                  → fall through
+     → non-loopback, manage-scope Bearer
+        AND isLocalOnlyBypassableByManageScope   → allow (management_key)
+     → otherwise                                  → reject 403 LOCAL_ONLY
   2. isInternalModelSyncRequest(ctx)?
-     → permite (system)
+     → allow (system)
   3. hasValidCliToken(headers)?
-     → permite (cli) [loopback + verificare HMAC cu timingSafeEqual]
-  4. isAlwaysProtectedPath(path) sau requireLogin=true?
+     → allow (cli) [loopback + timingSafeEqual HMAC check]
+  4. isAlwaysProtectedPath(path) or requireLogin=true?
      → isDashboardSessionAuthenticated?
-        → permite (dashboard_session)
-     → Bearer cu scope-ul manage pe o cale care nu permite ocolirea?
-        → permite (management_key)
-     → respinge cu 401/403
+        → allow (dashboard_session)
+     → manage-scope Bearer on a non-bypassable path?
+        → allow (management_key)
+     → reject 401/403
   5. requireLogin=false?
-     → permite (anonymous)
+     → allow (anonymous)
 ```
 
-Ramura cu scope-ul manage de la pasul 1 este singura cale autentificată care poate satisface o
-rută LOCAL_ONLY; modul de eșec al backendului de autentificare returnează 503 (nu 403), astfel încât o
-bază de date expirată să nu retrogradeze în mod silențios la „refuză”.
+Ramura de gestionare a domeniului de aplicare a pasului 1 este singura cale autentificată care poate satisface o rută LOCAL_ONLY ; modul de eșec auth-backend returnează 503 (nu 403), așa că un DB expirat nu trece în mod silențios la „nega”.
 
-## Adăugarea unei rute noi capabile să lanseze procese
+## Adăugarea unei rute capabile să lanseze procese
 
-1. Adăugați prefixul căii în `LOCAL_ONLY_API_PREFIXES` din
+1. Adăugați prefixul căii la `LOCAL_ONLY_API_PREFIXES` în
    `src/server/authz/routeGuard.ts`
 2. Adăugați un test în `tests/unit/authz/routeGuard.test.ts` care să verifice că
    `isLocalOnlyPath()` returnează true pentru noul prefix
-3. **Nu omiteți niciodată acest pas** — consultați Regula strictă #15 din `CLAUDE.md`
-4. Decideți: această rută trebuie inclusă ȘI în `LOCAL_ONLY_MANAGE_SCOPE_BYPASS_PREFIXES`?
-   Răspunsul implicit este **nu**. Includeți-o explicit numai atunci când ruta poate fi expusă în
-   siguranță unui deținător al scope-ului manage (adică NU lansează cod arbitrar controlat de utilizator).
+3. **Nu omiteți niciodată acest pas** — consultați Hard Rule #15 din `CLAUDE.md`
+4. Decideți: aparține această rută ȘI grupului `LOCAL_ONLY_MANAGE_SCOPE_BYPASS_PREFIXES`?
+   Răspunsul implicit este **nu**. Optați pentru includere numai atunci când ruta poate fi expusă
+   în siguranță unui deținător al unui manage-scope (adică NU lansează cod controlat arbitrar de utilizator).
 
-## Adăugarea unei căi care permite ocolirea prin scope-ul manage
+## Adăugarea unei căi care permite ocolirea manage-scope
 
-1. Confirmați că ruta nu execută cod sau comenzi furnizate de utilizator. Dacă
-   o face, opriți-vă — această excepție nu este instrumentul potrivit.
-2. Adăugați prefixul în `LOCAL_ONLY_MANAGE_SCOPE_BYPASS_PREFIXES` din
+1. Confirmați că ruta nu execută cod sau comenzi furnizate de utilizator. Dacă o face, opriți-vă — această excepție nu este instrumentul potrivit.
+2. Adăugați prefixul la `LOCAL_ONLY_MANAGE_SCOPE_BYPASS_PREFIXES` în
    `src/server/authz/routeGuard.ts`
 3. Adăugați acoperire în `tests/unit/authz/management-policy.test.ts` pentru toate cele patru
-   tipuri de cereri: fără Bearer (403), Bearer cu scope-ul manage (permite), Bearer fără scope-ul manage
-   (403) și regresia specifică prefixului, care verifică faptul că `/api/cli-tools/runtime/*` rămâne
-   strict limitat la loopback chiar și cu un Bearer cu scope-ul manage.
+   forme de solicitare: fără Bearer (403), Bearer manage (allow), Bearer non-manage
+   (403) și regresia per-prefix care menține `/api/cli-tools/runtime/*` strict pentru loopback
+   chiar și cu un Bearer manage.
 
 ## Fișiere
 
-| Fișier                                       | Scop                                       |
-| -------------------------------------------- | ------------------------------------------ |
-| `src/server/authz/routeGuard.ts`             | Constante și funcții auxiliare             |
-| `src/server/authz/policies/management.ts`    | Logica de evaluare                         |
-| `tests/unit/authz/routeGuard.test.ts`        | Teste unitare pentru funcțiile nivelurilor |
-| `tests/unit/authz/management-policy.test.ts` | Teste unitare pentru evaluate()            |
+| Fișier                                       | Scop                                        |
+| -------------------------------------------- | ------------------------------------------- |
+| `src/server/authz/routeGuard.ts`             | Constante și funcții helper                 |
+| `src/server/authz/policies/management.ts`    | Logica evaluării                            |
+| `tests/unit/authz/routeGuard.test.ts`        | Teste unitare pentru helper-ele nivelurilor |
+| `tests/unit/authz/management-policy.test.ts` | Teste unitare pentru evaluate()             |
 
 ## Documentarea nivelurilor de securitate în OpenAPI
 
-Când adăugați o rută nouă în `docs/openapi.yaml`, aplicați extensia corespunzătoare
-a furnizorului dacă ruta este clasificată de `routeGuard.ts`:
+Când adăugați o rută nouă la `docs/openapi.yaml`, aplicați extensia vendor corespunzătoare
+dacă ruta este clasificată de `routeGuard.ts`:
 
-| Clasificare în routeGuard.ts               | Adnotare YAML                     | Aplicare                                                   |
-| ------------------------------------------ | --------------------------------- | ---------------------------------------------------------- |
-| `LOCAL_ONLY_API_PREFIXES`                  | `x-loopback-only: true`           | Blocat necondiționat pentru conexiunile non-loopback       |
-| `ALWAYS_PROTECTED_API_PATHS`               | `x-always-protected: true`        | Autentificare obligatorie chiar și cu `requireLogin=false` |
-| Rută internă de administrare/depanare      | `x-internal: true`                | Ascunsă implicit din /dashboard/api-endpoints              |
-| Niciuna (publică / autentificare standard) | (nu este necesară nicio adnotare) | Acces standard controlat de `requireLogin`                 |
+| Clasificarea `routeGuard.ts`               | Adnotare YAML                     | Aplicarea                                               |
+| ------------------------------------------ | --------------------------------- | ------------------------------------------------------- |
+| `LOCAL_ONLY_API_PREFIXES`                  | `x-loopback-only: true`           | Blocată necondiționat din afara loopback-ului           |
+| `ALWAYS_PROTECTED_API_PATHS`               | `x-always-protected: true`        | Autentificare necesară chiar și cu `requireLogin=false` |
+| Rută internă de administrare/depanare      | `x-internal: true`                | Ascunsă implicit din /dashboard/api-endpoints           |
+| Niciuna (publică / autentificare standard) | (nu este necesară nicio adnotare) | Acces standard controlat de `requireLogin`              |
 
 ### Validare
 
-Două scripturi asigură consecvența dintre adnotările YAML și `routeGuard.ts`:
+Două scripturi impun coerența dintre adnotările YAML și `routeGuard.ts`:
 
 - `scripts/check/check-openapi-coverage.mjs` — eșuează dacă acoperirea este < 99%
 - `scripts/check/check-openapi-security-tiers.mjs` — eșuează dacă adnotările `x-loopback-only` sau
-  `x-always-protected` diferă de constantele definite la compilare
+  `x-always-protected` diferă de constantele compilate
 
 Ambele scripturi rulează în hook-ul pre-commit și în CI.
 
-### Regula privind rezultatele fals pozitive
+### Regula privind falsele pozitive
 
 Dacă `x-always-protected` sau `x-loopback-only` este adnotat pe o rută care NU se află în
-constanta din `routeGuard.ts`, scriptul de acoperire eșuează. Soluția este întotdeauna alinierea
-YAML la ceea ce aplică efectiv `routeGuard.ts` — nu adăugarea rutelor în `routeGuard.ts`
+constanta din `routeGuard.ts`, scriptul de acoperire eșuează. Remedierea constă întotdeauna în alinierea
+YAML la ceea ce aplică efectiv `routeGuard.ts` — nu în adăugarea rutelor la `routeGuard.ts`
 fără implementarea corespunzătoare a logicii de aplicare.
 
 ---
 
 ## Consultați și
 
-- `docs/security/CLI_TOKEN.md` — token CLI pentru ID-ul mașinii
+- `docs/security/CLI_TOKEN.md` — tokenul CLI pentru ID-ul mașinii
 - `docs/architecture/AUTHZ_GUIDE.md` — fluxul complet de autorizare
-- `docs/frameworks/MCP-SERVER.md` — transporturi și domenii de acces ale serverului MCP
+- `docs/frameworks/MCP-SERVER.md` — transporturile și domeniile de aplicare ale serverului MCP

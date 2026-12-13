@@ -1,4 +1,5 @@
-import { existsSync } from "node:fs";
+import { existsSync, readdirSync } from "node:fs";
+import { join } from "node:path";
 
 import {
   CHATGPT_WEB_CODEX_CONNECTOR_NAME,
@@ -7,7 +8,12 @@ import {
 
 import { isVerifiedNativeCodexRequest } from "../config/codexIdentity.ts";
 import { FORMATS } from "../translator/formats.ts";
-import { buildErrorBody, sanitizeErrorMessage } from "../utils/error.ts";
+import {
+  buildErrorBody,
+  errorResponse as canonicalErrorResponse,
+  sanitizeErrorMessage,
+} from "../utils/error.ts";
+import { drainAwareFailureStatus } from "../utils/drainStatus.ts";
 import { createChatGptWebAdapter } from "../vendor/codex-chatgpt-web/adapters/chatgpt-web/index.ts";
 import { ChatGptBrowserWorker } from "../vendor/codex-chatgpt-web/adapters/chatgpt-web/browser-worker.ts";
 import {
@@ -97,20 +103,112 @@ function configuredString(data: Record<string, unknown>, ...keys: string[]): str
   return undefined;
 }
 
+/**
+ * The browser to launch. Only the operator chooses it: the server's own environment
+ * (CHATGPT_WEB_CODEX_CHROME_PATH, CHROME_PATH) or the known install locations. `explicit`
+ * comes from the connection's providerSpecificData — caller input on remote management
+ * requests, stored and read again by health checks and inference — so it may only pick
+ * one of those, never name another program on the host.
+ */
+// Playwright's browser cache layout: <browsers-path>/chromium-<rev>/<platform>/<binary>.
+// `chromium_headless_shell-*` is deliberately not consulted: the executor needs the full
+// browser (a headless shell lacks the features it drives), so a shell-only install reads as
+// "no browser" exactly as before.
+//
+// Paths follow playwright-core 1.65's EXECUTABLE_PATHS. The legacy `chrome-linux`,
+// `chrome-mac/Chromium.app` and `chrome-win` layouts stay for caches installed by older
+// Playwright releases.
+const PLAYWRIGHT_CHROMIUM_LAYOUTS: readonly (readonly string[])[] = [
+  ["chrome-linux64", "chrome"],
+  ["chrome-linux-arm64", "chrome"],
+  ["chrome-linux", "chrome"],
+  [
+    "chrome-mac-arm64",
+    "Google Chrome for Testing.app",
+    "Contents",
+    "MacOS",
+    "Google Chrome for Testing",
+  ],
+  [
+    "chrome-mac-x64",
+    "Google Chrome for Testing.app",
+    "Contents",
+    "MacOS",
+    "Google Chrome for Testing",
+  ],
+  ["chrome-mac", "Chromium.app", "Contents", "MacOS", "Chromium"],
+  ["chrome-win64", "chrome.exe"],
+  ["chrome-win", "chrome.exe"],
+];
+
+/**
+ * #21229: the runner-web image installs Chromium through `playwright install chromium`, so the
+ * binary lives under `PLAYWRIGHT_BROWSERS_PATH` instead of any system path. Return the newest
+ * full-Chromium build found there, or undefined when the cache has none.
+ *
+ * IO is injected so the revision ordering and layout fallbacks are unit-testable without a
+ * Playwright install.
+ */
+export function pickPlaywrightChromium(
+  browsersPath: string | undefined,
+  deps: { readdir: (dir: string) => string[]; exists: (candidate: string) => boolean }
+): string | undefined {
+  const root = browsersPath?.trim();
+  if (!root) return undefined;
+  let entries: string[];
+  try {
+    entries = deps.readdir(root);
+  } catch {
+    return undefined;
+  }
+  const revisions = entries
+    .map((name) => /^chromium-(\d+)$/.exec(name))
+    .filter((match): match is RegExpExecArray => match !== null)
+    .map((match) => ({ name: match[0], revision: Number(match[1]) }))
+    .sort((left, right) => right.revision - left.revision);
+  for (const { name } of revisions) {
+    for (const layout of PLAYWRIGHT_CHROMIUM_LAYOUTS) {
+      const candidate = join(root, name, ...layout);
+      if (deps.exists(candidate)) return candidate;
+    }
+  }
+  return undefined;
+}
+
 export function detectChromeExecutable(explicit?: string): string | undefined {
-  const candidates = [
-    explicit,
+  const operatorChoices = [
     process.env.CHATGPT_WEB_CODEX_CHROME_PATH,
     process.env.CHROME_PATH,
+    // An explicit PLAYWRIGHT_BROWSERS_PATH (the runner-web/Docker images set it) outranks the
+    // hard-coded system locations, and is where `playwright install chromium` puts the binary.
+    pickPlaywrightChromium(process.env.PLAYWRIGHT_BROWSERS_PATH, {
+      readdir: readdirSync,
+      exists: existsSync,
+    }),
     "/usr/bin/google-chrome",
     "/usr/bin/google-chrome-stable",
     "/usr/bin/chromium",
     "/usr/bin/chromium-browser",
     "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
-  ];
-  return candidates.find((candidate): candidate is string =>
-    Boolean(candidate && existsSync(candidate))
-  );
+    // Windows default install locations, the same set resolveChatGptWebChromeExecutable
+    // (utils/chatgptWebExecutorAdapter.ts) accepts; without them Chrome was never found on
+    // Windows and the connection could not be added (#18850).
+    ...(process.env.PROGRAMFILES
+      ? [join(process.env.PROGRAMFILES, "Google", "Chrome", "Application", "chrome.exe")]
+      : []),
+    ...(process.env["PROGRAMFILES(X86)"]
+      ? [join(process.env["PROGRAMFILES(X86)"], "Google", "Chrome", "Application", "chrome.exe")]
+      : []),
+    ...(process.env.LOCALAPPDATA
+      ? [join(process.env.LOCALAPPDATA, "Google", "Chrome", "Application", "chrome.exe")]
+      : []),
+  ].filter((candidate): candidate is string => Boolean(candidate?.trim()));
+  const preferred = explicit?.trim();
+  const candidates =
+    preferred && operatorChoices.includes(preferred)
+      ? [preferred, ...operatorChoices]
+      : operatorChoices;
+  return candidates.find((candidate) => existsSync(candidate));
 }
 
 function responseStateNamespace(connectionId: string, parsed: CodexParsedRequest): string {
@@ -399,12 +497,14 @@ export class ChatGptWebCodexExecutor extends BaseExecutor {
         try {
           await adapter.runTurn(parsed, incoming, (event) => events.push(event));
         } catch (error) {
+          const message = sanitizeErrorMessage(error instanceof Error ? error.message : error);
+          const status = drainAwareFailureStatus(502);
           events.push({
             type: "error",
-            message: sanitizeErrorMessage(error instanceof Error ? error.message : error),
-            status: 502,
-            errorType: "provider_error",
-            code: "chatgpt_web_codex_turn_failed",
+            message,
+            status,
+            errorType: status === 499 ? "client_disconnected" : "provider_error",
+            code: status === 499 ? "client_disconnected" : "chatgpt_web_codex_turn_failed",
           });
         } finally {
           try {
@@ -431,6 +531,18 @@ export class ChatGptWebCodexExecutor extends BaseExecutor {
         const running = run();
         const collected = await events.collect();
         await running;
+        const drainFailure = collected.find(
+          (event) => event.type === "error" && event.status === 499
+        );
+        if (drainFailure?.type === "error") {
+          // Our own shutdown stopped the ChatGPT Web runtime under a request that
+          // was still in flight, so the turn was never really served. Answer 499
+          // (client_disconnected) with the canonical body of the repo's
+          // errorResponse helper, so the runtime does not read our own teardown as
+          // provider ill health. gracefulShutdown.cleanup() stops this runtime via
+          // stopChatGptWebCodexRuntime(); see open-sse/utils/drainStatus.ts.
+          return wrapped(canonicalErrorResponse(499, drainFailure.message), expandedBody);
+        }
         const response = buildResponseJSON(collected, input.model, {
           hideThinkingSummary: parsed.options.hideThinkingSummary,
           toolNsMap: maps.namespace,

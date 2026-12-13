@@ -1,3 +1,4 @@
+import type { CompressionEngineId } from "@omniroute/open-sse/services/compression/types.ts";
 import type { ApiKeyCodexServiceMode } from "../../../shared/constants/codexServiceMode";
 import type { AccessSchedule, RateLimitRule } from "./types";
 import { normalizeModelAccessUpdate, type ModelAccessMode } from "./modelAccessMode";
@@ -9,6 +10,7 @@ export interface ApiKeyPermissionsUpdate {
   blockedModels?: string[];
   allowedCombos?: string[];
   allowedConnections?: string[];
+  preferredConnections?: string[];
   allowedQuotas?: string[];
   noLog?: boolean;
   autoResolve?: boolean;
@@ -32,9 +34,12 @@ export interface ApiKeyPermissionsUpdate {
   usageLimitEnabled?: boolean;
   dailyUsageLimitUsd?: number | null;
   weeklyUsageLimitUsd?: number | null;
+  fiveHourUsageLimitUsd?: number | null;
   chaosModeEnabled?: boolean;
   compressionEnabled?: boolean;
+  compressionEngines?: CompressionEngineId[] | null;
   allowAutoCombos?: boolean;
+  allowCcDiscoveryAliases?: boolean;
   catalogScope?: "all" | "combos" | "models";
   forcedModel?: string | null;
 }
@@ -54,6 +59,7 @@ export function normalizeApiKeyPermissionsUpdate(
     blockedModels: update.blockedModels,
     allowedCombos: update.allowedCombos,
     allowedConnections: update.allowedConnections,
+    preferredConnections: update.preferredConnections,
     allowedQuotas: update.allowedQuotas,
     noLog: update.noLog,
     autoResolve: update.autoResolve,
@@ -77,9 +83,12 @@ export function normalizeApiKeyPermissionsUpdate(
     usageLimitEnabled: update.usageLimitEnabled,
     dailyUsageLimitUsd: update.dailyUsageLimitUsd,
     weeklyUsageLimitUsd: update.weeklyUsageLimitUsd,
+    fiveHourUsageLimitUsd: update.fiveHourUsageLimitUsd,
     chaosModeEnabled: update.chaosModeEnabled,
     compressionEnabled: update.compressionEnabled,
+    compressionEngines: update.compressionEngines,
     allowAutoCombos: update.allowAutoCombos,
+    allowCcDiscoveryAliases: update.allowCcDiscoveryAliases,
     catalogScope: update.catalogScope,
     forcedModel: update.forcedModel,
   };

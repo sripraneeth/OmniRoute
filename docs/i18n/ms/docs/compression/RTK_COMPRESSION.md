@@ -27,24 +27,24 @@ Bertindan:     1 - (1 - 0.80) * (1 - 0.46) = 89.2% dijimatkan
 Julat:         1 - (1 - 0.60..0.90) * (1 - 0.46) = 78.4-94.6%
 ```
 
-## Kandungan yang Dimampatkan
+## Apa Yang Dimampatkan
 
-Katalog terbina dalam pada masa ini menyediakan 49 penapis merentas kategori berikut:
+Katalog terbina dalam kini menyertakan 56 penapis merentasi kategori berikut:
 
-| Kategori  | Contoh                                                        |
-| --------- | ------------------------------------------------------------- |
-| `git`     | `git status`, `git branch`, `git diff`, `git log`             |
-| `test`    | Vitest, Jest, Pytest, Playwright, ujian Go, ujian Cargo       |
-| `build`   | TypeScript, ESLint, Biome, Prettier, Vite, Webpack, Turbo, Nx |
-| `package` | `npm install`, `npm audit`, `pip`, `uv sync`, Poetry, Bundler |
-| `shell`   | `ls`, `find`, `grep`, log shell generik                       |
-| `docker`  | `docker ps`, log Docker                                       |
-| `infra`   | Terraform, OpenTofu, `systemctl status`                       |
-| `generic` | Output JSON, jejak tindanan, sandaran output generik          |
+| Kategori  | Contoh                                                               |
+| --------- | -------------------------------------------------------------------- |
+| `git`     | `git status`, `git branch`, `git diff`, `git log`                    |
+| `test`    | Vitest, Jest, Pytest, PHPUnit, Playwright, Go, ujian Cargo           |
+| `build`   | TypeScript, ESLint, Biome, Prettier, Vite, Webpack, Turbo, Nx        |
+| `package` | `npm install`, `npm audit`, `pip`, `uv sync`, Poetry, Bundler        |
+| `shell`   | `ls`, `find`, `grep`, log shell generik                              |
+| `docker`  | `docker ps`, log Docker                                              |
+| `infra`   | Terraform, OpenTofu, `systemctl status`                              |
+| `generic` | Output JSON, surihan tindanan (stack trace), sandaran output generik |
 
-Pengesan dalam `open-sse/services/compression/engines/rtk/commandDetector.ts` mengelaskan output
-sebelum pemilihan penapis. Penapis juga boleh dipadankan berdasarkan corak perintah atau regex output apabila kelas
-perintah tidak mencukupi.
+Pengesan dalam `open-sse/services/compression/engines/rtk/commandDetector.ts` mengklasifikasikan output
+sebelum pemilihan penapis. Penapis juga boleh dipadankan mengikut corak arahan atau regex output apabila
+kelas arahan sahaja tidak mencukupi.
 
 ## Penyelesaian Penapis
 
@@ -158,6 +158,67 @@ pada hasil selepas penyahduplikasian yang menggabungkan jujukan baris berturutan
 pengumpulan. Ini ialah padanan berstruktur kepada `deduplicateThreshold`: penyahduplikasian mengendalikan pengulangan tepat,
 manakala pengumpulan mengendalikan "bentuk yang sama dengan sedikit perbezaan". Kedua-dua bendera merupakan sebahagian daripada JSON `rtkConfig`
 yang disimpan dalam jadual `key_value` (lihat Konfigurasi di atas), maka tetapan tersebut kekal selepas dimulakan semula.
+
+## Penyampai Struktur (ikut serta)
+
+Hasil alat boleh diringkaskan mengikut formatnya dan bukannya dipotong oleh penapis. Ini dimatikan secara lalai dan memerlukan semua: bendera ciri `OMNIROUTE_RTK_STRUCTURAL_RENDERERS_ENABLED` (lihat [Bendera Ciri](../reference/FEATURE_FLAGS.md) ), `rtkConfig.enableRenderers: true`, `rtkConfig.applyToToolResults: true` dan permintaan yang dasar pemampatannya membenarkan RTK (permintaan `safe` tidak pernah dijalankan RTK, jadi ia tidak pernah sampai ke laluan ini). Dengan mana-mana daripadanya dimatikan, output adalah sama bait dengan saluran paip warisan. Bendera dibaca sekali setiap permintaan di titik masuk mampatan dan bergerak dengan permintaan ke kunci hafalan dan kepada pekerja mampatan; ia tidak boleh ditetapkan daripada `stepConfig`.
+
+Format pertama ialah `git diff` bersatu (`engines/rtk/renderers/gitDiff.ts`, `renderUnifiedDiff`). Ia menyimpan setiap pengepala fail, metadata penting (dicipta, dipadam, dinamakan semula, disalin dan fail ditukar mod), setiap pengepala sekerat dan setiap baris yang diubah, menambah kiraan `# +N -M` setiap fail yang dikira daripada keseluruhan input dan menjatuhkan id gumpalan dan konteks yang tidak berubah. Penghantaran tinggal di `engines/rtk/renderers/structural.ts`:
+
+- Ia berjalan pada output asal, sebelum mana-mana penapis, deup atau pemotongan. Ringkasan yang diterima pergi terus ke perakaunan token dan pengekalan output mentah.
+- Format datang daripada perintah shell berkorelasi (`git diff` / `git show`) apabila ada, sebaliknya daripada tandatangan berbeza pada baris pertama. Alat bukan cangkerang, teks pembantu dan blok kod tidak pernah dihalakan ke sini, dengan satu pengecualian: alat `Grep` asli (lihat "Padanan Carian" di bawah), dipilih mengikut nama alat; dalam badan Respons hanya `local_shell_call_output` yang layak ialah. blok Anthropic `tool_result` bertanda `is_error: true` atau membawa `cache_control` dikembalikan tanpa disentuh, seperti sebelumnya.
+- Perbezaan yang diiktiraf yang tidak boleh diringkaskan dengan betul dikembalikan** tidak berubah** : gabungan (gabungan) perbezaan, penanda konflik, bahagian binari (`Binary files … differ`, `GIT binary patch`), bongkah yang diisytiharkan kiraan baris tidak sepadan, keluaran beza perkataan (`--word-diff`, `--color-words` atau bongkah tanpa baris yang diubah), bahagian terpotong atau teks mengekori. Perkara yang sama berlaku apabila ringkasan melebihi `maxLinesPerResult` / `maxCharsPerResult` (selepas skala keamatan `effectiveMaxLines`, yang tidak pernah turun di bawah satu baris, jadi `maxLinesPerResult` `0` ialah belanjawan satu baris di sini betul-betul seperti pada laluan warisan) atau tidak lebih kecil dalam token.
+- Siling analisis: input melebihi 512 KiB, 8,192 baris atau 16 KiB (UTF-8 bait) pada satu baris melangkau penghurai dan menggunakan RTK warisan ; peraturan `rtk:structural:over-budget` direkodkan supaya kejadian boleh diukur.
+- Projek atau penapis global yang sepadan dengan arahan, mana-mana penapis yang didayakan secara eksplisit atau penapis yang dipadankan dilumpuhkan secara eksplisit mengekalkan laluan lama. Senarai dibenarkan `rtkConfig.renderers` dipadankan dengan nama format (`git-diff`, `shell-grep`, `git-status`, `docker-logs`, `json-output`, `aws`, nama pelari untuk output ujian dan format penyenaraian di bawah).
+
+### Penyenaraian fail
+
+`engines/rtk/renderers/fileListing.ts` meringkaskan senarai direktori dan fail. Setiap nama dan laluan disimpan; hanya lajur yang tidak membawa maklumat laluan digugurkan. Benarkan senarai nama dalam kurungan.
+
+| Sumber (nama `rtkConfig.renderers` )                      | Diiktiraf oleh                                                                                                                                                    | Ringkasan                                                                                                                                                                                                                                                                                               |
+| --------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `ls -l` (`shell-ls`)                                      | perintah berkorelasi dengan kelompok pilihan pendek yang mengandungi `l`                                                                                          | baris `total`, kemudian `mode size name` setiap entri (pautan sym kekal `name -> target`). Kiraan pautan dan tarikh digugurkan; owner/group yang sama pada setiap baris menjadi satu baris `owner:group`, jika tidak, ia kekal setiap entri.                                                            |
+| `find` (`shell-find`)                                     | perintah berkorelasi                                                                                                                                              | Laluan dihimpunkan mengikut direktori sebagai `dir/ (N)` ditambah nama yang diinden N, mengikut susunan penampilan pertama. Direktori dengan kurang daripada 3 entri mengekalkan laluan penuhnya.                                                                                                       |
+| `tree` (`shell-tree`)                                     | arahan berkorelasi, atau (tiada arahan) garis akar, penyambung pada baris 2 dan pengaki yang kiraannya sepadan                                                    | Dua ruang setiap tahap dan bukannya melukis aksara (Unicode, ASCII dan reka letak ruang tidak pecah), `/` selepas direktori yang mempunyai anak, pengaki dikekalkan secara verbatim.                                                                                                                    |
+| `Glob` asli dan penyenaraian direktori (`native-listing`) | nama alat `glob`, `glob_file_search`, `ls`, `list`, `list_dir`, `list_directory`, `listfiles`, `list_files`, `find_files`, `file_search` atau `dir` (apa-apa kes) | Satu laluan setiap baris, secara pilihan di belakang pengepala `Found N files` yang kiraan mesti sepadan. Dikelompokkan seperti untuk `find`, tetapi larian laluan tamat apabila direktori berubah, kerana susunan hasil Glob adalah bermakna. Sampul surat `tool_result` / alat tidak pernah disentuh. |
+
+Penyenaraian dikembalikan** tidak berubah** apabila mana-mana baris tidak dikelaskan: diagnostik (`find: …: Permission denied`, `ls: cannot open …`), nota pemangkasan, padanan carian (`path:12:text`), `Found N` atau kiraan pengaki pokok yang salah, pengakhiran CRLF/LF bercampur ( CR tunggal mungkin sebahagian daripada nama), atau pilihan yang mengubah reka letak (`ls -i` `-J` `-R`/`--full-time`, `find -exec` /`-printf`/`-print0`, `tree -f`/`-ls`/`-F` `-s`). penyenaraian CRLF dibaca dan diringkaskan dengan LF. `ls` tanpa `-l`, paip ke apa-apa kecuali `head`/`tail`/`sort`/`uniq`/`cat` dan hasil `find` atau `ls` tanpa arahan berkorelasi kekal di laluan warisan. Tanpa penjimatan dalam token, atau melebihi garis RTK dan had aksara, yang asal juga disimpan.
+
+### Cari padanan (`rg`, `grep`, `ag`, `Grep` asli )
+
+`renderSearchMatches` (`renderers/searchMatches.ts`, format `shell-grep`) meringkaskan output carian mod kandungan, dengan setiap baris ialah `path:line:text` (`rg -n`, `grep -rn`). Setiap fail, dalam susunan pertama dilihat, ia mengekalkan laluan, jumlah bilangan padanan, lima padanan pertama verbatim (termasuk nombor baris) dan kiraan `(+N omitted)` ; pengepala `N matches in M files` satu baris membuka ringkasan. Perintah itu diiktiraf daripada panggilan shell berkorelasi (`rg`, `grep`, `ag`) dan output juga mesti dibuka seperti penyenaraian padanan, jika tidak, laluan warisan berjalan. Untuk `rg` dan `grep` arahan juga perlu meminta nombor baris (`-n`, `--line-number`, `--vimgrep`; yang terakhir `-n` / `-N` / `--no-line-number` menang): tanpa mereka awalan berangka adalah kandungan fail, bukan lokasi, jadi output kembali tidak berubah.
+
+Alat `Grep` asli dihalakan oleh nama alatnya (tidak peka huruf besar-kecil) melalui `NATIVE_TOOL_ROUTES` dalam `structural.ts`, kerana RTK tidak pernah menjalankan penapis shell pada alat bukan cangkerang. Output mod kandungan diringkaskan dengan cara yang sama; pengepala `Found N matches` pilihan dan pengaki `[Showing results with pagination = …]` disimpan secara verbatim, jadi sampul surat itu dapat bertahan. `files_with_matches`, count dan output "tiada padanan" tidak dibuka seperti penyenaraian padanan dan kekal pada laluan lama.
+
+Pemapar mengesahkan keseluruhan penyenaraian dan menolak pada baris pertama yang tidak sesuai: garis konteks (`path-12-text`) atau pemisah `--`, notis `Binary file … matches`, ralat I/O seperti `rg: … No such file or directory`, garis kosong, medan baris bukan angka atau laluan dengan titik bertindih samar-samar (laluan pemacu Windows ). Oleh itu, penyenaraian yang bermula sah dan berakhir dengan baris yang tidak diketahui dikembalikan sepenuhnya, tidak sekali-kali dengan kiraan separa.
+
+### Status Git (`git status --porcelain`, `--short`)
+
+`renderGitStatus` (`renderers/gitStatus.ts`, format `git-status`) hanya menerima bentuk v1 teks: baris `## branch` pilihan, kemudian entri `XY path`. Ia mengekalkan kata kerja baris cawangan dan membahagikan entri kepada `staged`, `unstaged`, `unmerged`, `untracked` dan `ignored`, setiap satu dengan jumlahnya. Fail yang ditukar pada kedua-dua paksi (`MM`) muncul di bawah kedua-duanya, dengan huruf setiap paksi; menamakan semula dan salinan kekalkan kedua-dua belah (`R old.ts -> new.ts`). Entri berperingkat, tidak berperingkat dan tidak bercantum disenaraikan sepenuhnya; fail yang tidak dikesan dan diabaikan dikumpulkan mengikut direktori dengan jumlah dan tiga nama pertamanya. Laluan yang dipetik (nama dengan ruang atau bait khas) disenaraikan sebagai bertulis, tidak pernah dikumpulkan semula.
+
+Perintah mesti meminta format ini (`--porcelain`, `--porcelain=v1`, `-s`, `--short`); `git status` yang boleh dibaca manusia kekal di laluan warisan. keluaran `-z` (NUL dipisahkan), porselin v2, kod warna, huruf status tidak diketahui, nama semula tanpa kedua-dua belah pihak, baris `##` selepas baris pertama atau mana-mana garisan sesat dikembalikan sepenuhnya: `-z` dan v2 diiktiraf daripada arahan sahaja supaya mereka tidak pernah mencapai penapis pemotongan.
+
+### Keluaran pelari ujian (Vitest, Jest, pytest)
+
+`renderTestSummary` (`engines/rtk/renderers/testGreen.ts`) meringkaskan larian ujian yang terbukti lulus. Format dinamakan oleh perintah berkorelasi (`vitest`, `jest`, `pytest`, juga di belakang `npx`, `pnpm exec`, `yarn`, `python -m` dan `uv run`); skrip pakej seperti `npm test` hanya laluan apabila output itu sendiri mengenal pasti pelari. Tanpa arahan tiada apa yang dapat ditebak. Nama senarai dibenarkan `rtkConfig.renderers` ialah `test-vitest`, `test-jest` dan `test-pytest`, dan ringkasan yang diterima ditandakan `rtk-render:test-summary`.
+
+- **disimpan:** jumlah pelari sendiri (Vitest `Test Files` / `Tests` / `Snapshots` / `Start at` / `Duration`; Jest `Test Suites` / `Tests` / `Snapshots` / `Time` / `Ran all test suites`; pytest `collected N items` dan garis `N passed, M skipped in Xs` akhir), di belakang nota satu baris dengan bilangan garis kemajuan yang diabaikan. Melepasi garisan setiap fail, setiap ujian dan titik kemajuan digugurkan.
+- **Klasifikasi adalah ketat.** Output dibaca dengan kod ANSI dialih keluar (ringkasan tidak membawa apa-apa), dan setiap baris bukan kosong mestilah satu yang dicetak oleh pelari untuk larian lulus. Kiraan pelari mesti bersetuju antara satu sama lain (jumlah yang diisytiharkan sama dengan hasil) dan dengan garis kemajuan (titik pytest dan garis `PASSED` terhadap kiraan akhir, Vitest dan baris setiap fail Jest terhadap kiraan fail dan suite), dan ringkasan akhir mesti ada. `failed: 0` / `0 failed` diterima; mana-mana kiraan gagal atau ralat melebihi sifar adalah tidak. Pengawal kegagalan `renderTestGreen` (`hasFailureSignal`) berjalan di atas garisan yang disimpan.
+- **Apa-apa lagi dikembalikan sepenuhnya** , tidak diserahkan kepada penapis legasi: kegagalan, syot kilat perbezaan atau surih tindanan, konsol atau blok `stdout |`, amaran pytest, jadual liputan, ringkasan yang tiada atau dipotong, tajuk Jest bertele-tele, xdist atau keluaran mod jam tangan, kod lukis semula terminal (pergerakan kursor, garisan padam), format pelari bercampur atau kiraan yang tidak menjumlahkan.
+- Input ke atas siling analisis di atas masih menggunakan RTK warisan (perintah ujian ke atas rekod siling `rtk:structural:over-budget`).
+
+**Log berulang** (`docker logs`, `docker compose logs`; `engines/rtk/renderers/repeatedLogs.ts`, nama format `docker-logs`). Format datang dari arahan berkorelasi sahaja. Pemapar meruntuhkan larian baris `>= 3` yang serupa bait, berturut-turut dan rutin (tahap `TRACE`, `DEBUG`, `INFO`, `NOTICE`, dengan awalan karang dan cap masa pilihan) ke dalam baris pertama ditambah `[N repetições omitidas]`, dengan `N` ialah bilangan baris yang digugurkan. Ia dikira berjalan dengan pembantu yang sama yang digunakan penyahduplikator lama (`identicalRunLength`), yang outputnya tidak berubah. Semua yang lain disalin secara verbatim dan mengikut tertib: tahap diagnostik (`WARN`, `ERROR`, `FATAL`, ...) walaupun diulang, baris rutin yang menyebut perkataan kegagalan daripada perbendaharaan kata keterukan yang dikongsi atau membawa hasil (`started`, `finished`, `listening`, ...), garisan kesinambungan (bingkai tindanan, muatan, baris rekod kesinambungan yang dimiliki) dan garisan rutin kesinambungan. Dua letusan yang dipisahkan oleh mana-mana baris lain dikira secara berasingan. Input yang sudah mengandungi garis berbentuk seperti penanda peninggalan adalah samar-samar dan dikembalikan tidak berubah, seperti mana-mana teks tanpa larian untuk runtuh.
+
+### JSON (`json-output`, `aws`)
+
+`engines/rtk/renderers/jsonOutput.ts` (`renderJsonOutput`) memampatkan satu dokumen JSON yang diinden. Ia mengesahkan keseluruhan teks dengan `JSON.parse` dan kemudian mengalih keluar hanya ruang putih antara token (ruang, tab, CR, LF) dengan imbasan sedar rentetan linear, jadi outputnya bukan pensiri semula: susunan kekunci, kekunci pendua, leksem nombor (`9007199254740993`, `1.50`, `1E+400`) dan rentetan melarikan diri kerana ia masuk ke dalam bait, ke dalam rentetan.
+
+- Penghalaan: perintah berkorelasi mestilah `jq`, `cat <file>.json` atau `aws` tanpa bendera `--output` atau `--output json` (mana-mana `--output` lain kekal pada laluan warisan). Teks mesti bermula dengan `{` atau `[`. Panggilan tanpa arahan tidak pernah dihalakan ke JSON. Senarai dibenarkan `rtkConfig.renderers` sepadan dengan `json-output` untuk `jq`/`cat` dan `aws` untuk `aws`, nama yang sama yang digunakan oleh pengesan warisan.
+- Sudah padat JSON, atau dokumen tanpa ruang kosong untuk dialih keluar, dikembalikan** tidak berubah** . Tiada mod pensampelan atau peninggalan.
+- Teks yang bukan satu dokumen yang sah (dipotong, koma mengekor, beberapa dokumen bercantum, perkataan mengekor) dikembalikan tidak berubah.
+- Dokumen padat yang tidak sesuai dengan `maxCharsPerResult` dikembalikan tidak berubah, seperti mana-mana format lain.
+- Input ke atas siling analisis (512 KiB, 8,192 baris, 16 KiB pada satu baris) pergi ke RTK warisan tanpa penghurai dipanggil (`rtk:structural:over-budget`).
+- Dengan laluan struktur dihidupkan, panggilan yang dihalakan ke JSON tidak lagi mencapai pemapar `structured-table` lama: susunan JSON objek dipadatkan dengan setiap baris dan lajur, atau disimpan utuh, bukannya dipotong ke meja. Penyampai jadual tidak berubah dan masih menyediakan setiap kes lain (tanda mati, input belanjawan berlebihan, arahan berbeza).
 
 ## Pembuangan Komen Kod (`stripCodeComments` / `preserveDocstrings`)
 
@@ -355,19 +416,19 @@ node --import tsx/esm --test \
 
 ## Tahap Keamatan (v3.8.16+)
 
-RTK menyokong **3 tahap keamatan** yang mengimbangi antara **keagresifan pemampatan** dengan **keselamatan**. Tahap tersebut ditetapkan melalui `config.intensity` dalam konfigurasi enjin.
+RTK menyokong **3 tahap keamatan** yang mengimbangi antara **keagresifan mampatan** dan **keselamatan**. Tahap ditetapkan melalui `config.intensity` dalam konfigurasi enjin.
 
 ### 3 Tahap
 
-| Tahap              | Ambang pemangkasan       | Penjimatan token | Risiko        | Paling sesuai untuk                 |
+| Tahap              | Ambang pemenggalan       | Penjimatan token | Risiko        | Terbaik untuk                       |
 | ------------------ | ------------------------ | ---------------- | ------------- | ----------------------------------- |
 | `minimal`          | 24 baris setiap bahagian | ~20-40%          | Sangat rendah | Pengeluaran dengan konteks kritikal |
 | `standard` (lalai) | 24 baris setiap bahagian | ~50-70%          | Rendah        | Sesi pengekodan harian              |
 | `aggressive`       | 16 baris setiap bahagian | ~70-90%          | Sederhana     | Sesi panjang, penjimatan maksimum   |
 
-### Tempat Pemangkasan Berlaku
+### Di Mana Pemenggalan Berlaku
 
-Ambang pemangkasan mempengaruhi `lineFilter.ts`:
+Ambang pemenggalan mempengaruhi `lineFilter.ts`:
 
 ```ts
 // Daripada open-sse/services/compression/engines/rtk/index.ts:329-330
@@ -375,40 +436,39 @@ config.intensity === "aggressive" ? 16 : 24,
 config.intensity === "aggressive" ? 16 : 24,
 ```
 
-Kedua-dua bahagian **kepala** dan **ekor** setiap bahagian dikekalkan; kandungan tengah dibuang apabila pemangkasan dicetuskan.
+Kedua-dua **kepala** dan **ekor** setiap bahagian dikekalkan; kandungan di tengah dibuang apabila pemenggalan berlaku.
 
-### Kandungan yang Dikekalkan berbanding Kandungan yang Dipotong
+### Apa yang Kekal vs. Apa yang Dibuang
 
-| Kandungan                    | minimal         | standard        | aggressive      |
-| ---------------------------- | --------------- | --------------- | --------------- |
-| Ralat / surih tindanan       | ✅ dikekalkan   | ✅ dikekalkan   | ✅ dikekalkan   |
-| Kegagalan ujian              | ✅ dikekalkan   | ✅ dikekalkan   | ✅ dikekalkan   |
-| Ralat binaan                 | ✅ dikekalkan   | ✅ dikekalkan   | ✅ dikekalkan   |
-| Ujian berjaya (berjela-jela) | ✅ dikekalkan   | 🟡 diringkaskan | 🟡 diringkaskan |
-| Output rutin (log maklumat)  | 🟡 diringkaskan | 🟡 diringkaskan | ❌ dibuang      |
-| Bar kemajuan                 | 🟡 diringkaskan | ❌ dibuang      | ❌ dibuang      |
-| Sepanduk / seni ASCII        | 🟡 diringkaskan | ❌ dibuang      | ❌ dibuang      |
+| Kandungan                   | minimal         | standard        | aggressive      |
+| --------------------------- | --------------- | --------------- | --------------- |
+| Ralat / jejak tindanan      | ✅ dikekalkan   | ✅ dikekalkan   | ✅ dikekalkan   |
+| Kegagalan ujian             | ✅ dikekalkan   | ✅ dikekalkan   | ✅ dikekalkan   |
+| Ralat binaan                | ✅ dikekalkan   | ✅ dikekalkan   | ✅ dikekalkan   |
+| Ujian lulus (verbose)       | ✅ dikekalkan   | 🟡 diringkaskan | 🟡 diringkaskan |
+| Output rutin (log maklumat) | 🟡 diringkaskan | 🟡 diringkaskan | ❌ dibuang      |
+| Bar kemajuan                | 🟡 diringkaskan | ❌ dibuang      | ❌ dibuang      |
+| Sepanduk / seni ASCII       | 🟡 diringkaskan | ❌ dibuang      | ❌ dibuang      |
 
-### Memilih Keamatan yang Sesuai
+### Memilih Keamatan yang Betul
 
 ```
-                  Adakah kehilangan konteks membawa akibat buruk?
+                  Adakah kehilangan konteks membawa bencana?
                   │
       ┌───────────┼───────────┐
       │           │           │
-     YA          TIDAK      TIDAK PASTI
+     YA        TIDAK      TIDAK PASTI
       │           │           │
       ▼           │           │
    minimal        │           │
       │           │           │
       │           ▼           ▼
-      │      Sejauh mana     Cuba `standard` dahulu
-      │      kritikalnya     (sesuai untuk 80%
-      │      daya pemprosesan? kes)
-      │           │
+      │     Seberapa kritikal  Cuba `standard` dahulu
+      │     throughput?        (berfungsi untuk 80%
+      │           │            kes)
       │      ┌────┴────┐
       │      │         │
-      │    RENDAH     TINGGI
+      │    RENDAH    TINGGI
       │      │         │
       │      ▼         ▼
       │   standard   aggressive
@@ -418,7 +478,7 @@ Kedua-dua bahagian **kepala** dan **ekor** setiap bahagian dikekalkan; kandungan
 
 ### Mengkonfigurasi Keamatan
 
-**Mengikut kombo** (dalam konfigurasi kombo):
+**Setiap kombo** (dalam konfigurasi kombo):
 
 ```json
 {
@@ -434,8 +494,8 @@ Kedua-dua bahagian **kepala** dan **ekor** setiap bahagian dikekalkan; kandungan
 **Secara pengaturcaraan**:
 
 `rtkEngine` (`@omniroute/open-sse/services/compression/engines/rtk`) ialah
-`CompressionEngine` dan tidak mempunyai kaedah `updateConfig`. Kemas kini konfigurasi enjin
-melalui pembantu pendaftaran:
+`CompressionEngine` dan tidak mempunyai kaedah `updateConfig`. Kemas kini konfigurasi
+enjin melalui pembantu registry sebaliknya:
 
 ```ts
 import { updateEngineConfig } from "@omniroute/open-sse/services/compression/engines/registry";
@@ -445,14 +505,14 @@ updateEngineConfig("rtk", { intensity: "aggressive" });
 
 ### Mengesahkan Kesannya
 
-Gunakan **Get Pengesahan** (lihat di bawah) untuk mengesahkan bahawa penapis anda selamat pada keamatan yang dipilih:
+Gunakan **Verify Gate** (lihat di bawah) untuk mengesahkan penapis anda selamat pada tahap keamatan pilihan anda:
 
 ```ts
 import { runRtkFilterTests } from "omniroute/compression/engines/rtk/verify";
 
 const result = runRtkFilterTests({ intensity: "aggressive" });
 if (!result.passed) {
-  console.error("Penapis gagal pada keamatan agresif");
+  console.error("Filters failed at aggressive intensity");
 }
 ```
 

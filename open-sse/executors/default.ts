@@ -1,8 +1,9 @@
 import { createHash } from "node:crypto";
-import { BaseExecutor, type ExecuteInput } from "./base.ts";
+import { BaseExecutor, type ExecuteInput, type ProviderCredentials } from "./base.ts";
 import { mapNvidiaGlm52ReasoningParams } from "./base/reasoningEffort.ts";
 import { mapBasetenReasoningParams } from "./base/basetenReasoning.ts";
 import { PROVIDERS, OAUTH_ENDPOINTS } from "../config/constants.ts";
+import { getByteplusBaseUrl } from "../config/byteplus.ts";
 import { getAccessToken, NO_REFRESH_NEEDED } from "../services/tokenRefresh.ts";
 
 import {
@@ -19,9 +20,11 @@ import {
   maybeAppendSkillsBeta,
 } from "../config/anthropicHeaders.ts";
 import { isOfficialAnthropicBaseUrl } from "../utils/anthropicHost.ts";
+import { applyOpenRouterRouting } from "../services/openRouterRouting.ts";
+import { errorResponse } from "../utils/error.ts";
 import { applyProviderRequestDefaults } from "../services/providerRequestDefaults.ts";
 import { stripUnsupportedParams } from "../translator/paramSupport.ts";
-import { applyRegistryToolNameLengthAliases } from "./toolNameLengthAlias.ts";
+import { applyToolNameLengthAliases, resolveToolNameMaxLength } from "./toolNameLengthAlias.ts";
 import {
   injectReasoningContentForThinkingModel,
   shouldInjectReasoningContentPlaceholder,
@@ -50,7 +53,6 @@ import {
 } from "../config/providers/registry/poe/index.ts";
 import { buildMaritalkChatUrl } from "../config/maritalk.ts";
 import { LOCAL_PROVIDERS } from "@/shared/constants/providers";
-import { isForbiddenCustomHeaderName } from "@/shared/constants/upstreamHeaders";
 import { getClaudeCodeCompatibleRequestDefaults } from "@/lib/providers/requestDefaults";
 import { applyClineAuthHeaders } from "@/shared/utils/clineAuth";
 import {
@@ -60,37 +62,30 @@ import {
   normalizeGigachatChatUrl,
 } from "@/lib/providers/validation/urlHelpers";
 import { forwardOpencodeClientHeaders } from "../utils/opencodeHeaders.ts";
-import { resolveZaiUrl } from "./default/zaiFormatOverride.ts";
+import { floorMuseOutputTokens } from "./default/museCode.ts";
+import { defaultPerplexityAgentMaxOutputTokens } from "./default/perplexityAgentDefaults.ts";
+import { resolveZaiUrl, usesZaiStandardApi } from "./default/zaiFormatOverride.ts";
 import { normalizePoolConfig, rejectStrictPool } from "./default/poolConfig.ts";
+import { isForceStreamProvider } from "./default/forceStreamBody.ts";
 import { acquireNvidiaConcurrencySlot } from "./default/nvidiaConcurrencyGate.ts";
+import { applyNvidiaNimChatContract } from "./default/nvidiaNimChatContract.ts";
+import { hoistOpenAIResponsesInstructionsToInput } from "./default/openaiResponsesInstructions.ts";
 import { normalizeOpenAIToolCallIds } from "./default/openaiToolCallIds.ts";
+import { applyCustomHeaders } from "./default/customHeaders.ts";
+import { executeCustomJson } from "./customJson.ts";
+import { isCustomJsonProviderData } from "../utils/customJson.ts";
 import { resolveAlibabaProviderBaseUrl } from "@/shared/constants/alibabaProviderRegions";
 import { xiaomiAlternateUrl, xiaomiMimoChatUrl } from "./default/xiaomiTokenPlan.ts";
 import { usesCcWireImage } from "../services/ccWireImageBuiltins.ts";
 import { applyRegistryBodyRepairs } from "../utils/strictChatHistory.ts";
+import { isLocalStreamLifecycleError } from "@/shared/utils/circuitBreaker";
 import { withWorkbuddyHeaders, sanitizeWorkbuddyBody } from "../utils/workbuddyGateway.ts";
+import {
+  attachMuseCodeToolNameMap,
+  sanitizeMuseCodeToolNames,
+} from "./default/museCodeToolNames.ts";
 
 const NVIDIA_TOOL_CALL_ID_PATTERN = /^[A-Za-z0-9]{9}$/;
-const PERPLEXITY_AGENT_DEFAULT_MAX_OUTPUT_TOKENS = 4096;
-
-function defaultPerplexityAgentMaxOutputTokens<T>(body: T): T {
-  if (!body || typeof body !== "object" || Array.isArray(body)) return body;
-
-  const record = body as Record<string, unknown>;
-  if (
-    record.max_output_tokens !== undefined ||
-    record.max_completion_tokens !== undefined ||
-    record.max_tokens !== undefined
-  ) {
-    return body;
-  }
-
-  return {
-    ...record,
-    max_output_tokens: PERPLEXITY_AGENT_DEFAULT_MAX_OUTPUT_TOKENS,
-  } as T;
-}
-
 const ZAI_GLM_53_OPENAI_MODEL_PATTERN = /^glm-5\.3(?:-flash)?$/i;
 const ZAI_GLM_53_EFFORT_MODEL_PATTERN = /^(glm-5\.3(?:-flash)?)-(low|high|max)$/i;
 
@@ -178,58 +173,19 @@ function normalizeNvidiaToolCallIds(body: unknown): void {
   }
 }
 
-/**
- * Apply operator-configured per-provider custom headers onto an outgoing header
- * map. Defense-in-depth on top of the Zod `customHeadersSchema`:
- *  - skip hop-by-hop/framing AND auth header names (canonical denylist, so a row
- *    written before the schema tightening still can't override credential auth);
- *  - skip control-char (CR/LF/NUL) names/values before they reach undici;
- *  - assign case-insensitively, replacing any existing same-named header (e.g.
- *    the executor's own Content-Type/Accept) instead of emitting a duplicate.
- * Used for every *-compatible node, INCLUDING anthropic-compatible-cc-* (whose
- * header builder returns early, so custom headers must be merged in explicitly).
- */
-function applyCustomHeaders(headers: Record<string, string>, rawCustomHeaders: unknown): void {
-  let customHeaders: Record<string, unknown> | null = null;
-  if (
-    rawCustomHeaders &&
-    typeof rawCustomHeaders === "object" &&
-    !Array.isArray(rawCustomHeaders)
-  ) {
-    customHeaders = rawCustomHeaders as Record<string, unknown>;
-  } else if (typeof rawCustomHeaders === "string") {
-    try {
-      const parsed = JSON.parse(rawCustomHeaders);
-      if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) {
-        customHeaders = parsed as Record<string, unknown>;
-      }
-    } catch {
-      /* ignore invalid JSON */
-    }
-  }
-  if (!customHeaders) return;
-  for (const [k, v] of Object.entries(customHeaders)) {
-    if (typeof k !== "string" || typeof v !== "string") continue;
-    if (isForbiddenCustomHeaderName(k)) continue;
-    if (/[\r\n\0]/.test(k) || /[\r\n]/.test(v)) continue;
-    const lower = k.toLowerCase();
-    for (const existing of Object.keys(headers)) {
-      if (existing.toLowerCase() === lower) delete headers[existing];
-    }
-    headers[k] = v;
-  }
-}
-
 export class DefaultExecutor extends BaseExecutor {
   constructor(provider) {
-    super(provider, PROVIDERS[provider] || PROVIDERS.openai);
+    super(
+      provider,
+      Object.hasOwn(PROVIDERS, provider) ? PROVIDERS[provider] : { format: "openai" }
+    );
     const registryEntry = getRegistryEntry(provider);
     if (registryEntry?.poolConfig) {
       this.poolConfig = normalizePoolConfig(registryEntry.poolConfig) ?? undefined;
     }
   }
 
-  buildUrl(model, stream, urlIndex = 0, credentials = null) {
+  buildUrl(model, stream, urlIndex = 0, credentials: ProviderCredentials | null = null) {
     void model;
     void stream;
     void urlIndex;
@@ -284,7 +240,11 @@ export class DefaultExecutor extends BaseExecutor {
       }
       case "perplexity-agent":
         return this.config.baseUrl;
+      case "digitalocean":
+      case "mistral":
       case "openai": {
+        // Mistral opts in per model; a custom model arrives as the marker, see
+        // resolveExecutionCredentials.
         // #5842: responses-only models (o1-pro / gpt-5.x-pro) 404 on
         // /v1/chat/completions ("only supported in v1/responses"). Route them to
         // the native /responses endpoint — the per-model targetFormat (registry tag
@@ -297,8 +257,14 @@ export class DefaultExecutor extends BaseExecutor {
             ? (credentials.providerSpecificData.baseUrl as string)
             : null;
         const chatUrl = customBaseUrl ? normalizeOpenAIChatUrl(customBaseUrl) : this.config.baseUrl;
-        if (getModelTargetFormat("openai", model) === "openai-responses") {
-          return chatUrl.replace(/\/chat\/completions\/?$/, "/responses");
+        if (
+          credentials?.providerSpecificData?._omnirouteForceResponsesUpstream === true ||
+          getModelTargetFormat(this.provider, model) === "openai-responses"
+        ) {
+          return (
+            (this.provider === "digitalocean" && !customBaseUrl && this.config.responsesBaseUrl) ||
+            chatUrl.replace(/\/chat(?:\/completions)?\/?$/, "/responses")
+          );
         }
         return chatUrl;
       }
@@ -398,12 +364,13 @@ export class DefaultExecutor extends BaseExecutor {
       case "triton":
       case "docker-model-runner":
       case "xinference":
+      case "jan":
+      case "koboldcpp":
+      case "gpt4all":
+      case "sglang":
+      case "tabbyapi":
       case "oobabooga": {
-        // #3197 (residual of #3136): for self-hosted/local providers, prefer the
-        // catalog's localDefault when no explicit baseUrl is set. `this.config`
-        // falls back to PROVIDERS.openai for providers not in the open-sse
-        // registry (llama-cpp, etc.), so without this guard an empty baseUrl
-        // silently hits OpenAI's API. Fall back to localDefault BEFORE config.
+        // Prefer the catalog's local default when the connection has no URL.
         const localDefault = LOCAL_PROVIDERS[this.provider]?.localDefault;
         const baseUrl =
           credentials?.providerSpecificData?.baseUrl || localDefault || this.config.baseUrl;
@@ -412,7 +379,11 @@ export class DefaultExecutor extends BaseExecutor {
       case "zai":
       case "glm-coding-apikey":
         // #7364: format override extracted to zaiFormatOverride.ts (file-size ratchet).
-        return resolveZaiUrl(credentials, (fallback) => this.resolveBaseUrl(credentials, fallback));
+        return resolveZaiUrl(
+          credentials,
+          (fallback) => this.resolveBaseUrl(credentials, fallback),
+          usesZaiStandardApi(this.provider, model)
+        );
       case "poe": {
         // #8969: Poe API-key surfaces — Chat Completions, Responses, and
         // Claude-only Messages. Prefer the responses marker from
@@ -470,7 +441,10 @@ export class DefaultExecutor extends BaseExecutor {
         if (customBaseUrl && isOpenAIFormat) {
           return normalizeOpenAIChatUrl(customBaseUrl);
         }
-        const url = this.config.baseUrl;
+        if (this.provider === "byteplus") {
+          return `${getByteplusBaseUrl(credentials?.providerSpecificData?.endpointMode)}/chat/completions`;
+        }
+        const url = this.config.baseUrl ?? "";
         const entry = getRegistryEntry(this.provider);
         return entry?.urlSuffix ? `${url}${entry.urlSuffix}` : url;
       }
@@ -586,26 +560,24 @@ export class DefaultExecutor extends BaseExecutor {
       case "kimi-coding-apikey":
       case "zai":
       case "glm-coding-apikey":
-        headers["x-api-key"] = effectiveKey || credentials.accessToken;
+        if (usesZaiStandardApi(this.provider, model)) {
+          const token = effectiveKey || credentials.accessToken;
+          if (token) headers["Authorization"] = `Bearer ${token}`;
+          delete headers["Anthropic-Version"];
+        } else {
+          headers["x-api-key"] = effectiveKey || credentials.accessToken;
+        }
         break;
       case "clinepass": // dual-auth (OAuth or BYOK) — see applyClineAuthHeaders()
+      case "cline":
         // buildClinepassHeaders() (called below via isClinepass=true) is the single
         // source of truth for the OAuth-vs-BYOK decision, keyed off
         // credentials.accessToken — do not re-decide it here off credentials.authType,
         // which can diverge from the real credential shape (#11828 review).
-        if (credentials?.accessToken) {
-          console.debug("[Auth] Using OAuth token for Cline/Kilo Code request.");
-        } else {
-          console.debug("[Auth] Using direct API key for Cline/Kilo Code request.");
-        }
+        // OAuth token vs BYOK API key handled inside applyClineAuthHeaders
+        // (keyed off credentials.accessToken); no duplicate decision needed here.
         applyClineAuthHeaders(headers, credentials, effectiveKey, clientHeaders, true);
         break;
-      case "cline": {
-        // OAuth: `workos:`-prefixed bearer + Cline client headers. BYOK API key: plain Bearer.
-        const byok = credentials?.authType === "apikey" || credentials?.authType === "api_key";
-        applyClineAuthHeaders(headers, credentials, effectiveKey, clientHeaders, byok);
-        break;
-      }
       default:
         if (this.usesClaudeCodeProtocol(credentials)) {
           const ccRequestDefaults = getClaudeCodeCompatibleRequestDefaults(
@@ -721,8 +693,12 @@ export class DefaultExecutor extends BaseExecutor {
 
   /**
    * Downgrade `response_format: { type: "json_schema" }` to `json_object` for
-   * `openai-compatible-*` providers AND `kilocode`, injecting the JSON schema
-   * into the system prompt instead. DeepSeek / Ollama / local OpenAI-compatible
+   * `openai-compatible-*` providers, the native `deepseek` provider AND
+   * `kilocode`, injecting the JSON schema into the system prompt instead.
+   * Native DeepSeek documents only `json_object` and answers `json_schema` with
+   * HTTP 400 "This response_format type is unavailable now" (upstream report
+   * 9router#5139) — revisit this gate if DeepSeek ever ships native
+   * `json_schema`. DeepSeek / Ollama / local OpenAI-compatible
    * models often lack native Structured Output and return empty or malformed
    * content when a `json_schema` response_format is forwarded as-is (kilocode's
    * DeepSeek V4 Flash rejects it with HTTP 400 `Invalid input: response_format`,
@@ -733,8 +709,9 @@ export class DefaultExecutor extends BaseExecutor {
   applyJsonSchemaFallback<T>(body: T): T {
     const provider = this.provider ?? "";
     const isOpenAiCompatible = provider.startsWith("openai-compatible-");
+    const isDeepSeek = provider === "deepseek";
     const isKiloCode = provider === "kilocode";
-    if (!isOpenAiCompatible && !isKiloCode) return body;
+    if (!isOpenAiCompatible && !isDeepSeek && !isKiloCode) return body;
     if (!body || typeof body !== "object" || Array.isArray(body)) return body;
 
     const record = body as Record<string, unknown>;
@@ -742,13 +719,19 @@ export class DefaultExecutor extends BaseExecutor {
       { type?: string; json_schema?: { schema?: unknown } } | undefined;
     if (!rf) return body;
 
-    // openai-compatible-* providers accept json_object natively — only the
-    // json_schema form needs downgrading there. kilocode rejects BOTH forms,
-    // so it enters the strip path below regardless.
+    // openai-compatible-* accept json_object natively; only json_schema needs downgrading there.
+    // kilocode rejects BOTH forms, so it strips below. Non-JSON formats (text/unknown/malformed)
+    // get no JSON prompt: kilocode still drops the field it rejects, others pass through.
+    const { response_format: _dropped, ...rest } = record;
     if (isOpenAiCompatible && rf.type === "json_object") return body;
+    if (rf.type !== "json_schema" && rf.type !== "json_object")
+      return isKiloCode ? (rest as T) : body;
+    // Native DeepSeek accepts `text` and `json_object` — only json_schema is
+    // rewritten, and always (a schema-less json_schema 400s there too).
+    if (isDeepSeek && rf.type !== "json_schema") return body;
 
     const schema = rf.type === "json_schema" ? rf.json_schema?.schema : undefined;
-    if (rf.type === "json_schema" && !schema) return body;
+    if (rf.type === "json_schema" && !schema && !isDeepSeek) return body;
 
     const schemaJson = schema ? JSON.stringify(schema, null, 2) : null;
     const prompt =
@@ -764,7 +747,7 @@ export class DefaultExecutor extends BaseExecutor {
       if (typeof sys.content === "string") {
         sys.content = `${sys.content}\n\n${prompt}`;
       } else if (Array.isArray(sys.content)) {
-        sys.content.push({ type: "text", text: `\n\n${prompt}` });
+        sys.content = [...sys.content, { type: "text", text: `\n\n${prompt}` }];
       }
     } else {
       messages.unshift({ role: "system", content: prompt });
@@ -774,10 +757,7 @@ export class DefaultExecutor extends BaseExecutor {
     // both json_schema AND json_object 400 with `param: response_format`) — strip
     // it entirely and rely on the schema prompt. openai-compatible-* providers
     // accept json_object, so keep the downgrade there.
-    if (isKiloCode) {
-      const { response_format: _dropped, ...rest } = record;
-      return { ...rest, messages } as T;
-    }
+    if (isKiloCode) return { ...rest, messages } as T;
     return { ...record, messages, response_format: { type: "json_object" } } as T;
   }
 
@@ -802,6 +782,24 @@ export class DefaultExecutor extends BaseExecutor {
     const textRecord = text as Record<string, unknown>;
     if (textRecord.format !== undefined) return body;
     return { ...record, text: { ...textRecord, format: { type: "text" } } } as T;
+  }
+
+  /** Mistral Chat Completions accepts `random_seed` and rejects `seed` as extra. */
+  private renameMistralSeed<T>(
+    model: string,
+    body: T,
+    stream: boolean,
+    credentials: ProviderCredentials
+  ): T {
+    if (this.provider !== "mistral" || !body || typeof body !== "object" || Array.isArray(body)) {
+      return body;
+    }
+    const record = body as Record<string, unknown>;
+    if (!Object.prototype.hasOwnProperty.call(record, "seed")) return body;
+    const url = this.buildUrlForBody(model, body, stream, 0, credentials);
+    if (!/\/chat(?:\/completions)?\/?$/.test(url)) return body;
+    const { seed, ...rest } = record;
+    return { ...rest, random_seed: rest.random_seed === undefined ? seed : rest.random_seed } as T;
   }
 
   /**
@@ -834,9 +832,13 @@ export class DefaultExecutor extends BaseExecutor {
     if (this.provider === "perplexity-agent") {
       withDefaults = defaultPerplexityAgentMaxOutputTokens(withDefaults);
     }
+    if (this.provider === "muse-code") withDefaults = floorMuseOutputTokens(withDefaults);
 
     if (this.provider === "nvidia") normalizeNvidiaToolCallIds(withDefaults);
-    if (this.provider === "openai") withDefaults = normalizeOpenAIToolCallIds(withDefaults);
+    if (this.provider === "openai") {
+      withDefaults = normalizeOpenAIToolCallIds(withDefaults);
+      withDefaults = hoistOpenAIResponsesInstructionsToInput(withDefaults);
+    }
 
     // Port of decolua/9router commit d652300e:
     // Cerebras returns 400 (wrong_api_format), Mistral returns 422
@@ -856,6 +858,7 @@ export class DefaultExecutor extends BaseExecutor {
       delete withoutClientMetadata.client_metadata;
       withDefaults = withoutClientMetadata;
     }
+    withDefaults = this.renameMistralSeed(model, withDefaults, stream, credentials);
     // Nous Research inference gateway (portal.nousresearch.com) requires a top-level
     // `tags` array containing at least a `user=` item on raw API-key requests (#11861).
     // Without `tags`, upstream returns 400 "missing tags".
@@ -940,8 +943,11 @@ export class DefaultExecutor extends BaseExecutor {
       } else if (stream && targetFormat === "openai" && requestFormat !== "openai-responses") {
         // Do not inject stream_options when the outgoing body explicitly disables streaming.
         const defaultsRecord = withDefaults as Record<string, unknown>;
+        // #18007: forceStream providers must stream upstream even if the client body says false.
         const bodyDisablesStreamOptions =
-          defaultsRecord.stream !== undefined && defaultsRecord.stream !== true;
+          !isForceStreamProvider(this.provider) &&
+          defaultsRecord.stream !== undefined &&
+          defaultsRecord.stream !== true;
         if (bodyDisablesStreamOptions) {
           if (Object.prototype.hasOwnProperty.call(defaultsRecord, "stream_options")) {
             const withoutStreamOptions = { ...defaultsRecord };
@@ -961,6 +967,10 @@ export class DefaultExecutor extends BaseExecutor {
           const withoutStreamOptions = { ...withDefaults } as Record<string, unknown>;
           delete withoutStreamOptions.stream_options;
           withDefaults = withoutStreamOptions;
+        }
+        // #18007: stream_options opt-out must not leave a client stream:false on the wire.
+        if (!bodyDisablesStreamOptions && isForceStreamProvider(this.provider)) {
+          withDefaults = { ...(withDefaults as Record<string, unknown>), stream: true };
         }
       } else if (!stream && Object.prototype.hasOwnProperty.call(withDefaults, "stream_options")) {
         // #3884: stream_options is only valid on streaming requests. NVIDIA NIM
@@ -1015,7 +1025,9 @@ export class DefaultExecutor extends BaseExecutor {
       const outboundModel = typeof bodyRecord.model === "string" ? bodyRecord.model : model;
       withDefaults = mapNvidiaGlm52ReasoningParams(bodyRecord, this.provider, outboundModel);
       withDefaults = mapBasetenReasoningParams(withDefaults, this.provider, outboundModel);
-      stripUnsupportedParams(this.provider, outboundModel, withDefaults as Record<string, unknown>);
+      const outboundBody = withDefaults as Record<string, unknown>;
+      stripUnsupportedParams(this.provider, outboundModel, outboundBody);
+      applyNvidiaNimChatContract(this.provider, outboundModel, outboundBody);
     }
 
     // Apply modelIdPrefix from RegistryEntry (e.g. "accounts/fireworks/models/")
@@ -1044,13 +1056,17 @@ export class DefaultExecutor extends BaseExecutor {
       this.ensureThinkingBudget(withDefaults as Record<string, unknown>, model);
     }
 
-    // 9router#1480: native Moonshot providers 400 when a prior assistant turn lacks
-    // reasoning_content. Scope to Moonshot ids, or a registry entry opting in via
-    // `requiresReasoningContentEcho` (e.g. `bai`'s DeepSeek resale, #13599).
+    // 9router#1480: native Moonshot and DeepSeek providers 400 when a prior assistant turn lacks
+    // reasoning_content (#20260). Scope to Moonshot/DeepSeek ids, or a registry entry opting in via
+    // `requiresReasoningContentEcho` (e.g. `bai`'s DeepSeek resale, #13599). The field is
+    // OpenAI-chat only: a Claude alternate (DeepSeek's /anthropic endpoint) carries thinking as
+    // content blocks, so the placeholder stays off that wire.
     const reasoningEcho =
-      this.provider === "kimi" ||
-      this.provider === "moonshot" ||
-      !!getRegistryEntry(this.provider)?.requiresReasoningContentEcho;
+      targetFormat !== "claude" &&
+      (this.provider === "kimi" ||
+        this.provider === "moonshot" ||
+        this.provider === "deepseek" ||
+        !!getRegistryEntry(this.provider)?.requiresReasoningContentEcho);
     if (reasoningEcho) {
       const outboundModel =
         typeof (withDefaults as Record<string, unknown>)?.model === "string"
@@ -1061,13 +1077,26 @@ export class DefaultExecutor extends BaseExecutor {
       }
     }
 
-    applyRegistryToolNameLengthAliases(this.provider, withDefaults);
+    applyToolNameLengthAliases(
+      withDefaults,
+      resolveToolNameMaxLength(this.provider, credentials?.providerSpecificData)
+    );
 
     if (this.provider === "workbuddy") {
       withDefaults = sanitizeWorkbuddyBody(withDefaults);
     }
 
-    return applyRegistryBodyRepairs(this.provider, withDefaults);
+    // Meta's Muse Code subscription gate 403s a request that declares a
+    // function tool under an exact coding-agent name (read_file, bash, ...)
+    // regardless of the client's identity. Rename those declarations to
+    // OmniRoute-prefixed wire aliases and publish the ledger on _toolNameMap
+    // so the response path restores the client's declared names.
+    if (this.provider === "muse-code") {
+      const aliases = sanitizeMuseCodeToolNames(withDefaults);
+      if (aliases) attachMuseCodeToolNameMap(withDefaults, aliases);
+    }
+
+    return applyRegistryBodyRepairs(this.provider, withDefaults, credentials?.providerSpecificData);
   }
 
   // Reasoning models (ClinePass, OpenRouter, etc.) leave content empty when the reasoning
@@ -1105,8 +1134,13 @@ export class DefaultExecutor extends BaseExecutor {
 
     // #14888: a positive client budget is a choice. Raising it made reasoning
     // models spend the whole window on thinking and return empty content.
-    if (typeof current !== "number" || current <= 0) {
+    // #17971: an ABSENT client cap must not become a 4096 ceiling (truncates long
+    // reasoning outputs such as Codex compaction). Only repair an explicit invalid
+    // value; always-reasoning models keep their declared limit as the floor (#13198).
+    if (typeof current === "number" && current <= 0) {
       body[tokenKey] = target;
+    } else if (current === undefined && modelEntry.alwaysReasons === true) {
+      body[tokenKey] = modelEntry.maxOutputTokens;
     }
     return body;
   }
@@ -1145,7 +1179,45 @@ export class DefaultExecutor extends BaseExecutor {
     return super.needsRefresh(credentials);
   }
 
+  private hasUpstreamUrl({ body, credentials, model, stream }: ExecuteInput): boolean {
+    if (Object.hasOwn(PROVIDERS, this.provider)) return true;
+    if (this.provider.startsWith("openai-compatible-")) return true;
+    if (this.provider.startsWith("anthropic-compatible-")) return true;
+    const baseUrl = this.resolveBaseUrl(credentials, LOCAL_PROVIDERS[this.provider]?.localDefault);
+    if (baseUrl.trim()) return true;
+
+    // A specialized executor can supply its own endpoint, such as a deployment URL.
+    return (
+      this.buildUrl !== DefaultExecutor.prototype.buildUrl &&
+      URL.canParse(this.buildUrlForBody(model, body, stream, 0, credentials))
+    );
+  }
+
   async execute(input: ExecuteInput) {
+    if (!this.hasUpstreamUrl(input)) {
+      return { response: errorResponse(400, `No upstream URL configured for ${this.provider}`) };
+    }
+    if (this.provider === "openrouter") {
+      const body = input.body as Record<string, unknown>;
+      const preset =
+        body.preset === undefined
+          ? getOpenRouterConnectionPreset(input.credentials?.providerSpecificData)
+          : body.preset;
+      const routing = await applyOpenRouterRouting(
+        { ...body, model: body.model ?? input.model, ...(preset ? { preset } : {}) },
+        "completion"
+      );
+      if ("error" in routing) return { response: errorResponse(routing.status, routing.error) };
+      input = { ...input, body: routing.body };
+    }
+    // Custom JSON API nodes keep their immutable openai-compatible id; the stored apiType
+    // (copied from the node onto each connection) selects the business-endpoint executor.
+    if (
+      this.provider?.startsWith?.("openai-compatible-") &&
+      isCustomJsonProviderData(input.credentials?.providerSpecificData)
+    ) {
+      return executeCustomJson(input, this.provider);
+    }
     rejectStrictPool(input.validationDispatch, this.poolConfig);
     // #6846 Phase 1: per-connection nvidia concurrency cap — no-op for other providers.
     const releaseNvidiaSlot = await acquireNvidiaConcurrencySlot(
@@ -1176,7 +1248,8 @@ export class DefaultExecutor extends BaseExecutor {
       result = await super.execute(input);
     } catch (err) {
       if (session) {
-        pool.reportCooldown(session);
+        // A client abort says nothing about the session: do not cool a healthy one down.
+        if (!isLocalStreamLifecycleError(err)) pool.reportCooldown(session);
         session.release();
       }
       throw err;

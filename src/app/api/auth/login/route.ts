@@ -7,10 +7,12 @@ import {
   ensurePersistentManagementPasswordHash,
   getStoredManagementPassword,
   isKnownInsecureManagementPassword,
+  isStoredManagementPasswordKnownInsecure,
   verifyManagementPassword,
 } from "@/lib/auth/managementPassword";
-import { isFeatureFlagEnabled } from "@/shared/utils/featureFlags";
 import { isNextBuildPhase } from "@/lib/buildPhase";
+import { isOidcPasswordLoginDisabled } from "@/lib/auth/oidcPasswordGate";
+import { getPasskeyLoginState } from "@/lib/auth/passkeyMode";
 import { loginSchema } from "@/shared/validation/schemas";
 import { isValidationFailure, validateBody } from "@/shared/validation/helpers";
 import {
@@ -21,9 +23,13 @@ import {
 } from "@/server/auth/loginGuard";
 import { AUTHZ_HEADER_TRUSTED_PEER_IP } from "@/server/authz/headers";
 import {
+  MFA_PENDING_COOKIE,
   getDashboardJwtSecret,
   mintDashboardSessionToken,
+  mintMfaPendingToken,
 } from "@/shared/utils/dashboardSessionToken";
+import { isMfaRequiredForRequest } from "@/server/auth/dashboardMfa";
+import { mfaPendingCookieOptions } from "@/server/auth/mfaRouteSupport";
 import {
   getLoginLockoutKey,
   getLoginSourceScope,
@@ -109,14 +115,8 @@ export async function POST(request: NextRequest) {
       : null;
     const clientIp = trustedPeerIp || auditContext.ipAddress || null;
     const lockoutKey = getLoginLockoutKey(request, auditContext.ipAddress);
-    const oidcDisabledPassword =
-      settings.oidcEnabled === true &&
-      (settings.oidcDisablePasswordLogin === true ||
-        isFeatureFlagEnabled("OMNIROUTE_OIDC_DISABLE_PASSWORD_LOGIN") ||
-        process.env.OMNIROUTE_OIDC_DISABLE_PASSWORD_LOGIN === "true" ||
-        process.env.OIDC_DISABLE_PASSWORD_LOGIN === "true");
 
-    if (oidcDisabledPassword) {
+    if (isOidcPasswordLoginDisabled(settings)) {
       logAuditEvent({
         action: "auth.login.password_disabled_by_oidc",
         actor: "anonymous",
@@ -159,6 +159,28 @@ export async function POST(request: NextRequest) {
     holdsSlot = true;
     heldSlotKey = lockoutKey;
 
+    // Passkey-only: refuse a remote password before any bcrypt or hash migration.
+    // Loopback stays open so the owner can recover from the host. A stored "only"
+    // with no remote passkey is already downgraded to "on" inside getPasskeyLoginState.
+    // This is a policy refusal, not a bad password, so it does not count as a failure.
+    const passkeyState = await getPasskeyLoginState();
+    if (passkeyState.effectiveMode === "only" && !isHostOperatorRequest(request)) {
+      logAuditEvent({
+        action: "auth.login.password_disabled_by_passkey",
+        actor: "anonymous",
+        target: "dashboard-auth",
+        resourceType: "auth_session",
+        status: "failed",
+        ipAddress: clientIp || undefined,
+        requestId: auditContext.requestId,
+        metadata: { reason: "passkey_only_remote", peerLocality: getRequestPeerLocality(request) },
+      });
+      return NextResponse.json(
+        { error: "Password login is disabled. Sign in with a passkey.", passkeyOnly: true },
+        { status: 403, headers: { "Cache-Control": "no-store" } }
+      );
+    }
+
     const passwordState = await ensurePersistentManagementPasswordHash({
       settings,
       source: "auth.login",
@@ -199,7 +221,14 @@ export async function POST(request: NextRequest) {
     // to rotate the password from a trusted local console first. Locality comes
     // from the socket peer the authz pipeline stamped, not from forwarding
     // headers: a remote caller can send `X-Forwarded-For: 127.0.0.1` at will.
-    if (isValid && isKnownInsecureManagementPassword(password) && !isHostOperatorRequest(request)) {
+    // The match is decided on the STORED hash as well as the submitted string: bcrypt
+    // accepts inputs other than the placeholder itself, and those must be refused too.
+    if (
+      isValid &&
+      !isHostOperatorRequest(request) &&
+      (isKnownInsecureManagementPassword(password) ||
+        (await isStoredManagementPasswordKnownInsecure(storedHash)))
+    ) {
       logAuditEvent({
         action: "auth.login.insecure_default_blocked",
         actor: "anonymous",
@@ -230,6 +259,31 @@ export async function POST(request: NextRequest) {
       const forwardedProto = forwardedProtoHeader.split(",")[0].trim().toLowerCase();
       const isHttpsRequest = forwardedProto === "https" || request.nextUrl?.protocol === "https:";
       const useSecureCookie = forceSecureCookie || isHttpsRequest;
+
+      // Opt-in TOTP: the password is only the first factor. Hand back a short-lived pending
+      // token (no session claim) that /api/auth/mfa/verify trades for the session. The
+      // failure counter is deliberately NOT cleared here — the login is not complete, and
+      // resetting it would hand a fresh lockout budget to whoever brute-forces the code.
+      if (isMfaRequiredForRequest(request)) {
+        const pendingToken = await mintMfaPendingToken(getDashboardJwtSecret()!);
+        const pendingCookieStore = await authRouteInternals.getCookieStore();
+        pendingCookieStore.set(
+          MFA_PENDING_COOKIE,
+          pendingToken,
+          mfaPendingCookieOptions(useSecureCookie)
+        );
+        logAuditEvent({
+          action: "auth.login.mfa_required",
+          actor: "anonymous",
+          target: "dashboard-auth",
+          resourceType: "auth_session",
+          status: "pending",
+          ipAddress: auditContext.ipAddress || undefined,
+          requestId: auditContext.requestId,
+          metadata: { sourceScope },
+        });
+        return NextResponse.json({ success: false, mfaRequired: true });
+      }
 
       const token = await mintDashboardSessionToken(getDashboardJwtSecret()!);
 

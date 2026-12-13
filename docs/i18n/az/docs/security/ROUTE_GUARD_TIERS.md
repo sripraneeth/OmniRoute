@@ -4,336 +4,279 @@
 
 ---
 
-## Ümumi baxış
+## İcmal
 
-Bütün OmniRoute idarəetmə API marşrutları üç qoruma səviyyəsindən birinə aid edilir. Təsnifat statikdir, `src/server/authz/routeGuard.ts` faylında müəyyən edilir və hər hansı digər autentifikasiya şaxəsi işə düşməzdən əvvəl qiymətləndirilir.
+Bütün OmniRoute idarəetmə API marşrutları üç qoruma səviyyəsindən birinə aid edilir. Təsnifat statikdir, `src/server/authz/routeGuard.ts` faylında müəyyən edilir və hər hansı digər auth budağı işləmədən əvvəl qiymətləndirilir.
 
 ## Səviyyələr
 
 ### Səviyyə 1 — LOCAL_ONLY
 
-**Tətbiq edən:** `isLocalOnlyPath(path)` → geri döngə hostunun yoxlanması  
-**Yan keçmə:** Standart olaraq yoxdur. Sorğuda `manage` əhatə dairəsinə malik etibarlı API açarı olduqda `LOCAL_ONLY_MANAGE_SCOPE_BYPASS_PREFIXES` daxilindəki yollar üçün məhdud istisna mövcuddur (baxın: [Manage əhatə dairəsi istisnası](#manage-scope-carve-out)).
+**Tətbiq edən:** `isLocalOnlyPath(path)` → loopback host yoxlaması  
+**Yan keçmə:** Defolt olaraq yoxdur. Sorğu `manage` əhatə dairəsinə malik etibarlı API açarı daşıdıqda `LOCAL_ONLY_MANAGE_SCOPE_BYPASS_PREFIXES` daxilindəki yollar üçün məhdud istisna tətbiq olunur ([Manage-scope carve-out](#manage-scope-carve-out) bölməsinə baxın).
 
-Bu marşrutlar alt proseslər yaradır və ya icra mühiti kodunu işə salır. Onları geri döngə olmayan trafik üçün əlçatan etmək etibarlı JWT əldə etmiş hücumçuya (məsələn, Cloudflared/Ngrok tuneli vasitəsilə) proseslərin yaradılmasını başladmağa imkan verərdi — bu, məlum CVE sinfidir ([GHSA-fhh6-4qxv-rpqj](https://github.com/advisories/GHSA-fhh6-4qxv-rpqj)).
+Bu marşrutlar alt proseslər yaradır və ya icra zamanı kodunu işə salır. Onları loopback olmayan trafikə açmaq, etibarlı JWT əldə etmiş hücumçuya (məsələn, Cloudflared/Ngrok tuneli vasitəsilə) proses yaratma əməliyyatını işə salmağa imkan verərdi — məlum CVE sinfi ([GHSA-fhh6-4qxv-rpqj](https://github.com/advisories/GHSA-fhh6-4qxv-rpqj)).
 
-**GHSA-fhh6-4qxv-rpqj nədir (hücum sinfi):** idarəetmə/agent serveri alt prosesi (`npm install`, `node`, brauzer, proksi, `git`, `tar`, …) işə salan son nöqtəni əlçatan edir. Əgər həmin son nöqtəyə host xaricindən daxil olmaq mümkündürsə — məsələn, operator OmniRoute-u nginx/Cloudflare/Tailscale tunelinin arxasına yerləşdirib və JWT sızıbsa və ya autentifikasiya yanlış konfiqurasiya edilibsə — hücumçu «API-ni çağırmağı» «hostda əmr icra etməyə» (uzaqdan kod icrası) çevirir. OmniRoute hər bir proses yarada bilən marşrutda **hər hansı autentifikasiya yoxlamasından əvvəl, qeyd-şərtsiz geri döngə hostu yoxlamasını tətbiq etməklə** bunun qarşısını alır: tunel vasitəsilə sızmış token belə proses yaratma funksiyasına çata bilmir.
+**GHSA-fhh6-4qxv-rpqj nədir (hücum sinfi):** idarəetmə/agent serveri alt proses başladan (`npm install`, `node`, brauzer, proksi, `git`, `tar`, …) endpoint təqdim edir. Həmin endpoint hostdan kənardan əlçatandırsa — operator OmniRoute-u nginx/Cloudflare/Tailscale tunelinin arxasında yerləşdiribsə və JWT sızıbsa və ya auth səhv konfiqurasiya edilibsə — hücumçu “API çağırmaq” imkanını “hostda əmr icra etmək” imkanına çevirir (uzaqdan kod icrası). OmniRoute bunu hər bir proses yaratma qabiliyyətli marşrutda hər hansı auth yoxlamasından **əvvəl, şərtsiz olaraq loopback host yoxlaması** tətbiq etməklə qarşısını alır: tunel üzərindən sızmış token belə proses yaratma endpoint-inə çata bilmir.
 
-**Tam LOCAL_ONLY dəsti.** Səlahiyyətli mənbə `src/server/authz/routeGuard.ts` daxilindəki `LOCAL_ONLY_API_PREFIXES` / `LOCAL_ONLY_API_PATTERNS`-dır; aşağıdakı cədvəl cari vəziyyəti əks etdirir. `check-route-guard-membership` keçidi proses yarada bilən prefikslərin altındakı hər bir `route.ts` faylını sadalayır və onlardan hər hansı biri yalnız lokal kimi təsnif edilməyibsə, CI yoxlaması uğursuz olur.
+**Tam LOCAL_ONLY dəsti.** Əsas mənbə `src/server/authz/routeGuard.ts` faylındakı `LOCAL_ONLY_API_PREFIXES` / `LOCAL_ONLY_API_PATTERNS` dəyişənləridir; aşağıdakı cədvəl cari vəziyyəti əks etdirir. `check-route-guard-membership` gate-i proses yaratma qabiliyyətli prefikslər altındakı hər bir `route.ts` faylını sadalayır və onlardan hər hansı biri local-only kimi təsnif edilməyibsə CI-ni uğursuz edir.
 
-| Prefiks / nümunə                                                                                         | Niyə yalnız lokaldır                                                                                             |
-| -------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
-| `/api/mcp/`                                                                                              | MCP serveri — stdio körpülərini və SSE emalçılarını işə salır                                                    |
-| `/api/cli-tools/runtime/`                                                                                | CLI alətinin icra mühiti — ixtiyari plagin kodunu icra edir                                                      |
-| `/api/cli-tools/{omp,letta,grok-build,forge,jcode,qwen}-settings`                                        | Hostdakı alət binarlarına/konfiqurasiyasına toxuna bilən hər alət üçün parametr yazıcıları                       |
-| `/api/cli-tools/{claude,cline,codewhale,codex,crush,deepseek-tui,droid,kilo,openclaw,pi,smelt}-settings` | Yuxarıdakı altı analoqla eyni `getCliRuntimeStatus()` prosesini işə salır (GHSA-35fw-cv32-2373)                  |
-| `/api/cli-tools/{all-statuses,status,detect}`                                                            | CLI inventar yoxlamaları — hər alət üçün `command -v` / `--version` işə salır (GHSA-35fw-cv32-2373)              |
-| `/api/cli-tools/antigravity-mitm`                                                                        | Antigravity MITM proksisinin idarə edilməsi (sistem proksisini işə salır/yönləndirir)                            |
-| `/api/modality-bridge/video/`                                                                            | Yalnız etibarlı loopback üçün Video Bridge icra mühiti yoxlaması və daxili çıxarma körpüsü                       |
-| `/api/services/`                                                                                         | Daxili xidmətlər (9Router / CLIProxy / Bifrost / Mux / Dario) — `npm install` + işə salma                        |
-| `/dashboard/providers/services/`                                                                         | Daxili xidmətlərin UI-lərinə əks proksi                                                                          |
-| `/api/tunnels/cloudflared`                                                                               | cloudflared binarını quraşdırır/işə salır                                                                        |
-| `/api/tunnels/tailscale/{install,enable,disable,login,start-daemon}`                                     | Hostda tailscaled-i quraşdırır/idarə edir                                                                        |
-| `/api/copilot/`                                                                                          | Autentifikasiyasız LLM drayveri — standart olaraq yalnız CLI üçün                                                |
-| `/api/tools/agent-bridge/`                                                                               | AgentBridge — MITM serverini işə salır və DNS dəyişiklikləri edir                                                |
-| `/api/tools/traffic-inspector/`                                                                          | Traffic Inspector — http-proxy dinləyicisi + sistem proksisi                                                     |
-| `/api/settings/mitm`                                                                                     | MITM ələkeçirməsini aktivləşdirir (sistem səviyyəli proksi vəziyyəti)                                            |
-| `/api/issue-agent/`                                                                                      | Tapşırıq agenti — repozitoriya üzərində lokal alətləri işə salır                                                 |
-| `/api/plugins/`, `/api/plugins`                                                                          | Plaginlər — `worker_threads` + `child_process` vasitəsilə yükləyir/icra edir                                     |
-| `/api/middleware/`                                                                                       | İstifadəçi ara proqramı — operator kodunu proses daxilində yükləyir/icra edir                                    |
-| `/api/system/version`                                                                                    | Avtomatik yeniləmə (yalnız POST; GET/HEAD/OPTIONS istisnadır) — `git checkout` + `npm install` işə salır         |
-| `/api/db-backups/exportAll`                                                                              | Eksport arxivi üçün `tar` işə salır                                                                              |
-| `/api/local/`                                                                                            | Bir kliklə lokal işəsalma vasitələri (hazırda Redis) — podman/docker işə salır                                   |
-| `/api/headroom/start`, `/api/headroom/stop`                                                              | Headroom proksisinin həyat dövrü — python CLI-ni işə salır / PID-ə siqnal göndərir                               |
-| `/api/jobs`, `/api/jobs/`                                                                                | Tapşırıq icraedicisinin idarə edilməsi — host tərəfində planlaşdırılmış işləri icra edir                         |
-| `/api/oauth/cursor/auto-import`                                                                          | Giriş məlumatlarını idxal etməzdən əvvəl `execFile("which", ["cursor"])`                                         |
-| `/api/oauth/kiro/auto-import`                                                                            | Hostdan Kiro CLI giriş məlumatı fayllarını oxuyur                                                                |
-| `/api/skills/collect/`                                                                                   | Bacarıqların toplanması — lokal alətləri aşkarlayır/quraşdırır                                                   |
-| `/api/skills/install`, `/api/skills/executions`                                                          | Bacarıq işləyicisinin qeydiyyatı + icrası — sandbox konteynerinin işə salınmasına çatır (GHSA-jx89)              |
-| `/api/discovery/`                                                                                        | Lokal şəbəkə/provayder aşkarlama sorğuları                                                                       |
-| `/api/vnc-session` (`VNC_ROUTE_PREFIX`)                                                                  | İnteraktiv girişlər üçün qrafik interfeysli brauzer + VNC sessiyası işə salır                                    |
-| `/api/acp/agents`                                                                                        | ACP — lokal CLI agent binar fayllarını aşkarlayır və işə salır                                                   |
-| `/api/resilience/connections`                                                                            | Hər hesab üzrə dayanıqlılıq JSON-u (gözləmə müddəti, açar, bloklama). İdarə panelinin HTML-i yalnız lokal deyil. |
-| `/api/providers/cursor/agent-availability`                                                               | İdarə panelində quraşdırma xatırlatmasının yoxlanması — `cursor-agent status --format json` əmrini işə salır     |
-| `/api/providers/{id}/login` (regex)                                                                      | Veb-kuki ilə giriş üçün qrafik interfeysli Playwright Chromium-u işə salır                                       |
-| `/api/providers/volcengine-plan/connect` (regex)                                                         | Əl ilə qrafik interfeysli axın + sessiya əsaslı telefon/SMS avtomatik girişi (Playwright-ı işə salır)            |
-| `/api/providers/{id}/refresh-cursor` (regex)                                                             | Cursor sessiyasının əl ilə yenilənməsi — `cursor-agent` üçün sorğu yaradır                                       |
-| `/api/providers/{id}/chatgpt-web-codex-doctor` (regex)                                                   | Lokal Codex CLI quraşdırmasını diaqnostika edir (binar faylı işə salır)                                          |
+| Prefiks / nümunə                                                                                         | Bunun yalnız lokal olmasının səbəbi                                                                         |
+| -------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
+| `/api/mcp/`                                                                                              | MCP serveri — stdio körpülərini və SSE işləyicilərini işə salır                                             |
+| `/api/cli-tools/runtime/`                                                                                | CLI alətinin icra mühiti — ixtiyari plagin kodunu icra edir                                                 |
+| `/api/cli-tools/{omp,letta,grok-build,forge,jcode,qwen}-settings`                                        | Host sistemindəki alət binarilərinə/konfiqurasiyasına toxuna bilən hər alət üçün ayrıca parametr yazıcıları |
+| `/api/cli-tools/{claude,cline,codewhale,codex,crush,deepseek-tui,droid,kilo,openclaw,pi,smelt}-settings` | Yuxarıdakı altı qardaşla eyni `getCliRuntimeStatus()` işə salınması (GHSA-35fw-cv32-2373)                   |
+| `/api/cli-tools/{all-statuses,status,detect}`                                                            | CLI inventar yoxlamaları — hər alət üçün `command -v` / `--version` icra edir (GHSA-35fw-cv32-2373)         |
+| `/api/cli-tools/antigravity-mitm`                                                                        | Antigravity MITM proksi idarəetməsi (sistem proksisini işə salır/göstərir)                                  |
+| `/api/modality-bridge/video/`                                                                            | Etibarlı loopback Video Bridge icra mühiti yoxlaması və daxili çıxarış körpüsü                              |
+| `/api/services/`                                                                                         | Daxili xidmətlər (9Router / CLIProxy / Bifrost / Mux / Dario) — `npm install` + işə salma                   |
+| `/dashboard/providers/services/`                                                                         | Daxili xidmət UI-larına əks proksi                                                                          |
+| `/api/tunnels/cloudflared`                                                                               | cloudflared binarisini quraşdırır/işə salır                                                                 |
+| `/api/tunnels/tailscale/{install,enable,disable,login,start-daemon}`                                     | Host sistemində tailscaled-i quraşdırır/idarə edir                                                          |
+| `/api/copilot/`                                                                                          | Kimlik doğrulaması olmayan LLM drayveri — standart olaraq yalnız CLI                                        |
+| `/api/tools/agent-bridge/`                                                                               | AgentBridge — MITM serverini işə salır və DNS dəyişiklikləri edir                                           |
+| `/api/tools/traffic-inspector/`                                                                          | Traffic Inspector — http-proxy dinləyicisi + sistem proksisi                                                |
+| `/api/settings/mitm`                                                                                     | MITM ələkeçirməsini aktivləşdirir (sistem səviyyəli proksi vəziyyəti)                                       |
+| `/api/issue-agent/`                                                                                      | Issue agent — repoya qarşı lokal alətləri işə salır                                                         |
+| `/api/plugins/`, `/api/plugins`                                                                          | Pluginlər — `worker_threads` + `child_process` vasitəsilə yüklənir/icra edilir                              |
+| `/api/middleware/`                                                                                       | İstifadəçi middleware-i — operator kodunu proses daxilində yükləyir/icra edir                               |
+| `/api/system/version`                                                                                    | Avtomatik yeniləmə (yalnız POST; GET/HEAD/OPTIONS istisnadır) — `git checkout` + `npm install` işə salır    |
+| `/api/db-backups/exportAll`                                                                              | İxrac arxivi üçün `tar` işə salır                                                                           |
+| `/api/local/`                                                                                            | 1 kliklə lokal işə salıcılar (hazırda Redis) — podman/docker işə salır                                      |
+| `/api/headroom/start`, `/api/headroom/stop`                                                              | Headroom proksisinin həyat dövrü — python CLI-ni işə salır / PID-ə siqnallar göndərir                       |
+| `/api/jobs`, `/api/jobs/`                                                                                | Tapşırıq icraçısının idarəetməsi — host tərəfində planlaşdırılmış işləri icra edir                          |
+| `/api/oauth/cursor/auto-import`                                                                          | Kimlik məlumatlarını idxal etməzdən əvvəl `execFile("which", ["cursor"])` icra edir                         |
+| `/api/oauth/kiro/auto-import`                                                                            | Kiro CLI kimlik məlumatı fayllarını host sistemindən oxuyur                                                 |
+| `/api/skills/collect/`                                                                                   | Bacarıqların toplanması — lokal alətləri aşkarlayır/quraşdırır                                              |
+| `/api/skills/install`, `/api/skills/executions`                                                          | Skill handler qeydiyyatı + icra — sandbox konteynerinin başladılmasına qədər çatır (GHSA-jx89)              |
+| `/api/discovery/`                                                                                        | Lokal şəbəkə/provider aşkarlama yoxlamaları                                                                 |
+| `/api/vnc-session` (`VNC_ROUTE_PREFIX`)                                                                  | İnteraktiv girişlər üçün başlığı görünən brauzer + VNC sessiyası başladır                                   |
+| `/api/acp/agents`                                                                                        | ACP — lokal CLI agent binar fayllarını aşkarlayır və başladır                                               |
+| `/api/resilience/connections`                                                                            | Hesab üzrə dayanıqlılıq JSON-u (cooldown, breaker, lockout). Dashboard HTML-i yalnız lokal deyil.           |
+| `/api/providers/cursor/agent-availability`                                                               | Dashboard quraşdırma xatırladıcısı yoxlaması — `cursor-agent status --format json` başladır                 |
+| `/api/providers/{id}/login` (regex)                                                                      | Veb-cookie girişi üçün başlığı görünən Playwright Chromium başladır                                         |
+| `/api/providers/volcengine-plan/connect` (regex)                                                         | Əllə başlığı görünən axın + sessiya əsaslı telefon/SMS avtomatik girişi (Playwright başladır)               |
+| `/api/providers/{id}/refresh-cursor` (regex)                                                             | Əllə Cursor sessiyasının yenilənməsi — `cursor-agent` üçün xatırlatma göndərir                              |
+| `/api/providers/{id}/chatgpt-web-codex-doctor` (regex)                                                   | Lokal Codex CLI quraşdırılmasına diaqnoz qoyur (binar faylı başladır)                                       |
 
-**Pozuntu zamanı cavab:** `403 LOCAL_ONLY`
+**Pozuntuya cavab:** `403 LOCAL_ONLY`
 
-#### İdarəetmə əhatə dairəsi üçün istisna
+#### İdarəetmə əhatəsi üçün istisna
 
-LOCAL_ONLY yollarının bir alt çoxluğuna yalnız sorğuda metadatasına
-`manage` əhatə dairəsi (və ya `admin`) daxil olan `Authorization: Bearer <api-key>`
-olduqda loopback olmayan ünvandan da daxil olmaq OLAR. İstisna hər yol üzrə
-`LOCAL_ONLY_MANAGE_SCOPE_BYPASS_PREFIXES` vasitəsilə açıq şəkildə idarə edilir ki,
-hər hansı yeni LOCAL_ONLY yolu üçün standart davranış sərt loopback olaraq qalsın. Autentifikasiya
-olunmamış sorğular və idarəetmə hüququ olmayan açarlarla edilən sorğular yenə də
-`403 LOCAL_ONLY` ilə rədd edilir.
+LOCAL_ONLY yollarının bir hissəsinə non-loopback mənbədən də girişə yalnız o halda İCAZƏ VERİLİR ki, sorğuda metadata-sına `manage` əhatəsi (və ya `admin`) daxil olan `Authorization: Bearer <api-key>` olsun. Bu istisna `LOCAL_ONLY_MANAGE_SCOPE_BYPASS_PREFIXES` vasitəsilə hər yol üçün açıq şəkildə idarə olunur; beləliklə, istənilən yeni LOCAL_ONLY yolu üçün standart davranış sərt loopback olaraq qalır. Autentifikasiyasız sorğular və manage əhatəsi olmayan açarlarla edilən sorğular yenə də `403 LOCAL_ONLY` ilə rədd edilir.
 
-Hazırda istisna tətbiq edilə bilən yeganə prefiks `/api/mcp/`-dir. `/api/cli-tools/runtime/` və
-`/api/services/` qəsdən istisna edilib, çünki onlar ixtiyari
-alt prosesləri (`npm install`, `node`) işə sala bilər və bu, məhz
-LOCAL_ONLY səviyyəsinin qarşısını almaq üçün mövcud olduğu CVE sinfidir.
+Standart olaraq istisnaya icazə verilən prefikslər `/api/mcp/` və `/api/resilience/connections`-dır. İkincisi heç nə başlatmayan, yalnız oxuma üçün JSON-dur; autentifikasiya olunmuş dashboard sessiyası və ya `manage` açarı üçün Resilience > Connections bölməsinin uzaq dashboard-da (idarə olunan instans, tunel, reverse proxy) yüklənməsi məqsədilə siyahıya daxil edilib, anonim uzaq çağırış isə — `requireLogin=false` olduqda belə — `403 LOCAL_ONLY` alır. Öz siyahısını saxlayan quraşdırma həmin siyahını qoruyur. `/api/cli-tools/runtime/` və `/api/services/` qəsdən istisna edilib, çünki onlar ixtiyari alt prosesləri (`npm install`, `node`) başladada bilər; LOCAL_ONLY səviyyəsinin qarşısını almaq üçün mövcud olduğu CVE sinfi məhz budur.
 
-**#7895 — `mcp:connect` dar əhatə dairəsi:** `/api/mcp/` istisnası, HƏMÇİNİN,
-dar `mcp:connect` əhatə dairəsinə
-(`src/shared/constants/managementScopes.ts::MCP_CONNECT_SCOPE`) malik Bearer açarını qəbul edir;
-bu, `src/server/authz/policies/management.ts` daxilindəki `hasMcpConnectOrManageScope()`
-vasitəsilə yoxlanılır. Bu, YALNIZ `/api/mcp/` üçün nəzərdə tutulub — `mcp:connect`, başqa
-heç bir idarəetmə marşrutunda (gələcəkdə əlavə edilə biləcək bütün digər LOCAL_ONLY
-istisna prefiksləri daxil olmaqla) heç bir icazə vermir və qəsdən
-`MANAGEMENT_API_KEY_SCOPES` siyahısından çıxarılıb. `manage`/`admin` hüququna malik açar
-istisnadan əvvəlki kimi keçməyə davam edir; `mcp:connect`, geniş idarəetmə girişinə
-ehtiyacı olmamalı olan yalnız uzaq MCP çağırıcıları üçün daha aşağı imtiyazlı alternativdir.
+#### Oxuma metodları üçün istisnalar
 
-| Sorğu                                                          | Yol                        | Nəticə                                    |
-| -------------------------------------------------------------- | -------------------------- | ----------------------------------------- |
-| Loopback olmayan, Bearer yoxdur                                | `/api/mcp/*`               | 403 LOCAL_ONLY                            |
-| Loopback olmayan, `manage` əhatə dairəsinə malik Bearer        | `/api/mcp/*`               | İcazə verilir                             |
-| Loopback olmayan, `mcp:connect` əhatə dairəsinə malik Bearer   | `/api/mcp/*`               | İcazə verilir                             |
-| Loopback olmayan, `manage`/`mcp:connect` hüququ olmayan Bearer | `/api/mcp/*`               | 403 LOCAL_ONLY                            |
-| Loopback olmayan, `mcp:connect` əhatə dairəsinə malik Bearer   | `/api/cli-tools/runtime/*` | 403 LOCAL_ONLY                            |
-| Loopback olmayan, `manage` əhatə dairəsinə malik Bearer        | `/api/cli-tools/runtime/*` | 403 LOCAL_ONLY                            |
-| Loopback, Bearer olub-olmamasından asılı olmayaraq             | istənilən LOCAL_ONLY       | İcazə verilir (keçid yoxlamasından keçir) |
+Bir neçə LOCAL_ONLY yolu yalnız `GET`/`HEAD`/`OPTIONS` üçün dəqiq yol üzrə (`LOCAL_ONLY_API_GET_EXEMPTIONS`) istisnadır; oxuma əməliyyatı heç nə başlatmır, yazma metodları isə başladır. `GET /api/skills/executions` bunlardan biridir — saxlanılmış icra sətirlərini (iki SQLite oxuması) siyahıya alır, beləliklə Skills > Executions uzaq dashboard-da yüklənir, sandbox konteynerinin başladılmasına çatan və skill-i icra edən `POST /api/skills/executions` isə yalnız loopback olaraq qalır. İstisna edilmiş oxuma MANAGEMENT səviyyəsinə düşür.
 
-#### Operator üçün təlimat və audit
+**#7895 — `mcp:connect` dar əhatəsi:** `/api/mcp/` istisnası HƏMÇİNİN dar `mcp:connect` əhatəsinə malik Bearer açarını qəbul edir (`src/shared/constants/managementScopes.ts::MCP_CONNECT_SCOPE`); bu, `src/server/authz/policies/management.ts` daxilində `hasMcpConnectOrManageScope()` vasitəsilə yoxlanılır. Bu yalnız `/api/mcp/` üçün əhatələnir — `mcp:connect` heç bir digər idarəetmə marşrutunda (gələcəkdə əlavə edilə biləcək digər LOCAL_ONLY istisna prefikslərinin hər birində də) heç nə vermir və qəsdən `MANAGEMENT_API_KEY_SCOPES`-dan çıxarılıb. `manage`/`admin` daşıyan açar əvvəlki kimi istisnədən keçir; `mcp:connect` geniş idarəetmə girişinə ehtiyacı olmayan uzaq MCP-yə məxsus çağırışçılar üçün daha az imtiyazlı alternativdir.
 
-OmniRoute-u əks proksi və ya tunel (nginx, Caddy, Cloudflare
-Tunnel, Tailscale, Ngrok) arxasında işlədirsinizsə, loopback yoxlaması yenə də yuxarıdakı
-proses işə sala bilən marşrutları qoruyur — müştəri ünvanı loopback olmayan sorğu
-**autentifikasiya işə düşməzdən əvvəl** `403 LOCAL_ONLY` ilə rədd edilir, buna görə sızdırılmış
-JWT proses işə salınmasına çata bilməz. Operatorun iki məsuliyyəti qalır:
+| Sorğu                                               | Yol                        | Nəticə                        |
+| --------------------------------------------------- | -------------------------- | ----------------------------- |
+| Non-loopback, Bearer olmadan                        | `/api/mcp/*`               | 403 LOCAL_ONLY                |
+| Non-loopback, `manage` əhatəli Bearer               | `/api/mcp/*`               | İcazə verilir                 |
+| Non-loopback, `mcp:connect` əhatəli Bearer          | `/api/mcp/*`               | İcazə verilir                 |
+| Non-loopback, `manage`/`mcp:connect` olmayan Bearer | `/api/mcp/*`               | 403 LOCAL_ONLY                |
+| Non-loopback, `mcp:connect` əhatəli Bearer          | `/api/cli-tools/runtime/*` | 403 LOCAL_ONLY                |
+| Non-loopback, `manage` əhatəli Bearer               | `/api/cli-tools/runtime/*` | 403 LOCAL_ONLY                |
+| Loopback, istənilən/Bearer olmadan                  | istənilən LOCAL_ONLY       | İcazə verilir (qapıdan keçir) |
 
-- **403 xətasını müştəri IP-sini loopback kimi saxtalaşdıraraq "düzəltməyin".**
-  `X-Forwarded-For: 127.0.0.1` təyin etmək və ya mənbə ünvanını loopback olaraq
-  yenidən yazan proksi bu səviyyənin bağladığı RCE sinfini yenidən açır.
-  İdarəetmə panelini/API-ni proksi vasitəsilə əlçatan edin — proses başlatmağa
-  qadir marşrutları isə heç vaxt.
-- **İdarəetmə əhatə dairəsi üzrə yan keçidi minimumda saxlayın.** Yalnız `/api/mcp/`
-  yan keçilə bilər və bu da yalnız `manage` əhatə dairəli API açarı ilə mümkündür.
-  `SPAWN_CAPABLE_PREFIXES` heç vaxt yan keçid siyahısına əlavə edilə bilməz — zod
-  sxemi onları rədd edir və `isLocalOnlyBypassableByManageScope` icra zamanı
-  onlara icazə vermir (dərinlik üzrə müdafiə); idarəetmə panelindəki "yan keçilə
-  bilən edilə bilməz" ifadəsi məhz bunu nəzərdə tutur. Eyni qadağa siyahısında
-  proses başlatmayan, lakin heç vaxt uzaqdan əlçatan olmamalı bir neçə LOCAL_ONLY
-  marşrut da var — `/api/oauth/kiro/auto-import` (hostdakı lokal Kiro etimadnamə
-  fayllarını oxuyur), `/api/discovery/` və `/api/issue-agent/`. İcra zamanı ani
-  görüntünü yükləyən komponent də saxlanmış parametrlər sətrindən belə qeydləri
-  çıxarır və köhnə JSON idxalı (`/api/settings/import-json`) heç vaxt yan keçid
-  açarlarını yazmır. Hər bir `LOCAL_ONLY_API_PREFIXES` qeydi ya qadağa siyahısında
-  olmalı, ya da yan keçidə uyğunluğu baxımından nəzərdən keçirilməlidir
-  (`tests/unit/authz/local-only-bypass-spawn-denylist.test.ts`). `/api/providers/`
-  altındakı dinamik seqmentli və statik yollu proses başlatmağa qadir marşrutlar
-  (məsələn, `/login`, `/refresh-cursor`) düz `SPAWN_CAPABLE_PREFIXES` massivi ilə
-  deyil, `src/shared/constants/spawnCapablePrefixes.ts` daxilindəki regex əsaslı
-  `SPAWN_CAPABLE_PATTERNS` / `SPAWN_CAPABLE_PATTERN_ANCESTORS` köməkçisi ilə
-  əhatə olunur — onları tutmaq üçün düz massiv bütün `/api/providers/` prefiksini
-  əhatə etməli olardı ki, bu da uzaq idarəetmə panellərinin provayder CRUD
-  əməliyyatları üçün qanuni şəkildə istifadə etdiyi marşrut ağacını həddindən
-  artıq genişləndirərdi.
+#### Operator təlimatları və audit
 
-**Girişin auditi** — hostdan kənarda heç bir mənbənin bu marşrutlara çatmadığını yoxlamaq üçün:
+OmniRoute-u reverse proxy və ya tunel (nginx, Caddy, Cloudflare
+Tunnel, Tailscale, Ngrok) arxasında işlədirsinizsə, loopback yoxlaması yuxarıda göstərilən, proses başlada bilən marşrutları hələ də qoruyur — müştərinin ünvanı non-loopback olan sorğu **autentifikasiya başlamazdan əvvəl** `403 LOCAL_ONLY` ilə rədd edilir, buna görə də sızdırılmış JWT proses başlada bilən marşruta çata bilməz. Operatorun üzərinə iki məsuliyyət qalır:
 
-- `/dashboard/settings/security` səhifəsindəki **Avtorizasiya inventarını** açın: orada
-  aktiv LOCAL_ONLY prefiks siyahısı, hansı prefikslərin yan keçilə bildiyi və
-  kompilyasiya zamanı müəyyən edilən proses başlatmağa qadir ("yan keçilə bilən
-  edilə bilməz") dəst göstərilir.
-- Əks-proksi / giriş jurnallarında yuxarıdakı prefiksləri loopback olmayan müştəri
-  ünvanı ilə birlikdə axtarın. `403 LOCAL_ONLY` əvəzinə `200` qaytaran hər hansı
-  belə sorğu proksinin həqiqi müştəri IP-sini gizlətdiyini göstərir — proksini
-  düzəldin.
-- Bu yollardan biri üçün OmniRoute jurnallarındakı `403 LOCAL_ONLY` aradan
-  qaldırılmalı xəta deyil, qoruyucu mexanizmin nəzərdə tutulduğu kimi işləməsidir.
+- **Loopback kimi saxta client IP yaradaraq 403-ü “düzəltməyin”.** `X-Forwarded-For: 127.0.0.1` təyin etmək və ya mənbə ünvanını loopback-ə yenidən yazan proksidən istifadə etmək bu səviyyənin qarşısını aldığı RCE sinfini yenidən aktivləşdirir. Dashboard/API-ni proksi vasitəsilə əlçatan edin — spawn imkanlı marşrutları heç vaxt əlçatan etməyin.
+- **İdarəetmə əhatəsi bypass-ını minimal saxlayın.** Defolt olaraq yalnız `/api/mcp/` və yalnız `manage` əhatəli API açarı və ya autentifikasiya olunmuş dashboard sessiyası ilə bypass edilə bilən, yalnız oxuma üçün olan `/api/resilience/connections` marşrutu bypass edilə bilər. `SPAWN_CAPABLE_PREFIXES` heç vaxt bypass siyahısına əlavə edilə bilməz — zod sxemi onları rədd edir və `isLocalOnlyBypassableByManageScope` icra zamanı da onları rədd edir (dərinlikli müdafiə); dashboard-un “bypass edilə bilməz” dedikdə nəzərdə tutduğu budur. Eyni rədd siyahısında spawn etməyən, lakin uzaqdan heç vaxt əlçatan olmamalı olan bir neçə `LOCAL_ONLY` marşrutu da var — `/api/oauth/kiro/auto-import` (hostun lokal Kiro credential fayllarını oxuyur), `/api/discovery/` və `/api/issue-agent/`. İcra zamanı snapshot yükləyicisi saxlanılmış settings sətrindəki belə qeydləri də silir, legacy JSON importu (`/api/settings/import-json`) isə bypass açarlarını heç vaxt yazmır. Hər bir `LOCAL_ONLY_API_PREFIXES` girişinin ya rədd siyahısında olması, ya da bypass üçün uyğunluğunun nəzərdən keçirilməsi tələb olunur (`tests/unit/authz/local-only-bypass-spawn-denylist.test.ts`). `/api/providers/` altındakı dinamik seqmentli və statik yollu spawn imkanlı marşrutlar (məsələn, `/login`, `/refresh-cursor`) düz `SPAWN_CAPABLE_PREFIXES` massivi ilə deyil, `src/shared/constants/spawnCapablePrefixes.ts` daxilində regex əsaslı `SPAWN_CAPABLE_PATTERNS` / `SPAWN_CAPABLE_PATTERN_ANCESTORS` əlavəsi ilə əhatə olunur — düz massiv bunları tutmaq üçün bütün `/api/providers/` prefiksini əhatə etməli olardı ki, bu da uzaq dashboard-ların provider CRUD üçün qanuni şəkildə istifadə etdiyi marşrut ağacını həddindən artıq genişləndirərdi.
 
-#### Çağırış nöqtəsində yoxlama şlüzü olan uzaqdan əlçatan marşrutlar
+**Girişin auditi** — host xaricindən heç kimin bu marşrutlara çıxmadığını yoxlamaq üçün:
 
-Bəzi marşrutlar uzaq idarəetmə panelindən əlçatan qalmalı, lakin lokal çağıranlar
-üçün host tərəfli yoxlama (`which <binary>`, `<binary> --version`,
-`tailscale status --json`) icra etməlidir. Onlar `GET` üçün LOCAL_ONLY deyil;
-əvəzində işləyici etibarlı tərəf hökmünü `getRequestPeerLocality()`
-(`src/shared/utils/apiAuth.ts`) vasitəsilə oxuyur və yoxlamanı yalnız `loopback` /
-`lan` çağıranları üçün icra edir. `remote` çağıranı proses başlatmayan mənbələrdən
-(saxlanmış vəziyyət, parametrlər, fs yoxlamaları) yaradılmış, `probed: false` kimi
-işarələnmiş eyni cavab strukturunu alır.
+- `/dashboard/settings/security` ünvanında **Authorization Inventory** bölməsini açın: burada canlı LOCAL_ONLY prefiks siyahısı, hansı prefikslərin bypass edilə bildiyi və compile-time spawn imkanlı (“bypass edilə bilməz”) dəst göstərilir.
+- Reverse-proxy / giriş jurnallarınızda yuxarıdakı prefiksləri loopback olmayan client ünvanı ilə birlikdə axtarın. Belə bir sorğu `200` qaytarıbsa, `403 LOCAL_ONLY` əvəzinə, proksi real client IP-sini gizlədir — proksini düzəldin.
+- Bu yollardan biri üçün OmniRoute jurnallarında `403 LOCAL_ONLY` görünməsi qorumanın nəzərdə tutulduğu kimi işlədiyini göstərir; susdurulmalı xəta deyil.
 
-| Marşrut                                                                       | Uzaq çağıranlar üçün ötürülən yoxlama                                                       |
-| ----------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------- |
-| `POST /api/providers/{id}/test`, `/api/providers/test-batch`                  | CLI icra mühiti yoxlaması (`allowLocalRuntimeProbe`) və CLI ehtiyat prosesinin başladılması |
-| `GET /api/headroom/status`                                                    | `which headroom` və python `--version` yoxlamaları                                          |
-| `GET /api/tunnels/tailscale`, `GET /api/tunnels/tailscale/check`              | `which tailscale`, `tailscale status/funnel --json`, `which brew`                           |
-| `GET /api/tunnels/cloudflared` (LOCAL_ONLY məhdudiyyətindən azad edilmiş GET) | `which cloudflared` PATH axtarışı                                                           |
+#### Call-site probe qapısı olan uzaqdan əlçatan marşrutlar
 
-Hostu yoxlayan yeni oxuma marşrutu eyni nümunəyə əməl edir və ya birbaşa
-LOCAL_ONLY kimi təsnif edilir.
+Bəzi marşrutlar uzaq dashboard-dan əlçatan qalmalıdır, lakin lokal çağırışlar üçün host tərəfli yoxlama icra edir
+(`which <binary>`, `<binary> --version`, `tailscale status --json`).
+`GET` üçün bunlar LOCAL_ONLY deyil; bunun əvəzinə handler
+`getRequestPeerLocality()` (`src/shared/utils/apiAuth.ts`) vasitəsilə etibarlı peer nəticəsini oxuyur və yoxlamanı yalnız
+`loopback` / `lan` çağırışları üçün icra edir. `remote` çağırışı qeyri-spawn mənbələrindən (saxlanılmış vəziyyət, settings, fs yoxlamaları) qurulan eyni cavab formasını `probed: false` işarəsi ilə alır.
+
+| Marşrut                                                          | Uzaq çağırışlar üçün buraxılan yoxlama                                 |
+| ---------------------------------------------------------------- | ---------------------------------------------------------------------- |
+| `POST /api/providers/{id}/test`, `/api/providers/test-batch`     | CLI runtime yoxlaması (`allowLocalRuntimeProbe`) və CLI-fallback spawn |
+| `GET /api/headroom/status`                                       | `which headroom` və python `--version` yoxlamaları                     |
+| `GET /api/tunnels/tailscale`, `GET /api/tunnels/tailscale/check` | `which tailscale`, `tailscale status/funnel --json`, `which brew`      |
+| `GET /api/tunnels/cloudflared` (`GET` üçün LOCAL_ONLY istisnası) | `which cloudflared` PATH axtarışı                                      |
+
+Hostu yoxlayan yeni oxuma marşrutu da eyni nümunəni izləməli və ya birbaşa LOCAL_ONLY kimi təsnif edilməlidir.
 
 ### Səviyyə 2 — ALWAYS_PROTECTED
 
-**Tətbiq edən:** `isAlwaysProtectedPath(path)` → `requireLogin=false` yan keçidini ötür
-**Yan keçid:** `requireLogin=false` olduqda yoxdur; JWT həmişə tələb olunur
+**Tətbiq edən:** `isAlwaysProtectedPath(path)` → `requireLogin=false` bypass-ını ötür
+**Bypass:** `requireLogin=false` olduqda yoxdur; JWT həmişə tələb olunur
 
-Bu marşrutlar dağıdıcı və ya geri qaytarılmazdır. "Parolsuz" quraşdırmada onlara
-icazə vermək eyni LAN-dakı istənilən şəxsin verilənlər bazasını silə və ya server
-prosesini dayandıra bilməsi demək olardı.
+Bu marşrutlar dağıdıcı və ya geri qaytarılması mümkün olmayan əməliyyatlar icra edir. Onlara “parolsuz”
+quraşdırmada icazə vermək eyni LAN-dakı istənilən şəxsin verilənlər bazasını silə və ya server prosesini dayandıra bilməsi demək olardı.
 
-| Yol                                       | Səbəb                                                                               |
-| ----------------------------------------- | ----------------------------------------------------------------------------------- |
-| `/api/shutdown`                           | Server prosesini dayandırır                                                         |
-| `/api/settings/database`                  | Verilənlər bazasının ixracı, idxalı və silinməsi                                    |
-| `/api/db-backups`                         | Verilənlər bazasının tam ehtiyat nüsxə arxivinə giriş                               |
-| `/api/settings/export-json`               | Tam parametr blokunu ixrac edir (sirlər daxil olmaqla)                              |
-| `/api/settings/import-json`               | Tam parametr blokunu əvəz edir                                                      |
-| `/api/providers/health-autopilot/actions` | Avtopilotun düzəldici tədbirlərini icra edir                                        |
-| `/api/settings/obsidian`                  | İstənilən vault kökü üçün təkrar istifadə edilə bilən WebDAV etimadnamələri yaradır |
-| `/api/relay/tokens`                       | Mints, lists, edits and revokes relay tokens                                        |
+| Yol                                       | Səbəb                                                                            |
+| ----------------------------------------- | -------------------------------------------------------------------------------- |
+| `/api/shutdown`                           | Server prosesini dayandırır                                                      |
+| `/api/settings/database`                  | Verilənlər bazasının ixracı, idxalı və silinməsi                                 |
+| `/api/db-backups`                         | Tam verilənlər bazası ehtiyat arxivinə giriş                                     |
+| `/api/settings/export-json`               | Tam parametrlər blokunu ixrac edir (gizli məlumatlar daxil olmaqla)              |
+| `/api/settings/import-json`               | Tam parametrlər blokunu əvəz edir                                                |
+| `/api/providers/health-autopilot/actions` | Avtopilot bərpa tədbirlərini icra edir                                           |
+| `/api/settings/obsidian`                  | İstənilən vault kökü üçün təkrar istifadə edilə bilən WebDAV məlumatları yaradır |
+| `/api/relay/tokens`                       | Relay tokenlərini yaradır, siyahıya alır, redaktə edir və ləğv edir              |
+| `/api/agent-skills/generate`              | Host üzərində skill qovluqları yazır və təmizləyir                               |
+| `/api/skills/marketplace/install`         | Hər açar üçün qlobal skill quraşdırır                                            |
+| `/api/skills/skillssh/install`            | Hər açar üçün qlobal skill quraşdırır                                            |
+| `/api/cli-tools/apply`                    | Operatorun host CLI konfiqurasiyasını yenidən yazır                              |
+| `/api/cli-tools/guide-settings`           | Təlimat əsasında CLI konfiqurasiya faylları yazır                                |
+| `/api/cli-tools/hermes-agent-settings`    | Hermes agent konfiqurasiyasını yazır                                             |
+| `/api/cli-tools/backups`                  | CLI konfiqurasiya ehtiyatlarını bərpa edir və silir                              |
+| `/api/log-export`                         | Çağırış jurnallarını konfiqurasiya edilmiş təyinat yerinə göndərir               |
+| `/api/restart`                            | Server prosesini yenidən başladır                                                |
 
 **Pozuntu zamanı cavab:** `401 Authentication required`
 
-`/api/settings/obsidian` özünün `/webdav` alt yolunu əhatə edir: `POST`, Next.js-dən əvvəl
-xüsusi Node təbəqəsi tərəfindən və bu konveyerdən kənarda təqdim edilən WebDAV fayl xidmətini
-çağıranın seçdiyi kökə yönəldir və yenicə yaradılmış Basic etimadnamələrini cavabda qaytarır,
-`DELETE` onları rotasiya edir, ana `POST` isə Obsidian REST API tokenini saxlayır. GHSA-62vw
-yalnız `GET` vasitəsilə parolun aşkarlanmasını maskalamışdı; etimadnamələrin verilməsi hələ də
-nasazlıq zamanı açıq qalan səviyyədə idi (GHSA-7pq4-8pvv-rx7r). `enableObsidianVaultSync()`
-əlavə olaraq verilənlər qovluğu olan, onun daxilində yerləşən və ya onu ehtiva edən vault-u
-qəbul etmir.
+`/api/settings/obsidian` öz `/webdav` alt yolunu əhatə edir: `POST` WebDAV fayl xidmətini —
+Next.js-dən əvvəl xüsusi Node qatı tərəfindən təqdim olunan və bu pipeline-dan kənarda yerləşən xidməti —
+çağıranın seçdiyi kökə yönəldir və yeni yaradılmış Basic məlumatlarını geri qaytarır, `DELETE` onları
+dəyişdirir, ana `POST` isə Obsidian REST API tokenini saxlayır. GHSA-62vw yalnız `GET` parolunun
+açıqlanmasını maskaladı; buraxılmaya açıq səviyyədə verilən məlumatların yaradılması isə hələ də
+qalırdı (GHSA-7pq4-8pvv-rx7r). `enableObsidianVaultSync()` əlavə olaraq data qovluğuna bərabər olan,
+onun daxilində yerləşən və ya onu əhatə edən vault-u rədd edir.
 
-#### Etimadnamə ixracları yalnız operatorlar üçündür
+#### Credential ixracı və bərpası yalnız operatorlar üçündür
 
-Yuxarıdakı səviyyə yalnız _hər hansı_ etimad məlumatının tələb edilib-edilmədiyini müəyyənləşdirir. Saxlanılan
-etimad məlumatlarını endirən marşrutlar emalçıda ikinci yoxlama əlavə edir: `GET /api/settings/export-json` (şifrəsi açılmış
-provayder bağlantıları və xam API açarları), `GET /api/db-backups/export` (SQLite faylı) və
-`GET /api/db-backups/exportAll` (tam arxiv) `requireOperatorCredential()`
-(`src/lib/api/operatorCredential.ts`) funksiyasını çağırır. O, idarəetmə paneli sessiyasını, lokal CLI subyektini və ya
-girişi deaktiv edilmiş instansı qəbul edir, istənilən əhatə dairəsinə malik API açarlarına (`manage`
-və `admin` daxil olmaqla) və `oma_` giriş tokenlərinə `403` cavabı verir. Sinxronizasiya tokeninin verilməsi (`POST /api/sync/tokens`) eyni
-köməkçi funksiyadan, həmçinin etibarlı dövrəvi daxili xidmət tokenindən istifadə edir.
+Yuxarıdakı səviyyə yalnız _hər hansı_ credential-in tələb olunub-olunmadığını müəyyən edir.
+Saxlanılmış credential-ləri yükləyən marşrutlar handler-də ikinci yoxlama əlavə edir:
+`GET /api/settings/export-json` (şifrəsi açılmış provider bağlantıları və xam API açarları),
+`GET /api/db-backups/export` (SQLite faylı) və `GET /api/db-backups/exportAll` (tam arxiv)
+`requireOperatorCredential()` (`src/lib/api/operatorCredential.ts`) çağırır. Bu funksiya
+dashboard sessiyasını, lokal CLI subyektini və ya girişin deaktiv edildiyi instansiyanı qəbul edir,
+istənilən əhatə dairəsinə malik API açarlarına (`manage` və `admin` daxil olmaqla) və `oma_`
+giriş tokenlərinə `403` cavabı qaytarır. Dağıdıcı əks əməliyyatlar da eyni sərhədi qoruyur:
+`POST /api/db-backups/import` (yüklənmiş `.sqlite`, `dryRun=true` daxil olmaqla),
+`POST /api/db-backups` (saxlanılmış ehtiyatı ID üzrə bərpa edir) və
+`POST /api/settings/import-json` (köhnə JSON bərpası) canlı verilənlər bazasını və ya bütün
+parametrlər/bağlantılar/API açarları dəstini əvəz edir; buna görə də maşın credential-i onları
+işə sala bilməz. Bərpa nöqtələrinin silinməsi də eyni sərhədi qoruyur:
+`DELETE /api/db-backups` (təmizləmə — ən son N ədədi saxlamaq / D gündən köhnələri silmək) və
+`PATCH /api/db-backups` (saxlama parametrləri), çünki saxlanılmış saxlama siyasəti hər avtomatik
+ehtiyat nüsxədən sonra `cleanupDbBackups()` funksiyasının tətbiq etdiyi siyasətlə tam eynidir
+(`src/lib/db/backup.ts`); buna görə `keepLatest: 1` dəyərini saxlaya bilən maşın credential-i
+növbəti snapshot zamanı hər şeyi silə bilər. Ehtiyat nüsxələrin siyahıya alınması və yaradılması
+(`GET`/`PUT /api/db-backups`) adi idarəetmə autentifikasiyasını saxlayır. Sinxronizasiya tokeninin
+yaradılması (`POST /api/sync/tokens`) eyni köməkçi funksiyadan, həmçinin etibarlı loopback
+daxili xidmət tokenindən istifadə edir.
 
-#### Credential exports and restores are operator-only
+### Təzə quraşdırmanın ilkin konfiqurasiyası yalnız loopback üçündür — `Host` deyil, real peer əsasında
 
-The tier above only decides whether _some_ credential is required. The routes that download
-stored credentials add a second check in the handler: `GET /api/settings/export-json` (decrypted
-provider connections and raw API keys), `GET /api/db-backups/export` (the SQLite file) and
-`GET /api/db-backups/exportAll` (the full archive) call `requireOperatorCredential()`
-(`src/lib/api/operatorCredential.ts`). It accepts a dashboard session, the local CLI subject, or
-an instance with login disabled, and answers `403` to API keys of any scope (including `manage`
-and `admin`) and to `oma_` access tokens. The destructive counterparts hold the same boundary:
-`POST /api/db-backups/import` (uploaded `.sqlite`, `dryRun=true` included), `POST /api/db-backups`
-(restore a stored backup by id) and `POST /api/settings/import-json` (legacy JSON restore)
-replace the live database or the whole settings/connections/API-key set, so a machine credential
-cannot trigger them either. Listing, creating, retention and cleanup of backups
-(`GET`/`PUT`/`PATCH`/`DELETE /api/db-backups`) keep ordinary management auth. Sync token
-issuance (`POST /api/sync/tokens`) uses the same helper, plus the trusted loopback
-internal-service token.
+İdarəetmə parolu konfiqurasiya edilmədikdə (`INITIAL_PASSWORD` da olmadıqda),
+`src/shared/utils/apiAuth.ts` daxilindəki `isAuthRequired()` anonim ilkin konfiqurasiyanı
+**yalnız loopback peer-ləri üçün** açıq saxlayır. Loopback etibarlı peer siqnallarından
+aşağıdakı ardıcıllıqla müəyyən edilir: tokenlə işarələnmiş real TCP peer-i
+(`PEER_IP_HEADER` + `VIA_PROXY_HEADER`, siyasətin gördüyü məlumat), pipeline-ın öz
+`AUTHZ_HEADER_PEER_LOCALITY` qərarı (marşrut handler-lərinin gördüyü məlumat, yalnız
+`OMNIROUTE_PEER_STAMP_TOKEN` təyin edildikdə etibarlı sayılır) və ya birbaşa çağıranlar üçün
+real socket peer-i. `Host` / `nextUrl.hostname` heç vaxt nəzərə alınmır və ilk parolun yazılması
+(`POST /api/settings/require-login`) hər bir şəbəkə peer-inə açıq olmaq əvəzinə eyni məhdudiyyətə
+tabedir (GHSA-7pq4-8pvv-rx7r). `managementPolicy` öz `peerContext` qərarını açıq şəkildə aşağı
+ötürür; beləliklə, ORIGINAL (strip əməliyyatından əvvəlki) sorğunun başlıqları bu qərarı heç vaxt
+müəyyən etmir.
 
-### Təzə quraşdırmanın ilkin sazlanması yalnız dövrəvidir — `Host` əsasında deyil, real bərabərtərəf əsasında
+### Səviyyə 3 — MANAGEMENT (standart)
 
-Heç bir idarəetmə parolu konfiqurasiya edilmədikdə (və `INITIAL_PASSWORD` olmadıqda),
-`src/shared/utils/apiAuth.ts` daxilindəki `isAuthRequired()` anonim ilkin sazlamanı **yalnız dövrəvi bərabərtərəflər üçün** açıq saxlayır.
-Dövrəvilik etibarlı bərabərtərəf siqnalları əsasında bu ardıcıllıqla müəyyənləşdirilir: tokenlə işarələnmiş real TCP bərabərtərəfi
-(`PEER_IP_HEADER` + `VIA_PROXY_HEADER`, siyasətin gördüyü), konveyerin öz
-`AUTHZ_HEADER_PEER_LOCALITY` qərarı (marşrut emalçılarının gördüyü, yalnız
-`OMNIROUTE_PEER_STAMP_TOKEN` təyin edildiyi müddətdə etibarlı sayılır) və ya birbaşa çağırışçılar üçün real soket bərabərtərəfi. `Host` /
-`nextUrl.hostname` heç vaxt nəzərə alınmır və ilk parolun yazılması
-(`POST /api/settings/require-login`) hər bir şəbəkə bərabərtərəfi üçün açıq olmaq əvəzinə eyni
-məhdudiyyətə tabedir (GHSA-7pq4-8pvv-rx7r). `managementPolicy` öz `peerContext` qərarını
-açıq şəkildə aşağı ötürür, beləliklə ORIGINAL (təmizləmədən əvvəlki) sorğunun başlıqları heç vaxt bunu müəyyənləşdirmir.
-
-### Səviyyə 3 — İDARƏETMƏ (standart)
-
-Bütün digər idarəetmə marşrutları. `requireLogin=false`
-konfiqurasiya edilmədiyi halda autentifikasiya tələb olunur. CLI tokenləri bu marşrutlarda autentifikasiya üçün istifadə edilə bilər (dövrəvi + etibarlı HMAC).
+Bütün digər idarəetmə marşrutları. `requireLogin=false` konfiqurasiya edilmədikcə autentifikasiya
+tələb olunur. CLI tokenləri bu marşrutlarda autentifikasiya edə bilər (loopback + etibarlı HMAC).
 
 ## Qiymətləndirmə ardıcıllığı
 
 ```
 managementPolicy.evaluate(ctx)
   1. isLocalOnlyPath(path)?
-     → loopback                                  → davam et
+     → loopback                                  → fall through
      → non-loopback, manage-scope Bearer
-        AND isLocalOnlyBypassableByManageScope   → icazə ver (management_key)
-     → əks halda                                 → rədd et 403 LOCAL_ONLY
+        AND isLocalOnlyBypassableByManageScope   → allow (management_key)
+     → otherwise                                  → reject 403 LOCAL_ONLY
   2. isInternalModelSyncRequest(ctx)?
-     → icazə ver (system)
+     → allow (system)
   3. hasValidCliToken(headers)?
-     → icazə ver (cli) [loopback + timingSafeEqual HMAC yoxlaması]
+     → allow (cli) [loopback + timingSafeEqual HMAC check]
   4. isAlwaysProtectedPath(path) or requireLogin=true?
      → isDashboardSessionAuthenticated?
-        → icazə ver (dashboard_session)
-     → keçilməsi mümkün olmayan yolda manage-scope Bearer?
-        → icazə ver (management_key)
-     → rədd et 401/403
+        → allow (dashboard_session)
+     → manage-scope Bearer on a non-bypassable path?
+        → allow (management_key)
+     → reject 401/403
   5. requireLogin=false?
-     → icazə ver (anonymous)
+     → allow (anonymous)
 ```
 
-1-ci addımın manage-scope şaxəsi LOCAL_ONLY marşrutunu təmin edə bilən yeganə autentifikasiya edilmiş yoldur; auth-backend nasazlığı halında 503 (403 deyil) qaytarılır ki, vaxtı bitmiş DB səssizcə "rədd et" rejiminə keçməsin.
+1-ci addımın manage-scope budağı `LOCAL_ONLY` marşrutunu təmin edə bilən yeganə autentifikasiya olunmuş yoldur; auth-backend xətası 503 qaytarır (403 deyil), beləliklə müddəti bitmiş verilənlər bazası səssizcə “rədd et” vəziyyətinə keçmir.
 
-## İşə salma imkanına malik yeni marşrutun əlavə edilməsi
+## Yeni spawn imkanlı marşrutun əlavə edilməsi
 
-1. Yol prefiksini `src/server/authz/routeGuard.ts` faylındakı
-   `LOCAL_ONLY_API_PREFIXES` siyahısına əlavə edin
-2. `tests/unit/authz/routeGuard.test.ts` faylına `isLocalOnlyPath()` funksiyasının
-   yeni prefiks üçün true qaytardığını təsdiqləyən test əlavə edin
-3. **Bu addımı heç vaxt ötürməyin** — `CLAUDE.md` faylındakı 15-ci Sərt Qaydaya baxın
-4. Qərar verin: bu marşrut HƏMÇİNİN `LOCAL_ONLY_MANAGE_SCOPE_BYPASS_PREFIXES` siyahısına daxil edilməlidirmi?
-   Standart cavab **xeyr**dir. Yalnız marşrutun manage-scope sahibinə təqdim edilməsi
-   təhlükəsiz olduqda (yəni istifadəçinin idarə etdiyi ixtiyari kodu işə salmadıqda) bunu açıq şəkildə aktivləşdirin.
+1. Yol prefiksini `src/server/authz/routeGuard.ts` faylındakı `LOCAL_ONLY_API_PREFIXES`-ə əlavə edin
+2. `tests/unit/authz/routeGuard.test.ts` faylında `isLocalOnlyPath()` funksiyasının yeni prefiks üçün `true` qaytardığını təsdiqləyən test əlavə edin
+3. **Bu addımı heç vaxt buraxmayın** — `CLAUDE.md` faylındakı Hard Rule #15-ə baxın
+4. Qərar verin: bu marşrut həmçinin `LOCAL_ONLY_MANAGE_SCOPE_BYPASS_PREFIXES`-ə daxil olmalıdırmı?
+   Standart cavab **xeyr**-dir. Yalnız marşrutu manage-scope sahibinə təqdim etmək təhlükəsiz olduqda (yəni ixtiyari istifadəçi tərəfindən idarə olunan kodu işə salmadıqda) bunu aktivləşdirin.
 
-## manage-scope ilə keçilməsi mümkün olan yolun əlavə edilməsi
+## manage-scope bypass tətbiq edilə bilən yolun əlavə edilməsi
 
-1. Marşrutun istifadəçi tərəfindən təqdim edilən kodu və ya əmrləri icra etmədiyini təsdiqləyin. Əgər
-   icra edirsə, dayanın — bu istisna bunun üçün uyğun vasitə deyil.
-2. Prefiksi `src/server/authz/routeGuard.ts` faylındakı
-   `LOCAL_ONLY_MANAGE_SCOPE_BYPASS_PREFIXES` siyahısına əlavə edin
-3. `tests/unit/authz/management-policy.test.ts` faylında bütün dörd
-   sorğu forması üçün əhatə əlavə edin: Bearer yoxdur (403), manage Bearer (icazə ver), manage olmayan Bearer
-   (403) və manage Bearer olsa belə `/api/cli-tools/runtime/*` yolunun
-   strict-loopback olaraq qalmasını yoxlayan hər prefiks üzrə reqressiya testi.
+1. Marşrutun istifadəçi tərəfindən təqdim edilmiş kodu və ya əmrləri icra etmədiyini təsdiqləyin. Edirsə, dayanın — bu istisna mexanizmi düzgün alət deyil.
+2. Prefiksi `src/server/authz/routeGuard.ts` faylındakı `LOCAL_ONLY_MANAGE_SCOPE_BYPASS_PREFIXES`-ə əlavə edin
+3. `tests/unit/authz/management-policy.test.ts` faylında dörd sorğu formasının hamısı üçün yoxlama əlavə edin: Bearer yoxdur (403), manage Bearer (icazə verilir), manage olmayan Bearer (403) və `/api/cli-tools/runtime/*` yolunun manage Bearer ilə belə sərt loopback rejimində qalmasını yoxlayan hər-prefiks reqressiya testi.
 
 ## Fayllar
 
-| Fayl                                         | Məqsəd                                 |
-| -------------------------------------------- | -------------------------------------- |
-| `src/server/authz/routeGuard.ts`             | Sabitlər və köməkçi funksiyalar        |
-| `src/server/authz/policies/management.ts`    | Qiymətləndirmə məntiqi                 |
-| `tests/unit/authz/routeGuard.test.ts`        | Səviyyə köməkçiləri üçün vahid testlər |
-| `tests/unit/authz/management-policy.test.ts` | evaluate() üçün vahid testlər          |
+| Fayl                                         | Təyinat                                 |
+| -------------------------------------------- | --------------------------------------- |
+| `src/server/authz/routeGuard.ts`             | Konfiqurasiyalar və köməkçi funksiyalar |
+| `src/server/authz/policies/management.ts`    | Qiymətləndirmə məntiqi                  |
+| `tests/unit/authz/routeGuard.test.ts`        | Tier köməkçiləri üçün unit testlər      |
+| `tests/unit/authz/management-policy.test.ts` | evaluate() üçün unit testlər            |
 
-## OpenAPI-də Təhlükəsizlik Səviyyələrinin Sənədləşdirilməsi
+## OpenAPI-də təhlükəsizlik səviyyələrinin sənədləşdirilməsi
 
-`docs/openapi.yaml` faylına yeni marşrut əlavə edərkən, marşrut `routeGuard.ts`
-tərəfindən təsnif edilirsə, uyğun təchizatçı genişləndirməsini tətbiq edin:
+`docs/openapi.yaml` faylına yeni marşrut əlavə edərkən, marşrut `routeGuard.ts` tərəfindən təsnifləndirilirsə, müvafiq vendor genişlənməsini tətbiq edin:
 
-| routeGuard.ts təsnifatı                       | YAML annotasiyası          | Tətbiq edilən qayda                                            |
-| --------------------------------------------- | -------------------------- | -------------------------------------------------------------- |
-| `LOCAL_ONLY_API_PREFIXES`                     | `x-loopback-only: true`    | non-loopback girişləri qeyd-şərtsiz bloklanır                  |
-| `ALWAYS_PROTECTED_API_PATHS`                  | `x-always-protected: true` | `requireLogin=false` olsa belə autentifikasiya tələb olunur    |
-| Daxili admin/debug marşrutu                   | `x-internal: true`         | Standart olaraq /dashboard/api-endpoints bölməsində gizlədilir |
-| Heç biri (ictimai / standart autentifikasiya) | (annotasiya tələb olunmur) | Standart `requireLogin` ilə idarə olunan giriş                 |
+| routeGuard.ts təsnifatı            | YAML annotasiyası          | Tətbiqetmə                                                     |
+| ---------------------------------- | -------------------------- | -------------------------------------------------------------- |
+| `LOCAL_ONLY_API_PREFIXES`          | `x-loopback-only: true`    | Loopback olmayan mənbələrdən qeyd-şərtsiz bloklanır            |
+| `ALWAYS_PROTECTED_API_PATHS`       | `x-always-protected: true` | `requireLogin=false` olduqda belə autentifikasiya tələb olunur |
+| Daxili admin/debug marşrutu        | `x-internal: true`         | Defolt olaraq /dashboard/api-endpoints-dən gizlədilir          |
+| Heç biri (ictimai / standart auth) | (annotasiya tələb olunmur) | `requireLogin` tərəfindən idarə olunan standart giriş          |
 
 ### Yoxlama
 
 İki skript YAML annotasiyaları ilə `routeGuard.ts` arasındakı uyğunluğu təmin edir:
 
-- `scripts/check/check-openapi-coverage.mjs` — əhatə < 99% olarsa uğursuz olur
+- `scripts/check/check-openapi-coverage.mjs` — əhatə < 99% olduqda uğursuz olur
 - `scripts/check/check-openapi-security-tiers.mjs` — `x-loopback-only` və ya
-  `x-always-protected` annotasiyaları kompilyasiya vaxtı sabitlərindən fərqlənərsə uğursuz olur
+  `x-always-protected` annotasiyaları kompilyasiya zamanı müəyyən edilən sabitlərdən fərqləndikdə uğursuz olur
 
-Hər iki skript pre-commit hook-da və CI daxilində işləyir.
+Hər iki skript pre-commit hook-da və CI-də işləyir.
 
-### Yanlış Müsbət Nəticə Qaydası
+### Yanlış pozitiv qaydası
 
-`routeGuard.ts` sabitində OLMAYAN marşruta `x-always-protected` və ya `x-loopback-only`
-annotasiyası əlavə edilərsə, əhatə skripti uğursuz olur. Düzəliş həmişə YAML-ı
-`routeGuard.ts` faylının faktiki olaraq tətbiq etdiyi qaydalara uyğunlaşdırmaqdır — tətbiqetmə
-məntiqini də həyata keçirmədən marşrutları `routeGuard.ts` faylına əlavə etmək deyil.
+Əgər `x-always-protected` və ya `x-loopback-only` annotasiyası `routeGuard.ts` sabitində OLMAYAN
+bir marşruta tətbiq edilərsə, əhatə skripti uğursuz olur. Düzəliş həmişə YAML-ı `routeGuard.ts`-nin
+faktiki tətbiq etdiyi qaydalara uyğunlaşdırmaqdır — `routeGuard.ts`-ə marşrutları əlavə etmək deyil;
+üstəlik, tətbiqetmə məntiqini də həyata keçirmədən bunu etmək olmaz.
 
 ---
 
-## Həmçinin baxın
+## Həmçinin bax
 
-- `docs/security/CLI_TOKEN.md` — CLI maşın ID-si tokeni
+- `docs/security/CLI_TOKEN.md` — CLI maşın identifikatoru tokeni
 - `docs/architecture/AUTHZ_GUIDE.md` — tam avtorizasiya konveyeri
-- `docs/frameworks/MCP-SERVER.md` — MCP serverinin nəqliyyatları və əhatə dairələri
+- `docs/frameworks/MCP-SERVER.md` — MCP serveri nəqletmələri və əhatə dairələri

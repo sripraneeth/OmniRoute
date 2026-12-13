@@ -4,577 +4,630 @@
 
 ---
 
-> **Àpèjúwe onílà kan fún gbogbo àkójọpọ̀ fáìlì àti fáìlì gbòǹgbò.**
-> Ìgbà ìmúdójúìwọ̀n tó kẹ́yìn: 2026-06-28 — OmniRoute v3.8.40
+> **Kini o ngbe nibo: gbogbo itopase itọsọna ipele-oke ati faili gbongbo, pẹlu idi laini kan.**
 >
-> Lo àwòrán atọ́ka yìí láti yí ká inú ibi ìpamọ́ kóòdù náà ní kíákíá. Fún àlàyé jíjinlẹ̀, tẹ̀lé àwọn ìjápọ̀ sí àwọn ìwé àkọsílẹ̀ tí a yà sọ́tọ̀.
+> Lo maapu yii lati wa ọna rẹ ni ayika codebase, lẹhinna tẹle awọn ọna asopọ si awọn iwe aṣẹ iyasọtọ. Awọn kika faili wa lati `git ls-files` ati yipada pẹlu fere gbogbo itusilẹ. Toju wọn bi awọn aṣẹ ti titobi.
 
-## Igi ìpele òkè
+## Oke-ipele igi
 
 ```
 OmniRoute/
-├── src/                  # Ìṣàfilọ́lẹ̀ Next.js 16 (UI + àwọn ipa-ọ̀nà API + àwọn ilé-ìkàwé + àgbègbè iṣẹ́ + server)
-├── open-sse/             # Àyè iṣẹ́ ẹ́ńjìnnì ṣiṣàn (àwọn olùṣàkóso, àwọn olùṣiṣẹ́, olùtumọ̀, server MCP)
-├── electron/             # Ìkarahun kọ̀ǹpútà alágbèéká (Electron 41 + electron-builder 26.10)
-├── bin/                  # Ojú-ọ̀nà ìwọlé CLI àti àwọn olùṣàkóso àṣẹ
-├── scripts/              # Àwọn skripti ìkọ́lé, àyẹ̀wò, ìmúdọ́gba, àti iṣẹ́ ẹ̀ẹ̀kan
-├── docs/                 # Ìwé àkọsílẹ̀ gbogbogbò (ibí ni o wà)
-├── tests/                # Gbogbo àkójọpọ̀ ìdánwò (ẹyọ, ìṣọ̀kan, e2e, àwọn oníbàárà ìlànà)
-├── public/               # Àwọn ohun ìní àìyípadà Next.js, àtòjọ PWA, òṣìṣẹ́ iṣẹ́, àwọn àmì
-├── config/               # Àtúnṣe àìyípadà + ipò ẹnu-ọ̀nà dídára (i18n, payloadRules, quality/)
-├── images/               # Àwọn ohun ìní àwòrán fún ọjà / README
-├── @omniroute/           # Àwọn package alábàákẹ́gbẹ́ tí a lè tẹ̀jáde (opencode-plugin, opencode-provider)
-├── skills/               # Àwọn àkójọpọ̀ ọgbọ́n CLI/agent (cli-* + omni-* + config-codex-cli)
-├── examples/             # Àwọn àpẹẹrẹ plugin + ohun ìbẹ̀rẹ̀ omniroute-cmd-hello
-├── contrib/              # Àwọn àfikún láti ọ̀dọ̀ àwùjọ (podman/)
-├── .source/              # Àtúnṣe orísun Fumadocs (source.config.mjs + server/browser/dynamic)
-├── .github/              # Àwọn ìṣàn-iṣẹ́ GitHub Actions + àwọn àdàkọ ọ̀ràn + àdàkọ PR
-├── .husky/               # Àwọn ìkàn Git (pre-commit, pre-push)
-├── .claude/              # Àwọn àṣẹ àmì-ẹ̀gbẹ́ Claude Code (tí a fi mọ́ iṣẹ́-àkànṣe)
-├── .agents/              # Àwọn ìṣàn-iṣẹ́ + ọgbọ́n Codex / aṣojú gbogbogbò (àwòṣe .claude/)
-├── .vscode/              # Àwọn ààtò àyè iṣẹ́ VS Code
-├── _ideia/               # Àwọn àkọsílẹ̀ ètò (àìfẹ̀sẹ̀múlẹ̀; a kò fi ránṣẹ́)
-├── _mono_repo/           # Àwọn iṣẹ́-àkànṣe kékeré ìtàn (cloud, site, vscode-extension)
-├── _references/          # Àwọn ẹ̀dà ìtọ́kasí kíkà-nìkan láti àwọn iṣẹ́ OSS tó ní ìbátan
-├── _tasks/               # Àwọn fáìlì títọpa iṣẹ́ fún ìtújáde kọ̀ọ̀kan (àìfẹ̀sẹ̀múlẹ̀)
-├── .build/ .worktrees/ dist/   # àyè ìgbà díẹ̀ fún ìkọ́lé agbègbè / git-worktree / àbájáde ìkọ́lé (gitignored)
-├── .issues/              # Ìpamọ́ ọ̀ràn agbègbè (gitignored)
-├── .playwright-mcp/      # Àwọn àbájáde ìdánwò Playwright MCP
-├── coverage/             # Àbájáde ìbora c8 (gitignored)
-├── logs/                 # Àwọn àkọsílẹ̀ àsìkò ṣiṣiṣẹ́ (gitignored)
-├── node_modules/         # Àwọn ohun tí iṣẹ́ náà gbára lé (gitignored)
-├── package/              # Agbègbè ìmúrasílẹ̀ npm pack (àbájáde ìkọ́lé)
-├── .next/                # Àbájáde ìkọ́lé Next.js (gitignored)
-└── (àwọn fáìlì gbòǹgbò — wo ìsàlẹ̀)
+├── src/              # Next.js 16 app: dashboard, /api and /v1 routes, server libs, domain, i18n
+├── open-sse/         # Streaming engine workspace (@omniroute/open-sse): handlers, executors, translator, services, MCP server
+├── packages/         # npm workspaces: ui-kit (vendored Keak CI UI Kit) and browser-pool
+├── @omniroute/       # Separately published npm packages (OpenCode plugins and provider)
+├── bin/              # Published `omniroute` CLI, MCP/bridge entry points, self-host ops scripts (*.sh)
+├── electron/         # Desktop app (Electron main/preload + helpers + icons)
+├── public/           # Static assets served by Next.js (provider logos, PWA icons, sw.js, openapi.yaml copy)
+├── skills/           # Agent Skills (SKILL.md) served by /api/agent-skills, MCP and A2A
+├── tests/            # All test suites: unit, integration, e2e, homolog, fixtures, snapshots
+├── scripts/          # Build, quality gates, i18n, release, ops, perf and one-off scripts (allow-listed subfolders)
+├── config/           # Versioned config: i18n, payload rules, CLI manifest, quality-gate baselines, release inventories
+├── changelog.d/      # Per-PR changelog fragments, aggregated into CHANGELOG.md at release time
+├── docs/             # Public documentation (served at /docs via Fumadocs) + translated mirrors in docs/i18n/
+├── examples/         # Example plugins and quickstart clients
+├── deploy/           # Kubernetes deployment: Helm chart + Kustomize base/overlays
+├── docker/           # Auxiliary container images (not the main image, which is the root Dockerfile)
+├── contrib/          # Community recipes: Podman quadlets, VPS compose, Windows launchers, session-sync note
+├── .github/          # GitHub Actions workflows, composite actions, issue/PR templates, CODEOWNERS, labels
+├── .husky/           # Tracked git hooks: commit-msg, pre-commit, pre-push
+├── .vale/            # Vale prose-lint vocabulary (styles/Vocab/OmniRoute/accept.txt)
+├── .vscode/          # Shared VS Code workspace settings (settings.json)
+└── (root files — see below)
+```
+
+Agbegbe, ti ipilẹṣẹ tabi awọn ipa ọna ikọkọ (gbogbo awọn ti a kọ silẹ, ko ṣe adehun, ko ṣe apejuwe siwaju):
+
+```
+node_modules/            # npm dependencies
+.build/                  # Next.js build output (default distDir .build/next, see next.config.mjs)
+dist/                    # npm staging directory assembled by scripts/build/prepublish.ts
+.source/                 # fumadocs-mdx output that feeds the /docs viewer
+.husky/_/                # Husky runtime generated on install (core.hooksPath target)
+coverage/ logs/ test-results/ playwright-report/   # coverage, runtime logs, Playwright output
+.env                     # local secrets generated from .env.example
+_*/                      # private local-only folders (anchored /_* ignore); never tracked
+.claude/ .agents/        # local AI-assistant state and skills; never tracked
 ```
 
 ---
 
-## Àwọn fáìlì gbòǹgbò
+## Awọn faili gbongbo
 
-| Fáìlì                                       | Ìdí                                                                                               |
-| ------------------------------------------- | ------------------------------------------------------------------------------------------------- |
-| **README.md**                               | Ojú-ìwé ìpolówó + ìbẹ̀rẹ̀ kíákíá + àtòjọ àwọn ẹ̀ya (tún wo `llm.txt`)                                |
-| **CHANGELOG.md**                            | Àkọsílẹ̀ àwọn ìyípadà fún ìtújáde kọ̀ọ̀kan (ọgbọ́n `/version-bump-cc` ń ṣẹ̀dá rẹ̀ láìfọwọ́ṣe)            |
-| **LICENSE**                                 | Ọ̀rọ̀ ìwé-àṣẹ MIT                                                                                   |
-| **CLAUDE.md**                               | Àwọn òfin iṣẹ́-àkànṣe fún àwọn aṣojú Claude Code (àwọn òfin líle, àṣà, àwọn ipò)                   |
-| **AGENTS.md**                               | Bákan náà bí CLAUDE.md ṣùgbọ́n fún àwọn aṣojú AI tí kì í ṣe Claude (Codex, Cursor, àti bẹ́ẹ̀ bẹ́ẹ̀ lọ) |
-| **GEMINI.md**                               | Àwọn òfin ṣókí fún àwọn aṣojú tó dá lórí Gemini (apá kan lára CLAUDE.md)                          |
-| **CONTRIBUTING.md**                         | Ìtọ́sọ́nà olùkópa: ìṣètò, conventional commits, ìdánwò, ìṣàn PR                                     |
-| **SECURITY.md**                             | Ìlànà jíjíṣẹ́ ìròyìn nípa àìlera ààbò, àwọn ẹ̀yà tí a ń ṣe àtìlẹ́yìn fún, àwòṣe ewu                  |
-| **CODE_OF_CONDUCT.md**                      | Contributor Covenant — àwọn ìfojúsọ́nà fún ìhùwàsí àwùjọ                                           |
-| **llm.txt**                                 | Ojú-ìwé ìbẹ̀rẹ̀ ọ̀rọ̀-lásán tí a mú kó dára fún àwọn crawler LLM (SEO fún àwọn olùrànlọ́wọ́ AI)         |
-| **package.json**                            | Ìwé-àfihàn npm, àwọn script, àwọn dependency, àwọn engine, ibodè coverage c8                      |
-| **package-lock.json**                       | Igi dependency tí a ti dì mọ́                                                                      |
-| **tsconfig.json**                           | Ìṣètò TypeScript gbòǹgbò                                                                          |
-| **tsconfig.typecheck-core.json**            | Ìṣètò typecheck fún kókó `src/`                                                                   |
-| **tsconfig.typecheck-noimplicit-core.json** | Typecheck tó muna (`noImplicitAny`)                                                               |
-| **tsconfig.tsbuildinfo**                    | Cache ìkọ́lé TS aláfikún (gitignored)                                                              |
-| **next.config.mjs**                         | Ìṣètò ìkọ́lé Next.js 16 (àbájáde adádúró)                                                          |
-| **next-env.d.ts**                           | Àwọn irú env tí Next.js ṣẹ̀dá láìfọwọ́ṣe                                                            |
-| **eslint.config.mjs**                       | Ìṣètò pẹlẹbẹ ESLint (àwọn òfin fún agbègbè iṣẹ́-àkànṣe kọ̀ọ̀kan)                                     |
-| **prettier.config.mjs**                     | Àwọn òfin ìṣètò-ọ̀nà Prettier                                                                      |
-| **postcss.config.mjs**                      | Ìṣètò PostCSS fún ìṣàn Tailwind/CSS                                                               |
-| **playwright.config.ts**                    | Ìṣètò ìdánwò E2E Playwright                                                                       |
-| **vitest.config.ts**                        | Ìṣètò Vitest (àkójọpọ̀ ìdánwò àìyípadà)                                                            |
-| **vitest.mcp.config.ts**                    | Ìṣètò Vitest fún olupin MCP / autoCombo / àwọn àkójọpọ̀ cache                                      |
-| **sonar-project.properties**                | Ìṣètò SonarQube/SonarCloud (dídára kóòdù)                                                         |
-| **Dockerfile**                              | Ìkọ́lé Docker alápele-púpọ̀ (builder → runner-base → runner-cli)                                    |
-| **docker-compose.yml**                      | Compose ìdàgbàsókè pẹ̀lú profaili mẹ́rin (base, cli, host, cliproxyapi) + redis sidecar             |
-| **docker-compose.prod.yml**                 | Compose iṣelọpọ (port 20130, redis, àwọn volume olórúkọ)                                          |
-| **.dockerignore**                           | Àwọn fáìlì tí a yọ kúrò nínú context Docker                                                       |
-| **fly.toml**                                | Ìṣètò ìmúṣiṣẹ́ Fly.io (agbègbè `sin`, port 20128, volume /data)                                    |
-| **.env.example**                            | Fáìlì àdàkọ env (a ń ṣe ẹ̀dà rẹ̀ sí `.env` láìfọwọ́ṣe nígbà ìfibọ̀ àkọ́kọ́)                             |
-| **.gitignore**                              | Àwọn àpẹẹrẹ tí Git yóò kọjá sílẹ̀                                                                  |
-| **.npmignore**                              | Àtòjọ ohun tí a yọ kúrò nígbà npm publish                                                         |
-| **.npmrc**                                  | Ìṣètò npm (registry, ìlànà lockfile)                                                              |
-| **.node-version**                           | Dídì ẹ̀yà Node mọ́ (àwọn irinṣẹ́ tó bá nvm mu ń lò ó)                                                |
-| **.nvmrc**                                  | Dídì ẹ̀yà Node mọ́ fún nvm                                                                          |
-| **eslint.complexity.config.mjs**            | Ìṣètò ESLint fún ratchet complexity (`scripts/check/check-complexity.mjs --config`)               |
-| **eslint.sonarjs.config.mjs**               | Ìṣètò ESLint fún àwọn òfin SonarJS (complexity ìrònú / àtúnṣe)                                    |
-| **source.config.ts**                        | Ìṣètò orísun Fumadocs `defineDocs` (ń pèsè fún `.source/`)                                        |
-| **knip.json**                               | Ìṣètò Knip — àwọn fáìlì/exports/deps tí a kò lò (ń pèsè fún ibodè dead-code)                      |
-| **stryker.conf.json**                       | Ìṣètò ìdánwò ìyípadà Stryker                                                                      |
-| **.size-limit.json**                        | Àtúnṣe ìnáwó ìwọ̀n bundle size-limit                                                               |
-| **promptfooconfig.yaml**                    | Àtúnṣe ìdánwò promptfoo                                                                           |
-| **.gitleaks.toml**                          | Àkójọpọ̀ òfin gitleaks fún ṣíṣe àyẹ̀wò àṣírí                                                        |
-| **.zizmor.yml**                             | Àtúnṣe zizmor fún ṣíṣe àyẹ̀wò ààbò GitHub-Actions                                                  |
-| **socket.yml**                              | Àtúnṣe pq ìpèsè Socket.dev                                                                        |
-| **news.json**                               | Ìṣàn ìkéde v2 tí a ṣe àdáṣe sí agbègbè; ohun ìfilọ́lẹ̀ Radar wà ní àìṣiṣẹ́ nígbà tí a pín un         |
-| **flake.nix** / **flake.lock**              | Ìtumọ̀ dev-shell Nix + lock                                                                        |
-| **.env**                                    | Àwọn àṣírí agbègbè (git kò tọpinpin rẹ̀ — a ṣẹ̀dá rẹ̀ láti `.env.example`)                           |
+Gbogbo awọn faili ti a tọpa ni gbongbo ibi ipamọ (`git ls-files | grep -v /`), ti a ṣe akojọpọ nipasẹ iṣẹ.
 
-> **A gbé e kúrò ní root nínú v3.8.26 (láti dín rúdurùdu kù):**
->
-> - **→ `config/quality/`:** `quality-baseline.json`, `complexity-baseline.json`, `duplication-baseline.json`, `file-size-baseline.json`, `test-discovery-baseline.json`, `dependency-allowlist.json`, `.license-allowlist.json`, àti `quality-metrics.json` tí a ṣẹ̀dá (git kò tọpinpin rẹ̀). Wo [`## config/`](#config--static-configs--quality-gate-state).
+### Iwe ise agbese
+
+| Faili                    | Idi                                                                           |
+| ------------------------ | ----------------------------------------------------------------------------- |
+| `README.md`              | Oju-iwe ibalẹ: Akopọ ẹya, ibẹrẹ iyara, awọn ọna fifi sori ẹrọ                 |
+| `CHANGELOG.md`           | Iyipada iwe-itusilẹ kọọkan (awọn ajẹkù lati `changelog.d/` ti ṣe pọ sinu ibi) |
+| `ROADMAP.md`             | Gbangba opopona                                                               |
+| `LICENSE`                | MIT -ašẹ                                                                      |
+| `THIRD_PARTY_NOTICES.md` | Awọn akiyesi fun koodu ẹni-kẹta ti o ṣajọpọ (fun apẹẹrẹ awọn abuda wreq-js)   |
+| `CONTRIBUTING.md`        | Itọsọna olùkópa: iṣeto, awọn adehun aṣa, matrix idanwo, ṣiṣan PR              |
+| `SECURITY.md`            | Ilana ijabọ ipalara                                                           |
+| `CODE_OF_CONDUCT.md`     | Awọn ireti ihuwasi agbegbe                                                    |
+| `llm.txt`                | Akopọ ise agbese ọrọ pẹtẹlẹ fun LLM crawlers ati awọn oluranlọwọ              |
+
+### AI-iranlọwọ awọn ilana
+
+| Faili       | Idi                                                                                           |
+| ----------- | --------------------------------------------------------------------------------------------- |
+| `AGENTS.md` | Orisun otitọ nikan fun gbogbo oluranlọwọ AI : awọn apejọ, awọn ẹnubode didara, Awọn ofin Lile |
+| `CLAUDE.md` | Claude Code – deltas kan pato; agbewọle `AGENTS.md`                                           |
+| `GEMINI.md` | Gemini-pato deltas; ojuami pada si `AGENTS.md`                                                |
+
+Awọn itọsọna itẹle tun wa lẹgbẹẹ koodu ti wọn ṣapejuwe: `open-sse/services/AGENTS.md` ati `src/lib/db/AGENTS.md`.
+
+### Iṣakojọpọ farahan ati Node toolchain
+
+| Faili                      | Idi                                                                                        |
+| -------------------------- | ------------------------------------------------------------------------------------------ |
+| `package.json`             | npm farahan: awọn iwe afọwọkọ, awọn igbẹkẹle, `engines`, `workspaces`, `files` ti a tẹjade |
+| `package-lock.json`        | Igi igbẹkẹle titiipa                                                                       |
+| `pnpm-workspace.yaml`      | pnpm ààyè iṣẹ́ (`packages/*`, `open-sse`) àti àtòjọ ọ̀nà ìkọ́ oníbílẹ̀                         |
+| `.npmrc` / `.npmignore`    | npm atunto ati ki o gbejade awọn imukuro                                                   |
+| `.node-version` / `.nvmrc` | Awọn pinni ẹya Node fun awọn alakoso ẹya                                                   |
+| `flake.nix` / `flake.lock` | Nix dev ikarahun ati titiipa rẹ                                                            |
+| `Makefile`                 | awọn ọna abuja `make` ti o ṣe aṣoju si awọn iwe afọwọkọ npm                                |
+
+### TypeScript, Next.js ati awọn docs kọ
+
+| Faili                                     | Idi                                                                           |
+| ----------------------------------------- | ----------------------------------------------------------------------------- |
+| `tsconfig.json`                           | Tunto TypeScript ipilẹ ati awọn inagijẹ ọna (`@/*`, `@omniroute/open-sse`)    |
+| `tsconfig.typecheck-core.json`            | `npm run typecheck:core` bibẹ                                                 |
+| `tsconfig.typecheck-noimplicit-core.json` | `npm run typecheck:noimplicit:core` (muna `noImplicitAny`) bibẹ               |
+| `tsconfig.typecheck-api.json`             | Bibẹ pẹlẹbẹ titẹ titẹ ọna-ọna API (`scripts/check/check-api-typecheck.mjs`)   |
+| `tsconfig.typecheck-dashboard.json`       | Bibẹ pẹtẹẹsì Dasibodu (`npm run check:dashboard-typecheck`)                   |
+| `tsconfig.build.json`                     | Ayẹwo iṣelọpọ (`npm run typecheck:build`, `check:build-typecheck`)            |
+| `tsconfig.mitm.json`                      | MITM kọ konfigi lo nipa `scripts/build/buildMitm.mjs`                         |
+| `next.config.mjs`                         | atunto Next.js 16 (igbejade adashe, awọn aliases-profaili)                    |
+| `source.config.ts`                        | Fumadocs `defineDocs` atunto: eyiti awọn apakan `docs/` ṣe akopọ sinu `/docs` |
+| `postcss.config.mjs`                      | PostCSS / Tailwind opo gigun ti epo                                           |
+
+### Lint ati kika
+
+| Faili                                     | Idi                                                                                                  |
+| ----------------------------------------- | ---------------------------------------------------------------------------------------------------- |
+| `eslint.config.mjs`                       | Eto alapin ESLint akọkọ (`npm run lint`, pẹlu `config/quality/eslint-suppressions.json`)             |
+| `eslint.complexity-ratchets.config.mjs`   | Iṣeto imurasilẹ ti a lo nipasẹ idiju ati awọn ratchets-iṣojuuwọn ninu ESLint kọja ọkan               |
+| `eslint.complexity.config.mjs`            | Iṣeto ni imurasilẹ pẹlu `complexity` + `max-lines-per-function` mojuto nikan (lo nipasẹ awọn idanwo) |
+| `prettier.config.mjs` / `.prettierignore` | Prettier ofin ati awọn imukuro                                                                       |
+| `.editorconfig`                           | Awọn aṣiṣe olootu (iṣafihan aaye 2)                                                                  |
+| `.markdownlint.json`                      | Isamisi imọran (`npm run lint:md`)                                                                   |
+| `.vale.ini`                               | Advisory prose lint (`npm run lint:prose`), fokabulari ni `.vale/`                                   |
+
+### Idanwo, igbelewọn ati agbegbe
+
+| Faili                         | Idi                                                                                              |
+| ----------------------------- | ------------------------------------------------------------------------------------------------ |
+| `vitest.config.ts`            | jsdom Vitest suite: `npm run test:vitest:ui` (dasibodu `.tsx`, ìkọ, memory/skills igbeyewo)      |
+| `vitest.mcp.config.ts`        | Node Vitest suite: `npm run test:vitest` (MCP, autoCombo, konbo, API `.spec.ts`)                 |
+| `vitest.quarantine.config.ts` | Ṣiṣe awọn faili ti a ya sọtọ ti a ṣe akojọ si ni `config/quality/vitest-exclusions.json`         |
+| `vitest.e2e-live.config.ts`   | Vitest suites olupin laaye (`tests/e2e/ecosystem.test.ts`, `tests/e2e/protocol-clients.test.ts`) |
+| `playwright.config.ts`        | Playwright E2E (`tests/e2e/**/*.spec.ts`, `npm run test:e2e`)                                    |
+| `stryker.conf.mjs`            | Idanwo iyipada Stryker (`npm run test:mutation`; ṣe iṣiro `tap.testFiles` lati `mutate`)         |
+| `stryker.disablebail.mjs`     | Stryker iyatọ laisi beeli, fun idanwo-apọju wiwọn                                                |
+| `promptfooconfig.yaml`        | Quickfoo LLM-aabo suite                                                                          |
+| `codecov.yml`                 | Codecov alemo-idaabobo eto                                                                       |
+
+### Docker ati imuṣiṣẹ
+
+| Faili                             | Idi                                                                                  |
+| --------------------------------- | ------------------------------------------------------------------------------------ |
+| `Dockerfile`                      | Aworan ipele-pupọ (`builder` → `runner-base` → `runner-web` / `runner-cli*`)         |
+| `Dockerfile.bun`                  | Aworan yiyan lori akoko asiko Bun (ti a ṣe nipasẹ `docker-publish.yml`)              |
+| `docker-compose.yml`              | Ipilẹṣẹ aiyipada pẹlu awọn profaili (ipilẹ, wẹẹbu, cli, ogun, iranti, cliproxyapi,…) |
+| `docker-compose.prod.yml`         | Apẹẹrẹ igbejade ti o yatọ ni ibudo 20130                                             |
+| `docker-compose.selfhost.yml`     | Olutọju ara ẹni loopback pipaṣẹ kan (awọn orisii pẹlu `.env.selfhost.example`)       |
+| `docker-compose.ollama-local.yml` | Docker OmniRoute sọrọ si agbalejo-abinibi Ollama                                     |
+| `.dockerignore`                   | awọn iyọkuro ọrọ-ọrọ Docker                                                          |
+| `fly.toml`                        | Iṣeto ohun elo Fly.io (ibudo 20128, iwọn didun `/data` )                             |
+
+### Aabo, pq ipese ati awọn bot ibi ipamọ
+
+| Faili                                        | Idi                                                                                 |
+| -------------------------------------------- | ----------------------------------------------------------------------------------- |
+| `.gitleaks.toml`                             | gitleaks ìkọkọ-wíwo ofin ati allowlists                                             |
+| `.trivyignore`                               | Awọn idinku eewu ti o gba fun ọlọjẹ aworan eiyan                                    |
+| `.zizmor.yml`                                | zizmor GitHub Awọn iṣẹ aabo-ayẹwo atunto                                            |
+| `socket.yml`                                 | Socket.dev app atunto (ona kọju; kii ṣe ẹnu-ọna CI )                                |
+| `sonar-project.properties`                   | SonarQube/SonarCloud agbese konfigi                                                 |
+| `knip.json`                                  | Knip atunto files/exports/deps ti ko lo (awọn kikọ sii `npm run check:dead-code`)   |
+| `.size-limit.json`                           | Awọn isuna-iwọn lapapo                                                              |
+| `.mergify.yml`                               | Ṣe atunto idapọ-ti isinyi                                                           |
+| `.coderabbit.yaml`                           | CodeRabbit atunwo atunto                                                            |
+| `.cbmignore`                                 | Foju atokọ fun atọka koodu codebase-memory-mcp                                      |
+| `.gitignore` / `.gitattributes` / `.mailmap` | Foju awọn ofin, awọn ipari ila LF fun awọn iwe afọwọkọ, awọn idamọ onkọwe alamọdaju |
+
+### Awọn awoṣe ayika, ipinle ati awọn kikọ sii
+
+| Faili                       | Idi                                                                            |
+| --------------------------- | ------------------------------------------------------------------------------ |
+| `.env.example`              | Awoṣe daakọ si `.env` lori fifi sori ẹrọ akọkọ; itọkasi akojọ ti awọn env vars |
+| `.env.selfhost.example`     | Awoṣe fun `docker-compose.selfhost.yml`                                        |
+| `.env.homolog.example`      | Àdàkọ fún olùsáré isokan (`npm run homolog`)                                   |
+| `.env.devin-bridge.example` | Apẹẹrẹ faili env fun iṣeto afara Devin                                         |
+| `.i18n-state.json`          | Ipinlẹ itumọ afikun (awọn hashes orisun fun doc ati agbegbe)                   |
+| `news.json`                 | Ifunni ikede ti agbegbe (schema v2) ti a ka nipasẹ dasibodu                    |
 
 ---
 
-## `src/` — Ohun èlò Next.js
+## `src/` — Next.js ohun elo
+
+Nipa 4,550 tọpa awọn faili. Ona inagijẹ `@/*` → `src/*`.
 
 ```
 src/
-├── app/                 # App Router (àwọn ojú-ìwé + àwọn ipa-ọ̀nà API + àwọn ojú-ìwé ipò + ojú-ìwé ìbẹ̀rẹ̀)
-├── lib/                 # Àwọn ibi-ìkówèésí pàtàkì / àwọn módùùlù àgbègbè iṣẹ́ (àwọn àkójọpọ̀-ọ̀nà abẹ́ 80 + nǹkan bí fáìlì ipele-òkè 70)
-├── domain/              # Lọ́gíìkì àgbègbè iṣẹ́ mímọ́ (ẹ́ńjìnnì ìlànà, fallback, iye owó, lockout, comboResolver, assessment)
-├── server/              # Àwọn módùùlù fún server nìkan (authz pipeline, cors, auth middleware) — kò ṣeé import láti client
-├── shared/              # Ohun tí server àti client ń pín níbi tí ó bá láàbò (àwọn constant, types, validation, contracts, utils)
-├── i18n/                # Àtòpọ̀ next-intl + JSON ìfiránṣẹ́ fún locale kọ̀ọ̀kan (àwọn locale 67)
-├── middleware/          # Next.js middleware (ìmúdára request, ìṣàwárí locale)
-├── mitm/                # Ohun ìpìlẹ̀ proxy MITM: ṣíṣẹ̀dá/fífì cert sílẹ̀, handlers, targets, inspector, masks, passthrough
-│   ├── handlers/        # Àwọn class handler aṣojú IDE 9 tí ń fa MitmHandlerBase gùn sí i (antigravity, kiro, copilot, codex, cursor, zed, claudeCode, openCode, trae)
-│   └── inspector/       # Ìpele gbígba traffic: buffer (ring inú memory), sseMerger, conversationNormalizer, kindDetector, contextKey, httpProxyServer, systemProxyConfig
-├── models/              # Àsopọ̀ adapter model (shim àtijọ́)
-├── scripts/             # Àwọn script ìtọju inú igi (fún àpẹẹrẹ, backfillAggregation)
-├── sse/                 # Àwọn handler/iṣẹ́ SSE àtijọ́ (chat.ts, chatHelpers.ts, services/auth.ts)
-├── store/               # Ibi ìpamọ́ inú memory àtijọ́ (tí a ń mú kúrò díẹ̀díẹ̀ fún src/lib/db)
-├── types/               # Àwọn fáìlì type TS tí a pín
-├── instrumentation.ts   # Hook telemetry Next.js (browser + edge)
-├── instrumentation-node.ts  # Instrumentation fún Node nìkan
-└── proxy.ts             # Shim ìwọlé HTTP-proxy
+├── app/                  # App Router: pages, layouts and route handlers (file-convention loaded)
+│   ├── (dashboard)/      # Route group for the dashboard: dashboard/<section>/ pages + home widgets
+│   ├── api/              # HTTP routes: v1/ (OpenAI-compatible), v1beta/ (Gemini-style), management routes
+│   ├── docs/             # Embedded docs viewer (lib/openapi.generated.ts is generated)
+│   ├── a2a/ .well-known/ # A2A JSON-RPC entry point and Agent Card discovery
+│   ├── healthz/ livez/ readyz/ status/   # Health probes and status page
+│   ├── landing/ login/ auth/ authorize/ callback/ connect/   # Public, auth and OAuth pages
+│   ├── miniapp/          # Telegram Mini App page
+│   └── 400/ … 503/       # Static HTTP error pages
+├── lib/                  # Server-side libraries and domain modules (largest folder)
+├── shared/               # Code shared by server and client: components, constants, validation, utils
+├── sse/                  # Next.js side of the SSE pipeline: handlers/ (chat*), services/ (auth, leases, quotas)
+├── mitm/                 # MITM / TPROXY capture: cert/, dns/, handlers/, targets/, inspector/, tproxy/ (C addon)
+├── server/               # Server-only: authz/ (route guard pipeline), auth/, cors/, origin/, ws/
+├── domain/               # Policy engine, fallback, cost rules, lockout, quota cache, assessment/
+├── i18n/                 # next-intl: messages/ (67 locales), global-error-messages/ (generated), routeNamespaces.generated.json
+├── store/                # Zustand client stores (theme, notifications, …)
+├── hooks/                # Client hooks (live dashboard, compression preview, breaker health)
+├── types/                # Ambient and shared type declarations
+├── models/               # Compatibility barrel re-exporting db functions
+├── middleware/           # promptInjectionGuard.ts (facade over the guardrail system)
+├── scripts/              # backfillAggregation.ts (`npm run backfill-aggregation`)
+├── proxy.ts              # Next.js 16 proxy: headless gate + authz pipeline for dashboard, /api and /v1-style paths
+├── instrumentation.ts    # Next.js instrumentation hook (delegates Node-only work)
+└── instrumentation-node.ts   # Node-only startup work
 ```
 
-### `src/app/` — App Router (Next.js 16)
+### `src/app/` — App olulana
 
-| Path                                                                         | Ète                                                                                                                                                                                                                                                                                                                    |
-| ---------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `app/api/v1/`                                                                | API OpenAI-compat gbogbogbò (~25 ipa-ọna abẹ́: ìjíròrò, àwọn ìparí, àwọn embedding, àwọn fáìlì, àwọn batch, ohun, àwọn àwòrán, àwọn fídíò, orin, àtúntò-ìpele, àyẹ̀wò àkóónú, ìṣàwárí, ws, àwọn aṣojú, àwọn àkọọ́lẹ̀, àwọn olùpèsè, abbl.)                                                                                 |
-| `app/api/v1beta/`                                                            | Àwọn endpoint API tó dà bí Gemini                                                                                                                                                                                                                                                                                      |
-| `app/api/playground/`                                                        | Àwọn ipa-ọna Playground Studio: `improve-prompt/` (POST — olùtún ìtọ́ni LLM kọ), `presets/` (GET àkójọ / POST ṣẹ̀dá), `presets/[id]/` (GET / PUT / DELETE) — wo `docs/frameworks/PLAYGROUND_STUDIO.md`                                                                                                                   |
-| `app/api/` (tí kì í ṣe v1)                                                   | Àwọn ipa-ọna ìṣàkóso/alábòójútó (~60 àpò-ọ̀nà: àwọn olùpèsè, àwọn àkójọpọ̀, àwọn ààtò, mcp, a2a, àwọn àyẹ̀wò, ìrántí, àwọn ọgbọ́n, àwọn webhook, ìbámu-òfin, ìfaradà, àbójútó, àwọn tunnel, àwọn irinṣẹ́ cli, abbl.)                                                                                                        |
-| `app/api/tools/agent-bridge/`                                                | AgentBridge REST API — ipa-ọna 12 (ìṣàkóso server, ipò aṣojú/DNS/ìbámu, ìforíkọjá, cert, upstream-CA). LOCAL_ONLY + SPAWN_CAPABLE. Wo `docs/frameworks/AGENTBRIDGE.md §7`.                                                                                                                                             |
-| `app/api/tools/traffic-inspector/`                                           | Traffic Inspector REST + WS API — ipa-ọna 16+ (àwọn ìbéèrè, àwọn session, àwọn host, àwọn capture-mode, gbígbé jáde, ws). LOCAL_ONLY + SPAWN_CAPABLE. Wo `docs/frameworks/TRAFFIC_INSPECTOR.md §8`.                                                                                                                    |
-| `app/a2a/`                                                                   | Aaye ìwọlé A2A JSON-RPC 2.0 (`POST /a2a`)                                                                                                                                                                                                                                                                              |
-| `app/.well-known/agent.json/`                                                | Káàdì Aṣojú A2A (ìṣàwárí)                                                                                                                                                                                                                                                                                              |
-| `app/(dashboard)/dashboard/`                                                 | Àwọn ojú-ìwé UI dashboard (ẹ̀ka 50+, fáìlì page.tsx ~118: àwọn olùpèsè, àwọn àkójọpọ̀, àwọn ààtò, ìrántí, àwọn ọgbọ́n, àwọn webhook, àwọn àyẹ̀wò, àyẹ̀wò-ìṣe, batch, cache, àwọn ìnáwó, ìlera, ètò, ìgbòkègbodò, abbl.)                                                                                                     |
-| `app/(dashboard)/dashboard/search-tools/`                                    | UI Search Tools Studio (taabu 3: Ìṣàwárí/Ìkórè/Ìfiwéra + SearchConceptCard + ProviderCatalog) — wo `docs/frameworks/SEARCH_TOOLS_STUDIO.md`                                                                                                                                                                            |
-| `app/(dashboard)/dashboard/memory/`                                          | Memory Studio (ètò 21): `page.tsx` (ìkarahun taabu 3), `components/` (MemoryConceptCard, MemoryEngineStatus, EmbeddingSourceSelector, EditMemoryModal, RetrievePreview, QdrantConfigCard, RerankConfigCard), `components/tabs/` (MemoriesTab, PlaygroundTab, EngineTab), `hooks/` (useEngineStatus, useMemorySettings) |
-| `app/(dashboard)/dashboard/tools/agent-bridge/`                              | Ojú-ìwé dashboard AgentBridge — káàdì server, káàdì aṣojú 9, olùrànlọ́wọ́ ìṣètò, ìbámu model, àkójọ ìforíkọjá. i18n PT-BR + EN. Wo `docs/frameworks/AGENTBRIDGE.md`.                                                                                                                                                     |
-| `app/(dashboard)/dashboard/tools/traffic-inspector/`                         | Ojú-ìwé dashboard Traffic Inspector — ìpín DevTools, taabu àlàyé 7, àyípadà ipo ìgbasilẹ 4, olùgbasilẹ session, fífi àwọ̀ sí àyíká-ọ̀rọ̀. i18n PT-BR + EN. Wo `docs/frameworks/TRAFFIC_INSPECTOR.md`.                                                                                                                     |
-| `app/(dashboard)/dashboard/activity/`                                        | Ojú-ìwé àkójọ ìṣe (Ẹgbẹ́ B): `page.tsx` (apèsè) + `ActivityFeedClient.tsx` + `components/{ActivityFeed,ActivityItem,DayHeader,EventTypeFilter}.tsx` — wo `docs/architecture/MONITORING_SECTIONS.md`                                                                                                                     |
-| `app/(dashboard)/dashboard/costs/quota-share/`                               | Ojú-ìwé Pípín Ìwọ̀n-ìlò (Ẹgbẹ́ B): `QuotaSharePageClient.tsx` + `components/{PoolCard,DimensionBar,AllocationTable,BurnRateChart,QuotaConceptCard,CreatePoolModal,EditAllocationsModal}.tsx` + `hooks/{usePools,usePoolUsage,useLocalStoragePoolMigration}.ts`                                                           |
-| `app/(dashboard)/dashboard/costs/quota-share/plans/`                         | Ojú-ìwé ìṣètò ètò olupèsè (Ẹgbẹ́ B): `page.tsx` + `ProviderPlanConfigClient.tsx` — àtúnkọ àwọn ìwọ̀n ìpín fún àsopọ̀ kọ̀ọ̀kan                                                                                                                                                                                               |
-| `app/docs/`                                                                  | Olùwo àkọsílẹ̀ tí a fi sínú ètò (ń ṣe àfihàn `docs/*.md`)                                                                                                                                                                                                                                                               |
-| `app/landing/`                                                               | Ojú-ìwé ìbẹ̀rẹ̀ fún ìpolówó                                                                                                                                                                                                                                                                                              |
-| `app/login/`, `forgot-password/`, `forbidden/`                               | Àwọn ojú-ìwé tó jọmọ ìfàṣẹsí                                                                                                                                                                                                                                                                                           |
-| `app/{400,401,403,408,429,500,502,503}/`                                     | Àwọn ojú-ìwé àṣìṣe HTTP                                                                                                                                                                                                                                                                                                |
-| `app/maintenance/`, `offline/`, `status/`, `privacy/`, `terms/`, `callback/` | Àwọn ojú-ìwé àìyípadà/ipò                                                                                                                                                                                                                                                                                              |
-| `app/layout.tsx`, `page.tsx`, `manifest.ts`, `globals.css`                   | Ìṣètò gbòǹgbò, ojúlé, àkójọ PWA, CSS àgbáyé                                                                                                                                                                                                                                                                            |
-| `app/error.tsx`, `global-error.tsx`, `not-found.tsx`, `loading.tsx`          | Àwọn ààlà àṣìṣe                                                                                                                                                                                                                                                                                                        |
+| Ona                                                                 | Idi                                                                                                                                                                                                            |
+| ------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `app/api/v1/`                                                       | OpenAI-ibaramu API ti gbogbo eniyan: iwiregbe, awọn ipari, awọn idahun, awọn ifiranṣẹ, awọn ifibọ, awọn aworan, ohun, awọn fidio, orin, ipo, awọn iwọntunwọnsi, wiwa, awọn faili, awọn ipele, ws, awọn awoṣe,… |
+| `app/api/v1beta/`                                                   | Gemini-ara endpoints                                                                                                                                                                                           |
+| `app/api/` (awọn folda miiran)                                      | Awọn ipa ọna iṣakoso ati abojuto: awọn olupese, awọn akojọpọ, awọn eto, awọn bọtini, lilo, awọn akọọlẹ, mcp, a2a, acp, iranti, awọn ọgbọn, evals, webhooks, awọn tunnels, awọn afikun, radar, awọn irinṣẹ,…    |
+| `app/api/tools/agent-bridge/`                                       | AgentBridge REST API — wo [AGENTBRIDGE.md](../frameworks/AGENTBRIDGE.md)                                                                                                                                       |
+| `app/api/tools/traffic-inspector/`                                  | Oluyewo ijabọ REST API — wo [TRAFFIC_INSPECTOR.md](../frameworks/TRAFFIC_INSPECTOR.md)                                                                                                                         |
+| `app/(dashboard)/dashboard/`                                        | Fọọmu kan fun apakan dasibodu (awọn olupese, awọn akojọpọ, awọn akọọlẹ, lilo, awọn idiyele, kaṣe, funmorawon, iranti, ibi-iṣere, awọn irinṣẹ wiwa, awọn eto, awọn irinṣẹ,…)                                    |
+| `app/(dashboard)/home/`                                             | Iboju ile ati awọn ẹrọ ailorukọ rẹ                                                                                                                                                                             |
+| `app/docs/`                                                         | Oluwo Docs ti n ṣe awọn apakan Fumadocs ti a ṣe akojọ si ni `source.config.ts`                                                                                                                                 |
+| `app/layout.tsx`, `page.tsx`, `manifest.ts`, `globals.css`          | Ifilelẹ gbongbo, titẹsi gbongbo (awọn àtúnjúwe), iṣafihan PWA, CSS agbaye                                                                                                                                      |
+| `app/error.tsx`, `global-error.tsx`, `not-found.tsx`, `loading.tsx` | Awọn aala aṣiṣe ati awọn ifẹhinti                                                                                                                                                                              |
 
-### `src/lib/` — Àwọn ilé-ìkàwé pàtàkì (~50 módùlù)
+awọn ọna API tẹle `Route → CORS → Zod validation → optional auth → policy → handler`; wo [ARCHITECTURE.md](ARCHITECTURE.md) ati [API_REFERENCE.md](../reference/API_REFERENCE.md).
 
-| Módùlù                                   | Ète                                                                                                                                                                                                                                                                                                               |
-| ---------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `a2a/`                                   | Olùṣàkóso iṣẹ́ ìlànà A2A, àwọn ọgbọ́n (5), ìṣànwọ́                                                                                                                                                                                                                                                                   |
-| `acp/`                                   | Ìforúkọsílẹ̀ Aṣojú CLI (àwárí CLI agbègbè — wo `docs/frameworks/AGENT_PROTOCOLS_GUIDE.md`)                                                                                                                                                                                                                         |
-| `api/`                                   | Àwọn olùrànlọ́wọ́ API tí a pín (`requireManagementAuth`, ìfọwọ́sí)                                                                                                                                                                                                                                                   |
-| `auth/`                                  | Ìjókòó, hashing ọ̀rọ̀ aṣínà, ìfọwọ́sí token                                                                                                                                                                                                                                                                          |
-| `batches/`                               | Àwọn olùmúlò OpenAI Batches API                                                                                                                                                                                                                                                                                   |
-| `catalog/`                               | Ìfọwọ́sí Zod fún àkójọ olùpèsè + ìyànjú agbára                                                                                                                                                                                                                                                                     |
-| `cloudAgent/`                            | Àwọn Aṣojú Àwọsánmà (Codex Cloud, Devin, Jules) — wo `docs/frameworks/CLOUD_AGENT.md`                                                                                                                                                                                                                             |
-| `combos/`                                | Ìyànjú combo + àwọn olùrànlọ́wọ́ àtúntò                                                                                                                                                                                                                                                                             |
-| `audit/`                                 | Àwọn olùrànlọ́wọ́ ìṣàn ìgbòkègbodò: `highLevelActions.ts` (àkójọ ìyọ̀ǹda + `isHighLevelAction()`), `activityIcons.ts` (ìṣe → àwòrán/ọ̀rọ̀-ìṣe), `timeline.ts` (groupByDay/relativeTime) — wo `docs/architecture/MONITORING_SECTIONS.md`                                                                                |
-| `compliance/`                            | Àkọsílẹ̀ àyẹ̀wò + àyẹ̀wò olùpèsè — wo `docs/security/COMPLIANCE.md`                                                                                                                                                                                                                                                  |
-| `compression/`                           | Ohun àsopọ̀ ẹ̀rọ ìfúnpọ̀ (àwọn ẹ̀rọ wà nínú `open-sse/services/compression/`)                                                                                                                                                                                                                                         |
-| `config/`                                | Àwọn olùrànlọ́wọ́ àtòpọ̀ ní àkókò ìṣiṣẹ́                                                                                                                                                                                                                                                                              |
-| `db/`                                    | Àwọn módùlù DB ẹ̀ka iṣẹ́ tó ju 120 lọ + àwọn ìṣíkiri 168 (máa gba ibí yìí kọjá ní gbogbo ìgbà fún SQLite)                                                                                                                                                                                                           |
-| `quota/`                                 | Ẹ̀rọ Pípín Ìpín: `dimensions.ts` (àwọn irú/Zod), `types.ts` (ojú-ọ̀nà QuotaStore), `sqliteQuotaStore.ts`, `redisQuotaStore.ts`, `storeFactory.ts`, `fairShare.ts`, `burnRate.ts`, `planResolver.ts`, `planRegistry.ts`, `saturationSignals.ts`, `enforce.ts`, `spendRecorder.ts` — wo `docs/routing/QUOTA_SHARE.md` |
-| `radar/`                                 | Oníbàárà àkójọ awoṣe ọ̀fẹ́ Radar: `feedSchema.ts`, `pinnedKeys.ts`, `verify.ts`, `sync.ts`, `applyFeed.ts`, `index.ts` (`getRadarCatalog()`) — wo `docs/frameworks/RADAR.md`                                                                                                                                        |
-| `display/`                               | Àwọn olùrànlọ́wọ́ fún ṣíṣe àgbékalẹ̀ UI (ìnáwó, ìdádúró, àti bẹ́ẹ̀ bẹ́ẹ̀ lọ)                                                                                                                                                                                                                                             |
-| `embeddings/`                            | Àwọn olùrànlọ́wọ́ iṣẹ́ embeddings                                                                                                                                                                                                                                                                                    |
-| `env/`                                   | Ìtúpalẹ̀ + ìfọwọ́sí àwọn àyípadà env                                                                                                                                                                                                                                                                                |
-| `evals/`                                 | Ètò eval (àwọn suite, runner, runtime) — wo `docs/frameworks/EVALS.md`                                                                                                                                                                                                                                            |
-| `guardrails/`                            | Ìbòjú PII, ìkọlù abẹrẹ prompt, afárá vision — wo `docs/security/GUARDRAILS.md`                                                                                                                                                                                                                                    |
-| `jobs/`                                  | Àwọn iṣẹ́ abẹ́lẹ̀ (bíi cron)                                                                                                                                                                                                                                                                                         |
-| `memory/`                                | Ìrántí ìjíròrò (SQLite FTS5 + sqlite-vec hybrid RRF + Qdrant ìpele 2) — wo `docs/frameworks/MEMORY.md`                                                                                                                                                                                                            |
-| `memory/embedding/`                      | Ìpele embedding olórísun-púpọ̀: `index.ts` (olùyànjú), `remote.ts`, `staticPotion.ts`, `transformersLocal.ts`, `cache.ts`, `types.ts` (ètò 21)                                                                                                                                                                     |
-| `memory/vectorStore.ts`                  | Apò sqlite-vec v0.1.9 — KNN brute-force + hybrid RRF (FTS5 + vector, k=60). Ó bẹ̀rẹ̀ nígbà tí a bá nílò rẹ̀, ó sì ń dín agbára rẹ̀ kù láìfa ìṣòro nígbà tí sqlite-vec kò bá sí. (ètò 21)                                                                                                                              |
-| `memory/reindex.ts`                      | `runReindexBatch()` — ń ṣiṣẹ́ lórí àwọn ìrántí tí ó ní `needs_reindex=1` ní abẹ́lẹ̀; `POST /api/memory/reindex` àti ọ̀nà lazy-backfill ni wọ́n ń pè é. (ètò 21)                                                                                                                                                        |
-| `monitoring/`                            | Àyẹ̀wò ìlera, ìtújáde àwọn metrics                                                                                                                                                                                                                                                                                 |
-| `oauth/`                                 | Àwọn ìṣàn OAuth/ìgbéwọlé fún àwọn module provider 22 (agy, antigravity, claude, cline, codebuddy-cn, codex, cursor, devin-desktop, ghe-copilot, github, gitlab-duo, grok-cli-oauth, grok-cli, kilocode, kimi-coding, kiro, openference, qoder, trae, xai-oauth, zed-hosted, zed)                                  |
-| `plugins/`                               | Ìforúkọsílẹ̀ plugin                                                                                                                                                                                                                                                                                                |
-| `promptCache/`                           | Àwọn ibi ìdádúró cache prompt ara Anthropic                                                                                                                                                                                                                                                                       |
-| `skills/`                                | Ètò skills (tí a ti kọ sínú rẹ̀ + marketplace + SkillsSH) — wo `docs/frameworks/SKILLS.md`                                                                                                                                                                                                                         |
-| `playground/`                            | Àwọn olùrànlọ́wọ́ pínpín fún Playground Studio: `codeExport.ts` (olùṣẹ̀dá curl/Python/TS), `promptImprover.ts` (olùkọ́ meta-prompt), `streamMetrics.ts` (TTFT/TPS mímọ́), `types.ts` (tábìlì ìdíyelé) — wo `docs/frameworks/PLAYGROUND_STUDIO.md`                                                                      |
-| `webhookDispatcher.ts`                   | Ìfiránṣẹ́ webhook HMAC — wo `docs/frameworks/WEBHOOKS.md`                                                                                                                                                                                                                                                          |
-| `cloudflaredTunnel.ts`, `ngrokTunnel.ts` | Àwọn olùṣàkóso tunnel — wo `docs/ops/TUNNELS_GUIDE.md`                                                                                                                                                                                                                                                            |
-| `cloudSync.ts`, `initCloudSync.ts`       | Ìbáradọ́gba state pẹ̀lú cloud tí ó jẹ́ àṣàyàn                                                                                                                                                                                                                                                                        |
-| `localDb.ts`                             | Barrel àtúnṣàgbéjáde fún àwọn module db (kò sí logic — àtúnṣàgbéjáde nìkan)                                                                                                                                                                                                                                       |
-| `cacheLayer.ts`, `idempotencyLayer.ts`   | Caching request + idempotency                                                                                                                                                                                                                                                                                     |
-| (~30 more top-level files)               | Àwọn olùrànlọ́wọ́ àkànṣe (logEnv, modelsDevSync, piiSanitizer, àti bẹ́ẹ̀ bẹ́ẹ̀ lọ)                                                                                                                                                                                                                                      |
+Awọn iboju Radar han nipasẹ aiyipada. Imuṣiṣẹpọ kikọ sii bẹrẹ lẹhin igbanilaaye lati iboju Radar tabi Awọn Tiers Ọfẹ. Wo [imuṣiṣẹ Radar](../frameworks/RADAR.md#flag-radar_enabled-default-off).
 
-### `src/lib/db/` — Database (147 modules + 208 migrations)
+### `src/lib/` — server ikawe
 
-| Subdir                    | Ìdí                                                                                                                                                                                          |
-| ------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `db/core.ts`              | Singleton `getDbInstance()` pẹ̀lú WAL journaling                                                                                                                                              |
-| `db/migrations/`          | Àwọn fáìlì SQL tí a pín sí version (idempotent, transactional). `073_memory_vec.sql` ṣàfikún `memory_vec_meta` + column `needs_reindex` (ètò 21).                                            |
-| `db/playgroundPresets.ts` | Module CRUD fún àwọn preset Playground Studio (`listPlaygroundPresets`, `getPlaygroundPreset`, `createPlaygroundPreset`, `updatePlaygroundPreset`, `deletePlaygroundPreset`)                 |
-| `db/memoryVec.ts`         | CRUD fún `memory_vec_meta` (active_dim, embedding_signature, last_reset_at, vec_loaded) + `markMemoryNeedsReindex`, `getMemoryReindexQueue`, àti bẹ́ẹ̀ bẹ́ẹ̀ lọ. (ètò 21)                        |
-| `db/<domain>.ts`          | Module kan fún domain kọ̀ọ̀kan: providers, combos, apiKeys, users, sessions, usage, audit*log, webhooks, skills, memory_entries, cloud_agent_tasks, evals*\*, reasoning_cache, àti bẹ́ẹ̀ bẹ́ẹ̀ lọ. |
+O fẹrẹ to awọn folda 90 pẹlu nipa awọn modulu ipele-oke 90. Awọn ẹgbẹ akọkọ:
 
-### `src/domain/`
+| Agbegbe                     | Awọn folda / awọn faili                                                                                             | Jin besomi                                                                                                                                     |
+| --------------------------- | ------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
+| Aaye data                   | awọn modulu agbegbe `db/` —, `migrations/`, `adapters/`, `repositories/`, `migrationRunner/`                        | [`src/lib/db/AGENTS.md`](../../src/lib/db/AGENTS.md), [DATABASE_GUIDE.md](../ops/DATABASE_GUIDE.md)                                            |
+| Lilo, ipin ati inawo        | `usage/`, `quota/`, `spend/`                                                                                        | [QUOTA_SHARE.md](../routing/QUOTA_SHARE.md), [COST_TRACKING.md](../guides/COST_TRACKING.md)                                                    |
+| Awọn olupese ati awọn awoṣe | `providers/`, `providerModels/`, `modelValidation/`, `catalog/`, `radar/`, `freeProxyProviders/`                    | [RADAR.md](../frameworks/RADAR.md), [MODEL-VALIDATION.md](../guides/MODEL-VALIDATION.md)                                                       |
+| OAuth ati awọn iwe-ẹri      | `oauth/` (awọn olupese/, awọn iṣẹ/, awọn ohun elo/), `zed-oauth/`, `copilot/`, `cursor/`, `credentialHealth/`       | `resolvePublicCred()` (doc oniṣẹ, ko ṣe iranṣẹ ni gbangba)                                                                                     |
+| Ailewu ati isejoba          | `guardrails/`, `compliance/`, `pii/`, `security/`                                                                   | [GUARDRAILS.md](../security/GUARDRAILS.md), [COMPLIANCE.md](../security/COMPLIANCE.md)                                                         |
+| Awọn ẹya ara ẹrọ aṣoju      | `a2a/`, `acp/`, `cloudAgent/`, `memory/`, `skills/`, `agentSkills/`                                                 | [AGENT_PROTOCOLS_GUIDE.md](../frameworks/AGENT_PROTOCOLS_GUIDE.md), [MEMORY.md](../frameworks/MEMORY.md), [SKILLS.md](../frameworks/SKILLS.md) |
+| Awọn afikun ati awọn iṣẹ    | `plugins/`, `services/` (awọn fifi sori ẹrọ iṣẹ ati alabojuto)                                                      | [PLUGINS.md](../frameworks/PLUGINS.md), [EMBEDDED-SERVICES.md](../frameworks/EMBEDDED-SERVICES.md)                                             |
+| Ipa ọna ati resilience      | `combos/`, `routing/`, `resilience/`, `reasoningRouting/`, `promptCache/`                                           | [RESILIENCE_GUIDE.md](RESILIENCE_GUIDE.md)                                                                                                     |
+| Awọn aṣoju ati nẹtiwọki     | `proxyHealth/`, `proxySubscription/`, `proxyRelay/`, `proxyEvents/`, awọn modulu oju eefin                          | [PROXY_GUIDE.md](../ops/PROXY_GUIDE.md), [TUNNELS_GUIDE.md](../ops/TUNNELS_GUIDE.md)                                                           |
+| Awọn iṣẹ ati siseto         | `jobs/`, `jobRegistry/`, `warmupScheduler/`                                                                         |                                                                                                                                                |
+| Observability ati okeere    | `monitoring/`, `logExport/`, `webhooks/`, `audit/`, `events/`                                                       | [LOG-EXPORT.md](../frameworks/LOG-EXPORT.md), [WEBHOOKS.md](../frameworks/WEBHOOKS.md)                                                         |
+| CLI ati IDE iṣọpọ           | `cliTools/`, `cli-helper/`, `vscode/`, `inspector/`, `versionManager/`                                              | [CLI-TOOLS.md](../reference/CLI-TOOLS.md), [VSCODE-COPILOT.md](../guides/VSCODE-COPILOT.md)                                                    |
+| Awọn orisun ọrọ-ọrọ         | `localCorpus/`, `notion/`, `obsidian/`                                                                              | [LOCAL_CORPUS_CONTEXT.md](../frameworks/LOCAL_CORPUS_CONTEXT.md)                                                                               |
+| Awọn ẹya ara ẹrọ miiran     | `evals/`, `playground/`, `gamification/`, `telegram/`, `conductor/`, `batches/`, `deploy/`, `transfer/`, `sync/`, … | [EVALS.md](../frameworks/EVALS.md), [PLAYGROUND_STUDIO.md](../frameworks/PLAYGROUND_STUDIO.md)                                                 |
 
-| Module                 | Ìdí                                             |
-| ---------------------- | ----------------------------------------------- |
-| `policy.ts`            | Ẹ̀rọ policy                                      |
-| `fallbackPolicy.ts`    | Igi ìpinnu fallback                             |
-| `costRules.ts`         | Àwọn òfin ìṣírò iye owó                         |
-| `lockoutPolicy.ts`     | Policy lockout model/connection                 |
-| `tagRouter.ts`         | Routing tó dá lórí tag                          |
-| `comboResolver.ts`     | Ìyanjú combo (tí ẹ̀rọ combo ń lò)                |
-| `modelAvailability.ts` | Àyẹ̀wò availability fún model kọ̀ọ̀kan             |
-| `assessment/`          | Ìṣàyẹ̀wò model (Ìpele 1 ti RFC-AUTO-ASSESSMENT ) |
+Awọn modulu ipele oke ti o yẹ lati mọ:
 
-### `src/server/`
+| Faili                                                          | Idi                                                            |
+| -------------------------------------------------------------- | -------------------------------------------------------------- |
+| `cacheLayer.ts`, `idempotencyLayer.ts`, `semanticCache.ts`     | Idahun caching ati idempotency                                 |
+| `webhookDispatcher.ts`                                         | HMAC-fọwọsi webhook ifijiṣẹ                                    |
+| `cloudflaredTunnel.ts`, `ngrokTunnel.ts`, `tailscaleTunnel.ts` | Awọn alakoso oju eefin                                         |
+| `tokenHealthCheck*.ts`, `tokenRefreshCircuit.ts`               | Awọn sọwedowo ilera ijẹrisi abẹlẹ ati iyika isọdọtun           |
+| `streamingPiiTransform.ts`, `streamingCredentialTransform.ts`  | Sanitizers esi idahun                                          |
+| `gracefulShutdown.ts`, `serverLifecycle.ts`                    | Ilana igbesi aye                                               |
+| `*.stub.ts`                                                    | Kọ-profaili stubs paarọ sinu nipa inagijẹ ni `next.config.mjs` |
 
-| Module   | Ìdí                                                                                                 |
-| -------- | --------------------------------------------------------------------------------------------------- |
-| `authz/` | Pipeline authorization: `classify` → `policies` → `enforce` — wo `docs/architecture/AUTHZ_GUIDE.md` |
-| `cors/`  | Ìṣètò CORS                                                                                          |
-| `auth/`  | Middleware session                                                                                  |
+### `src/lib/db/` — database
 
-### `src/shared/`
+| Ona                   | Idi                                                                                                                          |
+| --------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| `db/core.ts`          | `getDbInstance()` singleton (WAL iwe iroyin)                                                                                 |
+| `db/migrations/`      | Nọmba, awọn iṣiwa `.sql` ti o lagbara (awọn faili 236 ni akoko kikọ; nọmba awọn oluso `check-migration-numbering.mjs` )      |
+| `db/migrationRunner/` | Isare ijira                                                                                                                  |
+| `db/adapters/`        | awọn oluyipada awakọ SQLite (better-sqlite3, node: sqlite, bun: sqlite, sql.js)                                              |
+| `db/repositories/`    | awọn imuse ibi ipamọ SQLite (combos, awọn tito tẹlẹ ibi-iṣere, atunto ipa-ọna)                                               |
+| `db/<domain>.ts`      | Nipa awọn modulu agbegbe 175 (awọn olupese, awọn akojọpọ, apiKeys, awọn eto, lilo,…) — nigbagbogbo gbe awọn wọnyi wọle taara |
 
-| Módùlù                           | Ìdí                                                                  |
-| -------------------------------- | -------------------------------------------------------------------- |
-| `constants/providers.ts`         | **Àwọn olùpèsè 375** pẹ̀lú ìfọwọ́sí Zod (orísun òtítọ́)                 |
-| `constants/cliTools.ts`          | Ìforúkọsílẹ̀ irinṣẹ́ CLI ti ita                                        |
-| `constants/routingStrategies.ts` | **Àwọn ọ̀nà ìdarí 20** pẹ̀lú àwọn ipò àkọ́kọ́                            |
-| `constants/publicApiRoutes.ts`   | Àwọn ipa-ọ̀nà tí ó nílò ìfàṣẹsí Bearer (dípò ti ìṣàkóso)              |
-| `constants/upstreamHeaders.ts`   | Àtòjọ ìdènà àkọlé fún àwọn ìbéèrè upstream                           |
-| `validation/schemas.ts`          | ~80 àwòrán Zod (orísun òtítọ́ kan ṣoṣo fún àwọn àdéhùn API)           |
-| `validation/helpers.ts`          | Àwọn olùrànlọ́wọ́ ìfọwọ́sí Zod (`validateBody`, àti bẹ́ẹ̀ bẹ́ẹ̀ lọ)         |
-| `types/`                         | Àwọn irú TS tí a pín lò                                              |
-| `contracts/`                     | Àwọn àdéhùn API gbangba (tí `files:` inú `package.json` ń lò)        |
-| `utils/circuitBreaker.ts`        | Olùdásí àyíká olùpèsè (wo `docs/architecture/RESILIENCE_GUIDE.md`)   |
-| `utils/apiAuth.ts`               | Ìfọwọ́sí kọ́kọ́rọ́ API, àyẹ̀wò ààlà                                       |
-| `utils/fetchTimeout.ts`          | Àwọn ohun ìdìpọ̀ timeout/abort fún upstream fetch                     |
-| `utils/releaseNotes.ts`          | Olùtúpalẹ̀ ìkéde v2/legacy tí a ti pa, ìṣàmúlò agbègbè àti ìyọkúrò ID |
+### `src/domain/`, `src/server/`, `src/shared/`
+
+| Ona                                                            | Idi                                                                                                                                             |
+| -------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| `domain/policyEngine.ts`                                       | engine imulo                                                                                                                                    |
+| `domain/fallbackPolicy.ts`, `lockoutPolicy.ts`, `costRules.ts` | Awọn ipinnu ifẹhinti, eto imulo titiipa, awọn ofin idiyele                                                                                      |
+| `domain/quotaCache*.ts`, `quotaSnapshot*.ts`                   | Kaṣe ipin ati itẹramọṣẹ aworan                                                                                                                  |
+| `domain/assessment/`                                           | Iṣayẹwo awoṣe (oluyẹwo, olutọpa, alara-ara ẹni)                                                                                                 |
+| `server/authz/`                                                | Opopona aṣẹ ati oluso ipa ọna (`routeGuard.ts`) — wo [AUTHZ_GUIDE.md](AUTHZ_GUIDE.md), [ROUTE_GUARD_TIERS.md](../security/ROUTE_GUARD_TIERS.md) |
+| `server/origin/`, `server/cors/`                               | ipinnu orisun Public/MCP/WS ati CORS — wo [CORS.md](../security/CORS.md)                                                                        |
+| `server/ws/`                                                   | Live Dasibodu WebSocket olupin                                                                                                                  |
+| `shared/components/`                                           | Awọn paati Dasibodu ati awọn oluyipada lori `packages/ui-kit` — wo [DESIGN_SYSTEM.md](DESIGN_SYSTEM.md)                                         |
+| `shared/constants/`                                            | Katalogi Olupese (`providers.ts`), awọn ilana ipa-ọna, awọn irinṣẹ CLI, maapu aami, atokọ agbesori oke,…                                        |
+| `shared/validation/`                                           | Zod schemas ati afọwọsi awọn oluranlọwọ                                                                                                         |
+| `shared/utils/`                                                | Fifọ Circuit, afọwọsi bọtini API, awọn akoko ti o ti mu jade, awọn asia ẹya,…                                                                   |
+| `shared/middleware/`, `network/`, `services/`, `hooks/`        | Wiregbe gbigba middleware, awọn oluranlọwọ netiwọki, awọn iṣẹ alabara, awọn kio React                                                           |
 
 ---
 
-## `open-sse/` — Àyè Iṣẹ́ Ẹ́ńjìnnì Ìṣànwọlé
+## `open-sse/` — engine sisanwọle aaye iṣẹ
 
-Àyè iṣẹ́ npm ọ̀tọ̀ (`@omniroute/open-sse`). Ó ń bójú tó ìṣiṣẹ́ àwọn ìbéèrè àti ìmúṣẹ olùpèsè.
+npm aaye iṣẹ `@omniroute/open-sse` (nipa awọn faili tọpinpin 2,390). O ṣe sisẹ ibeere ati ipaniyan olupese. Akopọ: [OPEN_SSE_ARCHITECTURE.md](../frameworks/OPEN_SSE_ARCHITECTURE.md).
 
 ```
 open-sse/
-├── handlers/            # Fáìlì 16 (olóùṣàkóso 12 + olùrànlọ́wọ́ 4): chatCore, responsesHandler, embeddings, audio, image, video, music, rerank, moderations, search, àti bẹ́ẹ̀ bẹ́ẹ̀ lọ.
-├── executors/           # Módùùlù olùmúṣẹ 150 (àwọn class tí ń fa BaseExecutor gùn + àwọn olùrànlọ́wọ́ fún olùpèsè kọ̀ọ̀kan)
-├── translator/          # Àwọn olùyí ìgúnrégẹ̀ (ìbéèrè 9, ìdáhùn 9, olùrànlọ́wọ́ 9)
-├── transformer/         # Responses API ↔ Chat Completions (TransformStream)
-├── services/            # ~80+ módùùlù iṣẹ́ (combo, accountFallback, autoCombo, reasoningCache, claude code/chatgpt stealth, modelDeprecation, taskAwareRouter, workflowFSM, àti bẹ́ẹ̀ bẹ́ẹ̀ lọ.)
-├── mcp-server/          # Ẹ̀rọ olupin MCP (irinṣẹ́ 110, ọ̀nà ìgbéwọlé 3, ààlà 33)
-├── config/              # Àwọn àkọsílẹ̀ olùpèsè/àwòṣe, àtòpọ̀ àkọlé, àwọn orúkọ àpèjẹ àwòṣe
-├── utils/               # Oníbàárà TLS, proxy fetch/dispatcher, àwọn olùrànlọ́wọ́ nẹ́tíwọ́ọ̀kì
-├── index.ts             # Ojú ìwọlé àyè iṣẹ́
-├── package.json         # Àkọsílẹ̀ àyè iṣẹ́
-├── tsconfig.json        # Àtòpọ̀ TS àyè iṣẹ́
-└── types.d.ts           # Àwọn ìkéde irú àyè iṣẹ́
+├── handlers/       # Request handlers: chatCore.ts + chatCore/, responses, embeddings, audio, imageGeneration/,
+│                   #   videoGeneration/, search/, fal/, mediaGeneration/, sseParser/, responseSanitizer/, …
+├── executors/      # Provider-specific HTTP dispatch, registered in executors/registry.ts; base/ holds shared recovery helpers
+├── translator/     # Format conversion: request/, response/, helpers/, image/, registry.ts, bootstrap.ts
+├── transformer/    # responsesTransformer.ts (Responses API ↔ Chat Completions TransformStream)
+├── services/       # Combo routing, rate limits, fallback, caching, usage, token refresh, compression (see below)
+├── config/         # Provider registry (config/providers/registry/<id>/), constants, model/media registries
+├── mcp-server/     # MCP server: tools/, schemas/, toolSearch/, transports, audit, scopes, __tests__/
+├── utils/          # Stream, error, TLS, proxy-fetch and logging utilities
+├── vendor/         # codex-chatgpt-web/ — vendored adapter (provenance in vendor.json)
+├── lib/            # DeepSeek proof-of-work worker and hash
+├── shared/         # zedAuth.ts
+├── index.ts        # Workspace entry
+└── package.json · tsconfig.json · types.d.ts
 ```
+
+### `open-sse/services/`
+
+| Ona                                                                                            | Idi                                                                                                                                                             |
+| ---------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `combo.ts` + `combo/`                                                                          | Konbo afisona ogbon — wo [AUTO-COMBO.md](../routing/AUTO-COMBO.md)                                                                                              |
+| `autoCombo/`                                                                                   | Ifimaaki Konbo laifọwọyi ati awọn akopọ ipo                                                                                                                     |
+| `accountFallback.ts` + `accountFallback/`                                                      | Iduroṣinṣin asopọ ati titiipa awoṣe — wo [RESILIENCE_GUIDE.md](RESILIENCE_GUIDE.md)                                                                             |
+| `rateLimitManager.ts` + `rateLimitManager/`                                                    | Titọpa iye-oṣuwọn ati ṣiṣayẹwo akọsori                                                                                                                          |
+| `compression/`                                                                                 | Awọn ẹrọ funmorawon (`engines/`), awọn akopọ ofin (`rules/`), `eval/`, `harness/`, `riskGate/` — wo [COMPRESSION_GUIDE.md](../compression/COMPRESSION_GUIDE.md) |
+| `tokenRefresh/`, `usage/`, `cache/`, `admission/`, `sessionPool/`, `codexAccount/`, `routing/` | Isọdọtun ami, iṣiro lilo, caching, awọn ọna gbigba, awọn adagun igba, awọn akọọlẹ Codex, awọn oluranlọwọ ipa-ọna                                                |
+| `__tests__/`                                                                                   | Awọn suites Vitest ti o wa papọ (ti a kojọ nipasẹ awọn atunto Vitest )                                                                                          |
+| `AGENTS.md`                                                                                    | Itọsọna aṣoju fun folda yii                                                                                                                                     |
+
+Àpẹẹrẹ: module `X.ts` nla kan lẹgbẹẹ folda `X/` tumọ si pe module naa ti pin si awọn faili kekere (`handlers/chatCore.ts` + `handlers/chatCore/`, `services/combo.ts` + `services/combo/`).
 
 ### `open-sse/mcp-server/`
 
-| Ọ̀nà                         | Ète                                                                         |
-| --------------------------- | --------------------------------------------------------------------------- |
-| `server.ts`                 | Ìgbésí-ayé ẹ̀rọ olupin MCP (stdio + àwọn ọ̀nà ìgbéwọlé HTTP)                  |
-| `httpTransport.ts`          | Àwọn ọ̀nà ìgbéwọlé HTTP Streamable + SSE (`/api/mcp/sse`, `/api/mcp/stream`) |
-| `audit.ts`                  | Ìkọsílẹ̀ àyẹ̀wò sínú tábìlì `mcp_tool_audit`                                  |
-| `scopeEnforcement.ts`       | Ìfọwọ́sowọ́pọ̀ ààlà fún irinṣẹ́ kọ̀ọ̀kan                                          |
-| `runtimeHeartbeat.ts`       | Ìlù-ọkàn ìlera sí `DATA_DIR/runtime/mcp-heartbeat.json`                     |
-| `descriptionCompressor.ts`  | Fún metadata àpèjúwe irinṣẹ́ nípọ̀ láti fi ààyè ọ̀rọ̀ pamọ́                      |
-| `schemas/tools.ts`          | Àwọn ìtumọ̀ irinṣẹ́ ìpìlẹ̀ 36 + àwọn ààlà                                      |
-| `tools/advancedTools.ts`    | Àwọn ìmúṣẹ irinṣẹ́ gíga                                                      |
-| `tools/memoryTools.ts`      | Irinṣẹ́ ìrántí 3 (ṣàwárí/ṣàfikún/parẹ́)                                       |
-| `tools/skillTools.ts`       | Irinṣẹ́ ọgbọ́n 4 (àkójọ/múṣiṣẹ́/múṣẹ/àwọn ìmúṣẹ)                               |
-| `tools/compressionTools.ts` | Irinṣẹ́ fífúnpọ̀ 5                                                            |
-| `README.md`                 | README inú ẹ̀rọ olupin MCP (tí a so pọ̀ láti `docs/frameworks/MCP-SERVER.md`) |
+| Ona                   | Idi                                                                                             |
+| --------------------- | ----------------------------------------------------------------------------------------------- |
+| `server.ts`           | MCP server lifecycle                                                                            |
+| `httpTransport.ts`    | Awọn gbigbe HTTP ati SSE ṣiṣan                                                                  |
+| `scopeEnforcement.ts` | Awọn sọwedowo iwọn-ọpa kọọkan                                                                   |
+| `audit.ts`            | Ipe irinṣẹ-ipe iṣayẹwo gedu                                                                     |
+| `schemas/`            | Awọn asọye irinṣẹ ati awọn iwọn                                                                 |
+| `tools/`              | Awọn imuṣẹ irinṣẹ (iranti, awọn ọgbọn, funmorawon,…)                                            |
+| `toolSearch/`         | Wiwa irinṣẹ                                                                                     |
+| `README.md`           | Awọn akọsilẹ faaji ti inu; ni kikun katalogi wa ni [MCP-SERVER.md](../frameworks/MCP-SERVER.md) |
 
 ---
 
-## `electron/` — Ìdìpọ̀ Ojú-iṣẹ́
+## `packages/` — npm workspaces
 
-| File             | Ète                                                                                           |
-| ---------------- | --------------------------------------------------------------------------------------------- |
-| `main.js`        | Ìlànà àkọ́kọ́ Electron (BrowserWindow, sẹ́fà Next.js tí a fi sínú rẹ̀, atẹ, ìmúdójúìwọ̀n aládàáṣe) |
-| `preload.js`     | Afárá IPC (contextBridge → `window.omniroute`)                                                |
-| `package.json`   | Àtòpọ̀ electron-builder + Electron 41 + àwọn ìgbẹ́kẹ̀lé electron-builder 26.10                   |
-| `assets/`        | Àwọn àwòrán àmì ìṣàfilọ́lẹ̀ (Windows .ico, macOS .icns, Linux .png)                             |
-| `dist-electron/` | Àbájáde ìkọ́lé (gitignored)                                                                    |
-| `types.d.ts`     | Àwọn ìkéde irú fún afárá olùfihàn                                                             |
-| `README.md`      | README Electron abẹ́nú (tún wo `docs/guides/ELECTRON_GUIDE.md`)                                |
+| Ona                      | Idi                                                                                                                                                                                                                                                                                                           |
+| ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `packages/ui-kit/`       | `@omniroute/ui-kit`: aworan ti o taja ti Keak CI UI Kit, ti o jẹ orisun. `UPSTREAM.md` pinni ifarabalẹ oke, `PATCHES.md` ṣe atokọ awọn abulẹ agbegbe. `src/` jẹ mimuṣiṣẹpọ nipasẹ `scripts/dev/sync-ui-kit.sh` nikan ati aabo nipasẹ `npm run check:ui-kit-snapshot`. Wo [DESIGN_SYSTEM.md](DESIGN_SYSTEM.md) |
+| `packages/browser-pool/` | `@omniroute/browser-pool`: awọn atọkun-awakiri-pool ati imuse (`packages/browser-pool/src/index.ts`, `packages/browser-pool/src/interfaces.ts`). Akojọ si ni `workspaces`; adagun ẹrọ aṣawakiri akoko asiko ti a lo nipasẹ ẹnu-ọna ti ngbe ni `open-sse/services/`                                            |
 
----
+## `@omniroute/` — ti a tẹjade lọtọ
 
-## `bin/` — CLI
+Iwọnyi kii ṣe awọn aaye iṣẹ npm. Kọọkan ni o ni awọn oniwe-ara `package.json` ati lockfile; awọn ọkọ folda ninu `omniroute` tarball (`files: ["@omniroute/"]`).
 
-| Fáìlì                                                                                                       | Ìdí                                                                                                                                      |
-| ----------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
-| `omniroute.mjs`                                                                                             | Ojú-ọ̀nà àkọ́kọ́ CLI — `omniroute serve`, `omniroute setup`, `omniroute doctor`, `omniroute providers`, `omniroute combos`, àti bẹ́ẹ̀ bẹ́ẹ̀ lọ. |
-| `reset-password.mjs`                                                                                        | CLI aládàáṣe fún ṣíṣàtúntò ọ̀rọ̀ aṣínà                                                                                                     |
-| `cli/commands/setup.mjs`                                                                                    | Olùrànlọ́wọ́ ìṣètò oníbánisọ̀rọ̀ àti aláìní ìbánisọ̀rọ̀                                                                                        |
-| `cli/commands/doctor.mjs`                                                                                   | Ìṣàyẹ̀wò ìlera ètò (àwọn àyẹ̀wò 8+)                                                                                                        |
-| `cli/commands/providers.mjs`                                                                                | Àtòjọ/ìdánwò/ìmúdájú olùpèsè                                                                                                             |
-| `cli/{args,data-dir,encryption,io,provider-catalog,provider-store,provider-test,settings-store,sqlite}.mjs` | Àwọn módù olùrànlọ́wọ́ CLI                                                                                                                 |
-| `cli/tray/tray.ts`                                                                                          | Ìṣọ̀kan àpótí ètò (lórí oríṣiríṣi pẹpẹ: NotifyIcon lórí Windows, systray2 lórí macOS/Linux)                                               |
-| `cli/tray/tray.ps1`                                                                                         | Ẹ̀yìn-iṣẹ́ PowerShell NotifyIcon (Windows, kò sí fáìlì aláṣiṣẹ́ tuntun)                                                                     |
-| `cli/tray/autostart.ts`                                                                                     | Ìbẹ̀rẹ̀-aládàáṣe lórí oríṣiríṣi pẹpẹ (LaunchAgent / .desktop / registry)                                                                   |
-| `cli/runtime/sqliteRuntime.mjs`                                                                             | Ẹ̀wọ̀n ìmúyàn awakọ̀ SQLite onípele 5 (tí a kópọ̀ → runtime → fífi-sórí-ẹ̀rọ nígbà tí a bá nílò rẹ̀ → node:sqlite → sql.js)                    |
-| `cli/runtime/magicBytes.mjs`                                                                                | Ìmúdájú magic-byte alákopọ̀-méjì (ELF / Mach-O / Mach-O fat / PE)                                                                         |
-| `cli/runtime/index.mjs`                                                                                     | `warmUpRuntimes()` — ń mú àwọn awakọ̀ yanjú tẹ́lẹ̀ ní postinstall / ìbẹ̀rẹ̀ àkọ́kọ́                                                             |
-| `nodeRuntimeSupport.mjs`                                                                                    | Ṣe ìmúdájú ẹ̀yà Node.js tí a ṣe àtìlẹ́yìn fún nígbà fífi-sórí-ẹ̀rọ                                                                          |
+| Ona                              | Idi                                                                                                                              |
+| -------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
+| `@omniroute/opencode-plugin/`    | OpenCode itanna (awari awoṣe, `/connect` auth); lo nipa `omniroute setup-opencode` — wo [OPENCODE.md](../frameworks/OPENCODE.md) |
+| `@omniroute/opencode-plugin-v2/` | OpenCode fun v2 Ileri API — wo [OPENCODE-V2-PLUGIN.md](../guides/OPENCODE-V2-PLUGIN.md)                                          |
+| `@omniroute/opencode-provider/`  | monomono atunto aimi; samisi deprecated ni awọn oniwe-ara `package.json` ni ojurere ti `opencode-plugin`                         |
 
 ---
 
-## `skills/` — Àwọn Ọgbọ́n Aṣojú Gbogbogbò
+## `bin/` — CLI ati ops awọn iwe afọwọkọ
 
-| Fáìlì                        | Ìdí                                                                                  |
-| ---------------------------- | ------------------------------------------------------------------------------------ |
-| `skills/omniroute*/SKILL.md` | Àwọn àkọsílẹ̀ ọgbọ́n 10 fún àwọn aṣojú AI ìta (Claude Desktop, ChatGPT, Cursor, Cline) |
+| Ona                                                                         | Idi                                                                                                             |
+| --------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
+| `omniroute.mjs`                                                             | Akọsilẹ CLI akọkọ (`omniroute serve`, `setup`, `doctor`, `providers`, `combo`,…)                                |
+| `reset-password.mjs`                                                        | `omniroute-reset-password` alakomeji                                                                            |
+| `mcp-server.mjs`                                                            | MCP stdio titẹsi ojuami                                                                                         |
+| `antigravity-bridge.mjs`, `chatgpt-web-codex-mcp.mjs`                       | Afara iranlọwọ / awọn aaye titẹsi MCP                                                                           |
+| `aliasResolver.mjs`, `aliasResolverHook.mjs`                                | ESM yanju kio ti o maapu awọn aliases ọna tsconfig fun awọn fifi sori ẹrọ agbaye                                |
+| `nodeRuntimeSupport.mjs`                                                    | Ṣe atilẹyin ẹya Node.js ayẹwo                                                                                   |
+| `snapshot-data.sh`, `restore-data.sh`, `restore-policies.sh`, `rollback.sh` | Awọn iwe afọwọkọ isẹlẹ-igbalejo ti ara ẹni (pin `_ops-common.sh`)                                               |
+| `cold-start-bench.sh`                                                       | Tutu-ibere ala — wo [PERF_BASELINE.md](../ops/PERF_BASELINE.md)                                                 |
+| `cli/commands/`                                                             | Ẹya kan fun pipaṣẹ CLI (nipa 100, pẹlu awọn iṣọpọ `setup-*` )                                                   |
+| `cli/api-commands/`                                                         | Ti ipilẹṣẹ lati `docs/openapi.yaml` nipasẹ `npm run build:cli-api` — ma ṣe ṣatunkọ                              |
+| `cli/locales/`                                                              | Awọn atokọ ifiranṣẹ CLI (awọn agbegbe 67)                                                                       |
+| `cli/tui/`, `cli/tui-components/`                                           | ebute UI                                                                                                        |
+| `cli/tray/`                                                                 | Atẹ eto ati autostart (Windows PowerShell backend, systray lori macOS/Linux)                                    |
+| `cli/runtime/`                                                              | Ipinnu asiko asiko ti abinibi (`sqliteRuntime.mjs`, `magicBytes.mjs`), alabojuto ilana                          |
+| `cli/*.mjs`                                                                 | Awọn oluranlọwọ pinpin (args, alabara API, dir data, fifi ẹnọ kọ nkan, ile itaja olupese, ile itaja awọn eto,…) |
+| `cli/README.md`, `cli/CONVENTIONS.md`                                       | CLI internals ati awọn apejọ                                                                                    |
 
----
+Wo [CLI-TOOLS.md](../reference/CLI-TOOLS.md) ati [CLI-COMPANION.md](../guides/CLI-COMPANION.md).
 
-## `scripts/` — Àwọn Skripti Ìkọ́lé & Àyẹ̀wò
+## `electron/` — tabili app
 
-| Skripti                             | Ìdí                                                                                        |
-| ----------------------------------- | ------------------------------------------------------------------------------------------ |
-| `run-next.mjs`                      | Olùṣiṣẹ́ ìdàgbàsókè/ìbẹ̀rẹ̀ pẹ̀lú ìṣàmúlò env                                                  |
-| `build-next-isolated.mjs`           | Ìkọ́lé adádúró (Next.js 16 standalone)                                                      |
-| `prepublish.ts`                     | Ìmúrasílẹ̀ package ṣáájú `npm pack`                                                         |
-| `postinstall.mjs`                   | Ṣẹ̀dá `.env` láìfọwọ́ṣe láti inú `.env.example` ní ìgbà ìṣàgbékalẹ̀ àkọ́kọ́                     |
-| `sync-env.mjs`                      | Tún àwọn kọ́kọ́rọ́ `.env` múṣiṣẹ́pọ̀ pẹ̀lú `.env.example`                                        |
-| `check-cycles.mjs`                  | Ṣàwárí àwọn ìgbẹ́kẹ̀lé aláyíká                                                               |
-| `check-route-validation.mjs`        | Ṣàrídájú pé gbogbo àwọn ipa-ọ̀nà API ní ìfọwọ́sí Zod                                         |
-| `check-t11-any-budget.mjs`          | Fipá mú ìwọ̀n `any` tí a sọ ní pàtó fún fáìlì kọ̀ọ̀kan                                        |
-| `check-docs-sync.mjs`               | Ṣàrídájú ìṣiṣẹ́pọ̀ ẹ̀yà àwọn àkọsílẹ̀ (pre-commit tó wà tẹ́lẹ̀)                                  |
-| **`check-env-doc-sync.mjs`**        | TUNTUN: fi àwọn env vars inú kóòdù wé `.env.example` àti `ENVIRONMENT.md`                  |
-| **`check-docs-counts-sync.mjs`**    | TUNTUN: ṣàrídájú pé iye àwọn olùṣiṣẹ́, ọgbọ́n-àmúlò, OAuth, àti àwọn ọgbọ́n A2A bá àkọsílẹ̀ mu |
-| **`check-deprecated-versions.mjs`** | TUNTUN: ṣàmì sí àwọn ẹ̀yà/ọjọ́ tí ó ti pẹ́ nínú àwọn àkọsílẹ̀                                  |
-| `check-supported-node-runtime.ts`   | Ṣàrídájú pé ẹ̀yà Node lọ́wọ́lọ́wọ́ jẹ́ àtìlẹ́yìn                                                  |
-| `check-pr-test-policy.mjs`          | Fipá mú òfin “àwọn ìdánwò pọndandan” lórí àwọn ìyípadà kóòdù ìmújáde                       |
-| **`gen-provider-reference.ts`**     | TUNTUN: ṣe àgbéjáde `docs/reference/PROVIDER_REFERENCE.md` láìfọwọ́ṣe láti inú katalogi     |
-| `i18n/generate-multilang.mjs`       | Túmọ̀ àwọn ọ̀rọ̀ UI àti àkọsílẹ̀ nípasẹ̀ Google Translate                                       |
-| `i18n_autotranslate.py`             | Ọ̀nà-ìṣiṣẹ́ ìtumọ̀ àkọsílẹ̀ tó dá lórí LLM                                                     |
-| `validate_translation.py`           | Ìfọwọ́sí ìtumọ̀ fún locale kọ̀ọ̀kan                                                            |
-| `check_translations.py`             | Àyẹ̀wò kọ́kọ́rọ́ i18n ní ẹ̀gbẹ́ kóòdù                                                            |
-| `run-playwright-tests.mjs`          | Olùṣiṣẹ́ Playwright E2E                                                                     |
-| `run-protocol-clients-tests.mjs`    | Olùṣiṣẹ́ MCP/A2A E2E                                                                        |
-| `run-ecosystem-tests.mjs`           | Àwọn ìdánwò ecosystem (ìṣọ̀kan provider)                                                    |
-| `test-report-summary.mjs`           | Ṣe àgbéjáde àkótán coverage ní markdown                                                    |
-| `smoke-electron-packaged.mjs`       | Ṣe smoke-test sí ìkọ́lé Electron tí a ti dì sínú package                                    |
-| `native-binary-compat.mjs`          | Ṣàrídájú pé àwọn deps abinibi (`better-sqlite3`) bá Node ti Electron mu                    |
-| `validate-pack-artifact.ts`         | Ṣàrídájú àbájáde npm pack                                                                  |
-| `responses-ws-proxy.mjs`            | Afárá WebSocket fún Codex Responses API                                                    |
-| `v1-ws-bridge.mjs`                  | Afárá WebSocket fún endpoint `/api/v1/ws`                                                  |
-| `standalone-server-ws.mjs`          | Olùṣiṣẹ́ server WS adádúró                                                                  |
-| `system-info.mjs`                   | Tẹ ìwífún system/runtime jáde fún àtìlẹ́yìn                                                 |
-| `healthcheck.mjs`                   | Àyẹ̀wò ìlera ẹ̀ẹ̀kan (tí Docker HEALTHCHECK ń lò)                                             |
-| `uninstall.mjs`                     | Skripti ìyọkúrò tó mọ́ tónítóní                                                             |
+| Ona                                                        | Idi                                                                                   |
+| ---------------------------------------------------------- | ------------------------------------------------------------------------------------- |
+| `main.js`                                                  | Ilana akọkọ Electron (window, olupin ti a fi sii, atẹ, awọn imudojuiwọn)              |
+| `preload.js`                                               | IPC Afara fara si renderer                                                            |
+| `lib/`                                                     | Aye igbesi aye Ferese, imurasilẹ olupin, oluṣọ ilera, awọn ayanfẹ olupin latọna jijin |
+| `remoteServerPrompt*.js`, `assets/remoteServerPrompt.html` | Ferese itọka olupin latọna jijin                                                      |
+| `processTree.js`, `sqlite-inspection.js`                   | Ṣiṣe afọmọ-ilana ọmọde ati awọn oluranlọwọ ayewo SQLite                               |
+| `package.json` / `package-lock.json`                       | atunto elekitironi ati awọn igbẹkẹle Electron                                         |
+| `assets/`                                                  | App ati awọn aami atẹ (`.ico`, `.icns`, `.png`)                                       |
+| `README.md`                                                | Awọn akọsilẹ inu — wo [ELECTRON_GUIDE.md](../guides/ELECTRON_GUIDE.md)                |
 
----
+## `public/` — aimi ìní
 
-## `docs/` — Ìwé Ìtọ́nisọ́nà Fún Gbogbo Ènìyàn (fáìlì gbòǹgbò 7 + àwọn àpò-ọmọ 17)
+| Ona                                         | Idi                                                                                                                            |
+| ------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| `providers/`                                | Awọn aami olupese ti kojọpọ nipasẹ id (`/providers/<id>.svg`); provenance ni `config/quality/provider-assets-provenance.jsonl` |
+| `favicon.*`, `apple-touch-icon.*`, `icon-*` | Aṣàwákiri ati awọn aami PWA                                                                                                    |
+| `sw.js`                                     | Osise iṣẹ — wo [PWA_GUIDE.md](../guides/PWA_GUIDE.md)                                                                          |
+| `openapi.yaml`                              | Ẹda `docs/openapi.yaml` ti ipilẹṣẹ nipasẹ `npm run gen:public-openapi`                                                         |
+| `images/`, `sponsors/`, `deyin.svg`         | Awọn aworan atọka ipele, asia onigbowo, iṣẹ ọna README                                                                         |
 
-### Àwọn ìtọ́sọ́nà ipele-òkè
+## `skills/` — Agent ogbon
 
-| Ìwé                         | Ète                                                                                          |
-| --------------------------- | -------------------------------------------------------------------------------------------- |
-| `ARCHITECTURE.md`           | Àwòrán àpapọ̀ faaji, máàpù àwọn ẹ̀ka-ètò, ojú-iṣẹ́ dashboard                                    |
-| `CODEBASE_DOCUMENTATION.md` | Ìtọ́kasí ìmọ̀ ẹ̀rọ: àwọn àpò, àwọn module, àwọn àṣà                                             |
-| `FEATURES.md`               | Àtẹ ìfiwéra àwọn ẹ̀ya pẹ̀lú àwọn àmì pàtàkì v3.8                                               |
-| `USER_GUIDE.md`             | Ìwé ìtọ́sọ́nà olùlò ìkẹyìn (ìṣètò, àwọn model, àwọn combo, àwọn CLI, ohùn, àti bẹ́ẹ̀ bẹ́ẹ̀ lọ)     |
-| `API_REFERENCE.md`          | Ìtọ́kasí àwọn endpoint API pẹ̀lú model ìfàṣẹsí                                                 |
-| `openapi.yaml`              | Àlàyé OpenAPI 3.0 (ọ̀nà 121)                                                                  |
-| `SETUP_GUIDE.md`            | Àwọn ọ̀nà ìfisórí ẹrọ (npm, npx, Docker, Electron, Termux, source)                            |
-| `ENVIRONMENT.md`            | Gbogbo àwọn env vars (~800 tí a ṣàkọsílẹ̀, ~3,050 ìlà `.env.example`)                         |
-| `TROUBLESHOOTING.md`        | Àwọn àṣìṣe tó wọ́pọ̀ + àwọn ìṣòro v3.8.0 tí a mọ̀                                               |
-| `RELEASE_CHECKLIST.md`      | Ìṣàn ìtújáde kíkún (skills, husky, conventional commits, deploy)                             |
-| `COVERAGE_PLAN.md`          | Àwọn àfojúsùn coverage àti ipò lọ́wọ́lọ́wọ́                                                      |
-| `FREE_TIERS.md`             | Àwọn olùpèsè ipele-ọ̀fẹ́ tí a ti fara balẹ̀ yàn (48+ ọ̀fẹ́ + 11 OAuth)                            |
-| `CLI-TOOLS.md`              | Àwọn ìsopọ̀ CLI ti ita + CLI OmniRoute inú                                                    |
-| `I18N.md`                   | Faaji i18n, fífi èdè kan kún un, àwọn locale 67                                              |
-| `UNINSTALL.md`              | Àwọn ìgbésẹ̀ ìyọkúrò pátápátá                                                                 |
-| `PROVIDER_REFERENCE.md`     | Kátálọ́ọ̀gù àwọn olùpèsè 375 tí a **ṣẹ̀dá láìfọwọ́ṣe** (regen: `npm run gen:provider-reference`) |
-
-### Ìtúpalẹ̀ jíjinlẹ̀ àwọn ẹ̀ka-ètò
-
-| Ìwé                                          | Ète                                                                     |
-| -------------------------------------------- | ----------------------------------------------------------------------- |
-| `MCP-SERVER.md`                              | Server MCP: irinṣẹ́ 110, transport 3, scope 33, àwọn endpoint REST       |
-| `A2A-SERVER.md`                              | A2A v0.3: JSON-RPC, skill 6, àwọn olùrànlọ́wọ́ REST, káàdì agent          |
-| `AGENT_PROTOCOLS_GUIDE.md`                   | Ìtọ́sọ́nà àpapọ̀: A2A vs ACP vs Cloud Agents                               |
-| `CLOUD_AGENT.md`                             | Ìṣètò àti ìṣàkóso Codex Cloud / Devin / Jules                           |
-| `SKILLS.md`                                  | Framework skills (tí a kọ sínú rẹ̀ + marketplace + SkillsSH + sandbox)   |
-| `RADAR.md`                                   | Ìpele àfikún kátálọ́ọ̀gù model ọ̀fẹ́ Radar (`RADAR_ENABLED`, pípa ní àkọ́kọ́) |
-| `MEMORY.md`                                  | Ètò ìrántí (SQLite FTS5 + Qdrant)                                       |
-| `EVALS.md`                                   | Framework àyẹ̀wò (suites, runs, rubrics)                                 |
-| `GUARDRAILS.md`                              | Olùbojú PII, ìkọlù prompt injection, afárá vision                       |
-| `COMPLIANCE.md`                              | Àkọsílẹ̀ àyẹ̀wò, ìmúpamọ́, yíyọ ara ẹni kúrò pẹ̀lú noLog                    |
-| `WEBHOOKS.md`                                | Ìfiránṣẹ́ webhook tí a fi HMAC fọwọ́ sí                                   |
-| `REASONING_REPLAY.md`                        | Memory àkópọ̀/cache SQLite fún `reasoning_content`                       |
-| `AUTHZ_GUIDE.md`                             | Ìlànà ìfúnni-láṣẹ (`classify` → `policies` → `enforce`)                 |
-| `RESILIENCE_GUIDE.md`                        | Circuit breaker + cooldown + model lockout                              |
-| `docs/security/STEALTH_GUIDE.md` (git nìkan) | Ṣíṣe ìdánimọ̀ ìka ọwọ́ TLS (JA3/JA4), Claude Code CCH, MITM cert          |
-| `AUTO-COMBO.md`                              | Engine Auto Combo (ìṣírò kókó 16, àkójọpọ̀ mode 6, ilé-iṣẹ́ àfojúrí)      |
-
-### Ìfúnpọ̀
-
-| Ìwé                             | Ète                                        |
-| ------------------------------- | ------------------------------------------ |
-| `COMPRESSION_GUIDE.md`          | Àkíyèsí àpapọ̀ àwọn mode ìfúnpọ̀ + roadmap   |
-| `COMPRESSION_ENGINES.md`        | Àwọn engine Caveman + RTK, àdéhùn registry |
-| `COMPRESSION_RULES_FORMAT.md`   | Schema JSON fún àkójọpọ̀ òfin Caveman       |
-| `COMPRESSION_LANGUAGE_PACKS.md` | Àkójọ àkójọpọ̀ òfin fún èdè kọ̀ọ̀kan          |
-| `RTK_COMPRESSION.md`            | Pipeline ìkéde RTK (filter 49)             |
-
-### Ìmúlọ níbi iṣẹ́
-
-| Ìwé                          | Ìdí                                                                    |
-| ---------------------------- | ---------------------------------------------------------------------- |
-| `DOCKER_GUIDE.md`            | Ìkọ́lé Docker, àwọn prófáìlì (base/cli/host/cliproxyapi), Redis sidecar |
-| `VM_DEPLOYMENT_GUIDE.md`     | Ìmúṣiṣẹ́ lórí VM/VPS gbogbogbòò (Ubuntu/Debian + nginx + systemd)       |
-| `FLY_IO_DEPLOYMENT_GUIDE.md` | Ìmúṣiṣẹ́ lórí Fly.io (ní èdè Ṣáínà nìkan lọ́wọ́lọ́wọ́)                      |
-| `TERMUX_GUIDE.md`            | Android aláìní ìṣàfihàn nípasẹ̀ Termux                                  |
-| `PWA_GUIDE.md`               | Fífì Progressive Web App sílẹ̀ + service worker                         |
-| `ELECTRON_GUIDE.md`          | Ìkọ́lé app orí kọ̀ǹpútà + fífi ìfọwọ́sí sí i + pípínkiri rẹ̀               |
-| `TUNNELS_GUIDE.md`           | Cloudflared + ngrok + Tailscale Funnel                                 |
-| `PROXY_GUIDE.md`             | Proxy àbájáde onípele mẹ́rin + ọjà 1proxy                               |
-
-### Àwọn àpò-ìwé abẹ́nú
-
-| Àpò-ìwé abẹ́nú         | Ìdí                                                                                                                                                                                                                      |
-| --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `docs/i18n/`          | Àwọn ìtumọ̀ ìwé sí àwọn èdè agbègbè (agbègbè èdè 41)                                                                                                                                                                      |
-| `docs/screenshots/`   | Àwọn ohun-èlò àwòrán fún àwọn ìtọ́sọ́nà                                                                                                                                                                                    |
-| `_tasks/superpowers/` | Àwọn ètò/àwọn àlàyé pàtó láti inú superpowers (`writing-plans`/`brainstorming`) + ìwádìí — repo tí a yà sọ́tọ̀, tí ó ní ìṣàkóso ẹ̀yà tirẹ̀, tí igi àkọ́kọ́ sì fi sínú gitignore. Wo CLAUDE.md → "Àwọn Àṣàwárí Ètò àti Ìwádìí". |
+46 ogbon, ọkan folda kọọkan pẹlu kan `SKILL.md` (`cli-*`, `omni-*`, `config-codex-cli`, `ponytail`), plus `skills/README.md`. `src/lib/agentSkills/catalog.ts` n ka wọn ni akoko ṣiṣe ati ṣiṣafihan wọn nipasẹ `/api/agent-skills`, MCP ati A2A. Pupọ awọn ifihan jẹ ipilẹṣẹ nipasẹ `src/lib/agentSkills/generator.ts` (`scripts/skills/generate-agent-skills.mjs`; sọwedowo `npm run check:agent-skills-sync` fun fiseete). Wo [AGENT-SKILLS.md](../frameworks/AGENT-SKILLS.md).
 
 ---
 
-## `tests/` — Àwọn Àkójọpọ̀ Ìdánwò
+## `scripts/` — kọ, ibode ati tooling
 
-| Fódà abẹ́                             | Irú                                              | Ẹ̀rọ ìṣiṣẹ́                                     |
-| ------------------------------------ | ------------------------------------------------ | --------------------------------------------- |
-| `tests/unit/`                        | Àwọn ìdánwò ẹyọ kọ̀ọ̀kan (~4,800 fáìlì, ó yára jù) | Ẹ̀rọ ìṣiṣẹ́ ìdánwò abinibi Node                 |
-| `tests/integration/`                 | Àwọn ìdánwò ìṣọ̀kan ọ̀pọ̀-módùlù + DB               | Ẹ̀rọ ìṣiṣẹ́ ìdánwò abinibi Node (concurrency 1) |
-| `tests/e2e/`                         | UI + ìṣàn iṣẹ́ E2E                                | Playwright                                    |
-| `tests/e2e/protocol-clients.test.ts` | MCP + A2A E2E oníbàárà gidi                      | Àwọn oníbàárà próótókólù àkànṣe               |
-| `tests/e2e/ecosystem.test.ts`        | Ìṣọ̀kan olùpèsè (tó ń lo nẹ́tíwọ́ọ̀kì)               | Ẹ̀rọ ìṣiṣẹ́ ìdánwò abinibi Node                 |
+Nipa 435 tọpa awọn faili. Awọn iwe afọwọkọ titun lọ sinu ọkan ninu awọn folda ti o gba laaye nipasẹ `AGENTS.md`; koodu ọkan-pipa lọ ni `scripts/ad-hoc/`.
 
----
+```
+scripts/
+├── check-permissions.sh   # Container ENTRYPOINT (copied to /app by the Dockerfile)
+├── postinstall.mjs        # Native-runtime warm-up run after scripts/build/postinstall.mjs
+├── start-ws-server.mjs    # Starts the live-dashboard WebSocket server as a separate process
+├── build/                 # Build, standalone assembly, npm pack/publish, postinstall, MITM, Electron prep
+├── check/                 # Quality gates behind most `npm run check:*` scripts; lib/ holds shared helpers
+├── quality/               # Ratchets, gate manifest, impact map, mutation tooling, release acceptance
+├── ci/                    # Steps invoked only by workflows (Docker publish, Release-Green, scanners)
+├── dev/                   # Dev runners (run-next, Playwright/protocol/ecosystem runners) and runtime helpers shipped in the package
+├── docs/                  # README SVG/diagram generators, OpenAPI module, provider reference, wiki sync
+├── i18n/                  # UI and docs translation pipeline, coverage checks, glossary/, lib/
+├── release/               # Changelog aggregation, contributors, merge train, LTS cut, publish verification
+├── ops/                   # Canary deploy, OpenCode free relay, runner janitor, allowlist sync
+├── perf/                  # Benchmarks and one-off performance A/B scripts
+├── cli/                   # CLI tooling (API-command generator, SSO, CLI smoke tests, media MCP)
+├── homolog/               # Homologation against a running instance + promptfoo config generation
+├── features/              # Feature-triage engine and its lib/
+├── router-eval/           # Offline router evaluation (`npm run eval:router*`)
+├── compression/           # Compression benchmark (`npm run bench:compression`, runs on Bun)
+├── compression-eval/      # Compression quality evaluation (`npm run eval:compression`)
+├── devin-bridge/          # Shell entry points for the Devin bridge (build, launch, tests)
+├── docker/                # Base-path patching for the standalone server inside containers
+├── integrations/          # MarkItDown MCP launchers — see docs/integrations/MARKITDOWN_MCP.md
+├── launchers/             # Double-click launchers and desktop-shortcut creators (Windows/macOS/Linux)
+├── packs/                 # Optional-pack manifest and installer (shipped in the npm package)
+├── test/                  # Live smoke scripts (combo-live, OpenCode/ChatGPT Web)
+├── sre/                   # On-call rotation, log redaction, TCP close analyzer
+├── vps/                   # Start/stop the release runner
+├── skills/                # Agent Skills generator CLI
+├── research/              # Free-tier budget card SVG generator
+└── ad-hoc/                # One-shot diagnostics and migrations
+```
 
-## `public/` — Àwọn Ohun Èlò Aimi
+Awọn aaye titẹ sii ti a lo nigbagbogbo:
 
-| Ọ̀nà                 | Ète                                                                      |
-| ------------------- | ------------------------------------------------------------------------ |
-| `public/` (gbòǹgbò) | Àwọn favicons, robots.txt, manifest, service worker, àwọn àwòrán ìpolówó |
-| `public/providers/` | Àmì olùpèsè PNG/SVG (tí a ń lò nínú dashboard)                           |
+| Iwe afọwọkọ                                                         | Idi                                                                                                   |
+| ------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
+| `dev/run-next.mjs`                                                  | `npm run dev` / `npm start` olusare                                                                   |
+| `build/build-next-isolated.mjs`                                     | Kọ Next.js lẹhin ayẹwo igbẹkẹle abinibi ni `npm run build` ati `npm run build:fast`                   |
+| `build/colocate-standalone.mjs`                                     | Awọn akojọpọ adaduro awọn oṣiṣẹ lẹhin Next.js ṣaṣeyọri ni `npm run build`                             |
+| `build/prepublish.ts`                                               | `npm run build:cli`: kojọpọ npm `dist/`                                                               |
+| `build/postinstall.mjs`                                             | npm `postinstall` ìkọ                                                                                 |
+| `build/publicOpenApi.mjs`                                           | `npm run gen:public-openapi`                                                                          |
+| `docs/gen-provider-reference.ts`                                    | `npm run gen:provider-reference` (ṣe atunbi PROVIDER_REFERENCE.md)                                    |
+| `docs/gen-openapi-module.mjs`                                       | `npm run build:docs` (n ṣe ipilẹṣẹ `src/app/docs/lib/openapi.generated.ts`)                           |
+| `i18n/run-translation.mjs`                                          | `npm run i18n:run` (awọn digi docs)                                                                   |
+| `i18n/generate-route-namespaces.mjs`                                | `npm run gen:i18n-routes`                                                                             |
+| `release/aggregate-changelog.mjs`                                   | Pa awọn ajẹkù `changelog.d/` sinu `CHANGELOG.md`                                                      |
+| `check/check-fabricated-docs.mjs`                                   | `npm run check:fabricated-docs` (ẹnu-ọna deede doc)                                                   |
+| `check/check-tracked-artifacts.mjs`                                 | `npm run check:tracked-artifacts` (awọn bulọọki tọpinpin awọn ọna `_*` root)                          |
+| `quality/check-quality-ratchet.mjs`                                 | `npm run quality:ratchet` (metiriki ratchet lodi si `config/quality/`)                                |
+| `dev/run-playwright-tests.mjs`                                      | `npm run test:e2e`                                                                                    |
+| `dev/run-protocol-clients-tests.mjs`, `dev/run-ecosystem-tests.mjs` | `npm run test:protocols:e2e`, `npm run test:ecosystem`                                                |
+| `dev/new-worktree.sh`                                               | Ṣẹda ohun ti o ya sọtọ idagbasoke worktree — wo [WORKTREE_ISOLATION.md](../ops/WORKTREE_ISOLATION.md) |
+| `dev/sync-ui-kit.sh`                                                | Ṣe amuṣiṣẹpọ `packages/ui-kit/src` si ipinnu oke ti a pin                                             |
 
----
+Oja ẹnu-ọna ati awọn ilana: [QUALITY_GATES.md](QUALITY_GATES.md).
 
-## `config/` — Àwọn Àtúnṣe Aimi + Ipò Ìdènà-Dídára
+## `config/` — ti ikede ti ikede ati ipo ẹnu-bode
 
-Àwọn àdàkọ àtúnṣe tí a pín jáde pẹ̀lú àwọn ìpìlẹ̀ ìdènà-dídára tí a ti fi sínú ìpamọ́
-(a gbé wọn láti gbòǹgbò repo wá síbí ní v3.8.26 láti jẹ́ kí gbòǹgbò náà fúyẹ́).
+| Ona                                      | Idi                                                                                                                  |
+| ---------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
+| `i18n.json` / `i18n-schema.json`         | Awọn agbegbe atilẹyin (orisun ti kika agbegbe) ati ero wọn                                                           |
+| `payloadRules.json`                      | Awọn ofin isanwo oke (`open-sse/services/payloadRules.ts`)                                                           |
+| `cli-tools-manifest.json`                | Ifihan ti awọn irinṣẹ CLI ti o le ṣepọ (`bin/cli/cli-manifest.mjs`)                                                  |
+| `alibaba-free-tier-allowlist.json`       | Alibaba free-ipele awoṣe allowlist                                                                                   |
+| `ci/toolchain.json`                      | CI toolchain awọn ẹya                                                                                                |
+| `quality/quality-baseline.json`          | Ipilẹ ratchet olona-metiriki (agbegbe, awọn ikilọ, ẹda-iwe,…)                                                        |
+| `quality/*-baseline.json`                | Awọn ipilẹ ti o tutunini fun awọn ẹnu-ọna kọọkan (idiju, iṣiṣẹpọ, iwọn faili, awọn ege titẹ tẹẹrẹ, iṣawari idanwo,…) |
+| `quality/*-allowlist.json`               | Awọn atokọ ẹnu-ọna (awọn igbẹkẹle, awọn iwe-aṣẹ, ikasi AI, awọn idanwo arakunrin-igbagbe,…)                          |
+| `quality/eslint-suppressions.json`       | Awọn ipanu ESLint tio tutunini ti a lo nipasẹ `npm run lint`                                                         |
+| `quality/gate-manifest.json`             | Ifihan ẹnu-ọna ti a ṣayẹwo nipasẹ `scripts/quality/gate-manifest.mjs`                                                |
+| `quality/vitest-exclusions.json`         | Oja iyasọtọ fun `vitest.quarantine.config.ts`                                                                        |
+| `quality/skill-templates/`               | Awọn awoṣe SKILL.md Canonical ti ṣayẹwo nipasẹ `scripts/quality/check-skill-contract.mjs`                            |
+| `quality/release-acceptance.schema.json` | Itusilẹ-gbigba ẹri ero — wo [QUALITY_EVIDENCE_CONTRACT.md](QUALITY_EVIDENCE_CONTRACT.md)                             |
+| `release/`                               | Changelog reconciliations ati awọn wreq-js abinibi farahan, iwe-ašẹ oja ati awọn akiyesi                             |
 
-| Ọ̀nà                                           | Ète                                                                                |
-| --------------------------------------------- | ---------------------------------------------------------------------------------- |
-| `config/i18n.json`                            | Àkójọ locale + metadata (orisun àṣẹ fún iye locale 42)                             |
-| `config/i18n-schema.json`                     | Schema JSON tó ń fìdí `i18n.json` múlẹ̀                                             |
-| `config/payloadRules.json`                    | Àwọn òfin ìmọ́tótó payload upstream                                                 |
-| `config/quality/quality-baseline.json`        | Ìpìlẹ̀ ratchet oníwọ̀n-púpọ̀ (`scripts/quality/check-quality-ratchet.mjs`)            |
-| `config/quality/complexity-baseline.json`     | Ìpìlẹ̀ complexity ESLint tí a ti dì (`check-complexity.mjs`)                        |
-| `config/quality/duplication-baseline.json`    | Ìpìlẹ̀ àtúnṣe-ẹ̀dà jscpd tí a ti dì (`check-duplication.mjs`)                        |
-| `config/quality/file-size-baseline.json`      | Ìpìlẹ̀ ìwọ̀n fáìlì kọ̀ọ̀kan tí a ti dì (`check-file-size.mjs`)                         |
-| `config/quality/test-discovery-baseline.json` | Ìpìlẹ̀ ìdánwò aláìní-ìbáṣepọ̀ tí a ti dì (`check-test-discovery.mjs`)                |
-| `config/quality/dependency-allowlist.json`    | Àkójọ ìyọ̀ǹda àwọn dependencies tí a fọwọ́ sí (`check-deps.mjs`)                     |
-| `config/quality/.license-allowlist.json`      | Àkójọ ìyọ̀ǹda license SPDX (`check-licenses.mjs`)                                   |
-| `config/quality/quality-metrics.json`         | Àwọn metrics tí a kó jọ fún ìgbà díẹ̀ (tí `collect-metrics.mjs` dá; **gitignored**) |
+## `changelog.d/` — changelog ajẹkù
 
----
-
-## `.github/` — Ìṣọ̀kan GitHub
-
-| Ọ̀nà                                | Ète                                                                  |
-| ---------------------------------- | -------------------------------------------------------------------- |
-| `.github/workflows/`               | Àwọn ìṣàn-iṣẹ́ GitHub Actions CI/CD (lint, ìdánwò, coverage, ìtújáde) |
-| `.github/ISSUE_TEMPLATE/`          | Àwọn àdàkọ issue fún àṣìṣe/ẹ̀yà tuntun                                |
-| `.github/pull_request_template.md` | Àdàkọ PR                                                             |
-| `.github/dependabot.yml`           | Àtòpọ̀ ìmúdójúìwọ̀n àwọn dependency                                    |
-
----
-
-## `.husky/` — Àwọn Git Hook
-
-| Fáìlì        | Ète                                                                                |
-| ------------ | ---------------------------------------------------------------------------------- |
-| `pre-commit` | Ń ṣiṣẹ́ `lint-staged + check-docs-sync + check:any-budget:t11`                      |
-| `pre-push`   | Ó ti jẹ́ pípa fún ìsinsìnyí (a sọ ọ́ di comment). Ṣiṣe `npm run test:unit` pẹ̀lú ọwọ́. |
-| `_/`         | Àwọn ohun inú Husky                                                                |
-
----
-
-## `.claude/` — Àwọn Àṣẹ Slash Claude Code
-
-| Fáìlì                                               | Ète                                                          |
-| --------------------------------------------------- | ------------------------------------------------------------ |
-| `commands/version-bump-cc.md`                       | `/version-bump-cc` — gbé version sókè + changelog aládàáṣiṣẹ́ |
-| `commands/generate-release-cc.md`                   | `/generate-release-cc` — ìṣàn-iṣẹ́ ìtújáde ní ẹ̀kúnrẹ́rẹ́        |
-| `commands/deploy-vps-{local,akamai,both}-cc.md`     | Gbé lọ sí VPS                                                |
-| `commands/capture-release-evidences-cc.md`          | Ṣe àkọsílẹ̀ àwọn ẹ̀yà tuntun nínú browser gẹ́gẹ́ bí WebP         |
-| `commands/review-{prs,discussions}-cc.md`           | Ṣàyẹ̀wò àti ṣètò àwọn PR/ìjíròrò GitHub                       |
-| `commands/{review-issues,implement-features}-cc.md` | Àwọn ìṣàn-iṣẹ́ issue                                          |
-| `settings.local.json`                               | Àwọn ètò Claude Code fún iṣẹ́-àkànṣe kọ̀ọ̀kan                   |
-
----
-
-## `.agents/` — Àwọn Ìṣàn-iṣẹ́ Agent Gbogbogbò (Codex / Cursor / abbl.)
-
-| Ọ̀nà                      | Ète                                                   |
-| ------------------------ | ----------------------------------------------------- |
-| `workflows/*-ag.md`      | Àwọn ìtumọ̀ ìṣàn-iṣẹ́ 11 (àwòkọ ti `.claude/commands/`) |
-| `skills/<name>/SKILL.md` | Àwọn ìtumọ̀ skill 9 pẹ̀lú Àkọsílẹ̀ Ìṣiṣẹ́ Codex           |
-
-> **Àkíyèsí:** Lọ́wọ́lọ́wọ́, àwọn ìṣàn-iṣẹ́ àti àṣẹ jẹ́ ọ̀kan náà ní byte-kọ̀ọ̀kan. Tí `.agents/` bá jẹ́ fún agent runtime mìíràn (Codex), àwọn ẹ̀yà náà gbọ́dọ̀ yàtọ̀ lọ́nà tó ní ìtumọ̀.
-
----
-
-## `_ideia/`, `_mono_repo/`, `_references/`, `_tasks/` — Ní Òde Igi Àkójọpọ̀
-
-Àwọn àpò-ọ̀nà tí underscore bẹ̀rẹ̀ orúkọ wọn wọ̀nyí ní àkóónú tí kì í bá ẹ̀yà tí a ń pín jáde lọ:
-
-- **`_ideia/`** — àwọn àkọsílẹ̀ àpẹrẹ (ẹ̀ka defer / notfit / viable)
-- **`_mono_repo/`** — àwọn iṣẹ́-àkànṣe abẹ́lẹ̀ ìgbàanì (omnirouteCloud, omnirouteSite, vscode-extension)
-- **`_references/`** — àwọn ẹ̀dà kíkà-nìkan ti àwọn iṣẹ́-àkànṣe OSS tó ní í ṣe pẹ̀lú rẹ̀ (LiteLLM, 9router, ClawRouter, CLIProxyAPI, modelrelay, new-api, abbl.) fún àfiwé nígbà ìdàgbàsókè
-- **`_tasks/`** — àwọn fáìlì ìtọ́pasẹ̀ iṣẹ́ fún ìtújáde kọ̀ọ̀kan (àìlélànà)
-
-A kò fi wọ́n sínú àbájáde `npm pack`. Wo `.npmignore`.
+PR ṣafikun ajẹkù kan dipo ṣiṣatunṣe `CHANGELOG.md`: `features/`, `fixes/` tabi `maintenance/`, ti a npè ni `<PR-number>-<slug>.md`. Ni akoko idasilẹ `scripts/release/aggregate-changelog.mjs` yoo pa wọn pọ si `CHANGELOG.md` o si pa wọn rẹ; `npm run check:changelog-integrity` fọwọsi wọn. Awọn alaye ni `changelog.d/README.md`.
 
 ---
 
-## Tí a Ṣẹ̀dá / Tí Git Kò Ka Sí
+## `docs/` — àkọsílẹ iwe
 
-| Ọ̀nà                    | Ìdí                                |
-| ---------------------- | ---------------------------------- |
-| `node_modules/`        | Àwọn ìgbẹ́kẹ̀lé npm                  |
-| `.next/`               | Àbájáde ìkọ́ Next.js                |
-| `coverage/`            | Àwọn ìròyìn àgbálẹ̀ c8              |
-| `logs/`                | Àwọn àkọsílẹ̀ àsìkò-ṣiṣe            |
-| `package/`             | Ààyè ìmúrasílẹ̀ fún npm pack        |
-| `.playwright-mcp/`     | Àwọn iṣẹ́-ọnà ìdánwò Playwright MCP |
-| `.issues/`             | Kaṣe ọ̀ràn abẹ́lẹ̀                    |
-| `tsconfig.tsbuildinfo` | Kaṣe àfikún TS                     |
+Awọn apakan ti a ṣe akojọ si ni `source.config.ts` ṣajọ sinu aaye `/docs` (pẹlu awọn oju-iwe aabo oniṣẹ-nikan ti a yọkuro); `docs/meta.json` ṣeto aṣẹ legbe. Bẹrẹ ni [README.md](../README.md).
+
+| Ona                | Awọn akoonu                                                                                                                                                   |
+| ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `getting-started/` | Ibẹrẹ iyara, agbalejo ara ẹni, awọn olupese, awọn ipele ọfẹ, Konbo Aifọwọyi ati awọn itọsọna kuki wẹẹbu                                                       |
+| `guides/`          | Oluṣeto ati awọn itọsọna idagbasoke: iṣeto, Docker, Electron, PWA, Termux, CLIs, i18n, laasigbotitusita, itọsọna olumulo                                      |
+| `architecture/`    | Itọkasi koodu ipilẹ, awọn ilana atunṣe, authz, resilience, awọn ẹnubode didara, eto apẹrẹ, maapu yii                                                          |
+| `reference/`       | itọkasi API, awọn oniyipada ayika, awọn asia ẹya, awọn irinṣẹ CLI, awọn ipele ọfẹ, itọkasi olupese ti ipilẹṣẹ, awọn olupese kuro                              |
+| `frameworks/`      | MCP, A2A, ACP, ogbon, iranti, afikun, awọsanma òjíṣẹ, webhooks, evals, log okeere, Rada, Ibi isereile, ...                                                    |
+| `routing/`         | Konbo-laifọwọyi, ero replay/routing, ipin ipin, akaba ṣiṣe alabapin, idiyele odo ti o muna,…                                                                  |
+| `security/`        | Awọn ọna opopona, imototo aṣiṣe, CORS, SSO, eto imulo egress, awọn ipele-iṣọ ọna, pq ipese,…                                                                  |
+| `compression/`     | Itọsọna funmorawon, awọn ẹrọ, RTK, ọna kika ofin, awọn akopọ ede, ṣiṣatunṣe ọrọ-ọrọ                                                                           |
+| `ops/`             | Sisan itusilẹ, ẹka, ọkọ oju irin dapọ, imuṣiṣẹ (VM, Fly.io, Kubernetes), ibi ipamọ data, awọn aṣoju, awọn igi iṣẹ, Awọn alaye Awọn ofin Lile                  |
+| `providers/`       | Awọn itọsọna Olupese (Kọọdu Claude, ChatGPT Web, Cursor, GitHub Copilot,…)                                                                                    |
+| `comparison/`      | OmniRoute akawe pẹlu yiyan                                                                                                                                    |
+| `integrations/`    | Awọn akọsilẹ Integration (fal.ai abinibi, MarkItDown MCP); ko ṣe akojọpọ sinu `/docs`                                                                         |
+| `openapi.yaml`     | orisun OpenAPI ; awọn ifunni `src/app/docs/lib/openapi.generated.ts`, `public/openapi.yaml` ati `bin/cli/api-commands/`                                       |
+| `diagrams/`        | Awọn orisun Mermaid (`.mmd`), ti a ṣe SVGs (`exported/`) ati README SVGs lati `scripts/docs/gen-readme-*`                                                     |
+| `assets/`          | Ede-flag SVGs ati awọn ohun-ini README miiran                                                                                                                 |
+| `screenshots/`     | Awọn sikirinisoti ti a lo nipasẹ README ati awọn itọsọna                                                                                                      |
+| `i18n/`            | Awọn digi ti a tumọ: folda kan fun agbegbe (66) pẹlu awọn docs root ati ipin `docs/` kan; ti a ṣe nipasẹ `npm run i18n:run` — wo [I18N.md](../guides/I18N.md) |
+| oke-ipele `*.md`   | `README.md` (itọka doc), `DEVELOPER-ENVIRONMENT.md` ati awọn akọsilẹ adaduro diẹ                                                                              |
+
+Awọn aaye titẹsi bọtini: [ARCHITECTURE.md](ARCHITECTURE.md), [CODEBASE_DOCUMENTATION.md](CODEBASE_DOCUMENTATION.md), [MODIFICATION_SCENARIOS.md](MODIFICATION_SCENARIOS.md), [ENVIRONMENT.md](../reference/ENVIRONMENT.md), [PROVIDER_REFERENCE.md](../reference/PROVIDER_REFERENCE.md) (ti ipilẹṣẹ nipasẹ `npm run gen:provider-reference`).
 
 ---
 
-## Àwọn ìmọ̀ràn ìlọ kiri
+## `tests/` — igbeyewo suites
 
-- **Olùkópa tuntun?** Ka `CONTRIBUTING.md` → `CLAUDE.md` → `docs/architecture/ARCHITECTURE.md` → `docs/architecture/CODEBASE_DOCUMENTATION.md`.
-- **Ṣé o fẹ́ ṣàfikún olùpèsè kan?** Tẹ̀lé `docs/architecture/ARCHITECTURE.md § Fífi Olùpèsè Tuntun Kún Un` + ṣe àyẹ̀wò àgbélébùú pẹ̀lú `docs/reference/PROVIDER_REFERENCE.md`.
-- **Ṣé o fẹ́ ṣàfikún ipa-ọ̀nà kan?** `docs/architecture/ARCHITECTURE.md § Fífi Ipa-ọ̀nà API Tuntun Kún Un` + `src/shared/validation/schemas.ts`.
-- **Ṣé o fẹ́ ṣàfikún irinṣẹ́ MCP kan?** `docs/frameworks/MCP-SERVER.md § Fífi Irinṣẹ́ Kan Kún Un`.
-- **Ṣé o fẹ́ ṣàfikún ọgbọ́n A2A kan?** `docs/frameworks/A2A-SERVER.md § Fífi Ọgbọ́n Tuntun Kún Un`.
-- **Ṣé o fẹ́ ṣiṣẹ́ ní abẹ́lẹ̀?** `docs/guides/SETUP_GUIDE.md`.
-- **Ṣé o fẹ́ ṣe ìmúṣiṣẹ́?** `docs/guides/DOCKER_GUIDE.md` / `docs/ops/VM_DEPLOYMENT_GUIDE.md` / `docs/ops/FLY_IO_DEPLOYMENT_GUIDE.md`.
-- **Ṣé o fẹ́ ṣe ìtújáde?** `docs/ops/RELEASE_CHECKLIST.md` (àti ọgbọ́n Claude Code `/generate-release-cc`).
+Nipa 9,670 tọpa awọn faili. Awọn faili idanwo wa nibi, kii ṣe ni gbongbo ise agbese. Awọn imukuro: awọn folda `__tests__/` ti o wa papọ ni `src/` ati `open-sse/` ti awọn atunto Vitest gba.
+
+| Ona                                                    | Awọn akoonu                                                                                                                                                                                | Isare                                                                                   |
+| ------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------- |
+| `tests/unit/`                                          | Awọn idanwo ipin (ju awọn faili 9,000 lọ): ọpọlọpọ ni ipele oke, pẹlu awọn folda agbegbe (`ui/`, `compression/`, `build/`, `guardrails/`, `db/`, `cli/`, `api/`, `dashboard/`, `combo/`,…) | Olusare idanwo ipade (`npm run test:unit`); `*.tsx` nipasẹ `test:vitest:ui`             |
+| `tests/unit/serial/`                                   | Awọn idanwo ifarabalẹ Sipiyu nṣiṣẹ pẹlu concurrency 1                                                                                                                                      | `npm run test:unit:serial`                                                              |
+| `tests/unit/autoCombo/`, `tests/unit/api/**/*.spec.ts` | Vitest suites inu igi kuro                                                                                                                                                                 | `npm run test:vitest`                                                                   |
+| `tests/integration/`                                   | Multi-module ati awọn idanwo iṣọpọ DB ; `combo-matrix/`, `combo-live/`, `services/`                                                                                                        | `npm run test:integration`, `test:combo:matrix`, `test:combo:live`, `test:services:int` |
+| `tests/e2e/`                                           | Playwright `*.spec.ts` + ifiwe suites `ecosystem.test.ts`, `protocol-clients.test.ts`                                                                                                      | `npm run test:e2e`, `test:ecosystem`, `test:protocols:e2e`                              |
+| `tests/boundary/`                                      | `*.live.test.ts` lodi si apẹẹrẹ ti nṣiṣẹ                                                                                                                                                   | `npm run test:boundary:live`                                                            |
+| `tests/homolog/`                                       | Awọn suites homologation (`api/`, `ui/` pẹlu atunto Playwright tirẹ)                                                                                                                       | `npm run homolog` — wo [HOMOLOGATION.md](../ops/HOMOLOGATION.md)                        |
+| `tests/load/`                                          | Gbe ati ki o rẹ awọn iwe afọwọkọ (k6)                                                                                                                                                      | Aṣalẹ resilience bisesenlo                                                              |
+| `tests/_setup/`                                        | `--import` / awọn faili iṣeto (dir data ti o ya sọtọ, ẹṣọ egress, Vitest UI polyfills)                                                                                                     | Ti kojọpọ nipasẹ awọn asare                                                             |
+| `tests/_helpers/`, `tests/helpers/`                    | Awọn oluranlọwọ idanwo pinpin (awọn aworan iwo goolu, igba iṣakoso,…)                                                                                                                      | Ṣe akowọle nipasẹ awọn idanwo                                                           |
+| `tests/fixtures/`                                      | Awọn alaye imuduro ati awọn imuduro ilana ọmọ                                                                                                                                              | Ṣe akowọle nipasẹ awọn idanwo                                                           |
+| `tests/snapshots/`                                     | Awọn faili goolu fun `tests/helpers/goldenSnapshot.ts`                                                                                                                                     | Ṣe akowọle nipasẹ awọn idanwo                                                           |
+| `tests/manual/`                                        | awọn faili `.http` fun awọn ipe REST afọwọṣe                                                                                                                                               | Afowoyi                                                                                 |
+| `tests/security/`                                      | Awọn iwe afọwọkọ ikarahun aabo                                                                                                                                                             | Afọwọṣe / kuro-igbeyewo amuse                                                           |
+| `tests/types/`                                         | Iru-ipele guide amuse                                                                                                                                                                      | —                                                                                       |
+
+Matrix kikun: `CONTRIBUTING.md` → "Awọn idanwo Ṣiṣe" ati [COVERAGE_PLAN.md](../ops/COVERAGE_PLAN.md).
+
+---
+
+## `deploy/` — Kubernetes
+
+| Ona                                                | Idi                                                                                                |
+| -------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
+| `deploy/helm/omniroute/`                           | Atọka Helm (`Chart.yaml`, `values.yaml`, awọn awoṣe fun imuṣiṣẹ, iṣẹ, ingress, PVC, asiri, atunto) |
+| `deploy/kubernetes/base/`                          | Ṣe ipilẹ ipilẹ (aaye orukọ, imuṣiṣẹ, iṣẹ, PVC, configmap, `secret.example.yaml`)                   |
+| `deploy/kubernetes/overlays/k3s/`, `overlays/k8s/` | Awọn agbekọja-pato iṣupọ (iwọle, kilasi ibi ipamọ, awọn orisun, awọn iwadii)                       |
+
+Wo [KUBERNETES_DEPLOYMENT_GUIDE.md](../ops/KUBERNETES_DEPLOYMENT_GUIDE.md).
+
+## `docker/` — awọn aworan iranlọwọ
+
+| Ona                                 | Idi                                                                                                                             |
+| ----------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| `docker/chatgpt-web-codex-browser/` | Aworan ẹrọ aṣawakiri ti ko ni ori pẹlu aṣoju CDP fun oluṣakoso wẹẹbu ChatGPT — wo [CHATGPT_WEB.md](../providers/CHATGPT_WEB.md) |
+| `docker/devin-bridge/`              | aworan afara Devin, ṣajọ faili, ẹgan ati oluso nẹtiwọki                                                                         |
+| `docker/vnc-browser/`               | Chromium pẹlu VNC fun awọn akoko aṣawakiri alabaṣepọ                                                                            |
+
+Aworan akọkọ ni root `Dockerfile`; wo [DOCKER_GUIDE.md](../guides/DOCKER_GUIDE.md).
+
+## awọn ilana agbegbe `contrib/` — (kii ṣe atilẹyin ni ifowosi)
+
+| Ona                     | Idi                                                                                                                      |
+| ----------------------- | ------------------------------------------------------------------------------------------------------------------------ |
+| `contrib/podman/`       | Podman quadlets (apoti, iwọn didun, nẹtiwọki, Redis)                                                                     |
+| `contrib/vps/`          | VPS `compose.yaml` + `.env.example`                                                                                      |
+| `contrib/windows/`      | awọn ifilọlẹ `.bat` fun ṣiṣe lati ibi isanwo Windows kan                                                                 |
+| `contrib/session-sync/` | README fun igba-kẹta amuṣiṣẹpọ aṣawakiri aṣawakiri — wo [SESSION-SYNC-EXTENSION.md](../guides/SESSION-SYNC-EXTENSION.md) |
+
+## `examples/`
+
+| Ona                             | Idi                                                                      |
+| ------------------------------- | ------------------------------------------------------------------------ |
+| `examples/omniroute-cmd-hello/` | Pọọku pipaṣẹ itanna — wo [PLUGINS.md](../frameworks/PLUGINS.md)          |
+| `examples/plugins/`             | Awọn afikun apẹẹrẹ: langfuse, ìbéèrè-logger, akori-oluṣakoso, asia kaabo |
+| `examples/quickstart/`          | Awọn snippets alabara: curl, Node.js (axios), PHP, Python                |
+
+---
+
+## `.github/` — GitHub iṣọpọ
+
+| Ona                                                          | Idi                                                                                                                                                                                                                                                                                   |
+| ------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `.github/workflows/`                                         | CI (`ci.yml`, `quality.yml`, `build.yml`), awọn iwoye aabo (`codeql.yml`, `semgrep.yml`, `scorecard.yml`, `dast-smoke.yml`), awọn suites `nightly-*.yml` ti a ṣeto, titẹjade (`npm-publish.yml`, `docker-publish.yml`, `electron-release.yml`), itusilẹ ati awọn ṣiṣan iṣẹ ṣiṣe itọju |
+| `.github/actions/npm-ci-retry/`                              | Iṣe akojọpọ: `npm ci` pẹlu kaṣe ati tun gbiyanju                                                                                                                                                                                                                                      |
+| `.github/actions/prepare-unit-storage/`                      | Iṣe akojọpọ: ṣe ominira aaye disk olusare, lẹhinna fi awọn igbẹkẹle sori ẹrọ                                                                                                                                                                                                          |
+| `.github/ISSUE_TEMPLATE/`                                    | Kokoro, ẹya-ara ati idanwo-ipin awọn fọọmu oro                                                                                                                                                                                                                                        |
+| `.github/pull_request_template.md`, `PULL_REQUEST_TEMPLATE/` | Àdàkọ PR aiyipada pẹlu awọn iyatọ bugfix/feature                                                                                                                                                                                                                                      |
+| `.github/CODEOWNERS`, `FUNDING.yml`, `dependabot.yml`        | Awọn oniwun koodu, awọn ọna asopọ onigbowo, awọn imudojuiwọn igbẹkẹle                                                                                                                                                                                                                 |
+| `.github/labels.yml`                                         | Awọn itumọ aami ti a lo nipasẹ `npm run labels:sync`                                                                                                                                                                                                                                  |
+| `.github/copilot-instructions.md`                            | GitHub Copilot awọn ilana (dada oluranlowo-itọnisọna)                                                                                                                                                                                                                                 |
+
+CI map ise: [QUALITY_GATES.md](QUALITY_GATES.md).
+
+## `.husky/` — git ìkọ
+
+| Faili        | Idi                                                                                                                                                   |
+| ------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `pre-commit` | Ṣiṣayẹwo idanimọ Git, lint-ipele, ifihan ẹnu-ọna, amuṣiṣẹpọ docs, eyikeyi-isuna, iru-iwọn ratchet, tọpa-awọn ohun-ọṣọ ati awọn sọwedowo aworan ui-kit |
+| `commit-msg` | `scripts/check/check-ai-attribution.mjs` lori ifọrọranṣẹ naa                                                                                          |
+| `pre-push`   | Imọlẹ imomose: ayẹwo mimọ PATH/npm ti o jade 0                                                                                                        |
+
+Akoko asiko kio ni `.husky/_/` ti wa ni ipilẹṣẹ lori fifi sori ẹrọ ati pe ko tọpinpin.
+
+---
+
+## Awọn imọran lilọ kiri
+
+- **Oluranlọwọ tuntun?** `CONTRIBUTING.md` → `AGENTS.md` → [ARCHITECTURE.md](ARCHITECTURE.md) → [CODEBASE_DOCUMENTATION.md](CODEBASE_DOCUMENTATION.md).
+- **Yiyipada nkan ti o wọpọ** (olupese, ipa ọna, module DB, MCP ọpa, A2A olorijori)? Tẹle [MODIFICATION_SCENARIOS.md](MODIFICATION_SCENARIOS.md).
+- **Ṣe afikun olupese kan bi?** Ṣayẹwo [REMOVED_PROVIDERS.md](../reference/REMOVED_PROVIDERS.md) ni akọkọ, lẹhinna sọja-ṣayẹwo [PROVIDER_REFERENCE.md](../reference/PROVIDER_REFERENCE.md).
+- **Nṣiṣẹ ni agbegbe?** [SETUP_GUIDE.md](../guides/SETUP_GUIDE.md).
+- **Nfiranṣẹ bi?** [DOCKER_GUIDE.md](../guides/DOCKER_GUIDE.md), [SELF_HOST_GUIDE.md](../getting-started/SELF_HOST_GUIDE.md), [VM_DEPLOYMENT_GUIDE.md](../ops/VM_DEPLOYMENT_GUIDE.md), [FLY_IO_DEPLOYMENT_GUIDE.md](../ops/FLY_IO_DEPLOYMENT_GUIDE.md), [KUBERNETES_DEPLOYMENT_GUIDE.md](../ops/KUBERNETES_DEPLOYMENT_GUIDE.md).
+- **Itusilẹ bi?** [RELEASE_CHECKLIST.md](../ops/RELEASE_CHECKLIST.md).
+- **Ibode didara kan kuna?** [QUALITY_GATES.md](QUALITY_GATES.md) ati [QUALITY_GATE_PLAYBOOK.md](../ops/QUALITY_GATE_PLAYBOOK.md).

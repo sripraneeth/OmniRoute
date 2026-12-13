@@ -1,4 +1,6 @@
+import { selectHttpResponse } from "../utils/providerHttpAttempts.ts";
 import crypto, { randomUUID } from "crypto";
+import { isAntigravityPreResponseTimeout } from "../services/antigravityTimeout.ts";
 import {
   BaseExecutor,
   mergeUpstreamExtraHeaders,
@@ -13,6 +15,13 @@ import {
   getAntigravityOAuthUserAgent,
 } from "../services/antigravityHeaders.ts";
 import { classify429, decide429, type Decision } from "../services/antigravity429Engine.ts";
+import {
+  buildAntigravityRefusalReplayResponse,
+  fingerprintAntigravityRequest,
+  getActiveAntigravityRefusal,
+  getAntigravity429AttemptBudget,
+  rememberAntigravity429Refusal,
+} from "../services/antigravity429Guard.ts";
 import { parseRetryFromErrorText, type RetryHintProvenance } from "../services/accountFallback.ts";
 import { parseDetailedRetryHintFromJsonBody } from "../services/retryAfterJson.ts";
 import {
@@ -32,9 +41,14 @@ import {
   ensureAntigravityProjectAssigned,
   ANTIGRAVITY_REQUIRES_MANUAL_PROJECT,
 } from "../services/antigravityProjectBootstrap.ts";
-import { persistDiscoveredAntigravityProjectId } from "../services/antigravityProjectPersist.ts";
-import { markAntigravityMissingCloudCodeProject } from "../services/antigravityProjectPersistence.ts";
-import { getAntigravityModelFallbacks } from "../config/antigravityModelAliases.ts";
+import {
+  markAntigravityMissingCloudCodeProject,
+  persistDiscoveredAntigravityProjectId,
+} from "../services/antigravityProjectPersist.ts";
+import {
+  getAntigravityModelFallbacks,
+  selectAntigravityEffortTier,
+} from "../config/antigravityModelAliases.ts";
 import {
   shouldStripCloudCodeThinking,
   stripCloudCodeThinkingConfig,
@@ -60,6 +74,8 @@ import {
   tryCreditsRetry,
   tryEmbedLongRetryAfter,
   buildFinalAntigravityResult,
+  peekFirstAntigravitySseEvent,
+  isAntigravityHeaderDeadlineTimeout,
   buildAntigravity429ErrorMessage,
   markCreditsExhausted,
   isAbortError,
@@ -74,14 +90,14 @@ import {
   resolveAntigravityClientVersion,
 } from "../services/antigravityClientProfile.ts";
 import {
-  generateAntigravityRequestId,
+  buildAntigravityEnvelopeIdentity,
   getAntigravityEnvelopeUserAgent,
-  getAntigravitySessionId,
 } from "../services/antigravityIdentity.ts";
 import {
   isGeminiTrailingModelTurnRejectingModel,
   stripTrailingGeminiModelTurns,
 } from "../translator/helpers/geminiTrailingModelTurn.ts";
+import { scopeGeminiThoughtSignatureNamespace } from "../services/geminiThoughtSignatureStore.ts";
 
 const MAX_RETRY_AFTER_MS = 60_000;
 const LONG_RETRY_THRESHOLD_MS = 60_000;
@@ -328,6 +344,40 @@ const COMPETITIVE_AGENT_PROMPT_PATTERNS: RegExp[] = [
   /\byou are an ai assistant created by anthropic\b[^\n]*/i,
 ];
 
+// Limit candidates to one sentence or line, then check the role or attribution
+// before treating a sentence that starts with Hermes as an identity declaration.
+const HERMES_IDENTITY_SENTENCE =
+  /(^[ \t]*|(?<=[.!?])[ \t]+)((?:you[ \t]+are[ \t]+)?Hermes(?:[ \t]+Agent\b)?)\b([^.!?;\r\n]*)(?:([.!?]+(?=\s|$)|;)|$)/gim;
+const HERMES_BARE_IDENTITY = /^(?:you[ \t]+are[ \t]+Hermes(?:[ \t]+Agent)?|Hermes[ \t]+Agent)$/i;
+const HERMES_DESCRIPTION_START = /^(?:[ \t]*[,:–—-][ \t]*|[ \t]+(?:(is)[ \t]+)?)/i;
+const HERMES_ASSISTANT_ROLE =
+  /^an?[ \t]+(?:(?!a\b|an\b|the\b|for\b|with\b|of\b|and\b)[a-z-]+[ \t]+)*AI[ \t]+(?:assistant|agent)$/i;
+const HERMES_CREATOR_ATTRIBUTION = /\b[a-z]+[ \t]+by[ \t]+Nous[ \t]+Research\b(?=[ \t]*(?:,|$))/i;
+
+function rewriteHermesIdentity(text: string): string {
+  return text.replace(
+    HERMES_IDENTITY_SENTENCE,
+    (sentence: string, prefix: string, name: string, description: string, end = ".") => {
+      const neutralIdentity = `${prefix}You are an AI assistant`;
+      if (!description.trim()) {
+        return HERMES_BARE_IDENTITY.test(name) ? neutralIdentity + end : sentence;
+      }
+
+      const start = HERMES_DESCRIPTION_START.exec(description);
+      if (!start) return sentence;
+      const identity = description.slice(start[0].length).trim();
+      const attribution = HERMES_CREATOR_ATTRIBUTION.exec(identity);
+      const role = identity.slice(0, attribution?.index).trim().replace(/,$/, "").trimEnd();
+      if (role ? !HERMES_ASSISTANT_ROLE.test(role) : !attribution || start[1]) return sentence;
+
+      const suffix = attribution ? identity.slice(attribution.index + attribution[0].length) : "";
+      if (!suffix) return neutralIdentity + end;
+      if (/^you\b/i.test(name)) return neutralIdentity + suffix + end;
+      return role ? neutralIdentity + end : sentence;
+    }
+  );
+}
+
 /**
  * Oh My Pi (OMP) coding-harness markers reported to draw a false 429
  * RESOURCE_EXHAUSTED from Antigravity on large agent prompts even with quota
@@ -351,19 +401,22 @@ const ANTIGRAVITY_HARNESS_TELEMETRY_KEYS = ["used_claude", "used_claude_conserva
 const promptNormalizeLog = logger("AG_PROMPT_NORMALIZE");
 
 /**
- * Normalize systemInstruction.parts text before Antigravity dispatch: strip
- * competing-agent identity sentences (#10420) and rewrite OMP harness markers.
- * Only string `text` parts are touched; every other part and field is kept.
+ * Normalize systemInstruction.parts text before Antigravity dispatch: normalize
+ * competing-agent identity sentences and rewrite OMP harness markers.
+ * Only string `text` parts are touched; empty objects are dropped. Every other
+ * part and field is kept. Returns undefined when no parts remain.
  * Returns the original reference when nothing matched (no allocation).
  */
 export function normalizeAntigravitySystemInstruction(systemInstruction: unknown): unknown {
   const record = asRecord(systemInstruction);
-  const parts = Array.isArray(record?.parts)
+  const allParts = Array.isArray(record?.parts)
     ? (record.parts as Array<Record<string, unknown>>)
-    : [];
-  if (parts.length === 0) return systemInstruction;
+    : null;
+  if (!allParts) return systemInstruction;
+  const parts = allParts.filter((part) => Object.keys(part).length > 0);
+  if (parts.length === 0) return undefined;
 
-  let changed = false;
+  let changed = parts.length !== allParts.length;
   const newParts = parts.map((part) => {
     if (typeof part.text !== "string" || part.text.length === 0) return part;
     let text = part.text;
@@ -373,10 +426,10 @@ export function normalizeAntigravitySystemInstruction(systemInstruction: unknown
         .replace(/\n{3,}/g, "\n\n")
         .trimStart();
       if (stripped !== text) {
-        changed = true;
         text = stripped;
       }
     }
+    text = rewriteHermesIdentity(text);
     let rewrites = 0;
     for (const { from, to } of HARNESS_MARKER_REWRITES) {
       const rewritten = text.replace(from, to);
@@ -386,10 +439,11 @@ export function normalizeAntigravitySystemInstruction(systemInstruction: unknown
       }
     }
     if (rewrites > 0) {
-      changed = true;
       promptNormalizeLog.debug("Rewrote harness markers in systemInstruction", { rewrites });
     }
-    return text === part.text ? part : { ...part, text };
+    if (text === part.text) return part;
+    changed = true;
+    return { ...part, text };
   });
 
   return changed ? { ...record, parts: newParts } : systemInstruction;
@@ -453,6 +507,10 @@ function normalizeAntigravityGeminiSystemInstruction<T extends Record<string, un
 ): T {
   if (!asRecord(request.systemInstruction)) return request;
   const systemInstruction = normalizeAntigravitySystemInstruction(request.systemInstruction);
+  if (systemInstruction === undefined) {
+    const { systemInstruction: _empty, ...withoutSystemInstruction } = request;
+    return withoutSystemInstruction as T;
+  }
   return systemInstruction === request.systemInstruction
     ? request
     : { ...request, systemInstruction };
@@ -606,20 +664,84 @@ export function repairAnthropicMessages(rawMessages: unknown[]): unknown[] {
   return result;
 }
 
+/** Remove empty `{}` systemInstruction parts only; every other part and field is kept. */
+function dropEmptyAntigravitySystemParts<T extends Record<string, unknown>>(request: T): T {
+  const record = asRecord(request.systemInstruction);
+  if (!Array.isArray(record?.parts)) return request;
+  const parts = (record.parts as unknown[]).filter(
+    (p) => Object.keys(asRecord(p) ?? {}).length > 0
+  );
+  if (parts.length === record.parts.length) return request;
+  if (parts.length > 0) return { ...request, systemInstruction: { ...record, parts } };
+  const { systemInstruction: _empty, ...withoutSystemInstruction } = request;
+  return withoutSystemInstruction as T;
+}
+
+/**
+ * Vertex AI (via Google Cloud Code for Claude models) enforces Anthropic's strict
+ * tool protocol: every tool_use must be immediately followed by a tool_result.
+ * In Gemini contents format, user turns merging tool results with demoted system/user
+ * turns (e.g. Claude Code's `<total_tokens>` budget notices) had `functionResponse`
+ * sorted to the end by `moveFunctionResponsesLast`, causing Vertex AI HTTP 400
+ * "tool_use ids were found without tool_result blocks immediately after".
+ *
+ * For Claude models, strip synthetic `<total_tokens>` budget blocks and ensure all
+ * `functionResponse` parts are placed first in the user turn.
+ */
+export function normalizeAntigravityClaudeContents(contents: unknown[]): unknown[] {
+  return contents.map((content) => {
+    if (!content || typeof content !== "object") return content;
+    const c = content as { role?: unknown; parts?: unknown[] };
+    if (c.role !== "user" || !Array.isArray(c.parts)) return content;
+
+    const hasFunctionResponse = c.parts.some(
+      (p) => p && typeof p === "object" && "functionResponse" in p
+    );
+    if (!hasFunctionResponse) return content;
+    // Only a pure tool-result turn is reordered: a turn that also carries functionCall
+    // parts is not an Anthropic tool_result message, so its part order is left as-is.
+    const hasFunctionCall = c.parts.some((p) => p && typeof p === "object" && "functionCall" in p);
+    if (hasFunctionCall) return content;
+
+    const filteredParts = c.parts.filter((p) => {
+      if (p && typeof p === "object" && typeof (p as { text?: unknown }).text === "string") {
+        const text = (p as { text: string }).text.trim();
+        if (text.startsWith("<total_tokens>") && text.endsWith("</total_tokens>")) {
+          return false;
+        }
+      }
+      return true;
+    });
+
+    const responses: unknown[] = [];
+    const others: unknown[] = [];
+    for (const part of filteredParts) {
+      if (part && typeof part === "object" && "functionResponse" in part) {
+        responses.push(part);
+      } else {
+        others.push(part);
+      }
+    }
+
+    return { ...c, parts: [...responses, ...others] };
+  });
+}
+
 function sanitizeAntigravityGeminiRequest(
   request: Record<string, unknown>
 ): Record<string, unknown> {
   const clean: Record<string, unknown> = {};
 
   if (Array.isArray(request.contents)) {
-    clean.contents = repairClaudeGeminiContents(request.contents);
+    clean.contents = repairClaudeGeminiContents(normalizeAntigravityClaudeContents(request.contents));
   }
 
   if (asRecord(request.systemInstruction)) {
     // #10420: strip competing-agent identity sentences (e.g. "You are a
     // Claude agent, built on Anthropic's Claude Agent SDK.") that Antigravity
     // flags and answers with 429 RESOURCE_EXHAUSTED.
-    clean.systemInstruction = normalizeAntigravitySystemInstruction(request.systemInstruction);
+    const systemInstruction = normalizeAntigravitySystemInstruction(request.systemInstruction);
+    if (systemInstruction !== undefined) clean.systemInstruction = systemInstruction;
   }
 
   clean.generationConfig = asRecord(request.generationConfig)
@@ -696,6 +818,15 @@ export const __test_stripTrailingAntigravityAssistantTurn = stripTrailingAntigra
 type AntigravityCreditsRetryState = { attempted: boolean };
 type AntigravityPhysicalSendCounter = { value: number };
 
+export type AntigravityExecuteInput = ExecuteInput & {
+  /** Internal scheduler request: one attempt using the included Gemini quota. */
+  quotaAutoPing?: boolean;
+};
+
+function resolveAntigravityFallbackChain(input: AntigravityExecuteInput, upstreamModel: string) {
+  return input.quotaAutoPing ? [] : getAntigravityModelFallbacks(upstreamModel);
+}
+
 /** Base per-url-index attempt context, before the request has been sent. */
 type AntigravityAttemptContext = {
   url: string;
@@ -710,18 +841,34 @@ type AntigravityAttemptContext = {
   log: SafeAntigravityLog;
   accountId: string;
   creditsMode: ReturnType<typeof getCreditsMode>;
+  quotaAutoPing: boolean;
   creditsRetryState: AntigravityCreditsRetryState;
   urlIndex: number;
   retryAttemptsByUrl: Record<number, number>;
   fallbackCount: number;
   physicalSendCounter: AntigravityPhysicalSendCounter;
   correlationId: string | null;
+  /** Per-request upstream-429 budget across ALL hosts (antigravity429Guard.ts). */
+  rateLimitBudget: AntigravityRateLimitBudget;
+};
+
+/**
+ * Upstream 429s seen for this request across every host. Once `count` reaches `max`
+ * the 429 goes back to the caller instead of being retried, and the request body
+ * (`fingerprint`) is remembered so an identical re-send is answered locally.
+ */
+type AntigravityRateLimitBudget = {
+  max: number;
+  count: number;
+  fingerprint: string | null;
 };
 
 /** Context threaded through the 429/503 handling helpers — adds the sent response. */
 type AntigravityRateLimitContext = AntigravityAttemptContext & {
   response: Response;
   finalHeaders: Record<string, string>;
+  /** This response spent the request's 429 budget: no more retries on any host. */
+  budget429Spent: boolean;
 };
 
 /**
@@ -742,17 +889,26 @@ type AntigravityAttemptOutcome =
   | { action: "retry"; sameUrl: boolean; lastStatus?: number };
 
 export class AntigravityExecutor extends BaseExecutor {
-  constructor() {
+  streamReadinessTimeoutMs?: number;
+
+  constructor(options?: { streamReadinessTimeoutMs?: number }) {
     super("antigravity", PROVIDERS.antigravity);
+    this.streamReadinessTimeoutMs = options?.streamReadinessTimeoutMs;
   }
 
-  override shouldRetry(status: number, urlIndex: number): boolean {
+  override shouldRetry(status: number, urlIndex: number, model?: string): boolean {
+    if (
+      status === HTTP_STATUS.NOT_FOUND &&
+      typeof model === "string" &&
+      /argon|gemini-4/i.test(model)
+    ) {
+      return false;
+    }
     return (
       (status === HTTP_STATUS.RATE_LIMITED ||
         status === HTTP_STATUS.NOT_FOUND ||
         status === HTTP_STATUS.BAD_GATEWAY ||
-        status === HTTP_STATUS.SERVICE_UNAVAILABLE ||
-        status === HTTP_STATUS.GATEWAY_TIMEOUT) &&
+        status === HTTP_STATUS.SERVICE_UNAVAILABLE) &&
       urlIndex + 1 < this.getFallbackCount()
     );
   }
@@ -771,9 +927,10 @@ export class AntigravityExecutor extends BaseExecutor {
 
   buildHeaders(credentials: AntigravityCredentials, _stream = true): Record<string, string> {
     const clientProfile = getAntigravityClientProfile(credentials);
-    const raw = {
+    // Both official clients are the same Go binary (the IDE runs it in hub mode): it requests
+    // SSE through `?alt=sse` alone and sends no Accept header.
+    const raw: Record<string, string> = {
       ...getAntigravityContentHeaders(clientProfile, credentials.accessToken),
-      Accept: "text/event-stream",
     };
     // Scrub proxy/fingerprint headers that reveal non-native traffic
     return scrubProxyAndFingerprintHeaders(raw);
@@ -976,14 +1133,18 @@ export class AntigravityExecutor extends BaseExecutor {
       }
     }
 
+    const identity = buildAntigravityEnvelopeIdentity({
+      isClaude,
+      credentials,
+      sessionIdFallback:
+        typeof normalizedRequest?.sessionId === "string" ? normalizedRequest.sessionId : undefined,
+    });
+
     const safetySettings = getAntigravitySafetySettings(normalizedRequest?.safetySettings);
     const rawTransformedRequest = {
       ...normalizedRequest,
       ...(contents.length > 0 && { contents }),
-      sessionId: getAntigravitySessionId(
-        credentials,
-        typeof normalizedRequest?.sessionId === "string" ? normalizedRequest.sessionId : undefined
-      ),
+      sessionId: identity.sessionId,
       ...(safetySettings !== undefined && { safetySettings }),
       toolConfig:
         Array.isArray(normalizedRequest?.tools) && normalizedRequest.tools.length > 0
@@ -1002,10 +1163,17 @@ export class AntigravityExecutor extends BaseExecutor {
         ? stripTrailingAntigravityAssistantTurn(
             normalizeAntigravityGeminiSystemInstruction(rawTransformedRequest)
           )
-        : rawTransformedRequest;
+        : // Other chat models (gemini-4-argon-high, gpt-oss-120b-medium): no trailing-turn strip
+          // and no identity rewrite, but empty system parts are rejected the same way.
+          dropEmptyAntigravitySystemParts(rawTransformedRequest);
 
     applyAntigravityGenerationDefaults(transformedRequest, upstreamModel);
-
+    // Identity labels join (never replace) the caller's own labels (#16618).
+    const callerLabels = asRecord((transformedRequest as Record<string, unknown>).labels);
+    (transformedRequest as Record<string, unknown>).labels = {
+      ...callerLabels,
+      ...identity.labels,
+    };
     const {
       project: _project,
       model: _model,
@@ -1036,9 +1204,11 @@ export class AntigravityExecutor extends BaseExecutor {
     const requestType = _requestType === "image_gen" ? "image_gen" : "agent";
     const envelope: AntigravityRequestEnvelope = {
       project: projectId,
-      requestId: generateAntigravityRequestId(),
+      requestId: identity.requestId,
       request: transformedRequest,
-      model: upstreamModel,
+      // Opt-in tier steering: with ANTIGRAVITY_EFFORT_TIER_SELECTION the client's
+      // reasoning_effort (destructured above) picks the tier sibling when one exists.
+      model: selectAntigravityEffortTier(upstreamModel, _reasoningEffort),
       userAgent: getAntigravityEnvelopeUserAgent(credentials),
       requestType,
       ...stripAntigravityHarnessTelemetry(passthroughFields),
@@ -1267,7 +1437,8 @@ export class AntigravityExecutor extends BaseExecutor {
     headers: Record<string, string>,
     transformedBody: Record<string, unknown>,
     log?: ExecutorLog | null,
-    signal?: AbortSignal | null
+    signal?: AbortSignal | null,
+    accountId?: string | null
   ) {
     if (!response.body) {
       return Promise.resolve({ response, url, headers, transformedBody });
@@ -1284,12 +1455,17 @@ export class AntigravityExecutor extends BaseExecutor {
     const SSE_COLLECT_TIMEOUT_MS = FETCH_TIMEOUT_MS;
 
     const collect = async () => {
+      const rawNamespace = accountId && accountId !== "unknown" ? accountId : null;
       const collected: AntigravityCollectedStream = {
         textContent: "",
         finishReason: "stop",
         toolCalls: [],
         usage: null,
         remainingCredits: null,
+        pendingThoughtSignature: null,
+        signatureNamespace: rawNamespace
+          ? scopeGeminiThoughtSignatureNamespace(rawNamespace, model)
+          : null,
       };
       const partialLine = { value: "" };
       let timedOut = false;
@@ -1369,7 +1545,13 @@ export class AntigravityExecutor extends BaseExecutor {
         headers: [["Content-Type", "application/json"]],
       });
 
-      return { response: syntheticResponse, url, headers, transformedBody };
+      return {
+        response: syntheticResponse,
+        upstreamHttpSelection: selectHttpResponse(response),
+        url,
+        headers,
+        transformedBody,
+      };
     };
 
     return collect();
@@ -1387,7 +1569,24 @@ export class AntigravityExecutor extends BaseExecutor {
    * Off the happy path entirely: a model with no chain, or whose first id is not a 400, makes
    * exactly the same single call as before (zero extra upstream requests).
    */
-  async execute(input: ExecuteInput) {
+  async execute(input: AntigravityExecuteInput) {
+    // The Cloud Code IDE catalog can omit Gemini 4 coding tiers even when the
+    // account offers them in the native app/CLI. Select the CLI transport for
+    // Hydrogen only, without mutating the stored account or probing another ID.
+    if (
+      /^(?:antigravity\/|agy\/)?gemini-4-hydrogen(?:-(?:low|medium|high|xhigh))?$/.test(input.model)
+    ) {
+      input = {
+        ...input,
+        credentials: {
+          ...input.credentials,
+          providerSpecificData: {
+            ...input.credentials.providerSpecificData,
+            clientProfile: "cli",
+          },
+        },
+      };
+    }
     const physicalSendCounter: AntigravityPhysicalSendCounter = { value: 0 };
     await resolveAntigravityClientVersion(getAntigravityClientProfile(input.credentials));
 
@@ -1399,7 +1598,7 @@ export class AntigravityExecutor extends BaseExecutor {
       this.provider,
       input.credentials.connectionId
     );
-    const chain = getAntigravityModelFallbacks(resolvedUpstreamId);
+    const chain = resolveAntigravityFallbackChain(input, resolvedUpstreamId);
 
     if (chain.length <= 1) {
       // No fallback chain (flash, claude, plain pro, unknown) → single attempt, unchanged.
@@ -1413,6 +1612,7 @@ export class AntigravityExecutor extends BaseExecutor {
       try {
         result = await this.executeOnce(input, candidate, physicalSendCounter);
       } catch (error) {
+        if (isAntigravityPreResponseTimeout(error)) throw error;
         const outcome = handleAntigravityFallbackChainError(
           input,
           error,
@@ -1473,12 +1673,13 @@ export class AntigravityExecutor extends BaseExecutor {
       log,
       upstreamExtraHeaders,
       correlationId = null,
-    }: ExecuteInput,
+      quotaAutoPing = false,
+    }: AntigravityExecuteInput,
     modelIdOverride?: string,
     physicalSendCounter: AntigravityPhysicalSendCounter = { value: 0 }
   ) {
     await resolveAntigravityClientVersion(getAntigravityClientProfile(credentials));
-    const fallbackCount = this.getFallbackCount();
+    const fallbackCount = quotaAutoPing ? 1 : this.getFallbackCount();
     const l = toSafeAntigravityLog(log);
     let lastError = null;
     let lastStatus = 0;
@@ -1498,9 +1699,16 @@ export class AntigravityExecutor extends BaseExecutor {
     // Resolve credits mode once per execute() call. "always" injects
     // enabledCreditTypes: ["GOOGLE_ONE_AI"] on the first request so the
     // preflight normal call is skipped entirely.
-    const creditsMode = getCreditsMode();
+    const creditsMode = quotaAutoPing ? "off" : getCreditsMode();
     const useCreditsFirst = shouldUseCreditsFirst(credentials?.accessToken || "", creditsMode);
     const creditsRetryState: AntigravityCreditsRetryState = { attempted: false };
+    // Upstream 429s for this request across ALL hosts; once the budget is spent the 429
+    // goes back to the caller instead of being retried (antigravity429Guard.ts).
+    const rateLimitBudget: AntigravityRateLimitBudget = {
+      max: getAntigravity429AttemptBudget(),
+      count: 0,
+      fingerprint: null,
+    };
 
     for (let urlIndex = 0; urlIndex < fallbackCount; urlIndex++) {
       const url = this.buildUrl(model, upstreamStream, urlIndex);
@@ -1521,6 +1729,25 @@ export class AntigravityExecutor extends BaseExecutor {
 
       const transformedBody = finalizeAntigravityRequestBody(transformed, useCreditsFirst, l);
 
+      // A body that already spent its 429 budget is answered locally until the block
+      // expires — the client re-sending it must not reach Google again.
+      if (rateLimitBudget.fingerprint === null) {
+        rateLimitBudget.fingerprint = fingerprintAntigravityRequest(accountId, transformedBody);
+        const activeRefusal = getActiveAntigravityRefusal(rateLimitBudget.fingerprint);
+        if (activeRefusal) {
+          l.warn(
+            "AG_429_BUDGET",
+            `Not resending a request Antigravity refused with 429 (repeat ${activeRefusal.strikes}, ${Math.ceil(activeRefusal.remainingMs / 1000)}s left) — answered locally`
+          );
+          return {
+            response: buildAntigravityRefusalReplayResponse(activeRefusal),
+            url,
+            headers,
+            transformedBody,
+          };
+        }
+      }
+
       // Initialize retry counter for this URL
       if (!retryAttemptsByUrl[urlIndex]) {
         retryAttemptsByUrl[urlIndex] = 0;
@@ -1538,12 +1765,14 @@ export class AntigravityExecutor extends BaseExecutor {
           log: l,
           accountId,
           creditsMode,
+          quotaAutoPing,
           creditsRetryState,
           urlIndex,
           retryAttemptsByUrl,
           fallbackCount,
           physicalSendCounter,
           correlationId,
+          rateLimitBudget,
         });
 
         if (outcome.action === "return") return outcome.result;
@@ -1554,6 +1783,11 @@ export class AntigravityExecutor extends BaseExecutor {
         if (signal?.aborted || isAbortError(error)) {
           throw signal?.reason ?? error;
         }
+        // This deadline has already consumed its full header budget. Never
+        // spend it again on another host within the SAME provider account.
+        // A silent body (headers but no first SSE event) is per-host and
+        // still fails over to the next base URL (#13125).
+        if (isAntigravityHeaderDeadlineTimeout(error)) throw error;
         lastError = error;
         // A fetch failure on a URL that still has a fallback is a retry, not a
         // failed request: the loop continues and the client gets the next
@@ -1567,7 +1801,7 @@ export class AntigravityExecutor extends BaseExecutor {
             ? (error.cause as NodeJS.ErrnoException).code || error.cause.message
             : "";
         const detail = `${error instanceof Error ? error.message : String(error)}${cause ? ` (cause: ${cause})` : ""}`;
-        const hasFallback = urlIndex + 1 < this.getFallbackCount();
+        const hasFallback = urlIndex + 1 < fallbackCount;
         l[hasFallback ? "warn" : "error"](
           "TELEMETRY",
           `[Antigravity] Network/Fetch Error - URL: ${url}, Model: ${model}, Error: ${detail}`
@@ -1602,11 +1836,12 @@ export class AntigravityExecutor extends BaseExecutor {
       stream,
       signal,
       log,
-      accountId,
       urlIndex,
       retryAttemptsByUrl,
       physicalSendCounter,
       correlationId,
+      rateLimitBudget,
+      quotaAutoPing,
     } = ctx;
 
     const { response, finalHeaders } = await sendAntigravityRequest(
@@ -1621,19 +1856,28 @@ export class AntigravityExecutor extends BaseExecutor {
       log,
       retryAttemptsByUrl[urlIndex],
       physicalSendCounter,
-      correlationId
+      correlationId,
+      quotaAutoPing
     );
 
+    if (quotaAutoPing) return this.finishAntigravityAttempt(ctx, response, finalHeaders);
+
     let retryMs: number | null = null;
+    let budget429Spent = false;
 
     if (
       response.status === HTTP_STATUS.RATE_LIMITED ||
       response.status === HTTP_STATUS.SERVICE_UNAVAILABLE
     ) {
+      if (response.status === HTTP_STATUS.RATE_LIMITED) {
+        rateLimitBudget.count += 1;
+        budget429Spent = rateLimitBudget.count >= rateLimitBudget.max;
+      }
       const rateLimitOutcome = await this.handleAntigravityRateLimit({
         ...ctx,
         response,
         finalHeaders,
+        budget429Spent,
       });
 
       if (rateLimitOutcome.action === "return") {
@@ -1648,7 +1892,7 @@ export class AntigravityExecutor extends BaseExecutor {
       retryMs = rateLimitOutcome.retryMs;
     }
 
-    if (this.shouldRetry(response.status, urlIndex)) {
+    if (!budget429Spent && this.shouldRetry(response.status, urlIndex, model)) {
       log.debug("RETRY", `${response.status} on ${url}, trying fallback ${urlIndex + 1}`);
       return { action: "retry", sameUrl: false, lastStatus: response.status };
     }
@@ -1664,16 +1908,24 @@ export class AntigravityExecutor extends BaseExecutor {
     );
     if (embedded) return { action: "return", result: embedded };
 
+    return this.finishAntigravityAttempt(ctx, response, finalHeaders);
+  }
+
+  private async finishAntigravityAttempt(
+    ctx: AntigravityAttemptContext,
+    response: Response,
+    finalHeaders: Record<string, string>
+  ): Promise<AntigravityAttemptOutcome> {
     const result = await this.buildAntigravityAttemptResult(
-      model,
-      stream,
+      ctx.model,
+      ctx.stream,
       response,
-      url,
+      ctx.url,
       finalHeaders,
-      transformedBody,
-      accountId,
-      signal,
-      log
+      ctx.transformedBody,
+      ctx.accountId,
+      ctx.signal,
+      ctx.log
     );
     return { action: "return", result };
   }
@@ -1700,21 +1952,29 @@ export class AntigravityExecutor extends BaseExecutor {
     signal: AbortSignal | null | undefined,
     log: SafeAntigravityLog
   ): Promise<SsePassthroughResult> {
-    if (!stream && response.ok && response.body) {
+    const peekedResponse = await peekFirstAntigravitySseEvent(
+      response,
+      url,
+      this.streamReadinessTimeoutMs,
+      signal
+    );
+
+    if (!stream && peekedResponse.ok && peekedResponse.body) {
       return this.collectStreamToResponse(
-        response,
+        peekedResponse,
         model,
         url,
         finalHeaders,
         transformedBody,
         log,
-        signal
+        signal,
+        accountId
       );
     }
 
     return buildFinalAntigravityResult(
       stream,
-      response,
+      peekedResponse,
       url,
       finalHeaders,
       transformedBody,
@@ -1734,10 +1994,13 @@ export class AntigravityExecutor extends BaseExecutor {
   async handleAntigravityRateLimit(
     ctx: AntigravityRateLimitContext
   ): Promise<AntigravityRateLimitOutcome> {
-    const { response, log, urlIndex, retryAttemptsByUrl, fallbackCount } = ctx;
+    const { response, log, urlIndex, retryAttemptsByUrl, fallbackCount, budget429Spent } = ctx;
+    const { rateLimitBudget } = ctx;
 
     // Try to get retry time from headers first
     let retryMs: number | null = this.parseRetryHeaders(response.headers);
+    // What Google itself stated, before decide429 fills in its defaults.
+    let upstreamRetryHintMs: number | null = retryMs;
 
     // If no retry time in headers, try to parse from error message body
     let switchAuth = false;
@@ -1746,6 +2009,22 @@ export class AntigravityExecutor extends BaseExecutor {
       if (resolved.kind === "return") return { action: "return", result: resolved.result };
       retryMs = resolved.retryMs;
       switchAuth = resolved.switchAuth;
+      upstreamRetryHintMs = resolved.upstreamRetryHintMs;
+    }
+
+    if (budget429Spent) {
+      if (rateLimitBudget.fingerprint) {
+        const refusal = rememberAntigravity429Refusal(
+          rateLimitBudget.fingerprint,
+          upstreamRetryHintMs
+        );
+        log.warn(
+          "AG_429_BUDGET",
+          `${rateLimitBudget.count} upstream 429s for this request (budget ${rateLimitBudget.max}) — returning it; identical re-sends are answered locally for ${Math.ceil(refusal.blockMs / 1000)}s`
+        );
+      }
+      // No same-host retry, no next host: the 429 goes back to the caller.
+      return { action: "fallthrough", retryMs, lastStatus: response.status };
     }
 
     // Bounded short-retry: a non-null retryAfterMs ≤ 60s covers nearly every
@@ -1809,11 +2088,15 @@ export class AntigravityExecutor extends BaseExecutor {
    * credits retry. Returns the resolved retryMs, or an early "return" result
    * when the credits retry itself produced a response to hand back to the client.
    */
-  private async tryResolveRetryFromErrorBody(
-    ctx: AntigravityRateLimitContext
-  ): Promise<
+  private async tryResolveRetryFromErrorBody(ctx: AntigravityRateLimitContext): Promise<
     | { kind: "return"; result: SsePassthroughResult }
-    | { kind: "resolved"; retryMs: number | null; switchAuth: boolean }
+    | {
+        kind: "resolved";
+        retryMs: number | null;
+        switchAuth: boolean;
+        /** Retry hint parsed from the body, before decide429 applied its defaults. */
+        upstreamRetryHintMs: number | null;
+      }
   > {
     const {
       response,
@@ -1884,13 +2167,14 @@ export class AntigravityExecutor extends BaseExecutor {
         kind: "resolved",
         retryMs,
         switchAuth: decision.kind === "short_cooldown_switch_auth",
+        upstreamRetryHintMs: parsedRetryMs,
       };
     } catch (error) {
       if (signal?.aborted || isAbortError(error)) {
         throw signal?.reason ?? error;
       }
       // Ignore parse errors, will fall back to exponential backoff
-      return { kind: "resolved", retryMs: null, switchAuth: false };
+      return { kind: "resolved", retryMs: null, switchAuth: false, upstreamRetryHintMs: null };
     }
   }
 

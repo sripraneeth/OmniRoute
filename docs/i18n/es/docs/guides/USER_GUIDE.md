@@ -120,16 +120,16 @@ Acceso mediante: WhatsApp, Telegram, Slack, Discord, iMessage, Signal...
 
 ## 📖 Configuración de proveedores
 
-Para añadir en bloque conexiones con claves de API desde un archivo CSV o JSON, usa **Panel de control → Proveedores → Importar desde archivo**. Las columnas son posicionales (`provider,name,apiKey,baseUrl,priority`); `provider` ya debe existir como proveedor administrado o nodo compatible. Consulta [Importar proveedores desde un archivo CSV o JSON](../providers/CSV-IMPORT.md).
+Para añadir conexiones de claves de API en bloque desde un archivo CSV o JSON, usa **Panel → Proveedores → Importar desde archivo**. Las columnas son posicionales (`provider,name,apiKey,baseUrl,priority`); `provider` ya debe existir como proveedor administrado o nodo compatible. Consulta [Importar proveedores desde un archivo CSV o JSON](../providers/CSV-IMPORT.md).
 
-### 🔐 Proveedores por suscripción
+### 🔐 Proveedores de suscripción
 
 #### Claude Code (Pro/Max)
 
 ```bash
-Panel de control → Proveedores → Conectar Claude Code
-→ Inicio de sesión OAuth → Renovación automática del token
-→ Seguimiento de la cuota de 5 horas y semanal
+Panel → Proveedores → Conectar Claude Code
+→ Inicio de sesión mediante OAuth → Actualización automática del token
+→ Seguimiento de cuota de 5 horas + semanal
 
 Modelos:
   cc/claude-opus-4-7
@@ -137,18 +137,20 @@ Modelos:
   cc/claude-haiku-4-5-20251001
 ```
 
-**Consejo profesional:** Usa Opus para tareas complejas y Sonnet para obtener mayor velocidad. ¡OmniRoute realiza un seguimiento de la cuota por modelo!
+**Consejo profesional:** Usa Opus para tareas complejas y Sonnet para mayor velocidad. ¡OmniRoute realiza un seguimiento de la cuota por modelo!
 
-¿No hay un navegador en el host de OmniRoute? Ejecuta `claude setup-token` en cualquier lugar donde se haya iniciado sesión en Claude Code y pega el token válido durante un año en la pestaña **Token de configuración**. Consulta [Claude Code con un token de configuración](../providers/CLAUDE_CODE_SETUP_TOKEN.md).
+¿No hay un navegador en el host de OmniRoute? Ejecuta `claude setup-token` en cualquier lugar donde Claude Code tenga una sesión iniciada y pega el token de un año en la pestaña **Token de configuración**. Consulta [Claude Code con un token de configuración](../providers/CLAUDE_CODE_SETUP_TOKEN.md).
 
-Las rutas compatibles con Claude y Claude Code conservan el esfuerzo de razonamiento `max` para los modelos Opus y Sonnet. Los modelos Haiku no aceptan el nivel de esfuerzo `max`, por lo que OmniRoute reduce esa solicitud a un presupuesto de razonamiento alto antes de enviarla al proveedor ascendente.
+Las rutas compatibles con Claude y Claude Code conservan el nivel de esfuerzo de razonamiento
+`max` para los modelos Opus y Sonnet. Los modelos Haiku no aceptan el nivel de esfuerzo `max`, por lo que
+OmniRoute reduce esa solicitud a un presupuesto de razonamiento alto antes de enviarla al proveedor ascendente.
 
 #### OpenAI Codex (Plus/Pro)
 
 ```bash
-Panel de control → Proveedores → Conectar Codex
-→ Inicio de sesión OAuth (puerto 1455)
-→ Restablecimiento cada 5 horas y semanal
+Panel → Proveedores → Conectar Codex
+→ Inicio de sesión mediante OAuth (puerto 1455)
+→ Restablecimiento cada 5 horas + semanal
 
 Modelos:
   cx/gpt-5.5
@@ -160,9 +162,9 @@ Modelos:
 #### GitHub Copilot
 
 ```bash
-Panel de control → Proveedores → Conectar GitHub
+Panel → Proveedores → Conectar GitHub
 → OAuth mediante GitHub
-→ Restablecimiento mensual (el día 1 de cada mes)
+→ Restablecimiento mensual (día 1 del mes)
 
 Modelos:
   gh/gpt-5.5
@@ -172,86 +174,112 @@ Modelos:
   gh/gemini-3.1-pro-preview
 ```
 
+**Créditos de IA (facturación basada en tokens).** Cuando GitHub informa de `credits_used` para la
+cuenta, la tarjeta Límites del proveedor muestra una fila de **Créditos de IA** con los créditos
+consumidos en el periodo de facturación actual, incluso en planes de organización ilimitados.
+
+**Límite local de créditos de IA.** Edita una conexión de GitHub y establece **Límite de créditos de IA por
+periodo de facturación** (`providerSpecificData.githubCreditLimit`). Dejarlo en blanco lo desactiva; `0`
+omite siempre la conexión. Cuando la última lectura de uso es igual o superior al límite,
+la selección de cuentas omite esa conexión y el enrutamiento recurre a tus otras
+conexiones, del mismo modo que un corte de la política de cuotas. La comprobación lee el uso que
+ya recopila la actualización periódica de cuotas —nunca llama a GitHub durante la ruta de la solicitud—,
+y permite el acceso en caso de error: una lectura ausente u obsoleta (de hace más de 15 minutos o de un
+periodo de facturación que ya se reinició) no bloquea la conexión. Esta es una protección local, **no un
+límite de gasto garantizado**: los retrasos en los informes de GitHub, el intervalo de actualización,
+las solicitudes en curso y el uso fuera de OmniRoute pueden hacer que se supere. Usa los
+controles de gasto propios de GitHub para establecer un límite estricto.
+
 ### 💰 Proveedores económicos
 
-#### GLM-4.7 (restablecimiento diario, $0.6/1M)
+#### GLM-4.7 (restablecimiento diario, 0,6 $/1 M)
 
 1. Regístrate: [Zhipu AI](https://open.bigmodel.cn)
-2. Obtén una clave de API del Coding Plan
-3. Panel de control → Añadir clave de API: Proveedor: `glm`, clave de API: `your-key`
+2. Obtén la clave de API del Coding Plan
+3. Panel → Añadir clave de API: Proveedor: `glm`, Clave de API: `your-key`
 
-**Uso:** `glm/glm-4.7` — **Consejo profesional:** ¡Coding Plan ofrece una cuota 3 veces mayor por 1/7 del coste! Se restablece diariamente a las 10:00 a. m.
+**Uso:** `glm/glm-4.7` — **Consejo profesional:** ¡Coding Plan ofrece 3× más cuota por 1/7 del coste! Se restablece diariamente a las 10:00.
 
-#### MiniMax M2.1 (restablecimiento cada 5 h, $0.20/1M)
+#### MiniMax M2.1 (restablecimiento cada 5 h, 0,20 $/1 M)
 
 1. Regístrate: [MiniMax](https://www.minimax.io)
-2. Obtén una clave de API → Panel de control → Añadir clave de API
+2. Obtén la clave de API → Panel → Añadir clave de API
 
-**Uso:** `minimax/MiniMax-M2.1` — **Consejo profesional:** ¡La opción más económica para contextos largos (1M de tokens)!
+**Uso:** `minimax/MiniMax-M2.1` — **Consejo profesional:** ¡La opción más económica para contextos largos (1 M de tokens)!
 
-#### Kimi K2 ($9/mes, tarifa plana)
+#### Kimi K2 (9 $/mes, tarifa fija)
 
 1. Suscríbete: [Moonshot AI](https://platform.kimi.ai?aff=omniroute)
-2. Obtén una clave de API → Panel de control → Añadir clave de API
+2. Obtén la clave de API → Panel → Añadir clave de API
 
-**Uso:** `kimi/kimi-k2.5` — **Consejo profesional:** ¡La tarifa fija de $9/mes por 10M de tokens equivale a un coste efectivo de $0.90/1M!
+**Uso:** `kimi/kimi-k2.5` — **Consejo profesional:** ¡9 $/mes fijos por 10 M de tokens = un coste efectivo de 0,90 $/1 M!
 
 #### Baidu Qianfan / ERNIE
 
 1. Regístrate: [Baidu AI Cloud Qianfan](https://cloud.baidu.com/product/wenxinworkshop)
-2. Crea una clave de API de Qianfan → Panel de control → Añadir clave de API: Proveedor: `qianfan`
+2. Crea una clave de API de Qianfan → Panel → Añadir clave de API: Proveedor: `qianfan`
 
-**Uso:** `qianfan/ernie-5.1`, `qianfan/ernie-x1.1` u otro ID de modelo de Qianfan compatible con OpenAI.
+**Uso:** `qianfan/ernie-5.1`, `qianfan/ernie-x1.1` u otro ID de modelo compatible con OpenAI de Qianfan.
 
 ### 🆓 Proveedores GRATUITOS
 
-Los proveedores gratuitos sin autenticación tienen un interruptor junto a **No se requiere autenticación** en su página de proveedor. Al desactivarlo, se inhabilita ese proveedor, se elimina de las vistas configurada/compacta de Proveedores y se eliminan sus modelos de `/v1/models`.
+Los proveedores gratuitos sin autenticación tienen un interruptor junto a **No se requiere autenticación** en su página de proveedor.
+Desactivarlo deshabilita ese proveedor, lo elimina de las vistas Proveedores configurados/compacta
+y elimina sus modelos de `/v1/models`.
 
 #### Qoder (9 modelos GRATUITOS)
 
 ```bash
-Panel de control → Conectar Qoder → Inicio de sesión OAuth → El acceso está sujeto a los límites actuales del proveedor
+Panel → Conectar Qoder → Inicio de sesión mediante OAuth → El acceso está sujeto a los límites actuales del proveedor
 
 Modelos: if/qwen3.8-max-preview, if/qwen3.7-max, if/qwen3.7-plus, if/kimi-k3, if/kimi-k2.7-code, if/glm-5.2, if/deepseek-v4-pro, if/deepseek-v4-flash, if/minimax-m3
 ```
 
-#### Kiro (Claude GRATIS)
+#### Kiro (Claude GRATUITO)
 
 ```bash
-Panel de control → Conectar Kiro → AWS Builder ID o Google/GitHub → ~50 créditos/mes
+Panel → Conectar Kiro → AWS Builder ID o Google/GitHub → ~50 créditos/mes
 
 Modelos: kr/claude-sonnet-4.5, kr/claude-haiku-4.5
 ```
 
 ---
 
-## 🎨 Combinaciones
+## Combos 🎨
 
-Puedes reordenar las tarjetas de combinaciones directamente en **Panel → Combinaciones** arrastrando el control de cada tarjeta. El orden se almacena en SQLite y se restaura al recargar.
+Puedes reordenar las tarjetas combinadas directamente en** Combos de tablero →** arrastrando el asa de cada tarjeta. El pedido se almacena en SQLite y se restaura al recargar.
 
-### Ejemplo 1: Maximizar suscripción → Respaldo económico
+### Encuentre un proveedor, modelo o cuenta
 
-```
-Panel → Combinaciones → Crear nueva
+En Crear o Editar combo, los selectores paso a paso de Proveedor, Modelo, Cuenta y referencia combinada incluyen un campo de búsqueda local. Busque por nombre mostrado, identificador, alias de proveedor o fuente de modelo, luego haga clic en un resultado o use las teclas de flecha y Enter. Todos los términos de búsqueda deben coincidir. Borrar la búsqueda o presionar Escape deja el valor seleccionado sin cambios.
 
-Nombre: premium-coding
-Modelos:
-  1. cc/claude-opus-4-7 (Suscripción principal)
-  2. glm/glm-4.7 (Respaldo económico, $0.6/1M)
-  3. minimax/MiniMax-M2.7 (Alternativa más barata, $0.3/1M)
+La elección automática de cuenta permanece visible durante la búsqueda. Su lista de restricción de cuentas opcional tiene un filtro separado: las cuentas seleccionadas fuera de los resultados visibles permanecen seleccionadas y el recuento las incluye. No se pueden buscar fragmentos de correo electrónico ocultos mientras la privacidad del correo electrónico esté activada. Agrega el paso y guarda el combo como de costumbre; escribir una consulta no guarda ni prueba nada.
 
-Uso en la CLI: premium-coding
-```
+La misma búsqueda local está disponible para modelos de prueba de conexión, modelos de alias y predeterminados CLI personalizados y opciones de proxy guardado. Las acciones de guardar, aplicar y probar existentes permanecen separadas.
 
-### Ejemplo 2: Solo gratuitos (coste cero)
+### Ejemplo 1: Maximizar la suscripción → Cheap Backup
 
 ```
-Nombre: free-combo
-Modelos:
-  1. if/kimi-k2.7-code (acceso gratuito indicado; pueden aplicarse límites del proveedor)
-  2. kr/qwen3-coder-next (alternativa gratuita de Kiro)
+Dashboard → Combos → Create New
 
-Coste: actualmente figura como $0; los términos y la disponibilidad pueden cambiar
+Name: premium-coding
+Models:
+  1. cc/claude-opus-4-7 (Subscription primary)
+  2. glm/glm-4.7 (Cheap backup, $0.6/1M)
+  3. minimax/MiniMax-M2.7 (Cheapest fallback, $0.3/1M)
+
+Use in CLI: premium-coding
+```
+
+### Ejemplo 2: Solo gratuito (costo cero)
+
+```
+Name: free-combo
+Models:
+  1. if/kimi-k2.7-code (listed free access; provider limits may apply)
+  2. kr/qwen3-coder-next (Kiro free fallback)
+
+Cost: currently listed as $0; terms and availability may change
 ```
 
 ---
@@ -333,116 +361,116 @@ Modelo: cc/claude-opus-4-7
 
 ---
 
-## 🚀 Despliegue
+## Implementación 🚀
 
-### Instalación global con npm (recomendada)
+### Instalación global de npm (recomendado)
 
 ```bash
 npm install -g omniroute
 
-# Crear el directorio de configuración
+# Create config directory
 mkdir -p ~/.omniroute
 
-# Crear el archivo .env (consulta .env.example)
+# Create .env file (see .env.example)
 cp .env.example ~/.omniroute/.env
 
-# Iniciar el servidor
+# Start server
 omniroute
-# O con un puerto personalizado:
+# Or with custom port:
 omniroute --port 3000
 ```
 
-La CLI carga automáticamente `.env` desde `~/.omniroute/.env` o `./.env`.
+El CLI carga automáticamente `.env` desde `~/.omniroute/.env` o `./.env`. Un `./.env` en el directorio de trabajo puede establecer solo una breve lista de claves permitidas (`REQUIRE_API_KEY`, configuración regional, zona horaria y color, no los puertos); Pon todo lo demás en `~/.omniroute/.env`. Ver [contratos de lanzamiento CLI](CLI-LAUNCH-CONTRACTS.md#working-directory-env).
 
-### Modo de bandeja del sistema
+### Modo bandeja
 
-Inicia OmniRoute en la bandeja del sistema:
+Inicie OmniRoute en la bandeja del sistema:
 
 ```bash
 omniroute serve --tray
 ```
 
-El comando finaliza una vez que el servidor y la bandeja están listos.
+El comando regresa después de que el servidor y la bandeja estén listos.
 
-El servidor continúa ejecutándose sin la terminal.
+El servidor continúa sin terminal.
 
-El modo de bandeja es compatible con macOS, Windows y sesiones gráficas de Linux. El modo de bandeja no abre automáticamente el panel.
+El modo de bandeja admite sesiones macOS, Windows y Linux gráfica. El modo Bandeja no abre el tablero automáticamente.
 
-Utiliza el menú de la bandeja para realizar estas acciones:
+Utilice el menú de la bandeja para estas acciones:
 
-- Abrir el panel.
-- Abrir `/dashboard/logs`.
+- Abra el tablero.
+- Abre `/dashboard/logs`.
 - Cambiar el inicio automático.
-- Detener OmniRoute.
+- Deja de OmniRoute.
 
-No combines `--tray` con estas opciones:
+No combine `--tray` con estas opciones:
 
 - `--daemon`
 - `--log`
 - `--no-recovery`
 
-Estos modos requieren una gestión de procesos diferente.
+Estos modos requieren una propiedad de proceso diferente.
 
-Activa el inicio durante el próximo inicio de sesión en la máquina:
+Habilite el inicio en el siguiente inicio de sesión de la máquina:
 
 ```bash
 omniroute autostart enable
 ```
 
-El inicio automático utiliza el modo de bandeja en macOS, Windows y sesiones gráficas de Linux. Linux sin interfaz gráfica utiliza el servicio de usuario existente de systemd.
+El inicio automático utiliza el modo de bandeja en sesiones macOS, Windows y Linux gráfica. Headless Linux utiliza el servicio de usuario systemd existente.
 
-Desactiva el inicio al iniciar sesión:
+Deshabilitar el inicio al iniciar sesión:
 
 ```bash
 omniroute autostart disable
 ```
 
-### Desinstalación
+### Desinstalar
 
-Cuando ya no necesites OmniRoute, proporcionamos dos scripts rápidos para realizar una eliminación limpia:
+Cuando ya no necesites OmniRoute, te proporcionamos dos scripts rápidos para una eliminación limpia:
 
-| Comando                  | Acción                                                                                                     |
-| ------------------------ | ---------------------------------------------------------------------------------------------------------- |
-| `npm run uninstall`      | Elimina la aplicación del sistema, pero **conserva tu base de datos y configuraciones** en `~/.omniroute`. |
-| `npm run uninstall:full` | Elimina la aplicación Y **borra permanentemente todas las configuraciones, claves y bases de datos**.      |
+| Dominio                  | Acción                                                                                                    |
+| ------------------------ | --------------------------------------------------------------------------------------------------------- |
+| `npm run uninstall`      | Elimina la aplicación del sistema pero** mantiene su DB y configuraciones** en `~/.omniroute`.            |
+| `npm run uninstall:full` | Elimina la aplicación AND permanentemente.** borra todas las configuraciones, claves y bases de datos** . |
 
-> Nota: Para ejecutar estos comandos, ve a la carpeta del proyecto OmniRoute (si lo clonaste) y ejecútalos. Como alternativa, si lo instalaste globalmente, puedes ejecutar simplemente `npm uninstall -g omniroute`.
+> Nota: Para ejecutar estos comandos, navegue hasta la carpeta del proyecto OmniRoute (si lo clonó) y ejecútelos. Alternativamente, si está instalado globalmente, simplemente puede ejecutar `npm uninstall -g omniroute`.
 
-### Despliegue en un VPS
+### Implementación VPS
 
 ```bash
-git clone https://github.com/diegosouzapw/OmniRoute.git
+git clone https://github.com/cheaper-inference/OmniRoute.git
 cd OmniRoute && npm install && npm run build
 
-export JWT_SECRET="tu-secreto-seguro-cambia-esto"
-export INITIAL_PASSWORD="tu-contraseña"
+export JWT_SECRET="your-secure-secret-change-this"
+export INITIAL_PASSWORD="your-password"
 export DATA_DIR="/var/lib/omniroute"
 export PORT="20128"
 export HOSTNAME="0.0.0.0"
 export NODE_ENV="production"
 export NEXT_PUBLIC_BASE_URL="http://localhost:20128"
-export API_KEY_SECRET="secreto-de-clave-de-api-del-proxy-del-endpoint"
+export API_KEY_SECRET="endpoint-proxy-api-key-secret"
 
 npm run start
-# O: pm2 start npm --name omniroute -- start
+# Or: pm2 start npm --name omniroute -- start
 ```
 
-### Despliegue con PM2 (poca memoria)
+### Implementación PM2 (memoria baja)
 
-Para servidores con RAM limitada, utiliza la opción de límite de memoria:
+Para servidores con RAM limitado, use la opción de límite de memoria:
 
 ```bash
-# Con un límite de 512 MB (predeterminado)
+# With 512MB limit (default)
 pm2 start npm --name omniroute -- start
 
-# O con un límite de memoria personalizado
+# Or with custom memory limit
 OMNIROUTE_MEMORY_MB=512 pm2 start npm --name omniroute -- start
 
-# O utilizando ecosystem.config.js
+# Or using ecosystem.config.js
 pm2 start ecosystem.config.js
 ```
 
-Crea `ecosystem.config.js`:
+Crear `ecosystem.config.js`:
 
 ```javascript
 module.exports = {
@@ -454,8 +482,8 @@ module.exports = {
       env: {
         NODE_ENV: "production",
         OMNIROUTE_MEMORY_MB: "512",
-        JWT_SECRET: "tu-secreto",
-        INITIAL_PASSWORD: "tu-contraseña",
+        JWT_SECRET: "your-secret",
+        INITIAL_PASSWORD: "your-password",
       },
       node_args: "--max-old-space-size=512",
       max_memory_restart: "300M",
@@ -467,24 +495,24 @@ module.exports = {
 ### Docker
 
 ```bash
-# Compilar la imagen (valor predeterminado = runner-cli con codex/claude/droid preinstalados)
+# Build image (default = runner-cli with codex/claude/droid preinstalled)
 docker build -t omniroute:cli .
 
-# Modo portátil (recomendado)
+# Portable mode (recommended)
 docker run -d --name omniroute -p 20128:20128 --env-file ./.env -v omniroute-data:/app/data omniroute:cli
 ```
 
-Para usar el modo integrado con el host y binarios de la CLI, consulta la sección de Docker en la documentación principal.
+Para el modo integrado en host con binarios CLI, consulte la sección Docker en los documentos principales.
 
-### Void Linux (xbps-src)
+### Linux vacío (xbps-src)
 
-Los usuarios de Void Linux pueden empaquetar e instalar OmniRoute de forma nativa mediante el framework de compilación cruzada `xbps-src`. Esto automatiza la compilación independiente de Node.js junto con los enlaces nativos necesarios de `better-sqlite3`.
+Los usuarios de Void Linux pueden empaquetar e instalar OmniRoute de forma nativa utilizando el marco de compilación cruzada `xbps-src`. Esto automatiza la compilación independiente Node.js junto con los enlaces nativos `better-sqlite3` necesarios.
 
 <details>
-<summary><b>Ver plantilla de xbps-src</b></summary>
+<summary><b>Ver plantilla xbps-src</b></summary>
 
 ```bash
-# Archivo de plantilla para 'omniroute'
+# Template file for 'omniroute'
 pkgname=omniroute
 version=3.8.0
 revision=1
@@ -493,8 +521,8 @@ depends="openssl"
 short_desc="Universal AI gateway with smart routing for multiple LLM providers"
 maintainer="zenobit <zenobit@disroot.org>"
 license="MIT"
-homepage="https://github.com/diegosouzapw/OmniRoute"
-distfiles="https://github.com/diegosouzapw/OmniRoute/archive/refs/tags/v${version}.tar.gz"
+homepage="https://github.com/cheaper-inference/OmniRoute"
+distfiles="https://github.com/cheaper-inference/OmniRoute/archive/refs/tags/v${version}.tar.gz"
 checksum=009400afee90a9f32599d8fe734145cfd84098140b7287990183dde45ae2245b
 system_accounts="_omniroute"
 omniroute_homedir="/var/lib/omniroute"
@@ -505,7 +533,7 @@ export npm_config_fund=false
 export npm_config_audit=false
 
 do_build() {
-	# Determinar la arquitectura de CPU de destino para node-gyp
+	# Determine target CPU arch for node-gyp
 	local _gyp_arch
 	case "$XBPS_TARGET_MACHINE" in
 		aarch64*) _gyp_arch=arm64 ;;
@@ -514,29 +542,29 @@ do_build() {
 		*) _gyp_arch=x64 ;;
 	esac
 
-	# 1) Instalar todas las dependencias, omitiendo los scripts
+	# 1) Install all deps – skip scripts
 	NODE_ENV=development npm ci --ignore-scripts
 
-	# 2) Compilar el paquete independiente de Next.js
+	# 2) Build the Next.js standalone bundle
 	npm run build
 
-	# 3) Copiar los recursos estáticos en el paquete independiente
+	# 3) Copy static assets into standalone
 	cp -r .next/static .next/standalone/.next/static
 	[ -d public ] && cp -r public .next/standalone/public || true
 
-	# 4) Compilar el enlace nativo de better-sqlite3
+	# 4) Compile better-sqlite3 native binding
 	local _node_gyp=/usr/lib/node_modules/npm/node_modules/node-gyp/bin/node-gyp.js
 	(cd node_modules/better-sqlite3 && node "$_node_gyp" rebuild --arch="$_gyp_arch")
 
-	# 5) Colocar el enlace compilado en el paquete independiente
+	# 5) Place the compiled binding into the standalone bundle
 	local _bs3_release=.next/standalone/node_modules/better-sqlite3/build/Release
 	mkdir -p "$_bs3_release"
 	cp node_modules/better-sqlite3/build/Release/better_sqlite3.node "$_bs3_release/"
 
-	# 6) Eliminar los paquetes de sharp específicos de cada arquitectura
+	# 6) Remove arch-specific sharp bundles
 	rm -rf .next/standalone/node_modules/@img
 
-	# 7) Copiar las dependencias de ejecución de pino omitidas por el análisis estático de Next.js:
+	# 7) Copy pino runtime deps omitted by Next.js static analysis:
 	for _mod in pino-abstract-transport split2 process-warning; do
 		cp -r "node_modules/$_mod" .next/standalone/node_modules/
 	done
@@ -550,7 +578,7 @@ do_install() {
 	vmkdir usr/lib/omniroute/.next
 	vcopy .next/standalone/. usr/lib/omniroute/.next/standalone
 
-	# Evitar que el hook posterior a la instalación elimine los directorios vacíos del enrutador de aplicaciones de Next.js
+	# Prevent removal of empty Next.js app router dirs by the post-install hook
 	for _d in \
 		.next/standalone/.next/server/app/dashboard \
 		.next/standalone/.next/server/app/dashboard/settings \
@@ -578,158 +606,180 @@ post_install() {
 
 ### Variables de entorno
 
-| Variable                                | Valor predeterminado                 | Descripción                                                                                                                                                                                   |
-| --------------------------------------- | ------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `JWT_SECRET`                            | `omniroute-default-secret-change-me` | Secreto de firma JWT (**cámbielo en producción**)                                                                                                                                             |
-| `INITIAL_PASSWORD`                      | `CHANGEME`                           | Contraseña para el primer inicio de sesión                                                                                                                                                    |
-| `DATA_DIR`                              | `~/.omniroute`                       | Directorio de datos (base de datos, uso, registros)                                                                                                                                           |
-| `PORT`                                  | predeterminado del framework         | Puerto del servicio (`20128` en los ejemplos)                                                                                                                                                 |
-| `HOSTNAME`                              | predeterminado del framework         | Host de enlace (Docker usa `0.0.0.0` de forma predeterminada)                                                                                                                                 |
-| `NODE_ENV`                              | predeterminado del entorno           | Establezca `production` para el despliegue                                                                                                                                                    |
-| `NEXT_PUBLIC_BASE_URL`                  | `http://localhost:20128`             | URL base pública que se muestra en el panel y se expone al servidor (reemplaza la variable heredada `BASE_URL`)                                                                               |
-| `NEXT_PUBLIC_CLOUD_URL`                 | `https://omniroute.dev`              | URL base del endpoint de sincronización en la nube (reemplaza la variable heredada `CLOUD_URL`)                                                                                               |
-| `API_KEY_SECRET`                        | `endpoint-proxy-api-key-secret`      | Secreto HMAC para las claves de API generadas                                                                                                                                                 |
-| `REQUIRE_API_KEY`                       | `false`                              | Exige una clave de API Bearer en `/v1/*`                                                                                                                                                      |
-| `ALLOW_API_KEY_REVEAL`                  | `false`                              | Permite que los usuarios autenticados del panel revelen bajo demanda los valores completos de las claves de API almacenadas                                                                   |
-| `PROVIDER_LIMITS_SYNC_INTERVAL_MINUTES` | `70`                                 | Frecuencia de actualización del servidor para los datos almacenados en caché de límites de proveedores; los botones de actualización de la interfaz siguen activando la sincronización manual |
-| `DISABLE_SQLITE_AUTO_BACKUP`            | `false`                              | Desactiva las instantáneas automáticas de SQLite antes de escrituras, importaciones o restauraciones; las copias de seguridad manuales siguen funcionando                                     |
-| `APP_LOG_TO_FILE`                       | `true`                               | Habilita la escritura en disco de los registros de la aplicación y de auditoría                                                                                                               |
-| `AUTH_COOKIE_SECURE`                    | `false`                              | Fuerza el uso de la cookie de autenticación `Secure` (detrás de un proxy inverso HTTPS)                                                                                                       |
-| `CLOUDFLARED_BIN`                       | sin establecer                       | Usa un binario existente de `cloudflared` en lugar de la descarga administrada                                                                                                                |
-| `CLOUDFLARED_PROTOCOL`                  | `http2`                              | Transporte para los Quick Tunnels administrados (`http2`, `quic` o `auto`)                                                                                                                    |
-| `OMNIROUTE_MEMORY_MB`                   | `512`                                | Límite del heap de Node.js en MB                                                                                                                                                              |
-| `PROMPT_CACHE_MAX_SIZE`                 | `50`                                 | Número máximo de entradas en la caché de prompts                                                                                                                                              |
-| `SEMANTIC_CACHE_MAX_SIZE`               | `100`                                | Número máximo de entradas en la caché semántica                                                                                                                                               |
+| Variable                                | Por defecto                        | Descripción                                                                                                                                                                   |
+| --------------------------------------- | ---------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `JWT_SECRET`                            | _(generado automáticamente)_       | El secreto de firma de JWT — genera automáticamente en la primera ejecución y persiste en `server.env`; configúrelo explícitamente cuando el directorio de datos sea efímero  |
+| `INITIAL_PASSWORD`                      | _(desarmado)_                      | Primera contraseña de inicio de sesión. Las instalaciones npm/source comienzan con `CHANGEME`: reemplácelo. Desarmado: asistente de incorporación                             |
+| `DATA_DIR`                              | `~/.omniroute`                     | Directorio de datos (db, uso, registros)                                                                                                                                      |
+| `PORT`                                  | marco predeterminado               | Puerto de servicio (`20128` en ejemplos)                                                                                                                                      |
+| `HOSTNAME`                              | marco predeterminado               | Vincular host (Docker por defecto es `0.0.0.0`)                                                                                                                               |
+| `NODE_ENV`                              | tiempo de ejecución predeterminado | Establecer `production` para implementar                                                                                                                                      |
+| `NEXT_PUBLIC_BASE_URL`                  | `http://localhost:20128`           | La base pública URL apareció en el panel y se expuso al servidor (reemplaza `BASE_URL` heredado)                                                                              |
+| `NEXT_PUBLIC_CLOUD_URL`                 | `https://omniroute.dev`            | Base de punto final de sincronización en la nube URL (reemplaza `CLOUD_URL` heredado)                                                                                         |
+| `API_KEY_SECRET`                        | _(generado automáticamente)_       | Secreto HMAC para las claves API generadas. — se genera automáticamente en la primera ejecución y persiste en `server.env`                                                    |
+| `REQUIRE_API_KEY`                       | `false`                            | Aplicar la clave Bearer API en `/v1/*`                                                                                                                                        |
+| `ALLOW_API_KEY_REVEAL`                  | `false`                            | Permitir que los usuarios autenticados del panel revelen los valores completos de las claves API almacenadas a pedido                                                         |
+| `PROVIDER_LIMITS_SYNC_INTERVAL_MINUTES` | `70`                               | Cadencia de actualización del lado del servidor para datos de límites de proveedor almacenados en caché; Los botones de actualización UI aún activan la sincronización manual |
+| `DISABLE_SQLITE_AUTO_BACKUP`            | `false`                            | Deshabilite las instantáneas automáticas SQLite antes de writes/import/restore; las copias de seguridad manuales todavía funcionan                                            |
+| `APP_LOG_TO_FILE`                       | `true`                             | Permite la salida de registros de auditoría y aplicaciones al disco                                                                                                           |
+| `AUTH_COOKIE_SECURE`                    | `false`                            | Forzar cookie de autenticación `Secure` (detrás del proxy inverso HTTPS )                                                                                                     |
+| `CLOUDFLARED_BIN`                       | desarmado                          | Utilice un binario `cloudflared` existente en lugar de una descarga administrada                                                                                              |
+| `CLOUDFLARED_PROTOCOL`                  | `http2`                            | Transporte para túneles rápidos administrados (`http2`, `quic` o `auto`)                                                                                                      |
+| `OMNIROUTE_MEMORY_MB`                   | `512`                              | límite de montón Node.js en MB                                                                                                                                                |
+| `PROMPT_CACHE_MAX_SIZE`                 | `50`                               | Entradas máximas de caché de avisos                                                                                                                                           |
+| `SEMANTIC_CACHE_MAX_SIZE`               | `100`                              | Entradas máximas de caché semántica                                                                                                                                           |
 
-Para consultar la referencia completa de variables de entorno, consulte el [README](../README.md).
+Para obtener la referencia completa de las variables de entorno, consulte [README](../README.md).
 
 ---
 
-## 📊 Modelos disponibles
+## 📊 disponibles
 
 <details>
 <summary><b>Ver todos los modelos disponibles</b></summary>
 
-> La siguiente lista se ha seleccionado a partir de `open-sse/config/providerRegistry.ts` para v3.8.0. Los catálogos en la nube (Gemini, OpenRouter, etc.) se sincronizan dinámicamente; para consultar el catálogo completo y actualizado, abre **Panel → Proveedores → [proveedor] → Modelos disponibles** o llama a `GET /api/models/catalog`.
+> La siguiente lista está seleccionada de `open-sse/config/providerRegistry.ts` para v3.8.0. Los catálogos en la nube (Gemini, OpenRouter, etc.) se sincronizan dinámicamente — para abrir el catálogo en vivo completo** Panel de control → Proveedores → [proveedor] → Modelos disponibles** o llame `GET /api/models/catalog`.
 >
-> Si la lista integrada de un proveedor ha quedado desactualizada, usa **Importar desde /models** en esa página (o activa la **Sincronización automática**) para obtener el catálogo actualizado del servicio de origen. Esto se verificó en v3.8.50 para LLM7.io (`gemini-3.1-flash-lite`) y UncloseAI (`solidrust/Hermes-3-Llama-3.1-8B-AWQ`); el acceso anónimo a Pollinations siguió sujeto a las limitaciones del servicio de origen durante la misma ronda de pruebas.
+> Si la lista integrada de un proveedor se ha desviado, utilice** Importar desde /modelos** en esa página (o habilitar** Sincronización automática** ) para extraer el catálogo ascendente en vivo. Esto se verificó en v3.8.50 para LLM7.io (`gemini-3.1-flash-lite`) y UncloseAI (`solidrust/Hermes-3-Llama-3.1-8B-AWQ`); El acceso anónimo a las polinizaciones permaneció limitado durante el mismo pase de prueba.
 
-**Claude Code (`cc/`)** — OAuth Pro/Max: `cc/claude-opus-4-8`, `cc/claude-opus-4-7`, `cc/claude-opus-4-6`, `cc/claude-opus-4-5-20251101`, `cc/claude-sonnet-4-6`, `cc/claude-sonnet-4-5-20250929`, `cc/claude-haiku-4-5-20251001`
+**Código Claude (`cc/`)** — Pro/Max OAuth: `cc/claude-opus-4-8`, `cc/claude-opus-4-7`, `cc/claude-opus-4-6`, `cc/claude-opus-4-5-20251101`, `cc/claude-sonnet-4-6`, `cc/claude-sonnet-4-5-20250929`, `cc/claude-haiku-4-5-20251001`
 
-**Codex (`cx/`)** — OAuth Plus/Pro: `cx/gpt-5.5` (+ niveles de esfuerzo: `gpt-5.5-xhigh`, `gpt-5.5-high`, `gpt-5.5-medium`, `gpt-5.5-low`), `cx/gpt-5.4`, `cx/gpt-5.4-mini`, `cx/gpt-5.3-codex`, `cx/gpt-5.3-codex-spark`
+**Codex (`cx/`)** — Plus/Pro OAuth: `cx/gpt-5.5` (niveles de esfuerzo de + : `gpt-5.5-xhigh`, `gpt-5.5-high`, `gpt-5.5-medium`, `gpt-5.5-low`), `cx/gpt-5.4`, `cx/gpt-5.4-mini`, `cx/gpt-5.3-codex`, `cx/gpt-5.3-codex-spark`
 
 **GitHub Copilot (`gh/`)** — OAuth: `gh/gpt-5.5`, `gh/gpt-5.4`, `gh/gpt-5.4-mini`, `gh/gpt-5-mini`, `gh/gpt-5.3-codex`, `gh/claude-opus-4.7`, `gh/claude-opus-4.6`, `gh/claude-opus-4-5-20251101`, `gh/claude-sonnet-4.6`, `gh/claude-sonnet-4.5`, `gh/claude-haiku-4.5`, `gh/gemini-3.1-pro-preview`, `gh/gemini-3-flash-preview`, `gh/oswe-vscode-prime`
 
-**Kiro (`kr/`)** — OAuth GRATUITO: usa el catálogo actualizado que aparece en **Panel → Proveedores → Kiro → Modelos disponibles**. La disponibilidad depende de la cuenta y del plan.
+**Kiro (`kr/`)** — FREE OAuth: use el catálogo en vivo que se muestra debajo** Tablero → Proveedores → Kiro → Modelos disponibles** . La disponibilidad depende de la cuenta y el plan.
 
-**Qoder (`if/`)** — OAuth GRATUITO: `if/qwen3.8-max-preview`, `if/qwen3.7-max`, `if/qwen3.7-plus`, `if/kimi-k3`, `if/kimi-k2.7-code`, `if/glm-5.2`, `if/deepseek-v4-pro`, `if/deepseek-v4-flash`, `if/minimax-m3`
+**Qoder (`if/`)** — FREE OAuth: `if/qwen3.8-max-preview`, `if/qwen3.7-max`, `if/qwen3.7-plus`, `if/kimi-k3`, `if/kimi-k2.7-code`, `if/glm-5.2`, `if/deepseek-v4-pro`, `if/deepseek-v4-flash`, `if/minimax-m3`
 
 **GLM (`glm/`, `glm-cn/`, `zai/`, `glmt/`)** — $0.2–0.6/1M: `glm/glm-5.1`, `glm/glm-5`, `glm/glm-5-turbo`, `glm/glm-4.7`, `glm/glm-4.7-flash`, `glm/glm-4.6`, `glm/glm-4.6v`, `glm/glm-4.5`, `glm/glm-4.5v`, `glm/glm-4.5-air`
 
 **MiniMax (`minimax/`, `minimax-cn/`)** — $0.2/1M: `minimax/MiniMax-M2.7`, `minimax/MiniMax-M2.7-highspeed`, `minimax/MiniMax-M2.5`, `minimax/MiniMax-M2.5-highspeed`
 
-**Kimi (`kimi/`, `kimi-coding/`, `kimi-coding-apikey/`)** — $9/mes, tarifa plana o por uso: `kimi/kimi-k2.6`, `kimi/kimi-k2.5`
+**Kimi (`kimi/`, `kimi-coding/`, `kimi-coding-apikey/`)** — $9/mo plano o por uso: `kimi/kimi-k2.6`, `kimi/kimi-k2.5`
 
-**DeepSeek (`ds/`)** — Clave de API: `ds/deepseek-v4-pro`, `ds/deepseek-v4-flash`
+**DeepSeek (`ds/`)** — clave API : `ds/deepseek-v4-pro`, `ds/deepseek-v4-flash`
 
 **Groq (`groq/`)** — Ultrarrápido: `groq/llama-3.3-70b-versatile`, `groq/meta-llama/llama-4-maverick-17b-128e-instruct`, `groq/qwen/qwen3-32b`, `groq/openai/gpt-oss-120b`
 
 **xAI (`xai/`)** — Grok nativo: `xai/grok-4.3`, `xai/grok-4.20-multi-agent-0309`, `xai/grok-4.20-0309-reasoning`, `xai/grok-4.20-0309-non-reasoning`
 
-**Mistral (`mistral/`)** — Alojado en la UE: `mistral/mistral-large-latest`, `mistral/mistral-medium-3-5`, `mistral/mistral-small-latest`, `mistral/devstral-latest`, `mistral/codestral-latest`
+**Mistral (`mistral/`)** — alojado en la UE: `mistral/mistral-large-latest`, `mistral/mistral-medium-3-5`, `mistral/mistral-small-latest`, `mistral/codestral-latest` (Mistral retira Codestral el 31 de diciembre de 2026; OmniRoute lo rechaza con 410 a partir de esa fecha)
 
-**Perplexity (`pplx/`)** — Ampliado con búsqueda: `pplx/sonar-deep-research`, `pplx/sonar-reasoning-pro`, `pplx/sonar-pro`, `pplx/sonar`
+**Perplejidad (`pplx/`)** — Búsqueda aumentada: `pplx/sonar-deep-research`, `pplx/sonar-reasoning-pro`, `pplx/sonar-pro`, `pplx/sonar`
 
-**Together AI (`together/`)** — Código abierto: `together/meta-llama/Llama-3.3-70B-Instruct-Turbo-Free` (gratuito), `together/meta-llama/Llama-Vision-Free`, `together/deepseek-ai/DeepSeek-R1-Distill-Llama-70B-Free`, `together/deepseek-ai/DeepSeek-R1`, `together/Qwen/Qwen3-235B-A22B`, `together/meta-llama/Llama-4-Maverick-17B-128E-Instruct-FP8`
+**Together AI (`together/`)** — Código abierto: `together/meta-llama/Llama-3.3-70B-Instruct-Turbo-Free` (gratis), `together/meta-llama/Llama-Vision-Free`, `together/deepseek-ai/DeepSeek-R1-Distill-Llama-70B-Free`, `together/deepseek-ai/DeepSeek-R1`, `together/Qwen/Qwen3-235B-A22B`, `together/meta-llama/Llama-4-Maverick-17B-128E-Instruct-FP8`
 
 **Fireworks AI (`fireworks/`)** — Inferencia rápida: `fireworks/accounts/fireworks/models/kimi-k2p6`, `fireworks/accounts/fireworks/models/minimax-m2p7`, `fireworks/accounts/fireworks/models/qwen3p6-plus`, `fireworks/accounts/fireworks/models/glm-5p1`, `fireworks/accounts/fireworks/models/deepseek-v4-pro`
 
-**Cerebras (`cerebras/`)** — A escala de oblea: `cerebras/zai-glm-4.7`, `cerebras/gpt-oss-120b`
+**Cerebras (`cerebras/`)** — Escala de oblea: `cerebras/zai-glm-4.7`, `cerebras/gpt-oss-120b`
 
-**Cohere (`cohere/`)** — Centrado en RAG: `cohere/command-a-reasoning-08-2025`, `cohere/command-a-vision-07-2025`, `cohere/command-a-03-2025`, `cohere/command-r-08-2024`
+**Cohere (`cohere/`)** — centrado en RAG: `cohere/command-a-reasoning-08-2025`, `cohere/command-a-vision-07-2025`, `cohere/command-a-03-2025`, `cohere/command-r-08-2024`
 
-**NVIDIA NIM (`nvidia/`)** — Empresarial: `nvidia/z-ai/glm-5.1`, `nvidia/minimaxai/minimax-m2.7`, `nvidia/google/gemma-4-31b-it`, `nvidia/mistralai/mistral-small-4-119b-2603`, `nvidia/mistralai/mistral-large-3-675b-instruct-2512`, `nvidia/qwen/qwen3.5-397b-a17b`, `nvidia/deepseek-ai/deepseek-v4-pro`, `nvidia/openai/gpt-oss-120b`, `nvidia/nvidia/nemotron-3-super-120b-a12b`
+**NVIDIA NIM (`nvidia/`)** — Empresa: `nvidia/google/gemma-4-31b-it`, `nvidia/nvidia/nemotron-3.5-super-vl-120b-a12b`, `nvidia/nvidia/nemotron-3-ultra-550b-a55b`, `nvidia/nvidia/nemotron-3.5-lightning-30b-a3b`
 
 **Baidu Qianfan (`qianfan/`)** — ERNIE: `qianfan/ernie-5.1`, `qianfan/ernie-5.0-thinking-latest`, `qianfan/ernie-x1.1`
 
 **Ollama Cloud (`ollama-cloud/`)**: `ollama-cloud/deepseek-v4-pro`, `ollama-cloud/deepseek-v4-flash`, `ollama-cloud/kimi-k2.6`, `ollama-cloud/glm-5.1`, `ollama-cloud/minimax-m2.7`, `ollama-cloud/gemma4:31b`, `ollama-cloud/qwen3.5:397b`
 
-**Gemini (Google Cloud `gemini/`)**: Se sincroniza en tiempo real desde Google para cada clave de API; no hay una lista estática. Conecta una clave en **Panel → Proveedores** y, a continuación, usa **Modelos disponibles** para importar el catálogo actual (p. ej., `gemini/gemini-3-pro`, `gemini/gemini-3-flash`).
+**Gemini (Google Nube `gemini/`)** : Sincronizado en vivo por clave API desde Google — sin lista estática. Conecte una llave en** Proveedores de tablero →** entonces usa** Modelos disponibles** para importar el catálogo actual (por ejemplo, `gemini/gemini-3-pro`, `gemini/gemini-3-flash`).
 
-**Otros proveedores compatibles** (selección): `cohere`, `databricks`, `snowflake`, `together`, `vertex`, `alibaba`, `alibaba-cn`, `bedrock` (mediante `aws-bedrock`), `azure-ai`, `openrouter` (catálogo de paso directo), `siliconflow`, `hyperbolic`, `huggingface`, `featherless-ai`, `cloudflare-ai`, `scaleway`, `deepinfra`, `vercel-ai-gateway`, `bazaarlink`, `friendliai`, `nous-research`, `reka`, `volcengine`, `ai21`, `gigachat`. Cada uno mantiene su propia lista de modelos en `providerRegistry.ts` y puede sincronizarse automáticamente cuando el proveedor ofrece un endpoint `/models`.
+#### Vertex AI con credenciales predeterminadas de la aplicación
 
-**Nota sobre los ID de modelo:** OmniRoute utiliza los ID nativos del proveedor (`claude-opus-4-8`, `gpt-5.5`, `glm-5.1`, `MiniMax-M2.7`, `kimi-k2.5`, `grok-4.20-0309-reasoning`). Algunos ID incluyen versiones con puntos porque así los espera la API de origen. Si un modelo no aparece en la lista anterior, ejecuta `omniroute models --search <term>` o consulta `GET /api/models/catalog` para confirmar su disponibilidad.
+ADC está desactivado de forma predeterminada. Primero configure `OMNIROUTE_VERTEX_ADC=true` en el servidor: permite que una conexión Vertex sin llave use la propia identidad Google Cloud del host OmniRoute.
+
+Para un servidor OmniRoute local, ejecute estos comandos como el usuario que ejecuta el servidor:
+
+```bash
+gcloud auth application-default login
+export GOOGLE_CLOUD_PROJECT=my-vertex-project
+```
+
+Inicie OmniRoute con ese entorno. En** Proveedores de tablero →** , agrega un** Vértice AI** o** Socios de Vertex AI** conexión. Deje el campo de credencial en blanco, ingrese un proyecto Google Cloud ID si desea anular el proyecto del servidor y elija una región. La región predeterminada es `us-central1`. Usar** Controlar** para confirmar que el servidor puede obtener un token antes de guardar.
+
+Una clave API proporcionada o una credencial de cuenta de servicio tiene prioridad. Cuando el campo está en blanco, OmniRoute busca en `GOOGLE_APPLICATION_CREDENTIALS` una cuenta de servicio o un archivo JSON de usuario autorizado, luego el archivo ADC local creado por gcloud y luego la cuenta de servicio adjunta en Google Cloud. Ejecute gcloud donde el proceso OmniRoute pueda leer su archivo ADC. Para un servidor o contenedor remoto, proporcione credenciales en ese entorno.
+
+El proyecto de conexión tiene prioridad sobre `GOOGLE_CLOUD_PROJECT` y `GCLOUD_PROJECT`. Si no se configura ninguno, un archivo de cuenta de servicio o el tiempo de ejecución de Google Cloud pueden proporcionar su proyecto. Un archivo ADC de usuario de gcloud puede establecer un proyecto de cuota por separado del proyecto de recursos de Vertex. Consulte [la guía de configuración ADC de Google Cloud](https://docs.cloud.google.com/docs/authentication/provide-credentials-adc) y [los requisitos del proyecto de cuota REST](https://docs.cloud.google.com/docs/authentication/rest).
+
+**Otros proveedores compatibles** (seleccionado): `cohere`, `databricks`, `snowflake`, `together`, `vertex`, `alibaba`, `alibaba-cn`, `bedrock` (a través de `aws-bedrock`), `azure-ai`, `openrouter` (catálogo de paso), `siliconflow`, `hyperbolic`, `huggingface`, `featherless-ai`, `cloudflare-ai`, `scaleway`, `deepinfra`, `bazaarlink`, `vercel-ai-gateway`, `friendliai`, `nous-research`, `reka`, `volcengine`, `ai21`, `gigachat`. Cada uno mantiene su propia lista de modelos en `providerRegistry.ts` y se puede sincronizar automáticamente cuando el proveedor expone un punto final `/models`.
+
+**Nota sobre el modelo IDs:** OmniRoute utiliza IDs nativo del proveedor (`claude-opus-4-8`, `gpt-5.5`, `glm-5.1`, `MiniMax-M2.7`, `kimi-k2.5`, `grok-4.20-0309-reasoning`). Algunos IDs incluyen versiones con puntos porque así es como las espera el API ascendente. Si un modelo no aparece en la lista anterior, ejecute `omniroute models --search <term>` o presione `GET /api/models/catalog` para confirmar la disponibilidad.
 
 </details>
 
 ---
 
-## 🧩 Funciones avanzadas
+## Funciones avanzadas 🧩
 
 ### Modelos personalizados
 
-Añade cualquier ID de modelo a cualquier proveedor sin esperar a una actualización de la aplicación:
+Agregue cualquier modelo ID a cualquier proveedor sin esperar una actualización de la aplicación:
 
 ```bash
-# Mediante la API
+# Via API
 curl -X POST http://localhost:20128/api/provider-models \
   -H "Content-Type: application/json" \
   -d '{"provider": "openai", "modelId": "gpt-5.2", "modelName": "GPT-5.2"}'
 
-# Listar: curl http://localhost:20128/api/provider-models?provider=openai
-# Eliminar: curl -X DELETE "http://localhost:20128/api/provider-models?provider=openai&model=gpt-5.2"
+# List: curl http://localhost:20128/api/provider-models?provider=openai
+# Remove: curl -X DELETE "http://localhost:20128/api/provider-models?provider=openai&model=gpt-5.2"
 ```
 
-También puedes usar el panel: **Proveedores → [Proveedor] → Modelos personalizados**.
+O utilice el Panel de control:** Proveedores → [Proveedor] → Modelos personalizados** .
 
 Notas:
 
-- Los proveedores compatibles con OpenRouter y OpenAI/Anthropic se gestionan únicamente desde **Modelos disponibles**. La adición manual, la importación y la sincronización automática terminan en la misma lista de modelos disponibles, por lo que no existe una sección independiente de Modelos personalizados para esos proveedores.
-- La sección **Modelos personalizados** está destinada a proveedores que no ofrecen importaciones gestionadas de modelos disponibles.
+- Los proveedores OpenRouter y OpenAI/Anthropic-compatible se gestionan desde** Modelos disponibles** solo. La adición manual, la importación y la sincronización automática se encuentran en la misma lista de modelos disponibles, por lo que no hay una sección de Modelos personalizados separada para esos proveedores.
+- El** Modelos personalizados** La sección está destinada a proveedores que no exponen importaciones administradas de modelos disponibles.
 
 ### Proveedores personalizados compatibles con OpenAI
 
-Cualquier gateway que utilice la API de OpenAI (un proxy autoalojado, vLLM o un agregador de terceros)
-puede añadirse como su propio nodo de proveedor:
+Cualquier puerta de enlace que hable OpenAI API (un proxy autohospedado, vLLM, un agregador de terceros) se puede agregar como su propio nodo proveedor:
 
-1. **Proveedores → Añadir compatible con OpenAI**.
-2. **Nombre**: una etiqueta para mostrar que identifica el nodo.
-3. **Prefijo**: el nombre de enrutamiento. Los clientes llaman a los modelos como `<prefix>/<model>`, por lo que un nodo con
-   el prefijo `mygw` ofrece `mygw/gpt-4o-mini`. Es obligatorio; no hay restricciones de caracteres.
-4. **Tipo de API**: la familia de endpoints que ofrece el gateway (finalizaciones de chat, respuestas,
-   embeddings, audio e imágenes).
-5. **URL base**: la raíz de la API, hasta `/v1` incluido (por ejemplo,
-   `https://gateway.example.com/v1`), no la ruta completa `/chat/completions`. Los gateways con
-   rutas no estándar deben configurarlas en **Configuración avanzada** (ruta de chat, ruta de modelos).
-6. El campo **Clave de API (para la comprobación)** solo comprueba la conexión. Después de crear el nodo,
-   ábrelo y usa **Añadir conexión** para guardar la clave que utilizarán las solicitudes.
+1. **Proveedores → Añadir OpenAI Compatible** .
+2. **Nombre** : una etiqueta de visualización para el nodo.
+3. **Prefijo** : el nombre de la ruta. Los clientes llaman a los modelos como `<prefix>/<model>`, por lo que un nodo con prefijo `mygw` sirve `mygw/gpt-4o-mini`. Requerido; no hay restricción de caracteres.
+4. **Tipo API** : la familia de puntos finales a los que sirve la puerta de enlace (finalizaciones de chat, respuestas, incrustaciones, audio, imágenes).
+5. **base URL** : la raíz API, hasta `/v1` inclusive (por ejemplo `https://gateway.example.com/v1`), no la ruta completa `/chat/completions`. Las puertas de enlace con rutas no estándar las configuran en** Configuración avanzada** (ruta de chat, ruta de modelos).
+6. El** Clave API (para cheque)** El campo solo prueba la conexión. Después de crear el nodo, ábrelo y usa** Agregar conexión** para almacenar la clave que utilizarán las solicitudes.
 
-El nodo obtiene un ID interno con el formato `openai-compatible-<apiType>-<uuid>`; nunca
-necesitas escribirlo, ya que el prefijo es el nombre público.
+El nodo obtiene una identificación interna con el formato `openai-compatible-<apiType>-<uuid>`; nunca es necesario escribirlo, el prefijo es el nombre público.
 
 #### Prefijos reservados
 
-Un prefijo no puede ser el ID ni un alias de un proveedor integrado (por ejemplo, `openai`, `cf`), ni
-el ID de un proveedor retirado. El sistema de resolución de modelos comprueba los ID y alias integrados antes que
-los nodos personalizados, por lo que un nodo que utilizara uno de esos prefijos nunca recibiría tráfico:
-`<prefix>/model` se dirigiría al proveedor integrado o se bloquearía si ese proveedor
-se hubiera retirado. La creación o edición de un nodo con uno de esos prefijos se rechaza con:
+Un prefijo no puede ser la identificación o el alias de un proveedor integrado (por ejemplo `openai`, `cf`), ni la identificación de un proveedor retirado. El solucionador de modelos verifica los identificadores y alias integrados antes de los nodos personalizados, por lo que un nodo que use uno de esos prefijos nunca recibiría tráfico: `<prefix>/model` iría al proveedor integrado o no se cerraría si ese proveedor se retirara. La creación o edición de un nodo con dicho prefijo se rechaza con:
 
 ```text
-prefix: "<prefix>" es un prefijo de proveedor reservado — elige un prefijo diferente (los ID/alias reservados no pueden utilizarse para nodos personalizados porque las solicitudes como <prefix>/model se dirigen a un proveedor integrado o se bloquean cuando este se retira)
+prefix: "<prefix>" is a reserved provider prefix — choose a different prefix (reserved ids/aliases cannot be used for custom nodes because requests like <prefix>/model route to a built-in provider or fail closed when retired)
 ```
 
-Elige un prefijo distinto (`mygw`, `acme-proxy`). Si las solicitudes a un nodo personalizado fallan con un
-error que menciona a un proveedor integrado o sus credenciales, comprueba si el prefijo del nodo está
-reservado: los nodos guardados antes de que existiera esta regla siguen almacenados, pero su prefijo dirige el tráfico
-al proveedor integrado. Edita el nodo y asígnale un nuevo prefijo.
+Elija un prefijo distinto (`mygw`, `acme-proxy`). Si las solicitudes a un nodo personalizado fallan con un error que nombra un proveedor integrado o sus credenciales, verifique si el prefijo del nodo está reservado: los nodos guardados antes de que existiera esta regla aún se almacenan, pero sus prefijos se enrutan al proveedor integrado. Edite el nodo y asígnele un nuevo prefijo.
 
-### Encadenamiento de pares de OmniRoute
+#### Opciones de puerta de enlace por conexión
 
-Se puede añadir otro gateway OmniRoute como proveedor **Personalizado compatible con OpenAI**. Usa la
-URL base `/v1` del par y una clave de API dedicada con privilegios mínimos emitida por ese par.
+Estas claves van en el `providerSpecificData` de una conexión (por ejemplo a través `PUT /api/providers/{id}`):
 
-Para cadenas recíprocas o de varios saltos, activa la protección contra bucles opcional en cada gateway:
+- `toolNameMaxLength` (entero, 1–1024) — para conexiones compatibles con el formato de chat OpenAI cuya puerta de enlace rechaza nombres de herramientas largos. Los nombres más largos se envían como alias cortos y se restauran en la respuesta. OpenAI, Azure OpenAI, Azure AI Foundry, Mistral, NVIDIA, OpenCode Zen/Go y Muse Code ya tienen nombres de alias de más de 64 caracteres sin configuración. Un valor de conexión reemplaza el valor predeterminado de Azure OpenAI /Azure AI Foundry (una conexión de Azure detrás de una puerta de enlace más estricta) y establece el límite para un nodo compatible personalizado; OpenAI, Mistral, NVIDIA, OpenCode Zen/Go y Muse Code mantienen su límite de registro y lo ignoran.
+- `quotaEndpoint` — el punto final quota/credits de la puerta de enlace, lea la franja de cuota del panel y el enrutamiento basado en cuotas. Funciona en conexiones compatibles con OpenAI y Anthropic; la forma completa está documentada en `open-sse/services/usage/openaiCompatible.ts`.
+
+```json
+{
+  "toolNameMaxLength": 64,
+  "quotaEndpoint": {
+    "url": "https://gateway.example.com/key/info",
+    "auth": "bearer",
+    "quotas": {
+      "budget": { "used": "$.info.spend", "total": "$.info.max_budget", "currency": "USD" }
+    }
+  }
+}
+```
+
+### Encadenamiento de pares OmniRoute
+
+Se puede agregar otra puerta de enlace OmniRoute como** Compatible con OpenAI personalizado** proveedor. Utilice el `/v1` base URL del par y una clave API dedicada con privilegios mínimos emitida por ese par.
+
+Para cadenas recíprocas o de múltiples saltos, habilite la protección de bucle opcional en cada puerta de enlace:
 
 ```bash
 # gateway-a
@@ -745,18 +795,13 @@ OMNIROUTE_PEER_URLS=http://gateway-a:20128/v1
 OMNIROUTE_PEER_MAX_HOPS=4
 ```
 
-Solo las solicitudes enviadas a una URL de par incluida explícitamente en la lista de permitidas reciben el
-encabezado `X-OmniRoute-Peer-Trace`. Un gateway rechaza un ID de instancia repetido o un presupuesto de saltos
-agotado con HTTP `508 Loop Detected`; los proveedores ascendentes normales no reciben metadatos del par.
+Solo las solicitudes enviadas a un par URL incluido explícitamente en la lista de permitidos reciben el encabezado `X-OmniRoute-Peer-Trace`. Una puerta de enlace rechaza una instancia repetida ID o un presupuesto de salto agotado con HTTP `508 Loop Detected`; Los proveedores ascendentes ordinarios no reciben metadatos de pares.
 
-El encadenamiento de pares no es replicación de base de datos ni conmutación por error del host. Cada gateway mantiene de forma independiente
-su estado de SQLite, cachés, contadores de límites y sesiones. Usa un proxy inverso con comprobaciones de estado o conmutación
-por error en el cliente para lograr disponibilidad activa/pasiva o activa/activa, y nunca montes una misma base de datos SQLite
-en varias instancias de OmniRoute en ejecución.
+El encadenamiento de pares no es una replicación de bases de datos ni una conmutación por error del host. Cada puerta de enlace mantiene sesiones, cachés, contadores de tasas y sesiones SQLite independientes. Utilice un proxy inverso con control de estado o una conmutación por error del cliente para la disponibilidad active/passive o active/active, y nunca monte una base de datos SQLite en varias instancias OmniRoute en ejecución.
 
-### Rutas dedicadas de proveedores
+### Rutas de proveedores dedicadas
 
-Dirige las solicitudes directamente a un proveedor específico con validación del modelo:
+Enrutar solicitudes directamente a un proveedor específico con validación de modelo:
 
 ```bash
 POST http://localhost:20128/v1/providers/openai/chat/completions
@@ -764,110 +809,110 @@ POST http://localhost:20128/v1/providers/openai/embeddings
 POST http://localhost:20128/v1/providers/fireworks/images/generations
 ```
 
-El prefijo del proveedor se añade automáticamente si falta. Los modelos que no coincidan devuelven `400`.
+El prefijo del proveedor se agrega automáticamente si falta. Los modelos no coincidentes devuelven `400`.
 
 ### Configuración del proxy de red
 
 ```bash
-# Establecer el proxy global
+# Set global proxy
 curl -X PUT http://localhost:20128/api/settings/proxy \
   -d '{"global": {"type":"http","host":"proxy.example.com","port":"8080"}}'
 
-# Proxy por proveedor
+# Per-provider proxy
 curl -X PUT http://localhost:20128/api/settings/proxy \
   -d '{"providers": {"openai": {"type":"socks5","host":"proxy.example.com","port":"1080"}}}'
 
-# Probar el proxy
+# Test proxy
 curl -X POST http://localhost:20128/api/settings/proxy/test \
   -d '{"proxy":{"type":"socks5","host":"proxy.example.com","port":"1080"}}'
 ```
 
-**Precedencia:** Específica de la clave → Específica del combo → Específica del proveedor → Global → Entorno.
+**Precedence:** Key-specific → Combo-specific → Provider-specific → Global → Environment.
 
-### API del catálogo de modelos
+### Catálogo de modelos API
 
 ```bash
 curl http://localhost:20128/api/models/catalog
 ```
 
-Devuelve los modelos agrupados por proveedor con sus tipos (`chat`, `embedding`, `image`).
+Devuelve modelos agrupados por proveedor con tipos (`chat`, `embedding`, `image`).
 
 ### Sincronización en la nube
 
-- Sincroniza proveedores, combos y configuraciones entre dispositivos
-- Sincronización automática en segundo plano con tiempo de espera y fallo rápido
-- En producción, prioriza `NEXT_PUBLIC_BASE_URL`/`NEXT_PUBLIC_CLOUD_URL` del lado del servidor
+- Sincronizar proveedores, combos y configuraciones entre dispositivos
+- Sincronización automática en segundo plano con tiempo de espera + a prueba de fallos
+- Prefiere `NEXT_PUBLIC_BASE_URL`/`NEXT_PUBLIC_CLOUD_URL` del lado del servidor en producción
 
-### Túnel rápido de Cloudflare
+### Túnel rápido Cloudflare
 
-- Disponible en **Panel de control → Endpoints** para Docker y otros despliegues autohospedados
-- Crea una URL temporal `https://*.trycloudflare.com` que reenvía las solicitudes a tu endpoint `/v1` actual compatible con OpenAI
-- La primera activación instala `cloudflared` solo cuando es necesario; los reinicios posteriores reutilizan el mismo binario administrado
-- Los túneles rápidos no se restauran automáticamente después de reiniciar OmniRoute o el contenedor; vuelve a activarlos desde el panel de control cuando sea necesario
-- Las URL de los túneles son efímeras y cambian cada vez que detienes o inicias el túnel
-- Los túneles rápidos administrados utilizan de forma predeterminada el transporte HTTP/2 para evitar los molestos avisos sobre el búfer UDP de QUIC en contenedores con recursos limitados
-- Establece `CLOUDFLARED_PROTOCOL=quic` o `auto` si deseas reemplazar la opción de transporte administrado
-- Establece `CLOUDFLARED_BIN` si prefieres utilizar un binario `cloudflared` preinstalado en lugar de la descarga administrada
-- Los paneles de Cloudflare Quick Tunnel, Tailscale Funnel y ngrok Tunnel se pueden mostrar u ocultar en **Configuración → Apariencia**. Ocultar un panel no detiene un túnel en ejecución.
+- Disponible en** Puntos finales del panel →** para Docker y otras implementaciones autohospedadas
+- Crea un `https://*.trycloudflare.com` URL temporal que reenvía a su punto final `/v1` actual compatible con OpenAI
+- Primero habilite instala `cloudflared` solo cuando sea necesario; más tarde se reinicia y se reutiliza el mismo binario administrado
+- Los túneles rápidos no se restauran automáticamente después de reiniciar un OmniRoute o un contenedor; Vuelva a habilitarlos desde el tablero cuando sea necesario.
+- Los túneles URLs son efímeros y cambian cada vez que stop/start el túnel.
+- Los túneles rápidos administrados utilizan de forma predeterminada el transporte HTTP/2 para evitar advertencias ruidosas del búfer QUIC UDP en contenedores restringidos.
+- Configure `CLOUDFLARED_PROTOCOL=quic` o `auto` si desea anular la opción de transporte administrado
+- Configure `CLOUDFLARED_BIN` si prefiere usar un binario `cloudflared` preinstalado en lugar de la descarga administrada.
+- Los paneles Cloudflare Quick Tunnel, Tailscale Funnel y ngrok Tunnel se pueden mostrar u ocultar en** Configuración → Apariencia** . Ocultar un panel no detiene el funcionamiento de un túnel.
 
-### Inteligencia de la puerta de enlace LLM (Fase 9)
+### Inteligencia de puerta de enlace LLM (Fase 9)
 
-- **Caché semántica** — Almacena automáticamente en caché las respuestas sin streaming y con temperature=0 (omite la caché con `X-OmniRoute-No-Cache: true`)
-- **Idempotencia de solicitudes** — Deduplica las solicitudes realizadas en un intervalo de 5 s mediante el encabezado `Idempotency-Key` o `X-Request-Id`
-- **Seguimiento del progreso** — Eventos SSE `event: progress` opcionales mediante el encabezado `X-OmniRoute-Progress: true`
+- **Caché semántica** — Almacenamiento en caché automático sin transmisión, temperatura = 0 respuestas (omitir con `X-OmniRoute-No-Cache: true`)
+- **Solicitar Idempotencia** — Deduplica solicitudes en 5 segundos a través del encabezado `Idempotency-Key` o `X-Request-Id`
+- **Seguimiento del progreso** — Optar por eventos `event: progress` SSE a través del encabezado `X-OmniRoute-Progress: true`
 
 ---
 
-### Entorno de pruebas del traductor
+### Patio de juegos del traductor
 
-Accede mediante **Panel de control → Traductor**. Depura y visualiza cómo OmniRoute traduce las solicitudes de API entre proveedores.
+Acceso vía** Traductor de tablero de instrumentos →** . Depure y visualice cómo OmniRoute traduce las solicitudes API entre proveedores.
 
-| Modo                   | Propósito                                                                                                    |
-| ---------------------- | ------------------------------------------------------------------------------------------------------------ |
-| **Entorno de pruebas** | Selecciona los formatos de origen y destino, pega una solicitud y consulta de inmediato la salida traducida  |
-| **Probador de chat**   | Envía mensajes de chat en vivo a través del proxy e inspecciona el ciclo completo de solicitud y respuesta   |
-| **Banco de pruebas**   | Ejecuta pruebas por lotes con varias combinaciones de formatos para verificar que la traducción sea correcta |
-| **Monitor en vivo**    | Observa las traducciones en tiempo real a medida que las solicitudes pasan por el proxy                      |
+| Modo                 | Objetivo                                                                                                        |
+| -------------------- | --------------------------------------------------------------------------------------------------------------- |
+| **Patio de juegos**  | Seleccione formatos source/target, pegue una solicitud y vea el resultado traducido al instante                 |
+| **Probador de chat** | Envíe mensajes de chat en vivo a través del proxy e inspeccione el ciclo completo request/response              |
+| **Banco de pruebas** | Ejecute pruebas por lotes en múltiples combinaciones de formatos para verificar la corrección de la traducción. |
+| **Monitor en vivo**  | Vea traducciones en tiempo real a medida que las solicitudes fluyen a través del proxy                          |
 
 **Casos de uso:**
 
-- Depurar por qué falla una combinación específica de cliente y proveedor
-- Verificar que las etiquetas de razonamiento, las llamadas a herramientas y los prompts del sistema se traduzcan correctamente
-- Comparar las diferencias de formato entre OpenAI, Claude, Gemini y los formatos de Responses API
+- Depurar por qué falla una combinación client/provider específica
+- Verificar que las etiquetas de pensamiento, las llamadas a herramientas y las indicaciones del sistema se traduzcan correctamente
+- Compare las diferencias de formato entre los formatos OpenAI, Claude, Gemini y Responses API
 
 ---
 
 ### Estrategias de enrutamiento
 
-Configúralas mediante **Panel de control → Configuración → Enrutamiento**. El panel de control muestra las seis estrategias más utilizadas; las combinaciones y el enrutador automático admiten internamente un conjunto más amplio.
+Configurar mediante** Panel de control → Configuración → Enrutamiento** . El panel expone las seis estrategias más utilizadas; Los combos y el enrutador automático admiten internamente un conjunto más amplio.
 
-**Estrategias visibles en el panel de control (enrutamiento a nivel de cuenta):**
+**Estrategias visibles en el panel (enrutamiento a nivel de cuenta):**
 
-| Estrategia                           | Descripción                                                                                                                       |
-| ------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------- |
-| **Llenar primero**                   | Utiliza las cuentas por orden de prioridad: la cuenta principal gestiona todas las solicitudes hasta que deja de estar disponible |
-| **Round Robin**                      | Alterna entre todas las cuentas con un límite de afinidad configurable (valor predeterminado: 3 llamadas por cuenta)              |
-| **P2C (Potencia de dos elecciones)** | Elige 2 cuentas al azar y enruta a la más saludable, equilibrando la carga según su estado                                        |
-| **Aleatoria**                        | Selecciona aleatoriamente una cuenta para cada solicitud mediante el algoritmo de mezcla Fisher-Yates                             |
-| **Menos utilizada**                  | Enruta a la cuenta con la marca de tiempo `lastUsedAt` más antigua, distribuyendo el tráfico uniformemente                        |
-| **Optimizada por coste**             | Enruta a la cuenta con el valor de prioridad más bajo, optimizando el uso de los proveedores de menor coste                       |
+| Estrategia                      | Descripción                                                                                                        |
+| ------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| **Llenar primero**              | Utiliza cuentas en orden de prioridad — cuenta principal maneja todas las solicitudes hasta que no esté disponible |
+| **Ronda Robin**                 | Pasa por todas las cuentas con un límite fijo configurable (predeterminado: 3 llamadas por cuenta)                 |
+| **P2C (Poder de dos opciones)** | Elige 2 cuentas aleatorias y rutas hacia la más saludable. Los saldos — se cargan con conciencia de la salud.      |
+| **Aleatorio**                   | Selecciona aleatoriamente una cuenta para cada solicitud mediante la reproducción aleatoria de Fisher-Yates        |
+| **Menos usado**                 | Rutas a la cuenta con la marca de tiempo `lastUsedAt` más antigua, distribuyendo el tráfico de manera uniforme     |
+| **Costo optimizado**            | Rutas a la cuenta con el valor de prioridad más bajo, optimizando para proveedores de menor costo.                 |
 
-**Estrategias avanzadas de combinación y automáticas** (configurables por combinación o mediante prefijos `auto/*`; consulta [AUTO-COMBO.md](../routing/AUTO-COMBO.md)):
+**Combo avanzado y estrategias automáticas.** (configurable por combo o mediante prefijos `auto/*` — ver [AUTO-COMBO.md](../routing/AUTO-COMBO.md) ):
 
-- `priority` — orden estricto, sin alternancia Round Robin
-- `weighted` — distribución proporcional del tráfico según los pesos de cada modelo
-- `fill-first` — utiliza el primer modelo hasta alcanzar sus límites
+- `priority` — orden estricto, nunca round robins
+- Tráfico proporcional `weighted` — dividido por ponderaciones por modelo
+- `fill-first` — drena el primer modelo hasta alcanzar los límites
 - `round-robin` / `strict-random` / `random`
-- `p2c` (Potencia de dos elecciones)
+- `p2c` (Poder de dos opciones)
 - `least-used` y `cost-optimized`
-- `auto` — basado en puntuaciones entre todos los candidatos
-- `lkgp` (Último proveedor válido conocido) — fija el último proveedor que respondió correctamente y, después, recurre a las reglas
-- `context-optimized` — elige el modelo con la mayor ventana de contexto disponible
-- `context-relay` — encadena modelos de contexto largo para los turnos de seguimiento
+- `auto` — basado en la puntuación de todos los candidatos
+- `lkgp` (Último buen proveedor conocido) — fija al último proveedor exitoso y luego recurre a las reglas
+- `context-optimized` — prueba primero el modelo con la ventana de contexto más grande conocida
+- Orden de prioridad `context-relay` — más un resumen de transferencia cuando la conversación pasa a otra cuenta
 
-#### Encabezado externo de sesión con afinidad
+#### Encabezado de sesión fijo externo
 
-Para establecer afinidad con una sesión externa (por ejemplo, agentes de Claude Code/Codex detrás de proxies inversos), envía:
+Para afinidad de sesión externa (por ejemplo, agentes Claude Code/Codex detrás de servidores proxy inversos), envíe:
 
 ```http
 X-Session-Id: your-session-key
@@ -875,29 +920,29 @@ X-Session-Id: your-session-key
 
 OmniRoute también acepta `x_session_id` y devuelve la clave de sesión efectiva en `X-OmniRoute-Session-Id`.
 
-Si utilizas Nginx y envías encabezados con guiones bajos, habilita:
+Si usa Nginx y envía encabezados de formato de guión bajo, habilite:
 
 ```nginx
 underscores_in_headers on;
 ```
 
-#### Alias de modelos con comodines
+#### Alias de modelo comodín
 
-Crea patrones con comodines para reasignar nombres de modelos:
+Cree patrones comodín para reasignar nombres de modelos:
 
 ```
-Patrón: claude-sonnet-*     →  Destino: cc/claude-sonnet-4-6
-Patrón: gpt-*               →  Destino: gh/gpt-5.3-codex
+Pattern: claude-sonnet-*     →  Target: cc/claude-sonnet-4-6
+Pattern: gpt-*               →  Target: gh/gpt-5.3-codex
 ```
 
-Los comodines admiten `*` (cualquier número de caracteres) y `?` (un solo carácter).
+Los comodines admiten `*` (cualquier carácter) y `?` (un solo carácter).
 
 #### Cadenas de respaldo
 
-Define cadenas de respaldo globales que se apliquen a todas las solicitudes:
+Defina cadenas de respaldo globales que se apliquen a todas las solicitudes:
 
 ```
-Cadena: production-fallback
+Chain: production-fallback
   1. cc/claude-opus-4-7
   2. gh/gpt-5.3-codex
   3. glm/glm-4.7
@@ -905,22 +950,22 @@ Cadena: production-fallback
 
 ---
 
-### Combinaciones habituales de proveedores y patrones de enrutamiento
+### Combinaciones de proveedores comunes y patrones de enrutamiento
 
-Estos son algunos patrones de ejemplo para combinar varios proveedores y enrutar las solicitudes entre ellos en OmniRoute:
+A continuación se muestran patrones de ejemplo para combinar varios proveedores y enrutar entre ellos en OmniRoute:
 
-#### 1. Combinación para agentes de programación: razonamiento avanzado con respaldo de coste/velocidad
+#### 1. Combo de agente de codificación: razonamiento de alto nivel con Cost/Speed Fallback
 
-Ideal para agentes de programación (OpenCode, Claude Code, Cursor, Cline). Enruta inicialmente a modelos de razonamiento de vanguardia y recurre a modelos de programación rápidos cuando se agota la cuota o se producen errores.
+Ideal para agentes de codificación (OpenCode, Claude Code, Cursor, Cline). Rutas inicialmente hacia modelos de razonamiento de frontera, recurriendo a modelos de codificación rápida sobre el agotamiento de cuotas o los errores.
 
-- **Panel de control**: Combinaciones → Nueva combinación → Nombre: `agent-coding` → Estrategia: `Prioridad`
-- **Modelos**:
-  1. `claude/claude-sonnet-4-6` (Agente de programación principal)
-  2. `openai/gpt-4o` (Respaldo secundario de alta capacidad)
-  3. `deepseek/deepseek-v4-flash` (Respaldo de alta eficiencia y rentable)
+- **Panel** : Combos → Nuevo Combo → Nombre: `agent-coding` → Estrategia: `Priority`
+- **Modelos** :
+  1. `claude/claude-sonnet-4-6` (agente codificador primario)
+  2. `openai/gpt-4o` (respaldo secundario de alta capacidad)
+  3. `deepseek/deepseek-v4-flash` (respaldo rentable y de alta eficiencia)
 
 ```bash
-# Ejemplo mediante API
+# Example via API
 curl -X POST http://localhost:20128/api/combos \
   -H "Authorization: Bearer $OMNIROUTE_MANAGE_KEY" \
   -H "Content-Type: application/json" \
@@ -935,183 +980,181 @@ curl -X POST http://localhost:20128/api/combos \
   }'
 ```
 
-#### 2. Combo de conmutación por error automática con niveles gratuitos
+#### 2. Combinación de conmutación por error automática de nivel gratuito
 
-Encadena varios proveedores con niveles gratuitos y sin claves para maximizar el tiempo de actividad sin costes de API.
+Encadena múltiples proveedores de nivel gratuito y sin clave para maximizar el tiempo de actividad sin costos API.
 
-- **Estrategia**: `Least Used` o `Round Robin` (distribuye la carga entre las cuotas)
-- **Modelos**:
+- **Estrategia** : `Least Used` o `Round Robin` (distribuye la carga entre cuotas)
+- **Modelos** :
   1. `groq/llama-3.3-70b-versatile`
   2. `gemini/gemini-2.5-flash`
   3. `cerebras/gpt-oss-120b`
 
 ```bash
-# Ejemplo mediante CLI
+# Example via CLI
 omniroute combo create free-stack \
   --models "groq/llama-3.3-70b-versatile,gemini/gemini-2.5-flash,cerebras/gpt-oss-120b" \
   --strategy round-robin
 ```
 
-#### 3. Canalización multimodal / de visión y texto
+#### 3. Canalización multimodal/visión y texto
 
-Combina modelos de visión especializados con generación de texto de alta velocidad para flujos de trabajo que impliquen comprensión de imágenes y generación de código.
+Combinación de modelos de visión especializados con generación de texto de alta velocidad para flujos de trabajo que implican comprensión de imágenes y generación de código.
 
-- **Patrón**: Un combo `Priority` que enumera primero los modelos con capacidad de visión y, al final, un modelo de texto/código de alto rendimiento.
-- **Modelos**:
-  1. `gemini/gemini-2.5-pro` (Sólida comprensión de imágenes y contenido multimodal)
-  2. `openai/gpt-4o` (Uso equilibrado de visión y herramientas)
-  3. `deepseek/deepseek-v4-flash` (Generación de texto/código)
+- **Patrón** : una combinación `Priority` que enumera primero los modelos con capacidad de visión y al final un modelo text/code de alto rendimiento.
+- **Modelos** :
+  1. `gemini/gemini-2.5-pro` (comprensión fuerte image/multimodal )
+  2. `openai/gpt-4o` (Visión equilibrada y uso de herramientas)
+  3. `deepseek/deepseek-v4-flash` (generación Text/code )
 
 ---
 
 ### Resiliencia y disyuntores
 
-Configúrelos mediante **Panel de control → Configuración → Resiliencia**.
+Configurar mediante** Panel de control → Configuración → Resiliencia** .
 
-OmniRoute implementa resiliencia a nivel de proveedor mediante cinco componentes:
+OmniRoute implementa resiliencia a nivel de proveedor con cinco componentes:
 
-1. **Cola y cadencia de solicitudes** — Regulación de solicitudes a nivel del sistema:
-   - **Solicitudes por minuto (RPM)** — Número máximo de solicitudes por minuto y por cuenta
-   - **Tiempo mínimo entre solicitudes** — Intervalo mínimo en milisegundos entre solicitudes
-   - **Máximo de solicitudes simultáneas** — Número máximo de solicitudes simultáneas por cuenta
+1. **Cola de solicitudes y ritmo** — Configuración de solicitudes a nivel de sistema:
+   - **Solicitudes por minuto (RPM)** — Solicitudes máximas por minuto por cuenta
+   - **Tiempo mínimo entre solicitudes** — Brecha mínima en milisegundos entre solicitudes
+   - **Solicitudes simultáneas máximas** — Máximo de solicitudes simultáneas por cuenta
 
-2. **Tiempo de espera de la conexión** — Configuración por tipo de autenticación para una única conexión tras errores reintentables:
-   - **Tiempo de espera base** — Ventana de espera predeterminada para errores reintentables del servicio ascendente
-   - **Usar indicaciones de reintento del servicio ascendente** — Respeta las indicaciones autoritativas de `Retry-After` o de restablecimiento cuando se proporcionan
-   - **Máximo de pasos de espera exponencial** — Nivel máximo de espera exponencial para errores repetidos
+2. **Enfriamiento de conexión** — Configuración de tipo por autenticación para una única conexión después de fallas reintentables:
+   - **Enfriamiento básico** — Ventana de enfriamiento predeterminada para fallas ascendentes reintentables
+   - **Utilice sugerencias de reintento ascendentes** — honra `Retry-After` autorizado o restablece sugerencias cuando se proporcionan
+   - **Pasos máximos de retroceso** — Nivel máximo de retroceso exponencial para fallas repetidas
 
-3. **Disyuntor del proveedor** — Registra los errores integrales del proveedor, marca al proveedor como degradado al alcanzar el umbral de advertencia configurado y abre el disyuntor cuando se alcanza el umbral de errores configurado:
-   - **Umbral de degradación** — Errores consecutivos del proveedor antes de entrar en `DEGRADED`
-   - **Umbral de errores** — Errores consecutivos del proveedor antes de entrar en `OPEN`
-   - **Tiempo de espera para el restablecimiento** — Intervalo antes de volver a probar el proveedor
-   - **CLOSED** (Correcto) — Las solicitudes fluyen con normalidad
-   - **DEGRADED** — Las solicitudes siguen fluyendo mientras se registran los errores elevados
-   - **OPEN** — El proveedor se bloquea temporalmente tras errores repetidos
-   - **HALF_OPEN** — Se comprueba si el proveedor se ha recuperado
+3. **Disyuntor del proveedor** — realiza un seguimiento de las fallas del proveedor de un extremo a otro, marca un proveedor degradado en el umbral de advertencia configurado y abre el interruptor cuando se alcanza el umbral de falla configurado:
+   - **Umbral de degradación** — Fallos consecutivos del proveedor antes de ingresar `DEGRADED`
+   - **Umbral de fracaso** — Fallos consecutivos del proveedor antes de ingresar `OPEN`
+   - **Restablecer tiempo de espera** — Ventana de tiempo antes de que el proveedor sea probado nuevamente
+   - **CLOSED** (Saludable) Las solicitudes — fluyen normalmente
+   - **DEGRADED** Las solicitudes — aún fluyen mientras se rastrean las fallas elevadas
+   - **OPEN** El proveedor — se bloquea temporalmente después de repetidos fallos
+   - **HALF_OPEN** — Probando si el proveedor se ha recuperado
 
-   Los límites de frecuencia `429` específicos de una conexión permanecen en **Tiempo de espera de la conexión** y no se contabilizan en el disyuntor del proveedor.
+   Los límites de velocidad `429` en el ámbito de la conexión se mantienen** Enfriamiento de conexión** y no cuentan para el factor decisivo del proveedor.
 
-   El estado de ejecución del disyuntor del proveedor solo se muestra en **Panel de control → Estado**.
+   El estado de tiempo de ejecución del disyuntor del proveedor se muestra en** Panel de control → Salud** solo.
 
-4. **Esperar a que finalice el tiempo de espera** — Si todas las conexiones candidatas ya están en espera, OmniRoute puede esperar a que finalice el primer tiempo de espera y reintentar automáticamente la misma solicitud del cliente.
+4. **Espere el tiempo de reutilización** — Si todas las conexiones candidatas ya se están enfriando, OmniRoute puede esperar el primer enfriamiento y volver a intentar la misma solicitud del cliente automáticamente.
 
-5. **Detección automática de límites de frecuencia** — Cuando los proveedores ascendentes devuelven ventanas de espera explícitas, estas indicaciones sustituyen el tiempo de espera local de la conexión si la opción está habilitada.
+5. **Detección automática del límite de velocidad** — Cuando los proveedores ascendentes devuelven ventanas de espera explícitas, esas sugerencias anulan el tiempo de reutilización de la conexión local cuando la configuración está habilitada.
 
-**Consejo profesional:** Utilice la página **Estado** para inspeccionar y restablecer los disyuntores activos de los proveedores después de una interrupción. La página Resiliencia solo modifica la configuración.
+**Consejo profesional:** Utilice el** Salud** página para inspeccionar y restablecer los disyuntores del proveedor activo después de una interrupción. La página Resiliencia solo cambia la configuración.
 
 ---
 
-### Exportación/importación de la base de datos
+### Exportación/Importación de bases de datos
 
-Administre las copias de seguridad de la base de datos en **Panel de control → Configuración → Sistema y almacenamiento**.
+Administrar copias de seguridad de bases de datos en** Panel de control → Configuración → Sistema y almacenamiento** .
 
-| Acción                      | Descripción                                                                                                                                                                            |
-| --------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Exportar base de datos**  | Descarga la base de datos SQLite actual como un archivo `.sqlite`                                                                                                                      |
-| **Exportar todo (.tar.gz)** | Descarga un archivo de copia de seguridad completo que incluye: base de datos, configuración, combos, conexiones de proveedores (sin credenciales) y metadatos de claves de API        |
-| **Importar base de datos**  | Carga un archivo `.sqlite` para sustituir la base de datos actual. Se crea automáticamente una copia de seguridad previa a la importación, salvo que `DISABLE_SQLITE_AUTO_BACKUP=true` |
+| Acción                      | Descripción                                                                                                                                                                               |
+| --------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Exportar base de datos**  | Descarga la base de datos SQLite actual como un archivo `.sqlite`                                                                                                                         |
+| **Exportar todo (.tar.gz)** | Descarga un archivo de copia de seguridad completo que incluye: base de datos, configuraciones, combinaciones, conexiones de proveedores (sin credenciales), metadatos de clave API       |
+| **Importar base de datos**  | Cargue un archivo `.sqlite` para reemplazar la base de datos actual. Se crea automáticamente una copia de seguridad previa a la importación a menos que `DISABLE_SQLITE_AUTO_BACKUP=true` |
 
 ```bash
-# API: Exportar la base de datos
+# API: Export database
 curl -o backup.sqlite http://localhost:20128/api/db-backups/export
 
-# API: Exportar todo (archivo completo)
+# API: Export all (full archive)
 curl -o backup.tar.gz http://localhost:20128/api/db-backups/exportAll
 
-# API: Importar la base de datos
+# API: Import database
 curl -X POST http://localhost:20128/api/db-backups/import \
   -F "file=@backup.sqlite"
 ```
 
-**Validación de la importación:** Se valida la integridad del archivo importado (comprobación pragma de SQLite), las tablas requeridas (`provider_connections`, `provider_nodes`, `combos`, `api_keys`) y el tamaño (máximo de 100 MB).
+**Validación de importación:** El archivo importado se valida en cuanto a integridad (SQLite pragma check), tablas requeridas (`provider_connections`, `provider_nodes`, `combos`, `api_keys`) y tamaño (máximo 100 MB).
+
+**Teclas API del sistema:** Ambas descargas omiten el secreto de las claves API propiedad del sistema (claves que una característica del servidor crea y usa solo dentro del servidor). En su lugar, el archivo `.sqlite` y el archivo contienen un marcador no secreto, por lo que después de importar un archivo descargado, esas claves ya no se pueden usar (`required_api_key_unavailable`) y la función que las posee debe vincular una nueva clave. Restaurar una copia de seguridad del servidor por id (`POST /api/db-backups`) los mantiene. Las claves API normales se exportan como antes.
 
 **Casos de uso:**
 
 - Migrar OmniRoute entre máquinas
-- Crear copias de seguridad externas para la recuperación ante desastres
-- Compartir configuraciones entre miembros del equipo (exportar todo → compartir el archivo)
+- Cree copias de seguridad externas para la recuperación ante desastres
+- Compartir configuraciones entre los miembros del equipo (exportar todos los archivos compartidos → )
 
 ---
 
 ### Panel de configuración
 
-La página de configuración está organizada en **7 pestañas** para facilitar la navegación:
+La página de configuración está organizada en** 7 pestañas** para facilitar la navegación:
 
-| Pestaña          | Contenido                                                                                                                                                                                                                   |
-| ---------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **General**      | Herramientas de almacenamiento del sistema, comportamiento predeterminado, visibilidad de túneles de endpoints                                                                                                              |
-| **Apariencia**   | Controles de tema (claro/oscuro/sistema), visibilidad de la barra lateral, controles de panel para las tarjetas de túneles de Cloudflare/Tailscale/ngrok                                                                    |
-| **IA**           | Presupuesto de razonamiento (transferencia directa / eliminación automática / personalizado / adaptativo; consulta [THINKING_BUDGET.md](./THINKING_BUDGET.md)), prompt global del sistema, estadísticas de caché de prompts |
-| **Seguridad**    | Configuración de inicio de sesión/contraseña, control de acceso por IP, autenticación de API para `/models`, bloqueo de proveedores, protección contra inyección de prompts                                                 |
-| **Enrutamiento** | Estrategia global de enrutamiento (Completar primero / Round Robin / P2C / Aleatorio / Menos usado / Optimizado por coste), alias de modelos con comodines, cadenas de respaldo, valores predeterminados de combinaciones   |
-| **Resiliencia**  | Cola de solicitudes, periodo de espera de conexión, configuración del disyuntor de proveedores y comportamiento de espera durante el periodo de espera                                                                      |
-| **Avanzado**     | Configuración global de proxy (HTTP/SOCKS5), anulaciones de proxy por proveedor                                                                                                                                             |
+| Pestaña          | Contenido                                                                                                                                                                                                |
+| ---------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **General**      | Herramientas de almacenamiento del sistema, comportamiento predeterminado, visibilidad del túnel de endpoint                                                                                             |
+| **Apariencia**   | Controles de tema (light/dark/system), visibilidad de la barra lateral, panel de alternancia para tarjetas de túnel Cloudflare/Tailscale/ngrok                                                           |
+| **AI**           | Pensando en el presupuesto (transferencia/auto-strip/ — personalizado/adaptativo ver [THINKING_BUDGET.md](./THINKING_BUDGET.md) ), aviso del sistema global, aviso de estadísticas de caché              |
+| **Seguridad**    | Configuración Login/Password, control de acceso IP, autenticación API para `/models`, bloqueo de proveedor, protección de inyección rápida                                                               |
+| **Enrutamiento** | Estrategia de enrutamiento global (completar primero / Round Robin / P2C / Aleatorio / Menos usado / Costo optimizado), alias de modelo comodín, cadenas de respaldo, valores predeterminados combinados |
+| **Resiliencia**  | Cola de solicitudes, tiempo de recuperación de la conexión, configuración del disyuntor del proveedor y comportamiento de espera de tiempo de recuperación                                               |
+| **Avanzado**     | Configuración de proxy global (HTTP/SOCKS5), anulaciones de proxy por proveedor                                                                                                                          |
 
-General ya no duplica las notas de solo lectura sobre registros y caché. La configuración de retención y
-optimización de la base de datos se conserva mediante `/api/settings/database`; el borrado manual de la caché utiliza
-`DELETE /api/cache`. Los límites de filas de los registros de solicitudes y del proxy se controlan mediante
-`CALL_LOGS_TABLE_MAX_ROWS` y `PROXY_LOGS_TABLE_MAX_ROWS`.
+General ya no duplica registros de solo lectura y notas de caché. Las configuraciones de retención y optimización de la base de datos se conservan a través de `/api/settings/database`; El borrado manual de caché utiliza `DELETE /api/cache`. Los límites de las filas del registro de solicitudes y proxy están controlados por `CALL_LOGS_TABLE_MAX_ROWS` y `PROXY_LOGS_TABLE_MAX_ROWS`.
 
 ---
 
-### Gestión de costes y presupuestos
+### Gestión de costos y presupuesto
 
-Accede mediante **Panel → Costes**.
+Acceso vía** Costos del panel →** .
 
-| Pestaña         | Propósito                                                                                                              |
-| --------------- | ---------------------------------------------------------------------------------------------------------------------- |
-| **Presupuesto** | Establecer límites de gasto por clave de API con presupuestos diarios/semanales/mensuales y seguimiento en tiempo real |
-| **Precios**     | Ver y editar entradas de precios de modelos: coste por cada 1.000 tokens de entrada/salida por proveedor               |
+| Pestaña         | Objetivo                                                                                                     |
+| --------------- | ------------------------------------------------------------------------------------------------------------ |
+| **Presupuesto** | Establezca límites de gasto por clave API con presupuestos daily/weekly/monthly y seguimiento en tiempo real |
+| **Precios**     | Ver y editar entradas de precios de modelos, costo — por 1.000 tokens input/output por proveedor             |
 
 ```bash
-# API: Establecer un presupuesto
+# API: Set a budget
 curl -X POST http://localhost:20128/api/usage/budget \
   -H "Content-Type: application/json" \
   -d '{"keyId": "key-123", "limit": 50.00, "period": "monthly"}'
 
-# API: Obtener el estado actual del presupuesto
+# API: Get current budget status
 curl http://localhost:20128/api/usage/budget
 ```
 
-**Seguimiento de costes:** Cada solicitud registra el uso de tokens y calcula el coste mediante la tabla de precios. Consulta los desgloses en **Panel → Uso** por proveedor, modelo y clave de API.
+**Seguimiento de costos:** Cada solicitud registra el uso del token y calcula el costo utilizando la tabla de precios. Ver desgloses en** Uso del panel →** por proveedor, modelo y clave API.
 
 ---
 
 ### Transcripción de audio
 
-OmniRoute admite la transcripción de audio mediante el endpoint compatible con OpenAI:
+OmniRoute admite la transcripción de audio a través del punto final compatible con OpenAI:
 
 ```bash
 POST /v1/audio/transcriptions
 Authorization: Bearer your-api-key
 Content-Type: multipart/form-data
 
-# Ejemplo con curl
+# Example with curl
 curl -X POST http://localhost:20128/v1/audio/transcriptions \
   -H "Authorization: Bearer your-api-key" \
   -F "file=@audio.mp3" \
   -F "model=openai/whisper-1"
 ```
 
-`deepgram/nova-3` es la ruta nativa de Deepgram y requiere una clave de API de Deepgram.
-Si solo está configurado OpenRouter, utiliza `openrouter/deepgram/nova-3`.
+`deepgram/nova-3` es la ruta nativa de Deepgram y necesita una clave Deepgram API. Si solo está configurado OpenRouter, use `openrouter/deepgram/nova-3`.
 
-Proveedores de **voz a texto (transcripción)**:
+**Voz a texto (transcripción)** proveedores:
 
-- `openai/` (compatible con Whisper)
-- `groq/` (Groq Whisper Turbo)
+- `openai/` (compatible con susurros)
+- `groq/` (Groq susurro turbo)
 - `deepgram/` (familia Nova)
 - `assemblyai/`
-- `nvidia/` (Parakeet, Canary)
-- `huggingface/` (variantes de Whisper)
+- `nvidia/` (periquito, canario)
+- `huggingface/` (variantes de susurro)
 - `qwen/`
 
-Proveedores de **texto a voz (`POST /v1/audio/speech`)**:
+**Texto a voz (`POST /v1/audio/speech`)** proveedores:
 
 - `openai/` (tts-1, tts-1-hd)
 - `hyperbolic/`
 - `deepgram/` (Aura)
-- `nvidia/` (Magpie TTS)
+- `nvidia/` (Urraca TTS)
 - `elevenlabs/`
 - `huggingface/`
 - `inworld/`
@@ -1127,52 +1170,41 @@ Formatos de audio admitidos para la transcripción: `mp3`, `wav`, `m4a`, `flac`,
 
 ---
 
-### Estrategias de equilibrio de combinaciones
+### Estrategias de equilibrio combinadas
 
-Configura el equilibrio de cada combinación en **Panel → Combinaciones → Crear/Editar → Estrategia**.
+Configurar el equilibrio por combo en** Panel de control → Combos → Create/Edit → Estrategia** .
 
-| Estrategia               | Descripción                                                                              |
-| ------------------------ | ---------------------------------------------------------------------------------------- |
-| **Round-Robin**          | Rota secuencialmente entre los modelos                                                   |
-| **Prioridad**            | Siempre prueba primero el primer modelo; solo recurre al respaldo si se produce un error |
-| **Aleatoria**            | Elige un modelo al azar de la combinación para cada solicitud                            |
-| **Ponderada**            | Enruta proporcionalmente según los pesos asignados a cada modelo                         |
-| **Menos usado**          | Enruta al modelo con menos solicitudes recientes (utiliza métricas de la combinación)    |
-| **Optimizada por coste** | Enruta al modelo disponible más barato (utiliza la tabla de precios)                     |
+| Estrategia             | Descripción                                                                                  |
+| ---------------------- | -------------------------------------------------------------------------------------------- |
+| **Todos contra todos** | Gira a través de modelos secuencialmente                                                     |
+| **Prioridad**          | Siempre prueba el primer modelo; retrocede sólo en caso de error                             |
+| **Aleatorio**          | Elige un modelo aleatorio del combo para cada solicitud.                                     |
+| **Ponderado**          | Rutas proporcionalmente basadas en pesos asignados por modelo.                               |
+| **Menos utilizado**    | Rutas al modelo con la menor cantidad de solicitudes recientes (utiliza métricas combinadas) |
+| **Costo optimizado**   | Rutas al modelo más barato disponible (usa tabla de precios)                                 |
 
-Los valores predeterminados globales de las combinaciones se pueden establecer en **Panel → Configuración → Enrutamiento → Valores predeterminados de combinaciones**.
-Los tiempos de espera de los destinos de una combinación heredan de forma predeterminada el tiempo de espera actual de las solicitudes. Utiliza **Tiempo de espera del destino
-(segundos)** en los valores predeterminados de las combinaciones o en una combinación individual únicamente cuando un límite más corto por destino deba
-activar antes el respaldo.
+Los valores predeterminados del combo global se pueden configurar en** Panel de control Configuración → Enrutamiento → Valores predeterminados combinados de →** . Los tiempos de espera de destino combinados heredan el tiempo de espera de la solicitud actual de forma predeterminada. Usar** Tiempo de espera objetivo (segundos)** en los valores predeterminados del combo o en un combo individual solo cuando un límite por objetivo más corto debería desencadenar un retroceso más rápido.
 
-Las optimizaciones de combinaciones de latencia cero son opcionales. Deja **Optimizaciones de latencia cero** desactivado para
-evitar que estas funciones de latencia hagan competir a los destinos de respaldo, omitan destinos según el historial de TTFT
-o compriman las solicitudes de respaldo; al activarlo, se permiten la cobertura configurada, las omisiones predictivas por TTFT
-y la compresión proactiva de las solicitudes de respaldo para intercambiar fidelidad de enrutamiento/solicitud por una menor
-latencia de cola.
+Las optimizaciones combinadas de latencia cero son opcionales. Dejar** Optimizaciones de latencia cero** deshabilitado para evitar que estas funciones de latencia compitan con objetivos de respaldo, omitan objetivos según el historial TTFT o compriman solicitudes de respaldo; habilitarlo permite una cobertura configurada, omisiones TTFT predictivas y compresión de respaldo proactiva para intercambiar la fidelidad routing/request por una latencia de cola más baja.
 
-Deshabilita el **búfer de tokens de razonamiento** cuando los proveedores upstream requieran límites estrictos de
-`max_tokens` / `maxOutputTokens`. Cuando está habilitado, el enrutamiento combinado solo añade margen adicional para modelos de razonamiento
-en modelos con un límite de salida conocido y mantiene sin cambios el límite de tokens del cliente cuando el
-valor seguro con búfer superaría dicho límite. Si el límite del cliente ya está por encima de un límite conocido,
-OmniRoute lo reduce a dicho límite antes de enviar la solicitud upstream.
+Desactivar** Búfer de token de razonamiento** cuando los proveedores ascendentes exigen límites estrictos `max_tokens` / `maxOutputTokens`. Cuando está habilitado, el enrutamiento combinado solo agrega margen de maniobra al modelo de razonamiento para los modelos con un límite de salida conocido y deja el límite del token del cliente sin cambios cuando el valor almacenado en el búfer seguro excede ese límite. Si el límite del cliente ya está por encima de un límite conocido, OmniRoute lo limita a ese límite antes de enviar la solicitud ascendente.
 
 ---
 
-### Panel de estado
+### Panel de salud
 
-Accede mediante **Panel → Estado**. Resumen en tiempo real del estado del sistema con 6 tarjetas:
+Acceso vía** Panel de control → Salud** . Descripción general del estado del sistema en tiempo real con 6 tarjetas:
 
-| Tarjeta                    | Qué muestra                                                                  |
-| -------------------------- | ---------------------------------------------------------------------------- |
-| **Estado del sistema**     | Tiempo de actividad, versión, uso de memoria, directorio de datos            |
-| **Estado del proveedor**   | Estado global en tiempo de ejecución del disyuntor de los proveedores        |
-| **Límites de frecuencia**  | Tiempos de espera activos de conexiones por cuenta con el tiempo restante    |
-| **Bloqueos activos**       | Bloqueos activos por modelo y exclusiones temporales                         |
-| **Caché de firmas**        | Estadísticas de la caché de deduplicación (claves activas, tasa de aciertos) |
-| **Telemetría de latencia** | Agregación de latencia p50/p95/p99 por proveedor                             |
+| Tarjeta                    | Lo que muestra                                                             |
+| -------------------------- | -------------------------------------------------------------------------- |
+| **Estado del sistema**     | Tiempo de actividad, versión, uso de memoria, directorio de datos          |
+| **Salud del proveedor**    | Estado de tiempo de ejecución del disyuntor del proveedor global           |
+| **Límites de tarifas**     | Tiempos de reutilización de conexión activa por cuenta con tiempo restante |
+| **Bloqueos activos**       | Bloqueos activos con alcance de modelo y exclusiones temporales            |
+| **Caché de firma**         | Estadísticas de caché de deduplicación (claves activas, tasa de aciertos)  |
+| **Telemetría de latencia** | Agregación de latencia p50/p95/p99 por proveedor                           |
 
-**Consejo profesional:** La página Estado se actualiza automáticamente cada 10 segundos. Usa la tarjeta del disyuntor para identificar qué proveedores están experimentando problemas.
+**Consejo profesional:** La página Salud se actualiza automáticamente cada 10 segundos. Utilice la tarjeta del disyuntor para identificar qué proveedores están experimentando problemas.
 
 ---
 
@@ -1325,34 +1357,36 @@ Consulta [API_REFERENCE.md](../reference/API_REFERENCE.md) para ver el catálogo
 
 ---
 
-## 💻 CLI interna
+## 💻 Interno CLI
 
-OmniRoute incluye una CLI interna (`omniroute …`) para la configuración, el diagnóstico y el control en tiempo de ejecución. Esta es **independiente de la página "Herramientas de CLI" del panel**, que configura CLI de terceros (Claude Code, Cursor, Codex, Cline, …) para que puedan comunicarse con OmniRoute.
+OmniRoute envía un CLI interno (`omniroute …`) para configuración, diagnóstico y control de tiempo de ejecución. Esto es** Separado de la página "Herramientas CLI " en el tablero.** , que configura CLIs de terceros (Claude Code, Cursor, Codex, Cline,…) para que puedan hablar con OmniRoute.
 
 ```bash
-omniroute setup                    # Asistente interactivo (contraseña, proveedores, combinaciones)
-omniroute setup --non-interactive  # Adecuado para CI
-omniroute doctor                   # Diagnósticos de estado (directorio de datos, BD, proveedores, puertos)
-omniroute providers available      # Enumera los proveedores compatibles
-omniroute providers list           # Enumera las conexiones configuradas
-omniroute providers test <id>      # Prueba en vivo una conexión de proveedor
-omniroute combos list              # Enumera las combinaciones
-omniroute combos switch <name>     # Establece la combinación predeterminada
-omniroute models                   # Enumera los modelos disponibles (--json, --search)
-omniroute keys add | list | remove # Administra las claves de API desde la terminal
-omniroute backup                   # Crea una instantánea de la configuración y la BD
-omniroute restore [<timestamp>]    # Restaura desde una instantánea
-omniroute health                   # Estado detallado (disyuntores, caché, memoria)
-omniroute quota                    # Uso de cuota de los proveedores
-omniroute mcp status               # Estado del servidor MCP
-omniroute a2a status               # Estado del servidor A2A
-omniroute tunnel list|create|stop  # Túneles de Cloudflare/Tailscale/ngrok
-omniroute reset-password           # Restablece la contraseña de administrador
-omniroute --mcp                    # Inicia el servidor MCP mediante stdio
-omniroute --port 3000              # Inicia el servidor en un puerto personalizado
+omniroute setup                    # Interactive wizard (password, providers, combos)
+omniroute setup --non-interactive  # CI-friendly
+omniroute doctor                   # Local diagnostics (config, DB, ports, Node runtime, native deps)
+omniroute chat "<prompt>"          # One-shot chat prompt (also --file / --stdin)
+omniroute repl                     # Interactive terminal chat (/model, /combo, /skill, /memory)
+omniroute providers available      # List supported providers
+omniroute providers list           # List configured connections
+omniroute providers test <id>      # Live test a provider connection
+omniroute combos list              # List combos
+omniroute combos switch <name>     # Set default combo
+omniroute models                   # List available models (--json, --search)
+omniroute keys add | list | remove # Manage API keys from the terminal
+omniroute backup                   # Snapshot config + DB
+omniroute restore [<timestamp>]    # Restore from a snapshot
+omniroute health                   # Detailed health (breakers, cache, memory)
+omniroute quota                    # Provider quota usage
+omniroute mcp status               # MCP server status
+omniroute a2a status               # A2A server status
+omniroute tunnel list|create|stop  # Cloudflare/Tailscale/ngrok tunnels
+omniroute reset-password           # Reset the admin password
+omniroute --mcp                    # Start MCP server over stdio
+omniroute --port 3000              # Start the server on a custom port
 ```
 
-Consejo: combina `omniroute doctor --json` con tu herramienta de monitorización para recibir alertas sobre conexiones de proveedores que no estén en buen estado.
+Consejo: empareje `omniroute doctor --json` con su herramienta de monitoreo para alertar sobre una instalación local defectuosa. `doctor` no prueba las conexiones del proveedor; usa `omniroute providers test <id>` para eso.
 
 ---
 

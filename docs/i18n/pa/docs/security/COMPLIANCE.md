@@ -4,62 +4,78 @@
 
 ---
 
-> **ਸੱਚਾਈ ਦਾ ਸਰੋਤ:** `src/lib/compliance/`, `src/app/api/compliance/`
-> **ਆਖਰੀ ਅੱਪਡੇਟ:** 2026-06-28 — v3.8.40
+> **ਸੱਚ ਦਾ ਸਰੋਤ:** `src/lib/compliance/`, `src/app/api/compliance/`
 
-OmniRoute ਪ੍ਰਸ਼ਾਸਕੀ ਕਾਰਵਾਈਆਂ, ਪ੍ਰਮਾਣੀਕਰਨ ਇਵੈਂਟਾਂ, ਪ੍ਰਦਾਤਾ ਕ੍ਰੈਡੈਂਸ਼ੀਅਲ ਜੀਵਨ-ਚੱਕਰ ਵਿੱਚ ਤਬਦੀਲੀਆਂ ਅਤੇ MCP ਟੂਲ ਇਨਵੋਕੇਸ਼ਨਾਂ ਨੂੰ SQLite-ਸਮਰਥਿਤ ਆਡਿਟ ਟੇਬਲਾਂ ਵਿੱਚ ਰਿਕਾਰਡ ਕਰਦਾ ਹੈ। ਇਹ ਪੰਨਾ ਦੱਸਦਾ ਹੈ ਕਿ ਕੀ ਲੌਗ ਕੀਤਾ ਜਾਂਦਾ ਹੈ, ਇਹ ਕਿੱਥੇ ਸਟੋਰ ਹੁੰਦਾ ਹੈ, ਇਸਨੂੰ ਕਿੰਨੇ ਸਮੇਂ ਲਈ ਰੱਖਿਆ ਜਾਂਦਾ ਹੈ, API ਕੁੰਜੀਆਂ ਇਸ ਤੋਂ ਕਿਵੇਂ ਬਾਹਰ ਰਹਿਣ ਦੀ ਚੋਣ ਕਰ ਸਕਦੀਆਂ ਹਨ ਅਤੇ ਡੇਟਾ ਨੂੰ ਕਿਵੇਂ ਕਵੇਰੀ ਕਰਨਾ ਹੈ।
+OmniRoute ਪ੍ਰਸ਼ਾਸਕੀ ਕਾਰਵਾਈਆਂ, ਪ੍ਰਮਾਣਿਕਤਾ ਇਵੈਂਟਾਂ, ਪ੍ਰਦਾਤਾ ਕ੍ਰੈਡੈਂਸ਼ੀਅਲ ਲਾਈਫਸਾਈਕਲ ਤਬਦੀਲੀਆਂ, ਅਤੇ SQLite-ਬੈਕਡ ਆਡਿਟ ਟੇਬਲਾਂ ਲਈ MCP ਟੂਲ ਇਨਵੋਕੇਸ਼ਨਾਂ ਨੂੰ ਰਿਕਾਰਡ ਕਰਦਾ ਹੈ। ਇਸ ਪੰਨੇ ਵਿੱਚ ਕੀ ਲੌਗ ਕੀਤਾ ਜਾਂਦਾ ਹੈ, ਇਹ ਕਿੱਥੇ ਰਹਿੰਦਾ ਹੈ, ਇਸਨੂੰ ਕਿੰਨੀ ਦੇਰ ਤੱਕ ਬਰਕਰਾਰ ਰੱਖਿਆ ਜਾਂਦਾ ਹੈ, API ਕੁੰਜੀਆਂ ਦੀ ਚੋਣ ਕਿਵੇਂ ਕੀਤੀ ਜਾ ਸਕਦੀ ਹੈ, ਅਤੇ ਡੇਟਾ ਦੀ ਪੁੱਛਗਿੱਛ ਕਿਵੇਂ ਕੀਤੀ ਜਾਂਦੀ ਹੈ।
 
-ਇਸਦਾ ਇੰਪਲੀਮੈਂਟੇਸ਼ਨ `src/lib/compliance/index.ts` (T-43 — "ਅਨੁਕੂਲਤਾ ਨਿਯੰਤਰਣ") ਅਤੇ `src/lib/compliance/providerAudit.ts` ਵਿੱਚ ਮੌਜੂਦ ਹੈ। ਆਡਿਟ ਲਿਖਤਾਂ ਕਦੇ ਵੀ ਐਰਰ ਨਹੀਂ ਸੁੱਟਦੀਆਂ: ਕਿਸੇ ਵੀ ਅਸਫਲਤਾ ਦੀ ਸਥਿਤੀ ਵਿੱਚ ਕਾਲ ਨੂੰ ਚੁੱਪਚਾਪ ਨਜ਼ਰਅੰਦਾਜ਼ ਕਰ ਦਿੱਤਾ ਜਾਂਦਾ ਹੈ, ਤਾਂ ਜੋ ਆਡਿਟ ਲੌਗਿੰਗ ਮੁੱਖ ਬੇਨਤੀ ਪ੍ਰਵਾਹ ਵਿੱਚ ਵਿਘਨ ਨਾ ਪਾ ਸਕੇ।
+ਲਾਗੂਕਰਨ `src/lib/compliance/index.ts` (T-43 — "ਪਾਲਣਾ ਨਿਯੰਤਰਣ") ਅਤੇ `src/lib/compliance/providerAudit.ts` ਵਿੱਚ ਰਹਿੰਦਾ ਹੈ। ਆਡਿਟ ਲਿਖਦਾ ਹੈ ਕਦੇ ਨਾ ਸੁੱਟੋ: ਕਿਸੇ ਵੀ ਅਸਫਲਤਾ 'ਤੇ ਕਾਲ ਨੂੰ ਚੁੱਪਚਾਪ ਨਿਗਲ ਲਿਆ ਜਾਂਦਾ ਹੈ ਇਸਲਈ ਆਡਿਟ ਲੌਗਿੰਗ ਮੁੱਖ ਬੇਨਤੀ ਪ੍ਰਵਾਹ ਨੂੰ ਨਹੀਂ ਤੋੜ ਸਕਦੀ।
 
 ## ਕੀ ਲੌਗ ਕੀਤਾ ਜਾਂਦਾ ਹੈ
 
 ### ਪ੍ਰਸ਼ਾਸਕੀ ਆਡਿਟ ਇਵੈਂਟ (`audit_log`)
 
-`logAuditEvent({ action, actor, target, details, ... })` ਲਈ ਹਰ ਕਾਲ ਇੱਕ ਕਤਾਰ ਬਣਾਉਂਦੀ ਹੈ। ਐਕਸ਼ਨ ਸਟ੍ਰਿੰਗਾਂ `domain.verb` (ਜਾਂ `domain.verb.outcome`) ਪੈਟਰਨ ਦੀ ਪਾਲਣਾ ਕਰਦੀਆਂ ਹਨ। ਕੋਡ-ਟ੍ਰੀ ਵਿੱਚ ਪੁਸ਼ਟੀ ਕੀਤੀਆਂ ਐਕਸ਼ਨ ਕਿਸਮਾਂ ਵਿੱਚ ਇਹ ਸ਼ਾਮਲ ਹਨ:
+`logAuditEvent({ action, actor, target, details, ... })` ਨੂੰ ਕੀਤੀ ਹਰ ਕਾਲ
+ਇੱਕ ਕਤਾਰ ਬਣਾਉਂਦੀ ਹੈ। ਐਕਸ਼ਨ ਸਟ੍ਰਿੰਗਾਂ `domain.verb` (ਜਾਂ `domain.verb.outcome`)
+ਪੈਟਰਨ ਦੀ ਪਾਲਣਾ ਕਰਦੀਆਂ ਹਨ। ਟ੍ਰੀ ਵਿੱਚ ਪੁਸ਼ਟੀ ਕੀਤੀਆਂ ਐਕਸ਼ਨ ਕਿਸਮਾਂ ਵਿੱਚ ਸ਼ਾਮਲ ਹਨ:
 
-| ਐਕਸ਼ਨ                                | ਸਰੋਤ                                    |
-| ------------------------------------ | --------------------------------------- |
-| `auth.login.success`                 | `src/app/api/auth/login/route.ts`       |
-| `auth.login.failed`                  | `src/app/api/auth/login/route.ts`       |
-| `auth.login.locked`                  | `src/app/api/auth/login/route.ts`       |
-| `auth.login.error`                   | `src/app/api/auth/login/route.ts`       |
-| `auth.login.misconfigured`           | `src/app/api/auth/login/route.ts`       |
-| `auth.login.setup_required`          | `src/app/api/auth/login/route.ts`       |
-| `auth.logout.success`                | `src/app/api/auth/logout/route.ts`      |
-| `provider.credentials.created`       | `src/app/api/providers/route.ts`        |
-| `provider.credentials.updated`       | `src/app/api/providers/[id]/route.ts`   |
-| `provider.credentials.revoked`       | `src/app/api/providers/[id]/route.ts`   |
-| `provider.credentials.batch_revoked` | `src/app/api/providers/route.ts`        |
-| `sync.token.created`                 | `src/app/api/sync/tokens/route.ts`      |
-| `sync.token.revoked`                 | `src/app/api/sync/tokens/[id]/route.ts` |
-| `compliance.cleanup`                 | `src/lib/compliance/index.ts`           |
+| ਐਕਸ਼ਨ                                | ਸਰੋਤ                                     |
+| ------------------------------------ | ---------------------------------------- |
+| `auth.login.success`                 | `src/app/api/auth/login/route.ts`        |
+| `auth.login.failed`                  | `src/app/api/auth/login/route.ts`        |
+| `auth.login.locked`                  | `src/app/api/auth/login/route.ts`        |
+| `auth.login.error`                   | `src/app/api/auth/login/route.ts`        |
+| `auth.login.misconfigured`           | `src/app/api/auth/login/route.ts`        |
+| `auth.login.setup_required`          | `src/app/api/auth/login/route.ts`        |
+| `auth.logout.success`                | `src/app/api/auth/logout/route.ts`       |
+| `provider.credentials.created`       | `src/app/api/providers/route.ts`         |
+| `provider.credentials.updated`       | `src/app/api/providers/[id]/route.ts`    |
+| `provider.credentials.revoked`       | `src/app/api/providers/[id]/route.ts`    |
+| `provider.credentials.batch_revoked` | `src/app/api/providers/route.ts`         |
+| `sync.token.created`                 | `src/app/api/sync/tokens/route.ts`       |
+| `sync.token.revoked`                 | `src/app/api/sync/tokens/[id]/route.ts`  |
+| `compliance.cleanup`                 | `src/lib/compliance/index.ts`            |
+| `api_key.auth.touch`                 | `src/server/authz/policies/clientApi.ts` |
 
-ਹਰ ਐਂਟਰੀ `action`, `actor` (ਡਿਫਾਲਟ ਰੂਪ ਵਿੱਚ `"system"`), `target`, `details`/`metadata` (JSON), `ip_address`, `resource_type`, `status`, `request_id` ਅਤੇ `timestamp` ਨੂੰ ਕੈਪਚਰ ਕਰਦੀ ਹੈ। ਸੰਵੇਦਨਸ਼ੀਲ ਕੁੰਜੀਆਂ (`apiKey`, `accessToken`, `refreshToken`, `password`, `*token`/`*secret`/`*apikey` ਨਾਲ ਮੇਲ ਖਾਂਦੀ ਕੋਈ ਵੀ ਚੀਜ਼, ਆਦਿ) ਨੂੰ ਕਤਾਰ ਲਿਖੇ ਜਾਣ ਤੋਂ ਪਹਿਲਾਂ ਰਿਕਰਸਿਵ ਢੰਗ ਨਾਲ `"[redacted]"` ਵਿੱਚ ਰੀਡੈਕਟ ਕੀਤਾ ਜਾਂਦਾ ਹੈ।
+ਹਰ ਐਂਟਰੀ ਵਿੱਚ `action`, `actor` (ਡਿਫ਼ਾਲਟ `"system"`), `target`,
+`details`/`metadata` (JSON), `ip_address`, `resource_type`, `status`,
+`request_id`, ਅਤੇ `timestamp` ਸ਼ਾਮਲ ਹੁੰਦੇ ਹਨ। ਸੰਵੇਦਨਸ਼ੀਲ ਕੁੰਜੀਆਂ (`apiKey`, `accessToken`,
+`refreshToken`, `password`, `*token`/`*secret`/`*apikey` ਨਾਲ ਮੇਲ ਖਾਂਦੀ ਕੋਈ ਵੀ ਚੀਜ਼,
+ਆਦਿ) ਨੂੰ ਕਤਾਰ ਲਿਖੇ ਜਾਣ ਤੋਂ ਪਹਿਲਾਂ ਦੁਹਰਾਅਵਾਂ ਰੂਪ ਵਿੱਚ `"[redacted]"` ਨਾਲ ਬਦਲ ਦਿੱਤਾ ਜਾਂਦਾ ਹੈ।
+
+`api_key.auth.touch` ਕਤਾਰਾਂ ਸਫਲ API-ਕੁੰਜੀ ਮੈਟਾਡਾਟਾ ਅਤੇ ਖੋਜ-ਸੰਬੰਧੀ
+ਰੀਡਾਂ (GET/HEAD) ਨੂੰ ਦਰਜ ਕਰਦੀਆਂ ਹਨ, ਜੋ ਕਦੇ ਵੀ ਰਿਕਵੈਸਟ ਲੌਗ ਤੱਕ ਨਹੀਂ ਪਹੁੰਚਦੀਆਂ:
+ਕਿਹੜੀ ਕੁੰਜੀ, ਕਦੋਂ, ਅਤੇ ਸਧਾਰਣੀਕ੍ਰਿਤ ਪਾਥ; ਇਹਨਾਂ ਨੂੰ ਇਕੱਠਾ ਕੀਤਾ ਜਾਂਦਾ ਹੈ ਅਤੇ
+ਵੱਧ ਤੋਂ ਵੱਧ 1,000 ਕਤਾਰਾਂ ਤੱਕ ਸੀਮਿਤ ਕੀਤਾ ਜਾਂਦਾ ਹੈ। `noLog` ਵਾਲੀਆਂ ਕੁੰਜੀਆਂ ਅਤੇ
+ਵਾਤਾਵਰਣ ਕੁੰਜੀ ਨੂੰ ਛੱਡ ਦਿੱਤਾ ਜਾਂਦਾ ਹੈ। ਕਾਲਰ ਦਾ IP ਪਤਾ ਅਤੇ ਯੂਜ਼ਰ-ਏਜੰਟ
+ਸਿਰਫ਼ ਉਦੋਂ ਜੋੜੇ ਜਾਂਦੇ ਹਨ ਜਦੋਂ `API_KEY_AUDIT_CLIENT_DETAILS_ENABLED` ਫੀਚਰ ਫਲੈਗ
+ਚਾਲੂ ਹੋਵੇ (ਡਿਫ਼ਾਲਟ ਰੂਪ ਵਿੱਚ ਬੰਦ)।
 
 ### MCP ਟੂਲ ਕਾਲਾਂ (`mcp_tool_audit`)
 
-ਹਰ MCP ਟੂਲ ਇਨਵੋਕੇਸ਼ਨ `open-sse/mcp-server/audit.ts` ਰਾਹੀਂ ਇੱਕ ਕਤਾਰ ਲਿਖਦੀ ਹੈ। ਸਕੀਮਾ (`src/lib/db/migrations/002_mcp_a2a_tables.sql` ਤੋਂ):
+ਹਰ MCP ਟੂਲ ਇਨਵੋਕੇਸ਼ਨ `open-sse/mcp-server/audit.ts` ਰਾਹੀਂ ਇੱਕ ਕਤਾਰ ਲਿਖਦਾ ਹੈ।
+ਸਕੀਮਾ (`src/lib/db/migrations/002_mcp_a2a_tables.sql` ਤੋਂ):
 
-| ਕਾਲਮ             | ਨੋਟਸ                                         |
-| ---------------- | -------------------------------------------- |
-| `id`             | ਸਵੈਚਲਿਤ ਵਾਧਾ                                 |
-| `tool_name`      | MCP ਟੂਲ ਪਛਾਣਕਰਤਾ                             |
-| `input_hash`     | ਇਨਪੁੱਟ ਦਾ sha256 (ਕੋਈ ਪੇਲੋਡ ਸਟੋਰ ਨਹੀਂ ਹੁੰਦਾ) |
-| `output_summary` | ਛੋਟਾ, ਕੱਟਿਆ ਹੋਇਆ ਸਾਰ                         |
-| `duration_ms`    | ਅਸਲ ਬੀਤਿਆ ਸਮਾਂ                               |
-| `api_key_id`     | ਕਾਲਰ (null ਹੋ ਸਕਦਾ ਹੈ)                       |
-| `success`        | `1` / `0`                                    |
-| `error_code`     | ਅਸਫਲਤਾ ਹੋਣ 'ਤੇ ਅੰਤਿਮ ਐਰਰ ਕੋਡ                 |
-| `created_at`     | ISO ਟਾਈਮਸਟੈਂਪ                                |
+| ਕਾਲਮ             | ਨੋਟਸ                                     |
+| ---------------- | ---------------------------------------- |
+| `id`             | ਆਟੋਇਨਕ੍ਰੀਮੈਂਟ                            |
+| `tool_name`      | MCP ਟੂਲ ਪਛਾਣਕਰਤਾ                         |
+| `input_hash`     | ਇਨਪੁੱਟ ਦਾ sha256 (ਪੇਲੋਡ ਸਟੋਰ ਨਹੀਂ ਹੁੰਦਾ) |
+| `output_summary` | ਛੋਟਾ, ਕੱਟਿਆ ਹੋਇਆ ਸਾਰ                     |
+| `duration_ms`    | ਕੁੱਲ ਲੱਗਿਆ ਸਮਾਂ                          |
+| `api_key_id`     | ਕਾਲਰ (ਨੱਲਯੋਗ)                            |
+| `success`        | `1` / `0`                                |
+| `error_code`     | ਅਸਫਲਤਾ ਵੇਲੇ ਅੰਤਿਮ ਗਲਤੀ ਕੋਡ               |
+| `created_at`     | ISO ਟਾਈਮਸਟੈਂਪ                            |
 
-### ਬੇਨਤੀ / ਵਰਤੋਂ ਲੌਗ
+### ਰਿਕਵੈਸਟ / ਵਰਤੋਂ ਲੌਗ
 
-ਇਹ ਸੰਚਾਲਨਾਤਮਕ ਟੈਲੀਮੀਟਰੀ ਹਨ (ਸਖ਼ਤੀ ਨਾਲ ਪ੍ਰਸ਼ਾਸਕੀ ਆਡਿਟ ਨਹੀਂ), ਪਰ ਇੱਕੋ ਰਿਟੇਨਸ਼ਨ ਪਾਈਪਲਾਈਨ ਸਾਂਝੀ ਕਰਦੇ ਹਨ:
+ਇਹ ਓਪਰੇਸ਼ਨਲ ਟੈਲੀਮੈਟਰੀ ਹਨ (ਸਖ਼ਤੀ ਨਾਲ ਪ੍ਰਸ਼ਾਸਕੀ ਆਡਿਟ ਨਹੀਂ), ਪਰ ਇਹ ਉਹੀ
+ਰਿਟੈਂਸ਼ਨ ਪਾਈਪਲਾਈਨ ਸਾਂਝੀ ਕਰਦੇ ਹਨ:
 
-- `usage_history` — ਹਰ ਬੇਨਤੀ ਲਈ ਵਰਤੋਂ ਦਾ ਇਕੱਠਾ ਸਾਰ
-- `call_logs` — ਹਰ ਬੇਨਤੀ ਦਾ ਪੂਰਾ ਲੌਗ (ਕਤਾਰ ਸੀਮਾ ਦੇ ਅਧੀਨ, ਹੇਠਾਂ ਵੇਖੋ)
-- `proxy_logs` — ਪ੍ਰੌਕਸੀ ਟ੍ਰੈਫਿਕ ਲੌਗ (ਕਤਾਰ ਸੀਮਾ ਦੇ ਅਧੀਨ)
-- `request_detail_logs` — ਵਿਰਾਸਤੀ ਵਿਸਤ੍ਰਿਤ ਬੇਨਤੀ ਲੌਗ (ਮੌਜੂਦ ਹੋਣ 'ਤੇ ਅਜੇ ਵੀ ਛਾਂਟਿਆ ਜਾਂਦਾ ਹੈ)
+- `usage_history` — ਹਰ ਰਿਕਵੈਸਟ ਦੀ ਵਰਤੋਂ ਦਾ ਰੋਲ-ਅੱਪ
+- `call_logs` — ਹਰ ਰਿਕਵੈਸਟ ਦਾ ਪੂਰਾ ਲੌਗ (ਕਤਾਰ-ਸੀਮਾ ਦੇ ਅਧੀਨ, ਹੇਠਾਂ ਦੇਖੋ)
+- `proxy_logs` — ਪ੍ਰੌਕਸੀ ਟ੍ਰੈਫ਼ਿਕ ਲੌਗ (ਕਤਾਰ-ਸੀਮਾ ਦੇ ਅਧੀਨ)
+- `request_detail_logs` — ਵਿਰਾਸਤੀ ਵਿਸਤ੍ਰਿਤ ਰਿਕਵੈਸਟ ਲੌਗ (ਮੌਜੂਦ ਹੋਣ ’ਤੇ ਅਜੇ ਵੀ ਸਾਫ਼ ਕੀਤਾ ਜਾਂਦਾ ਹੈ)
 
 ## ਸਟੋਰੇਜ ਸਕੀਮਾ
 
@@ -101,25 +117,33 @@ CREATE TABLE IF NOT EXISTS audit_log (
 ਡਿਫਾਲਟ `src/lib/logEnv.ts` ਵਿੱਚ ਪਰਿਭਾਸ਼ਿਤ ਹਨ
 (`DEFAULT_APP_LOG_RETENTION_DAYS = 7`, `DEFAULT_CALL_LOG_RETENTION_DAYS = 7`)।
 
-## `noLog` ਔਪਟ-ਆਉਟ (ਪ੍ਰਤੀ API ਕੁੰਜੀ)
+## `noLog` ਔਪਟ-ਆਊਟ (ਪ੍ਰਤੀ API ਕੁੰਜੀ)
 
-API ਕੁੰਜੀਆਂ ਨੂੰ ਇਸ ਤਰ੍ਹਾਂ ਫਲੈਗ ਕੀਤਾ ਜਾ ਸਕਦਾ ਹੈ ਕਿ ਉਨ੍ਹਾਂ ਦਾ ਡਾਊਨਸਟ੍ਰੀਮ ਕਾਲ ਟ੍ਰੈਫਿਕ ਲੌਗ ਨਾ ਕੀਤਾ ਜਾਵੇ। ਇਹ ਫਲੈਗ `api_keys` ਟੇਬਲ (`no_log INTEGER DEFAULT 0`) ਵਿੱਚ ਰਹਿੰਦਾ ਹੈ ਅਤੇ ਤੇਜ਼-ਪਾਥ ਲੁੱਕਅੱਪਾਂ ਲਈ ਇੱਕ ਇਨ-ਮੈਮੋਰੀ ਸੈੱਟ ਵਿੱਚ ਵੀ ਪ੍ਰਤੀਬਿੰਬਿਤ ਕੀਤਾ ਜਾਂਦਾ ਹੈ।
+API ਕੁੰਜੀਆਂ ਨੂੰ ਫਲੈਗ ਕੀਤਾ ਜਾ ਸਕਦਾ ਹੈ ਤਾਂ ਕਿ ਉਹਨਾਂ ਦੀ ਡਾਊਨਸਟ੍ਰੀਮ ਕਾਲ ਟ੍ਰੈਫਿਕ ਲੌਗ ਨਾ ਹੋਵੇ। ਫਲੈਗ `api_keys` ਟੇਬਲ (`no_log INTEGER DEFAULT 0`) 'ਤੇ ਰਹਿੰਦਾ ਹੈ ਅਤੇ ਹੌਟ-ਪਾਥ ਲੁੱਕਅਪ ਲਈ ਇੱਕ ਇਨ-ਮੈਮੋਰੀ ਸੈੱਟ ਵਿੱਚ ਪ੍ਰਤੀਬਿੰਬਿਤ ਹੁੰਦਾ ਹੈ।
 
 ```bash
-# ਇੱਕ ਨੋ-ਲੌਗ ਕੁੰਜੀ ਬਣਾਓ (ਪ੍ਰਬੰਧਨ ਪ੍ਰਮਾਣੀਕਰਨ ਲੋੜੀਂਦਾ ਹੈ)
+# Create a no-log key (management auth required)
 curl -X POST http://localhost:20128/api/keys \
   -H "Cookie: auth_token=..." \
   -H "Content-Type: application/json" \
   -d '{"name": "Privacy key", "noLog": true}'
 ```
 
-ਸਹਾਇਕ (`src/lib/compliance/index.ts`):
+ਮਦਦਗਾਰ (`src/lib/compliance/index.ts`):
 
 - `setNoLog(apiKeyId, true|false)` — ਇਨ-ਮੈਮੋਰੀ ਐਂਟਰੀ ਨੂੰ ਟੌਗਲ ਕਰੋ
-- `isNoLog(apiKeyId)` — ਰਿਕਵੇਸਟ ਪਾਥ ਉੱਤੇ ਜਾਂਚਿਆ ਜਾਂਦਾ ਹੈ; `api_keys.no_log` ਤੋਂ 30 s ਲਈ ਕੈਸ਼ ਕੀਤੀ ਰੀਡ ਨੂੰ ਫਾਲਬੈਕ ਵਜੋਂ ਵਰਤਦਾ ਹੈ
-- `NO_LOG_API_KEY_IDS` (ਵਾਤਾਵਰਣ ਵੇਰੀਏਬਲ, ਕੌਮੇ ਨਾਲ ਵੱਖ ਕੀਤੇ) — ਬੂਟ ਵੇਲੇ ਇਨ-ਮੈਮੋਰੀ ਸੈੱਟ ਵਿੱਚ ਪਹਿਲਾਂ ਤੋਂ ਲੋਡ ਕੀਤੇ ਜਾਂਦੇ ਹਨ; ਇਹ ਉਦੋਂ ਲਾਭਦਾਇਕ ਹੈ ਜਦੋਂ ਤੁਸੀਂ ਕਾਲਮ ਨੂੰ ਸਿੱਧੇ ਟੌਗਲ ਨਹੀਂ ਕਰ ਸਕਦੇ
+- ਬੇਨਤੀ ਮਾਰਗ 'ਤੇ`isNoLog(apiKeyId)` — ਜਾਂਚ ਕੀਤੀ ਗਈ; `api_keys.no_log` ਤੋਂ 30 s ਕੈਸ਼ੇਡ ਰੀਡ 'ਤੇ ਵਾਪਸ ਆਉਂਦਾ ਹੈ
+- `NO_LOG_API_KEY_IDS` (env, ਕਾਮੇ ਨਾਲ ਵੱਖ ਕੀਤਾ) — ਬੂਟ 'ਤੇ ਇਨ-ਮੈਮੋਰੀ ਸੈੱਟ ਵਿੱਚ ਪਹਿਲਾਂ ਤੋਂ ਲੋਡ ਕੀਤਾ ਗਿਆ ਹੈ; ਲਾਭਦਾਇਕ ਜਦੋਂ ਤੁਸੀਂ ਕਾਲਮ ਨੂੰ ਸਿੱਧਾ ਟੌਗਲ ਨਹੀਂ ਕਰ ਸਕਦੇ ਹੋ
 
-ਪ੍ਰਸ਼ਾਸਕੀ ਆਡਿਟ ਇਵੈਂਟ (ਲੌਗਇਨ, ਪ੍ਰਦਾਤਾ ਬਦਲਾਅ, MCP ਟੂਲ ਕਾਲਾਂ, ਆਦਿ) `noLog` ਤੋਂ ਪ੍ਰਭਾਵਿਤ **ਨਹੀਂ** ਹੁੰਦੇ — ਸਿਰਫ਼ ਪ੍ਰਤੀ-ਰਿਕਵੇਸਟ ਟ੍ਰੈਫਿਕ ਲੌਗਿੰਗ ਤੋਂ ਔਪਟ-ਆਉਟ ਕੀਤਾ ਜਾਂਦਾ ਹੈ।
+ਪ੍ਰਬੰਧਕੀ ਆਡਿਟ ਇਵੈਂਟਸ (ਲੌਗਇਨ, ਪ੍ਰਦਾਤਾ ਤਬਦੀਲੀਆਂ, MCP ਟੂਲ ਕਾਲਾਂ, ਆਦਿ) ਹਨ** ਨਹੀਂ** `noLog` — ਦੁਆਰਾ ਪ੍ਰਭਾਵਿਤ ਸਿਰਫ ਪ੍ਰਤੀ ਬੇਨਤੀ ਟ੍ਰੈਫਿਕ ਲੌਗਿੰਗ ਦੀ ਚੋਣ ਕੀਤੀ ਗਈ ਹੈ।
+
+### ਪ੍ਰਤੀ-ਬੇਨਤੀ ਔਪਟ-ਆਊਟ (`x-omniroute-no-log`)
+
+ਇੱਕ ਕਲਾਇੰਟ ਇੱਕ ਸਮਰਪਿਤ ਕੁੰਜੀ ਬਣਾਏ ਬਿਨਾਂ ਪੇਲੋਡ ਨਿਰੰਤਰਤਾ ਤੋਂ ਇੱਕ ਇੱਕਲੇ ਅਨੁਮਾਨ ਬੇਨਤੀ ਦੀ ਚੋਣ ਕਰ ਸਕਦਾ ਹੈ। ਬੇਨਤੀ 'ਤੇ `x-omniroute-no-log: true` ਭੇਜੋ (`1` ਅਤੇ `yes` ਵੀ ਸਵੀਕਾਰ ਕੀਤੇ ਜਾਂਦੇ ਹਨ, ਕੇਸ-ਸੰਵੇਦਨਸ਼ੀਲ)। ਇਹ ਹਰ ਚੈਟ-ਪਰਿਵਾਰਕ ਰੂਟ 'ਤੇ ਲਾਗੂ ਹੁੰਦਾ ਹੈ ਜੋ ਚੈਟ ਹੈਂਡਲਰ ਦੁਆਰਾ ਚਲਦਾ ਹੈ: ਚੈਟ ਸੰਪੂਰਨਤਾ, ਜਵਾਬ, ਸੁਨੇਹੇ, ਸੰਪੂਰਨਤਾਵਾਂ ਅਤੇ ਜੈਮਿਨੀ-ਅਨੁਕੂਲ ਮਾਰਗ। ਕਾਲ-ਲੌਗ ਕਤਾਰ ਅਜੇ ਵੀ ਇਸਦੇ ਟਾਈਮਸਟੈਂਪ, ਮਾਡਲ, ਪ੍ਰਦਾਤਾ, ਸਥਿਤੀ, ਮਿਆਦ ਅਤੇ ਟੋਕਨ ਗਿਣਤੀ ਦੇ ਨਾਲ ਲਿਖੀ ਜਾਂਦੀ ਹੈ, ਪਰ `request_body`, `response_body`, ਬੇਨਤੀ ਸੰਖੇਪ ਅਤੇ ਪਾਈਪਲਾਈਨ ਕਲਾਤਮਕ ਚੀਜ਼ਾਂ ਨੂੰ ਛੱਡ ਦਿੱਤਾ ਗਿਆ ਹੈ।
+
+ਸਿਰਲੇਖ ਕੁੰਜੀ ਫਲੈਗ ਦੇ ਨਾਲ ORed ਹੈ: ਇੱਕ ਨੋ-ਲੌਗ ਕੁੰਜੀ ਹੈਡਰ ਦੀ ਪਰਵਾਹ ਕੀਤੇ ਬਿਨਾਂ ਨੋ-ਲੌਗ ਰਹਿੰਦੀ ਹੈ, ਅਤੇ ਹੈਡਰ ਨੋ-ਲੌਗ ਕੁੰਜੀ ਲਈ ਲੌਗਿੰਗ ਨੂੰ ਮੁੜ-ਯੋਗ ਨਹੀਂ ਕਰ ਸਕਦਾ ਹੈ। ਬੇਨਤੀ ਨੂੰ ਅੱਪਸਟ੍ਰੀਮ ਅੱਗੇ ਭੇਜਣ ਤੋਂ ਪਹਿਲਾਂ ਸਿਰਲੇਖ ਨੂੰ ਹਟਾ ਦਿੱਤਾ ਜਾਂਦਾ ਹੈ।
+
+ਇਹ ਸਿਰਲੇਖ ਕਰਦਾ ਹੈ** ਨਹੀਂ** ਮੈਮੋਰੀ ਐਕਸਟਰੈਕਸ਼ਨ ਜਾਂ ਸਿਮੈਂਟਿਕ ਕੈਸ਼ ਨੂੰ ਅਸਮਰੱਥ ਬਣਾਓ। ਇਸ ਦੇ ਨਾਲ `x-omniroute-no-memory: true` ਅਤੇ `x-omniroute-no-cache: true` ਭੇਜੋ ਜਦੋਂ ਬੇਨਤੀ ਨੂੰ ਉਹਨਾਂ ਉਪ-ਸਿਸਟਮਾਂ ਵਿੱਚ ਸਮੱਗਰੀ ਨੂੰ ਜਾਰੀ ਨਹੀਂ ਰੱਖਣਾ ਚਾਹੀਦਾ ਹੈ।
 
 ## REST API
 

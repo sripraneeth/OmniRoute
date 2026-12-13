@@ -10,57 +10,56 @@
 
 ## ইনস্টলেশন
 
-OmniRoute MCP বিল্ট-ইন। এটি এভাবে চালু করুন:
+OmniRoute MCP অন্তর্নির্মিত। এটি দিয়ে শুরু করুন:
 
 ```bash
 omniroute --mcp
 ```
 
-অথবা open-sse ট্রান্সপোর্টের মাধ্যমে:
+অথবা ওপেন-এসএসই পরিবহনের মাধ্যমে:
 
 ```bash
-# HTTP স্ট্রিমযোগ্য ট্রান্সপোর্ট (পোর্ট 20130)
-omniroute --dev  # /mcp এন্ডপয়েন্টে MCP স্বয়ংক্রিয়ভাবে চালু হয়
+# Streamable HTTP transport (default port 20128, in-process on the dashboard server)
+omniroute                                          # start the dashboard server
+omniroute mcp enable --transport streamable-http   # from another shell; HTTP is off by default
+# Client endpoint: http://localhost:20128/api/mcp/stream
+# stdio: omniroute --mcp
 ```
 
-HTTP ট্রান্সপোর্টগুলো (`sse` / `streamable-http`, ড্যাশবোর্ড সার্ভার দ্বারা একই প্রসেসের মধ্যে পরিবেশিত) ডিফল্টভাবে
-বন্ধ থাকে এবং আগে শুধু `/dashboard/mcp` পৃষ্ঠা থেকে টগল করা যেত। v3.8.51 থেকে
-CLI-তেও সমতুল্য সুবিধা রয়েছে:
+HTTP ট্রান্সপোর্ট (`sse` / `streamable-http`, ড্যাশবোর্ড সার্ভার দ্বারা পরিবেশিত প্রক্রিয়া) ডিফল্টরূপে বন্ধ থাকে এবং পূর্বে শুধুমাত্র `/dashboard/mcp` পৃষ্ঠা থেকে টগলযোগ্য ছিল। v3.8.51 অনুসারে CLI এর সমতা রয়েছে:
 
 ```bash
-omniroute mcp status                                  # সক্রিয়/অনলাইন, ট্রান্সপোর্ট, টুলের সংখ্যা
+omniroute mcp status                                  # enabled/online, transport, tool count
 omniroute mcp enable [--transport stdio|sse|streamable-http]
 omniroute mcp disable
-omniroute mcp restart                                 # সক্রিয় sse/streamable-http সেশন রিসেট করে
+omniroute mcp restart                                 # resets active sse/streamable-http sessions
 ```
 
-`mcp enable`/`mcp disable`, `/api/settings`-এর মাধ্যমে ড্যাশবোর্ড যে একই `mcpEnabled` (এবং ঐচ্ছিকভাবে `mcpTransport`) সেটিং
-টগল করে, সেটিকেই PATCH করে। `mcp restart`, `POST /api/mcp/restart` কল করে: এটি সক্রিয়
-`sse`/`streamable-http` সেশনগুলো বন্ধ করে দেয়, যাতে পরবর্তী অনুরোধটি পরিচ্ছন্নভাবে পুনরায় ইনিশিয়ালাইজ হয়; MCP নিষ্ক্রিয় থাকলে
-`409` এবং `stdio` ট্রান্সপোর্টের জন্য `501` ফেরত দেয় (stdio ক্লায়েন্টগুলো নিজস্ব
-সাবপ্রসেসের মালিক—রিস্টার্ট করার মতো একই প্রসেসের মধ্যে কোনো হ্যান্ডেল নেই)।
+`mcp enable`/`mcp disable` PATCH একই `mcpEnabled` (এবং ঐচ্ছিকভাবে `mcpTransport`) `/api/settings` মাধ্যমে ড্যাশবোর্ড টগল করে সেট করে। `mcp restart` `POST /api/mcp/restart` কল করে : এটি সক্রিয় `sse`/`streamable-http` সেশনগুলিকে ছিন্ন করে দেয় তাই পরবর্তী অনুরোধটি পরিষ্কারভাবে পুনরায় শুরু হয়, MCP নিষ্ক্রিয় থাকলে `409` ফেরত দেয় এবং `stdio` পরিবহনের জন্য `501` (stdio ক্লায়েন্টরা তাদের নিজস্ব সাবপ্রসেস — মালিকানায় পুনরায় চালু করার জন্য কোনো ইন-প্রসেস হ্যান্ডেল নেই)।
 
-## ট্রান্সপোর্ট
+## পরিবহন
 
-MCP সার্ভারটি তিনটি ট্রান্সপোর্ট প্রকাশ করে, যার সবগুলো একই `createMcpServer()` ফ্যাক্টরি দ্বারা চালিত:
+MCP সার্ভার তিনটি পরিবহন উন্মুক্ত করে, সবকটি একই `createMcpServer()` কারখানা দ্বারা সমর্থিত:
 
-| ট্রান্সপোর্ট      | অবস্থান                                     | কখন ব্যবহার করবেন                                      |
-| :---------------- | :------------------------------------------ | :----------------------------------------------------- |
-| `stdio`           | `open-sse/mcp-server/server.ts`             | IDE ইন্টিগ্রেশন (Claude Desktop, Cursor ইত্যাদি)       |
-| `sse`             | `POST/GET /api/mcp/sse` via `httpTransport` | ইভেন্ট স্ট্রিম প্রয়োজন এমন ব্রাউজার/এজেন্ট ক্লায়েন্ট |
-| `streamable-http` | `POST/GET/DELETE /api/mcp/stream`           | মাল্টি-সেশন HTTP ক্লায়েন্ট (`mcp-session-id` হেডার)   |
+| পরিবহন            | যেখানে                                          | কখন ব্যবহার করতে হবে                                        |
+| :---------------- | :---------------------------------------------- | :---------------------------------------------------------- |
+| `stdio`           | `open-sse/mcp-server/server.ts`                 | IDE ইন্টিগ্রেশন (Claude ডেস্কটপ, Cursor, ইত্যাদি)           |
+| `sse`             | `POST/GET /api/mcp/sse` মাধ্যমে `httpTransport` | Browser/agent ক্লায়েন্ট যাদের একটি ইভেন্ট স্ট্রিম প্রয়োজন |
+| `streamable-http` | `POST/GET/DELETE /api/mcp/stream`               | মাল্টি-সেশন HTTP ক্লায়েন্ট (`mcp-session-id` হেডার)        |
 
-সক্রিয় HTTP ট্রান্সপোর্টটি (`sse` বা `streamable-http`) `mcpTransport` সেটিং দ্বারা নির্বাচন করা হয়। ট্রান্সপোর্ট পরিবর্তন করলে অন্য ট্রান্সপোর্টের বিদ্যমান সেশনগুলো বন্ধ হয়ে যায়।
+সক্রিয় HTTP পরিবহন (`sse` বা `streamable-http`) `mcpTransport` সেটিং দ্বারা নির্বাচিত হয়। ট্রান্সপোর্ট স্যুইচ করা অন্য পরিবহনে বিদ্যমান সেশন বন্ধ করে দেয়।
 
-### রিমোট অ্যাক্সেস (manage-scope বাইপাস)
+### দূরবর্তী অ্যাক্সেস (ম্যানেজ-স্কোপ বাইপাস)
 
-`/api/mcp/*`, LOCAL_ONLY স্তরে রয়েছে (`src/server/authz/routeGuard.ts`)—ডিফল্টভাবে শুধু লুপব্যাক হোস্টগুলো (`localhost`, `127.0.0.1`, `::1`) এতে পৌঁছাতে পারে। v3.8.2 থেকে, নন-লুপব্যাক ক্লায়েন্টগুলো সংযোগ করতে পারে, যদি তারা এমন একটি `Authorization: Bearer <api-key>` উপস্থাপন করে যার কী-তে `manage` স্কোপ রয়েছে। টানেল, রিভার্স প্রক্সি বা পাবলিক হোস্টনেমের মাধ্যমে রিমোট MCP সার্ভারে পৌঁছানোর এটিই একমাত্র উপায়।
+`/api/mcp/*` LOCAL_ONLY স্তরে রয়েছে (`src/server/authz/routeGuard.ts`)। রুট গার্ড লুপব্যাক এবং বিশ্বস্ত প্রাইভেট-ল্যান সহকর্মীদের চিনতে পারে। কনফিগার করা `/api/mcp/` বাইপাস চালু থাকলে অন্যান্য ক্লায়েন্টরা পরিবহনে পৌঁছাতে পারে এবং তারা `mcp:connect`, `manage` বা `admin` সাথে একটি `Authorization: Bearer <api-key>` উপস্থাপন করে। একটি প্রমাণীকৃত ড্যাশবোর্ড সেশনও এই বাইপাসকে সন্তুষ্ট করতে পারে।
+
+একটি দূরবর্তী MCP-শুধু ক্লায়েন্টের জন্য, `mcp:connect` এবং তার প্রয়োজনীয় সরঞ্জামগুলির সুযোগ প্রদান করুন; উদাহরণস্বরূপ, `mcp:connect` এবং `read:health` `omniroute_get_health` সংযোগ এবং কল করার অনুমতি। সংযোগ সুযোগ একা টুল অপারেশন অনুমোদন করে না. `manage` বা `admin` ছাড়া HTTP/SSE কীগুলির জন্য টুল-স্কোপ চেক বাধ্যতামূলক, `OMNIROUTE_MCP_ENFORCE_SCOPES` নির্বিশেষে।
 
 ```bash
-# manage স্কোপ প্রদান করুন: ড্যাশবোর্ডের API Keys পৃষ্ঠা খুলে কী-টির
-# "Management Access" টগল করুন, অথবা তৈরি করার সময় POST scopes:["manage"] পাঠান।
+# Create an OmniRoute key with mcp:connect and the required tool scopes.
+# A key with manage or admin also passes the remote route gate.
 
-# এরপর একটি রিমোট MCP ক্লায়েন্ট থেকে সংযোগ করুন:
+# Then connect from a remote MCP client:
 curl -i \
   -H "Host: your-public-host.example" \
   -H "Authorization: Bearer sk-…" \
@@ -70,7 +69,17 @@ curl -i \
   https://your-public-host.example/api/mcp/stream
 ```
 
-`manage`-বিহীন কী (অথবা Bearer না থাকলে) `403 LOCAL_ONLY` ফেরত দেয়। পাশাপাশি থাকা প্রিফিক্স `/api/cli-tools/runtime/*` ইচ্ছাকৃতভাবেই বাইপাসযোগ্য নয়—দেখুন [রুট গার্ড স্তরসমূহ—Manage-scope ব্যতিক্রম](../security/ROUTE_GUARD_TIERS.md#manage-scope-carve-out)।
+একটি বহিরাগত ক্লায়েন্ট যে সক্রিয় বাইপাস সন্তুষ্ট করতে পারে না `403 LOCAL_ONLY` প্রদান করে। `localOnlyManageScopeBypassEnabled` অক্ষম করা বা `/api/mcp/` প্রিফিক্স অপসারণ করা সেই বহিরাগত রুট অ্যাক্সেসকে অক্ষম করে এমনকি একটি ব্যবস্থাপনা কীর জন্যও। [—](../security/ROUTE_GUARD_TIERS.md#manage-scope-carve-out) উপসর্গ `/api/cli-tools/runtime/*` ইচ্ছাকৃতভাবে — করা যায় না
+
+### মূল বৈধতা
+
+প্রমাণীকরণের পরে, `/api/mcp/*` — পরিবহণ এবং পরিচালনার রুট যেমন `status`, `tools`, `audit` এবং `restart` — এর প্রতিটি অনুরোধের `Origin` হেডার যাচাই করা হয়েছে, কলকারী যাই হোক না কেন (API কী, CLI টোকেন, ড্যাশবোর্ড সেশন, বা বেনামী লুপব্যাক সহ লুপব্যাক)। এটি হল DNS-রিবাইন্ডিং সুরক্ষা যা MCP Streamable HTTP স্পেকের প্রয়োজন।
+
+- **কোন `Origin` হেডার নেই** → অনুমোদিত। OmniRoute CLI, SDK এবং IDE ক্লায়েন্টরা একটি পাঠায় না।
+- **অনুমোদিত `Origin`** → `localhost`, `127.0.0.1` বা `[::1]` যেকোনো পোর্টে, অথবা OmniRoute এর নিজস্ব পাবলিক অরিজিন: `OMNIROUTE_PUBLIC_BASE_URL` / `NEXT_PUBLIC_BASE_URL` / `NEXT_PUBLIC_APP_URL`, একটি বিশ্বস্ত বিপরীত প্রক্সির ফরোয়ার্ড অরিজিন (`OMNIROUTE_TRUST_PROXY`, শুধুমাত্র যখন কোন বেস URL সেট করা হয় না), অথবা সরাসরি loopback/LAN IP । একা `Host` শিরোলেখ কখনই একটি উত্সকে বিশ্বস্ত করে তোলে না।
+- **`null` সহ অন্য কোন `Origin`** একটি JSON-RPC ত্রুটির বডি সহ → `403` : `id: null`, `error.code: -32000`, `error.data.code: "INVALID_ORIGIN"`। একটি বৈধ CSRF টোকেন উপস্থাপন করে এমন একটি ড্যাশবোর্ড সেশন এখনও গৃহীত হয়, যেমন অন্যান্য ড্যাশবোর্ড লেখার জন্য।
+
+একটি বিপরীত প্রক্সির পিছনে একটি ব্রাউজার MCP ক্লায়েন্টের প্রয়োজন `OMNIROUTE_PUBLIC_BASE_URL`; অন্য উৎসের জন্য কোন অনুমতি-তালিকা নেই। CORS preflight (`OPTIONS`) অরিজিন-চেক করা হয় না; নিম্নলিখিত যে অনুরোধ.
 
 ## IDE কনফিগারেশন
 
@@ -120,53 +129,42 @@ Claude Desktop, Cursor, Cline এবং সামঞ্জস্যপূর্�
 | `omniroute_cache_stats` | `read:cache`  | সেমান্টিক ক্যাশ, প্রম্পট-ক্যাশ ও আইডেমপোটেন্সি পরিসংখ্যান |
 | `omniroute_cache_flush` | `write:cache` | বিশ্বব্যাপী অথবা সিগনেচার/মডেল অনুযায়ী ক্যাশ ফ্লাশ করুন  |
 
-## কম্প্রেশন টুলসমূহ (13)
+## কম্প্রেশন টুল (13)
 
-| টুল                                 | স্কোপ               | বিবরণ                                                                                                              |
-| :---------------------------------- | :------------------ | :----------------------------------------------------------------------------------------------------------------- |
-| `omniroute_compression_status`      | `read:compression`  | কম্প্রেশন সেটিংস, অ্যানালিটিক্স সারাংশ ও ক্যাশ-সচেতন পরিসংখ্যান (`analytics.mcpDescriptionCompression` মেটাডেটাসহ) |
-| `omniroute_compression_configure`   | `write:compression` | কম্প্রেশন মোড, থ্রেশহোল্ড, লক্ষ্য অনুপাত, সিস্টেম-প্রম্পট সংরক্ষণ এবং MCP বিবরণ কম্প্রেশন টগল কনফিগার করুন         |
-| `omniroute_set_compression_engine`  | `write:compression` | সক্রিয় ইঞ্জিন (off/caveman/rtk/stacked) এবং Caveman/RTK ইনটেনসিটি নির্বাচন করুন                                   |
-| `omniroute_list_compression_combos` | `read:compression`  | নামযুক্ত কম্প্রেশন কম্বো ও তাদের ইঞ্জিন পাইপলাইন তালিকাভুক্ত করুন                                                  |
-| `omniroute_compression_combo_stats` | `read:compression`  | কম্প্রেশন কম্বো ও ইঞ্জিন অনুযায়ী গ্রুপ করা অ্যানালিটিক্স                                                          |
-| `omniroute_ccr_store`               | `write:compression` | সীমাবদ্ধ ইন-মেমরি CCR স্টোরে কলার-বিচ্ছিন্ন কনটেন্ট সংরক্ষণ করুন এবং একটি মার্কারসহ `ccr://` রেফারেন্স ফেরত দিন    |
-| `omniroute_ccr_retrieve`            | `read:compression`  | সম্পূর্ণরূপে অথবা হেড, টেইল, লাইন, grep ও পরিসংখ্যান মোডে CCR কনটেন্ট পুনরুদ্ধার করুন                              |
-| `omniroute_ccr_inspect`             | `read:compression`  | কনটেন্ট ফেরত না দিয়ে কলারের মালিকানাধীন CCR মেটাডেটা পরিদর্শন করুন                                                |
-| `omniroute_ccr_list`                | `read:compression`  | কলারের মালিকানাধীন CCR ব্লকগুলোর পৃষ্ঠাঙ্কিত মেটাডেটা তালিকাভুক্ত করুন                                             |
-| `omniroute_ccr_delete`              | `write:compression` | কলারের মালিকানাধীন একটি CCR ব্লক মুছুন                                                                             |
-| `omniroute_ccr_stats`               | `read:compression`  | কলার-স্কোপড মেমরি ব্যবহার, লাইফসাইকেল কাউন্টার ও স্টোরের সীমা রিপোর্ট করুন                                         |
-| `omniroute_rtk_discover`            | `read:compression`  | অপ্ট-ইন RTK আউটপুট নমুনায় পুনরাবৃত্ত নয়েজ শনাক্ত করুন                                                            |
-| `omniroute_rtk_learn`               | `read:compression`  | অপ্ট-ইন নমুনা থেকে পর্যালোচনাযোগ্য RTK ফিল্টার খসড়া তৈরি করুন                                                     |
+| টুল                                 | স্কোপ               | বর্ণনা                                                                                                                         |
+| :---------------------------------- | :------------------ | :----------------------------------------------------------------------------------------------------------------------------- |
+| `omniroute_compression_status`      | `read:compression`  | কম্প্রেশন সেটিংস, বিশ্লেষণের সারাংশ, এবং ক্যাশে-সচেতন পরিসংখ্যান ( `analytics.mcpDescriptionCompression` মেটাডেটা অন্তর্ভুক্ত) |
+| `omniroute_compression_configure`   | `write:compression` | কম্প্রেশন মোড, থ্রেশহোল্ড, লক্ষ্য অনুপাত, সিস্টেম-প্রম্পট সংরক্ষণ, MCP বর্ণনা কম্প্রেশন টগল কনফিগার করুন                       |
+| `omniroute_set_compression_engine`  | `write:compression` | সক্রিয় ইঞ্জিন (off/caveman/rtk/stacked) এবং Caveman/RTK তীব্রতা বাছুন                                                         |
+| `omniroute_list_compression_combos` | `read:compression`  | কম্প্রেশন কম্বো এবং তাদের ইঞ্জিন পাইপলাইন নামের তালিকা করুন                                                                    |
+| `omniroute_compression_combo_stats` | `read:compression`  | কম্প্রেশন কম্বো এবং ইঞ্জিন দ্বারা গোষ্ঠীবদ্ধ বিশ্লেষণ                                                                          |
+| `omniroute_ccr_store`               | `write:compression` | আবদ্ধ ইন-মেমরি CCR স্টোরে কলার-বিচ্ছিন্ন সামগ্রী সংরক্ষণ করুন এবং একটি মার্কার প্লাস `ccr://` রেফারেন্স ফেরত দিন               |
+| `omniroute_ccr_retrieve`            | `read:compression`  | সম্পূর্ণরূপে বা মাথা, লেজ, লাইন, গ্রেপ এবং পরিসংখ্যান মোড সহ CCR সামগ্রী পুনরুদ্ধার করুন                                       |
+| `omniroute_ccr_inspect`             | `read:compression`  | কন্টেন্ট ফেরত না দিয়ে কলার মালিকানাধীন CCR মেটাডেটা পরীক্ষা করুন                                                              |
+| `omniroute_ccr_list`                | `read:compression`  | কলার-মালিকানাধীন CCR ব্লকের জন্য পেজিনেটেড মেটাডেটা তালিকাভুক্ত করুন                                                           |
+| `omniroute_ccr_delete`              | `write:compression` | একটি কলারের মালিকানাধীন CCR ব্লক মুছুন                                                                                         |
+| `omniroute_ccr_stats`               | `read:compression`  | কলার-স্কোপড মেমরি ব্যবহার, লাইফসাইকেল কাউন্টার এবং স্টোরের সীমা রিপোর্ট করুন                                                   |
+| `omniroute_rtk_discover`            | `read:compression`  | অপ্ট-ইন RTK আউটপুট নমুনায় পুনরাবৃত্তি শব্দ আবিষ্কার করুন                                                                      |
+| `omniroute_rtk_learn`               | `read:compression`  | অপ্ট-ইন নমুনা থেকে একটি পর্যালোচনাযোগ্য RTK ফিল্টার খসড়া তৈরি করুন                                                            |
 
-CCR এন্ট্রিগুলো কেবল ইন-মেমরিতে থাকে এবং রিস্টার্ট করলে অদৃশ্য হয়ে যায়। প্রতিটি ব্লক 2 MiB, প্রতিটি
-প্রিন্সিপাল 16 MiB এবং গ্লোবাল স্টোর 64 MiB-তে সীমাবদ্ধ। এন্ট্রিগুলোর ডিফল্ট TTL 24 ঘণ্টা (সর্বোচ্চ
-সাত দিন)। সম্পূর্ণ MCP পুনরুদ্ধার 256 KiB-তে সীমাবদ্ধ; বড় ব্লকগুলো রেঞ্জড ও grep মোডের মাধ্যমে
-উপলভ্য থাকে। স্টোরেজ, পুনরুদ্ধার, তালিকাভুক্তকরণ, পরিদর্শন, মুছে ফেলা ও পরিসংখ্যান প্রমাণীকৃত
-API-key প্রিন্সিপাল অনুযায়ী বিচ্ছিন্ন থাকে। অডিট রেকর্ডে হ্যাশ ও আকারের মেটাডেটা থাকে, কনটেন্ট কখনোই থাকে না।
+CCR এন্ট্রিগুলি একটি দ্বি-স্তরের স্টোর ব্যবহার করে: একটি হট ইন-মেমরি স্তর ব্যাকড, স্থানীয় নন-ক্লাউড রানটাইমগুলিতে, একটি টেকসই SQLite টিয়ার দ্বারা (`ccr_blocks`, ডিফল্টভাবে) তাই একটি ব্লক উচ্ছেদ বা পুনরায় চালু হওয়া পর্যন্ত টিকে থাকে যতক্ষণ না তার TTL — শেষ না হওয়া পর্যন্ত ব্লকগুলি KB, ক্লাউড এবং `COMPRESSION_CCR_DURABLE_STORE=false` টাইমে চলে শুধুমাত্র স্মৃতি। টেকসই লেখা হল সর্বোত্তম প্রচেষ্টা: এটি বাদ দেওয়া হয়েছে যখন 1,000টি লেখা ইতিমধ্যেই মুলতুবি রয়েছে, এবং একটি ব্যর্থ SQLite লেখা লগ করা হয়েছে, পুনরায় চেষ্টা করা হয়নি, যাতে সেই ব্লকটি পুনরায় চালু করার সময় হারিয়ে যায়। প্রতিটি ব্লক 2 MiB, প্রতিটি প্রধান 16 MiB এবং গ্লোবাল স্টোর 64 MiB তে সীমাবদ্ধ। এন্ট্রি ডিফল্ট একটি 24-ঘন্টা TTL (সর্বোচ্চ সাত দিন)। সম্পূর্ণ MCP পুনরুদ্ধার 256 KiB এ সীমাবদ্ধ; রেঞ্জড এবং গ্রেপ মোডের মাধ্যমে বড় ব্লক পাওয়া যায়। সঞ্চয়স্থান, পুনরুদ্ধার, তালিকা, পরিদর্শন, মুছে ফেলা, এবং পরিসংখ্যান প্রমাণীকৃত API-কী প্রধান দ্বারা বিচ্ছিন্ন করা হয়। অডিট রেকর্ডে হ্যাশ এবং আকারের মেটাডেটা থাকে, কখনোই বিষয়বস্তু নয়। অপারেটর-মুখী বিশদ (দুটি চিহ্নিতকারী, ক্লায়েন্ট পূর্বশর্ত, `codemode:false`, প্রতি-টুল স্কোপ, পেজিনেশন, এবং একটি ডায়াগনস্টিক ম্যাট্রিক্স) [কম্প্রেশন ইঞ্জিন → পূর্বশর্ত / অপারেটর গাইডে](../compression/COMPRESSION_ENGINES.md#prerequisites--operator-guide-ccr--session-dedup) থাকে।
 
-`omniroute_compression_status` MCP বিবরণ কম্প্রেশনকে পৃথকভাবে
-`analytics.mcpDescriptionCompression`-এর অধীনে রিপোর্ট করে। এই মানগুলো MCP-এর তালিকাভুক্তযোগ্য
-বিবরণগুলোর (`tools`, `prompts`, `resources`, এবং `resourceTemplates`) মেটাডেটা-আকারের আনুমানিক হিসাব; এগুলো প্রোভাইডারের ব্যবহারসংক্রান্ত
-রসিদ নয় এবং `source: "mcp_metadata_estimate"` দিয়ে চিহ্নিত।
+`omniroute_compression_status` `analytics.mcpDescriptionCompression` অধীনে আলাদাভাবে MCP বর্ণনা সংকোচনের প্রতিবেদন করে। এই মানগুলি হল MCP তালিকাযোগ্য বর্ণনাগুলির জন্য মেটাডেটা-আকারের অনুমান (`tools`, `prompts`, `resources`, এবং `resourceTemplates`); এগুলি প্রদানকারীর ব্যবহারের রসিদ নয় এবং `source: "mcp_metadata_estimate"` দিয়ে চিহ্নিত করা হয়েছে৷
 
 ### MCP অ্যাক্সেসিবিলিটি ট্রি ফিল্টার (v3.8.0)
 
-উপরের কম্প্রেশন টুলগুলো থেকে পৃথকভাবে, OmniRoute-এ একটি পোস্ট-এক্সিকিউশন ফিল্টার রয়েছে, যা
-এজেন্টের কাছে ফেরত পাঠানোর আগে MCP ব্রাউজার/অ্যাক্সেসিবিলিটি টুলগুলোর **টুল ফলাফল** কম্প্রেস করে।
-এই ফিল্টারটি নিজে কোনো টুল নয় — বিস্তারিত অ্যাক্সেসিবিলিটি-ট্রি বা ব্রাউজার-স্ন্যাপশট টেক্সট (≥2000 অক্ষর) রয়েছে এমন যেকোনো টুল ফলাফলের ওপর এটি স্বচ্ছভাবে চলে।
+উপরের কম্প্রেশন টুল থেকে আলাদা, OmniRoute একটি পোস্ট-এক্সিকিউশন ফিল্টার রয়েছে যা সংকুচিত করে** টুল ফলাফল** MCP browser/accessibility টুলগুলি এজেন্টের কাছে ফেরত দেওয়ার আগে। এই ফিল্টারটি নিজেই একটি টুল — নয় এটি ভারবোস অ্যাক্সেসিবিলিটি-ট্রি বা ব্রাউজার-স্ন্যাপশট টেক্সট (≥ 2000 অক্ষর) ধারণ করে এমন যেকোনো টুল ফলাফলে স্বচ্ছভাবে চলে।
 
-মূল আচরণসমূহ:
+মূল আচরণ:
 
-- পরপর পুনরাবৃত্ত ≥30টি সমপর্যায়ের লাইনকে শুরু + শেষের সারাংশে সংকুচিত করে
-- Playwright/computer-use-এর জন্য প্রয়োজনীয় `[ref=eXX]` অ্যাঙ্কর সংরক্ষণ করে
-- অতিরিক্ত বড় টেক্সটকে (>50,000 অক্ষর) নেভিগেশন ইঙ্গিতসহ নির্ধারিত সীমায় ছেঁটে দেয়
-- প্রত্যাশিত সাশ্রয়: ব্রাউজার স্ন্যাপশট পেলোডে **60–80%**
+- হেড + টেইল সারাংশে ≥ 30 টানা পুনরাবৃত্ত ভাইবোন লাইনগুলিকে সঙ্কুচিত করে
+- Playwright/computer-use এর জন্য প্রয়োজনীয় `[ref=eXX]` অ্যাঙ্কর সংরক্ষণ করে
+- একটি নেভিগেশন ইঙ্গিত সহ বড় আকারের টেক্সট (> 50,000 অক্ষর) হার্ড-ট্রাঙ্কেট
+- প্রত্যাশিত সঞ্চয়:** 60-80%** ব্রাউজার স্ন্যাপশট পেলোডগুলিতে
 
-কনফিগারেশন: গ্লোবাল সেটিংসে `compression.mcpAccessibility` (মাইগ্রেশন 056)।
-ইমপ্লিমেন্টেশন: `open-sse/services/compression/engines/mcpAccessibility/`।
-সম্পূর্ণ ডকুমেন্টেশন: [কম্প্রেশন ইঞ্জিন — MCP অ্যাক্সেসিবিলিটি ট্রি ফিল্টার](../compression/COMPRESSION_ENGINES.md#mcp-accessibility-tree-filter)।
+কনফিগারেশন: গ্লোবাল সেটিংসে `compression.mcpAccessibility` (মাইগ্রেশন 056)। বাস্তবায়ন: `open-sse/services/compression/engines/mcpAccessibility/`। সম্পূর্ণ ডক্স: [কম্প্রেশন ইঞ্জিন — MCP অ্যাক্সেসিবিলিটি ট্রি ফিল্টার](../compression/COMPRESSION_ENGINES.md#mcp-accessibility-tree-filter) ।
 
-এই টুলগুলোর অন্তর্নিহিত রানটাইম কম্প্রেশন মডেল সম্পর্কে জানতে [কম্প্রেশন ইঞ্জিন](../compression/COMPRESSION_ENGINES.md) এবং [RTK কম্প্রেশন](../compression/RTK_COMPRESSION.md) দেখুন।
+এই টুলগুলির পিছনে রানটাইম কম্প্রেশন মডেলের জন্য [কম্প্রেশন ইঞ্জিন](../compression/COMPRESSION_ENGINES.md) এবং [RTK কম্প্রেশন](../compression/RTK_COMPRESSION.md) দেখুন।
 
 ## 1Proxy টুলসমূহ (3)
 
@@ -286,207 +284,137 @@ REST সারফেসের (`/api/v1/agents/*`) মাধ্যমে উন�
 
 ---
 
-## প্রমাণীকরণ ও স্কোপসমূহ
+## প্রমাণীকরণ এবং সুযোগ
 
-MCP টুল কলগুলো কলারের কাছ থেকে স্কোপ স্ট্রিং পড়ে। সেই যাচাইটি তিনটি
-স্বাধীন নেমস্পেসের একটি। একটি চেকার থেকে পাস পাওয়ার অর্থ অন্যগুলো থেকেও পাস পাওয়া নয়।
-নিয়মগুলো দেখুন [তিনটি স্কোপ নেমস্পেস](#three-scope-namespaces)।
-টুল ক্যাটালগটি দেখুন [MCP টুল স্কোপসমূহ](#mcp-tool-scopes)।
+MCP টুল কল কলারের কাছ থেকে স্কোপ স্ট্রিং পড়তে পারে। এই চেকটি তিনটি স্বাধীন নামস্থানের মধ্যে একটি। একজন চেকারের পাস অন্যদের কাছ থেকে পাস নয়। নিয়ম হল [তিনটি সুযোগের নামস্থান](#three-scope-namespaces) । টুল ক্যাটালগ হল [MCP টুল স্কোপ](#mcp-tool-scopes) ।
 
-### তিনটি স্কোপ নেমস্পেস
+### তিনটি সুযোগের নামস্থান
 
-একটি API কীতে `manage`, একটি MCP টুলে `read:compression`, এবং একটি
-`oma_live_…` অ্যাক্সেস টোকেনে `read`—এই তিনটি ভিন্ন অনুমোদন। যেসব কলার একটি পরিবর্তনকারী
-ম্যানেজমেন্ট রুটে `read` অ্যাক্সেস টোকেন পাঠায়, তারা HTTP 403 পায়:
-`Access token scope 'read' is insufficient; 'write' required.`
-সেই র্যাঙ্কটি হলো `scopeSatisfies`। এটি MCP টেবিল ব্যবহার করে না, এবং MCP
-ম্যাচারও এটি ব্যবহার করে না।
+একটি API কীতে`manage`, একটি MCP টুলে `read:compression` এবং একটি `oma_live_…` অ্যাক্সেস টোকেনে `read` তিনটি ভিন্ন অনুদান। যে কলাররা একটি মিউটেটিং ম্যানেজমেন্ট রুটে একটি `read` অ্যাক্সেস টোকেন পাঠায় তারা HTTP 403 `Access token scope 'read' is insufficient; 'write' required.` পায় যে র্যাঙ্কটি হল `scopeSatisfies`। এটি MCP টেবিলের সাথে পরামর্শ করে না এবং MCP ম্যাচার এটির সাথে পরামর্শ করে না।
 
-| নেমস্পেস            | ক্রেডেনশিয়াল                                                     | চেকার                | পাস করলে যা অনুমোদিত হয়                                    |
-| :------------------ | :---------------------------------------------------------------- | :------------------- | :---------------------------------------------------------- |
-| API-কী ম্যানেজমেন্ট | `api_keys.scopes`                                                 | `hasManageScope`     | সেই Bearer কীটির জন্য ম্যানেজমেন্ট REST                     |
-| API-কী অ্যাডিটিভ    | একই অ্যারে, হুবহু একটি স্ট্রিং                                    | নিচে উল্লেখিত হেলপার | শুধু সেই একটি সক্ষমতা                                       |
-| MCP টুল স্কোপসমূহ   | একই অ্যারে, অন্যথায় MCP `_meta`, অন্যথায় `OMNIROUTE_MCP_SCOPES` | `scopeMatches`       | এনফোর্সমেন্ট চালু হলে সেই টুল                               |
-| অ্যাক্সেস টোকেন     | `oma_live_…`                                                      | `scopeSatisfies`     | যে ম্যানেজমেন্ট রুটের মেথড ও পাথের জন্য ওই র্যাঙ্ক প্রয়োজন |
+| নামস্থান           | শংসাপত্র                                                                         | পরীক্ষক                     | একটি পাস অনুমতি দেয়                                        |
+| :----------------- | :------------------------------------------------------------------------------- | :-------------------------- | :---------------------------------------------------------- |
+| API-কী ব্যবস্থাপনা | `api_keys.scopes`                                                                | `hasManageScope`            | যে বহনকারী কী জন্য ব্যবস্থাপনা REST                         |
+| API-কী সংযোজন      | একই অ্যারে, একটি সঠিক স্ট্রিং                                                    | নীচে নাম দেওয়া সাহায্যকারী | শুধুমাত্র একটি ক্ষমতা                                       |
+| MCP টুল স্কোপ      | একই অ্যারে, অন্য MCP `_meta` ( শুধুমাত্র HTTP/SSE ), অন্য `OMNIROUTE_MCP_SCOPES` | `scopeMatches`              | যে টুল, একবার প্রয়োগ করা হয়                               |
+| অ্যাক্সেস টোকেন    | `oma_live_…`                                                                     | `scopeSatisfies`            | ম্যানেজমেন্ট রুট যার পদ্ধতি এবং পথের জন্য সেই পদের প্রয়োজন |
 
-প্রতিটি ক্রেডেনশিয়াল মিন্ট করার পদ্ধতি
-[ম্যানেজমেন্ট প্রমাণীকরণ](../guides/MANAGEMENT-AUTH.md)-এ বর্ণনা করা হয়েছে।
+প্রতিটি শংসাপত্র মিন্টিং [ম্যানেজমেন্ট প্রমাণীকরণে](../guides/MANAGEMENT-AUTH.md) আচ্ছাদিত।
 
-#### API-কী স্কোপসমূহ
+#### API-কী স্কোপ
 
-একটি `api_keys.scopes` অ্যারে দুটি কাজে ব্যবহৃত হয়। এগুলো ভিন্ন ফাংশন ব্যবহার করে।
+একটি `api_keys.scopes` অ্যারে দুটি কাজ ফিড. তারা বিভিন্ন ফাংশন ব্যবহার করে।
 
-**ম্যানেজমেন্ট REST।** `manage` এবং `admin` হলো
-`MANAGEMENT_API_KEY_SCOPES`-এর সদস্য (`src/shared/constants/managementScopes.ts`)।
-ওই কীটির জন্য ম্যানেজমেন্ট রুট অনুমোদন করে `hasManageScope`। ওই রুটগুলোতে `admin`
-ম্যানেজমেন্ট-সক্ষম। এখানে `admin` শব্দটি অ্যাক্সেস-টোকেন র্যাঙ্ক নয় এবং এটি
-MCP টুল স্কোপে প্রসারিত হয় না।
+**ব্যবস্থাপনা REST.** `manage` এবং `admin` হল `MANAGEMENT_API_KEY_SCOPES` (`src/shared/constants/managementScopes.ts`) এর সদস্য। `hasManageScope` হল সেই কীটির জন্য ম্যানেজমেন্ট রুট অনুমোদন করে। `admin` সেই রুটে ব্যবস্থাপনা-সক্ষম। এখানে `admin` শব্দটি অ্যাক্সেস-টোকেন র‍্যাঙ্ক নয় এবং এটি MCP টুল স্কোপের মধ্যে প্রসারিত হয় না।
 
-**অ্যাডিটিভ স্ট্রিংসমূহ।** প্রতিটির জন্য হুবহু সদস্যপদ যাচাই করা হয়, এবং প্রতিটিই
-`MANAGEMENT_API_KEY_SCOPES`-এর বাইরে থাকে।
+**সংযোজন স্ট্রিং.** প্রতিটি একটি সঠিক সদস্যপদ পরীক্ষা, এবং প্রত্যেকে `MANAGEMENT_API_KEY_SCOPES` বাইরে থাকে।
 
-| স্কোপ                          | পাস করলে যা অনুমোদিত হয়                                                                                                                                                 |
-| :----------------------------- | :----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `mcp:connect`                  | শুধু নন-লুপব্যাক `/api/mcp/` LOCAL_ONLY ব্যতিক্রম (`hasMcpConnectOrManageScope`)। `manage` বা `admin`-সহ কোনো কীও সেই ব্যতিক্রমের যাচাইয়ে পাস করে।                      |
-| `self:usage`                   | এই কীটির জন্য `GET /api/v1/me/status` (`src/app/api/v1/me/status/route.ts`)। তৈরি করার সময় `POST /api/keys` এই স্কোপটি যোগ করে (`normalizeSelfServiceScopesForCreate`)। |
-| `self:account-quota`           | ওই স্ট্যাটাস পেলোডের মধ্যে আপস্ট্রিম অ্যাকাউন্ট কোটা (`src/lib/usage/apiKeySelfService.ts`)। স্ট্যাটাস রুটটির জন্য তবুও `self:usage` প্রয়োজন।                           |
-| `policy:bypass-provider-quota` | এই কীটির ইনফারেন্স কলগুলো প্রোভাইডার-কোটা নীতি এড়িয়ে যায় (`src/sse/handlers/chat.ts`-এর `hasProviderQuotaBypassScope`)।                                               |
+| ব্যাপ্তি                       | একটি পাস অনুমতি দেয়                                                                                                                                           |
+| :----------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `mcp:connect`                  | নন-লুপব্যাক `/api/mcp/` LOCAL_ONLY খোদাই-আউট শুধুমাত্র (`hasMcpConnectOrManageScope`)। `manage` বা `admin` সহ একটি কী এখনও সেই খোদাই-আউটটি পাস করে।            |
+| `self:usage`                   | এই কীটির জন্য `GET /api/v1/me/status` (`src/app/api/v1/me/status/route.ts`)। `POST /api/keys` তৈরিতে এই সুযোগ যোগ করে (`normalizeSelfServiceScopesForCreate`)। |
+| `self:account-quota`           | সেই স্ট্যাটাস পেলোডের মধ্যে আপস্ট্রিম অ্যাকাউন্ট কোটা (`src/lib/usage/apiKeySelfService.ts`)। স্ট্যাটাস রুটের জন্য এখনও `self:usage` প্রয়োজন।                 |
+| `policy:bypass-provider-quota` | এই কী-এর অনুমান প্রদানকারী-কোটা নীতি (`hasProviderQuotaBypassScope` in `src/sse/handlers/chat.ts`) এড়িয়ে যান।                                                |
 
 #### ম্যাচিং
 
-ক্যাটালগটি হলো [MCP টুল স্কোপসমূহ](#mcp-tool-scopes)-এর অধীনে থাকা টেবিল।
-`src/shared/constants/mcpScopes.ts`-এর `MCP_SCOPE_LIST`-কে সেই ক্যাটালগ হিসেবে
-গণ্য করবেন না: এটি মূল টাইপযুক্ত সাবসেট। পরবর্তী টুলগুলো এর পাশে আরও স্কোপ ঘোষণা করে
-(`read:notion`, `read:skills`, `read:local-corpus`, এবং টেবিলের বাকি স্কোপগুলো)।
+ক্যাটালগ হল [MCP টুল স্কোপের](#mcp-tool-scopes) অধীনে টেবিল। `src/shared/constants/mcpScopes.ts` এ `MCP_SCOPE_LIST` সেই ক্যাটালগ হিসাবে বিবেচনা করবেন না: এটি মূল টাইপ করা উপসেট। পরবর্তী সরঞ্জামগুলি এটির পাশে আরও সুযোগ ঘোষণা করে (`read:notion`, `read:skills`, `read:local-corpus`, এবং টেবিলের বাকি অংশ)।
 
-`open-sse/mcp-server/scopeEnforcement.ts`-এর `evaluateToolScopes` কোনো কলকে
-অনুমোদন করে, যখন প্রতিটি প্রয়োজনীয় স্কোপ কোনো না কোনো মঞ্জুর করা স্কোপের সঙ্গে মিলে যায়:
+`open-sse/mcp-server/scopeEnforcement.ts` এ `evaluateToolScopes` একটি কলের অনুমতি দেয় যখন প্রতিটি প্রয়োজনীয় সুযোগ কিছু প্রদত্ত সুযোগের সাথে মেলে:
 
-- `*` প্রতিটি প্রয়োজনীয় স্কোপের সঙ্গে মিলে যায়।
-- কোনো মঞ্জুর করা স্কোপ `*` দিয়ে শেষ হলে, সেটি এমন একটি প্রয়োজনীয় স্কোপের সঙ্গে
-  মিলে যায় যা তারার আগের প্রিফিক্স দিয়ে শুরু হয়। `read:*`, `read:compression`-এর সঙ্গে মিলে যায়।
-- অন্য প্রতিটি মঞ্জুর করা স্কোপ শুধু হুবহু একই প্রয়োজনীয় স্ট্রিংয়ের সঙ্গে মিলে যায়।
+- `*` প্রতিটি প্রয়োজনীয় সুযোগের সাথে মেলে।
+- একটি প্রদত্ত সুযোগ যা `*` তে শেষ হয় সেটি একটি প্রয়োজনীয় সুযোগের সাথে মেলে যা তারকাটির আগে উপসর্গ দিয়ে শুরু হয়। `read:*` `read:compression` সাথে মেলে।
+- অন্য প্রতিটি প্রদত্ত সুযোগ শুধুমাত্র অভিন্ন প্রয়োজনীয় স্ট্রিংয়ের সাথে মেলে।
 
-যে কীটির স্কোপ `["manage"]`, সেটি `read:compression`-এর জন্য `scopeMatches`-এ ব্যর্থ হয়।
-একইভাবে, শুধু `admin`, `mcp:connect`, `read`, বা `write` মঞ্জুর করা স্ট্রিং হলে
-একই কল ব্যর্থ হয়। শেষে থাকা `*` ছাড়া MCP টুল স্কোপগুলোর মধ্যে কোনো স্তরক্রম নেই।
+একটি কী যার স্কোপ `["manage"]` `read:compression` এর জন্য `scopeMatches` ব্যর্থ হয়। একই কল `admin`, `mcp:connect`, `read`, এবং `write` এর জন্য ব্যর্থ হয় যখন সেগুলিই একমাত্র প্রদত্ত স্ট্রিং। পিছনের `*` বাইরে MCP টুল স্কোপের মধ্যে কোনো শ্রেণিবিন্যাস নেই।
 
-`OMNIROUTE_MCP_ENFORCE_SCOPES=true` না হলে এনফোর্সমেন্ট বন্ধ থাকে (ডিফল্ট
-`false`)। এটি বন্ধ থাকা অবস্থায়, `evaluateToolScopes` কলটি অনুমোদন করে এবং
-ক্যাটালগ এড়িয়ে যায়। এটি চালু থাকা অবস্থায়, HTTP Bearer কীটির `api_keys.scopes`-কে
-`authInfo` হিসেবে ব্যবহার করে (দেখুন [প্রতি-কী HTTP স্কোপ বাইন্ডিং](#per-key-http-scope-binding-7895))।
-কোনো কী স্কোপ নির্ধারিত না হলে, মঞ্জুর করা সেটটি প্রথমে MCP `_meta`, তারপর
-`OMNIROUTE_MCP_SCOPES`-এ ফলব্যাক করে।
+`OMNIROUTE_MCP_ENFORCE_SCOPES=true` বিশ্বব্যাপী এনফোর্সমেন্ট সক্ষম করে (ডিফল্ট `false`)। যখনই HTTP/SSE `authInfo` থেকে একটি কী এর স্কোপগুলি সমাধান করে এবং কীটিতে `manage` বা `admin` অভাব থাকে, লুপব্যাকের মাধ্যমে করা অনুরোধগুলি সহ তখনও প্রয়োগ বাধ্যতামূলক৷ অবশিষ্ট প্রবাহে, `evaluateToolScopes` ক্যাটালগ পরীক্ষা করে কিনা তা বিশ্বব্যাপী পতাকা নিয়ন্ত্রণ করে। HTTP/SSE সেই পতাকা থেকে স্বাধীনভাবে Bearer কী-এর `api_keys.scopes` `authInfo` এ আবদ্ধ করে (দেখুন [Per-key HTTP স্কোপ বাইন্ডিং](#per-key-http-scope-binding-7895) )। যখন কোনো মূল স্কোপ সমাধান না হয়, মঞ্জুর করা সেটটি MCP `_meta` এ পড়ে (শুধুমাত্র HTTP/SSE কলকারীদের জন্য সম্মানিত, একটি HTTP প্রমাণীকরণ প্রসঙ্গে; একটি stdio কলারের `_meta` উপেক্ষা করা হয় কারণ ক্লায়েন্ট এটি নিয়ন্ত্রণ করে এবং এটি প্রতি-কলার কোনো পরিচয় বহন করে না), তারপর `OMNIROUTE_MCP_SCOPES`।
 
-#### অ্যাক্সেস-টোকেন স্কোপসমূহ
+#### অ্যাক্সেস-টোকেন স্কোপ
 
-`oma_live_…` টোকেনগুলো (`src/lib/accessTokens/scopes.ts`) `read`, `write`,
-অথবা `admin` বহন করে। `scopeSatisfies` হলো একটি র্যাঙ্ক: `admin`, `write` ও `read`
-কভার করে, এবং `write`, `read` কভার করে। অজানা স্কোপ কোনো কিছুই কভার করে না।
+`oma_live_…` টোকেন (`src/lib/accessTokens/scopes.ts`) `read`, `write`, বা `admin` বহন করে। `scopeSatisfies` হল একটি র্যাঙ্ক: `admin` `write` এবং `read` কভার করে এবং `write` `read` কভার করে। অজানা স্কোপ কিছুই কভার.
 
-`evaluateAccessTokenAuth` (`src/server/authz/accessTokenAuth.ts`) সেই র্যাঙ্ককে
-`inferRequiredScope`-এর (`src/server/authz/accessScopes.ts`) সঙ্গে তুলনা করে:
+`evaluateAccessTokenAuth` (`src/server/authz/accessTokenAuth.ts`) সেই র্যাঙ্কটিকে `inferRequiredScope` (`src/server/authz/accessScopes.ts`) এর সাথে তুলনা করে:
 
-- `GET`, `HEAD`, এবং `OPTIONS`-এর জন্য `read` প্রয়োজন।
-- অন্য প্রতিটি মেথডের জন্য `write` প্রয়োজন।
-- `ADMIN_SCOPE_PREFIXES`-এর পাথগুলোর প্রতিটি মেথডের জন্য `admin` প্রয়োজন। `/api/mcp`
-  ওই তালিকায় আছে, তাই একটি `write` অ্যাক্সেস টোকেন তবুও MCP HTTP
-  সারফেস কল করতে পারে না।
-- `ADMIN_MUTATION_PREFIXES`-এর পাথগুলোর জন্য শুধু মিউটেশনের ক্ষেত্রে `admin` প্রয়োজন।
-- `ADMIN_MUTATION_EXACT_PATHS`-এর পাথগুলোর (`/api/settings`,
-  `/api/settings/require-login`) জন্য শুধু মিউটেশনের ক্ষেত্রে এবং কেবল সেই
-  হুবহু পাথে `admin` প্রয়োজন—অন্য `/api/settings/*` সাব-রুটে `write`-ই বহাল থাকে।
+- `GET`, `HEAD`, এবং `OPTIONS` জন্য `read` প্রয়োজন।
+- অন্য প্রতিটি পদ্ধতিতে `write` প্রয়োজন।
+- `ADMIN_SCOPE_PREFIXES` এর পাথ প্রতিটি পদ্ধতির জন্য `admin` প্রয়োজন। `/api/mcp` সেই তালিকায় রয়েছে, তাই একটি `write` অ্যাক্সেস টোকেন এখনও MCP HTTP পৃষ্ঠকে কল করতে পারে না।
+- `ADMIN_MUTATION_PREFIXES` তে পাথের জন্য শুধুমাত্র মিউটেশনের জন্য `admin` প্রয়োজন।
+- `ADMIN_MUTATION_EXACT_PATHS` (`/api/settings`, `/api/settings/require-login`) এর পাথগুলিতে শুধুমাত্র মিউটেশনের জন্য `admin` প্রয়োজন, এবং শুধুমাত্র সেই সঠিক পথে — অন্যান্য `/api/settings/*` সাব-রুটগুলি `write` রাখে।
 
-`PATCH /api/keys/{id}` একটি mutation এবং ওই admin তালিকাগুলোতে নেই, তাই একটি
-`read` token 403 পায়:
-`Access token scope 'read' is insufficient; 'write' required.`
-একটি `write` বা `admin` access token ওই route-এর শর্ত পূরণ করে। একটি dashboard JWT,
-loopback CLI machine-id token এবং `manage` বা `admin`-সহ একটি API key
-অন্যান্য branch অনুসরণ করে এবং এই rank দ্বারা সীমিত হয় না।
+`PATCH /api/keys/{id}` একটি মিউটেশন এবং সেই অ্যাডমিন তালিকায় নেই, তাই একটি `read` টোকেন 403 `Access token scope 'read' is insufficient; 'write' required.` গ্রহণ করে A `write` বা `admin` অ্যাক্সেস টোকেন সেই পথটিকে সন্তুষ্ট করে। একটি ড্যাশবোর্ড JWT, লুপব্যাক CLI মেশিন-আইডি টোকেন, এবং `manage` বা `admin` সহ একটি API কী অন্যান্য শাখা নেয় এবং এই র্যাঙ্ক দ্বারা সংকুচিত হয় না।
 
-যে access token `/api/mcp`-এর জন্য `scopeSatisfies` পাস করে, সেটি কেবল
-management gate অতিক্রম করেছে। Tool call-গুলো তখনও API-key
-scope-এর বিপরীতে `scopeMatches` চালায়। Access-token rank `scopeMatches`-এর input নয়।
+একটি অ্যাক্সেস টোকেন যা `/api/mcp` এর জন্য `scopeSatisfies` পাস করে শুধুমাত্র ব্যবস্থাপনা গেটটি সাফ করেছে। টুল কল এখনও API-কী স্কোপের বিরুদ্ধে `scopeMatches` চালায়। অ্যাক্সেস-টোকেন র্যাঙ্ক `scopeMatches` এর জন্য একটি ইনপুট নয়।
 
-### MCP tool-এর scope
+### MCP টুল স্কোপ
 
-Scope প্রয়োগ `open-sse/mcp-server/scopeEnforcement.ts`-এ কেন্দ্রীভূত।
-প্রতিটি tool-এর জন্য নির্দিষ্ট scope প্রয়োজন:
+স্কোপ এনফোর্সমেন্ট `open-sse/mcp-server/scopeEnforcement.ts` তে কেন্দ্রীভূত। প্রতিটি টুল নির্দিষ্ট সুযোগ প্রয়োজন:
 
-| পরিধি                 | টুলসমূহ                                                                                                                                                                     |
-| :-------------------- | :-------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `read:health`         | `get_health`, `get_provider_metrics`, `simulate_route`, `explain_route`, `best_combo_for_task`, `db_health_check`                                                           |
-| `read:combos`         | `list_combos`, `get_combo_metrics`, `simulate_route`, `best_combo_for_task`, `test_combo`                                                                                   |
-| `write:combos`        | `switch_combo`, `set_routing_strategy`                                                                                                                                      |
-| `read:quota`          | `check_quota`                                                                                                                                                               |
-| `read:usage`          | `cost_report`, `get_session_snapshot`, `explain_route`                                                                                                                      |
-| `read:models`         | `list_models_catalog`                                                                                                                                                       |
-| `execute:completions` | `route_request`, `test_combo`                                                                                                                                               |
-| `execute:search`      | `web_search`, `x_search`, `web_fetch`                                                                                                                                       |
-| `write:budget`        | `set_budget_guard`                                                                                                                                                          |
-| `write:resilience`    | `set_resilience_profile`, `db_health_check`                                                                                                                                 |
-| `pricing:write`       | `sync_pricing`                                                                                                                                                              |
-| `read:cache`          | `cache_stats`                                                                                                                                                               |
-| `write:cache`         | `cache_flush`                                                                                                                                                               |
-| `read:compression`    | `compression_status`, `list_compression_combos`, `compression_combo_stats`                                                                                                  |
-| `write:compression`   | `compression_configure`, `set_compression_engine`                                                                                                                           |
-| `read:proxies`        | `oneproxy_fetch`, `oneproxy_rotate`, `oneproxy_stats`                                                                                                                       |
-| `read:notion`         | `notion_search`, `notion_get_page`, `notion_list_block_children`, `notion_query_database`, `notion_get_database`                                                            |
-| `write:notion`        | `notion_append_blocks`                                                                                                                                                      |
-| `read:memory`         | `memory_search`                                                                                                                                                             |
-| `write:memory`        | `memory_add`, `memory_clear`                                                                                                                                                |
-| `read:skills`         | `skills_list`, `skills_executions`                                                                                                                                          |
-| `write:skills`        | `skills_enable`                                                                                                                                                             |
-| `execute:skills`      | `skills_execute`                                                                                                                                                            |
-| `read:catalog`        | `agent_skills_list`, `agent_skills_get`, `agent_skills_coverage`                                                                                                            |
-| `read:tools`          | `omniroute_tool_search`                                                                                                                                                     |
-| `read:radar`          | `omniroute_radar_catalog`                                                                                                                                                   |
-| `read:gamification`   | `gamification_profile`, `gamification_rank`, `gamification_leaderboard`, `gamification_badges`, `gamification_servers`, `gamification_anomalies`                            |
-| `write:gamification`  | `gamification_invite`, `gamification_transfer`                                                                                                                              |
-| `read:plugins`        | `plugin_list`, `plugin_executions`                                                                                                                                          |
-| `write:plugins`       | `plugin_scan`, `plugin_install`, `plugin_uninstall`, `plugin_activate`, `plugin_deactivate`, `plugin_configure`                                                             |
-| `read:obsidian`       | ১৩টি রিড টুল — `obsidian_list_vault`, `obsidian_read_note`, `obsidian_search_simple`, `obsidian_search_structured`, `obsidian_get_periodic_note`, `obsidian_sync_status`, … |
-| `write:obsidian`      | ৯টি রাইট টুল — `obsidian_write_note`, `obsidian_append_note`, `obsidian_patch_note`, `obsidian_move_note`, `obsidian_delete_note`, `obsidian_sync_trigger`, …               |
-| `read:local-corpus`   | `local_corpus_search`, `local_corpus_read`, `local_corpus_status`                                                                                                           |
+| ব্যাপ্তি              | টুলস                                                                                                                                                                          |
+| :-------------------- | :---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `read:health`         | `get_health`, `get_provider_metrics`, `simulate_route`, `explain_route`, `best_combo_for_task`, `db_health_check`                                                             |
+| `read:combos`         | `list_combos`, `get_combo_metrics`, `simulate_route`, `best_combo_for_task`, `test_combo`                                                                                     |
+| `write:combos`        | `switch_combo`, `set_routing_strategy`                                                                                                                                        |
+| `read:quota`          | `check_quota`                                                                                                                                                                 |
+| `read:usage`          | `cost_report`, `get_session_snapshot`, `explain_route`                                                                                                                        |
+| `read:models`         | `list_models_catalog`                                                                                                                                                         |
+| `execute:completions` | `route_request`, `test_combo`                                                                                                                                                 |
+| `execute:search`      | `web_search`, `x_search`, `web_fetch`                                                                                                                                         |
+| `write:budget`        | `set_budget_guard`                                                                                                                                                            |
+| `write:resilience`    | `set_resilience_profile`, `db_health_check`                                                                                                                                   |
+| `pricing:write`       | `sync_pricing`                                                                                                                                                                |
+| `read:cache`          | `cache_stats`                                                                                                                                                                 |
+| `write:cache`         | `cache_flush`                                                                                                                                                                 |
+| `read:compression`    | `compression_status`, `list_compression_combos`, `compression_combo_stats`                                                                                                    |
+| `write:compression`   | `compression_configure`, `set_compression_engine`                                                                                                                             |
+| `read:proxies`        | `oneproxy_fetch`, `oneproxy_rotate`, `oneproxy_stats`                                                                                                                         |
+| `read:notion`         | `notion_search`, `notion_get_page`, `notion_list_block_children`, `notion_query_database`, `notion_get_database`                                                              |
+| `write:notion`        | `notion_append_blocks`                                                                                                                                                        |
+| `read:memory`         | `memory_search`                                                                                                                                                               |
+| `write:memory`        | `memory_add`, `memory_clear`                                                                                                                                                  |
+| `read:skills`         | `skills_list`, `skills_executions`                                                                                                                                            |
+| `write:skills`        | `skills_enable`                                                                                                                                                               |
+| `execute:skills`      | `skills_execute`                                                                                                                                                              |
+| `read:catalog`        | `agent_skills_list`, `agent_skills_get`, `agent_skills_coverage`                                                                                                              |
+| `read:tools`          | `omniroute_tool_search`                                                                                                                                                       |
+| `read:radar`          | `omniroute_radar_catalog`                                                                                                                                                     |
+| `read:gamification`   | `gamification_profile`, `gamification_rank`, `gamification_leaderboard`, `gamification_badges`, `gamification_servers`, `gamification_anomalies`                              |
+| `write:gamification`  | `gamification_invite`, `gamification_transfer`                                                                                                                                |
+| `read:plugins`        | `plugin_list`, `plugin_executions`                                                                                                                                            |
+| `write:plugins`       | `plugin_scan`, `plugin_install`, `plugin_uninstall`, `plugin_activate`, `plugin_deactivate`, `plugin_configure`                                                               |
+| `read:obsidian`       | 13টি পড়ার টুল — `obsidian_list_vault`, `obsidian_read_note`, `obsidian_search_simple`, `obsidian_search_structured`, `obsidian_get_periodic_note`, `obsidian_sync_status`, … |
+| `write:obsidian`      | 9 লেখার টুল — `obsidian_write_note`, `obsidian_append_note`, `obsidian_patch_note`, `obsidian_move_note`, `obsidian_delete_note`, `obsidian_sync_trigger`, …                  |
+| `read:local-corpus`   | `local_corpus_search`, `local_corpus_read`, `local_corpus_status`                                                                                                             |
 
-ওয়াইল্ডকার্ড স্কোপ সমর্থিত: `read:*` সব রিড-স্কোপ প্রদান করে, `*` পূর্ণ অ্যাক্সেস প্রদান করে।
+ওয়াইল্ডকার্ড স্কোপ সমর্থিত: `read:*` সমস্ত রিড-স্কোপ মঞ্জুর করে, `*` সম্পূর্ণ অ্যাক্সেস মঞ্জুর করে।
 
-### `mcp:connect` — সীমিত রুট সক্ষমতা (#7895)
+### `mcp:connect` — সংকীর্ণ রুট ক্ষমতা (#7895)
 
-নন-লুপব্যাক থেকে HTTP/SSE MCP ট্রান্সপোর্টে (`/api/mcp/*`) পৌঁছাতে
-`/api/mcp/` LOCAL_ONLY ব্যতিক্রমটি প্রয়োজন (`docs/security/ROUTE_GUARD_TIERS.md` দেখুন)। ঐতিহাসিকভাবে
-ওই ব্যতিক্রমটি কেবল পূর্ণ `manage`/`admin`-স্কোপ API কী গ্রহণ করত—যে কলারের
-শুধু MCP-এর সঙ্গে যোগাযোগ করা প্রয়োজন, তার জন্য এটি অত্যধিক বিস্তৃত। `src/shared/constants/managementScopes.ts` এখন
-`MCP_CONNECT_SCOPE = "mcp:connect"` এক্সপোর্ট করে: একটি সংযোজনমূলক, সীমিত স্কোপ (`SELF_USAGE_SCOPE`-এর মতো একই নজির),
-যা কেবল `src/server/authz/policies/management.ts`-এ থাকা `/api/mcp/` বাইপাসকে অনুমোদন করে—এটি
-অন্য কোনো ম্যানেজমেন্ট-রুট অ্যাক্সেস প্রদান করে না এবং ইচ্ছাকৃতভাবে `MANAGEMENT_API_KEY_SCOPES`-এর বাইরে রাখা হয়েছে।
-`manage`/`admin` ধারণকারী কোনো কী এখনও অপরিবর্তিতভাবে এই ব্যতিক্রম অতিক্রম করে; দূরবর্তী, শুধু-MCP কলারদের জন্য
-`mcp:connect` একটি নিম্ন-সুবিধাপ্রাপ্ত বিকল্প, যা `hasMcpConnectOrManageScope()`-এর মাধ্যমে যাচাই করা হয়।
+বাইরের লুপব্যাক বা বিশ্বস্ত LAN থেকে HTTP/SSE MCP পরিবহনে (`/api/mcp/*`) পৌঁছানোর জন্য `/api/mcp/` LOCAL_ONLY কারভ-আউট প্রয়োজন ( `docs/security/ROUTE_GUARD_TIERS.md` দেখুন )। ঐতিহাসিকভাবে যে খোদাই-আউট শুধুমাত্র একটি সম্পূর্ণ `manage`/`admin` -scope API কী — গ্রহণ করেছে একজন কলার জন্য খুব বিস্তৃত যা শুধুমাত্র MCP কথা বলতে হবে। `src/shared/constants/managementScopes.ts` এখন `MCP_CONNECT_SCOPE = "mcp:connect"` রপ্তানি করে: একটি সংযোজন, সংকীর্ণ সুযোগ ( `SELF_USAGE_SCOPE` এর মতো একই নজির) যা `src/server/authz/policies/management.ts` — এ ONLY `/api/mcp/` বাইপাস অনুমোদন করে এটি অন্য কোনো ব্যবস্থাপনা-রুট অ্যাক্সেস দেয় না এবং ইচ্ছাকৃতভাবে `MANAGEMENT_API_KEY_SCOPES` এর OUT রাখা হয়। একটি কী হোল্ডিং `manage`/`admin` এখনও খোদাই-আউট অপরিবর্তিত পাস করে; `mcp:connect` হল দূরবর্তী MCP-শুধু কলারদের জন্য একটি নিম্ন-অধিকারের বিকল্প, যা `hasMcpConnectOrManageScope()` মাধ্যমে চেক করা হয়।
 
 ### প্রতি-কী HTTP স্কোপ বাইন্ডিং (#7895)
 
-HTTP/SSE-এর মাধ্যমে, `open-sse/mcp-server/httpTransport.ts` এখন
-`resolveMcpCallerAuthInfo()` (`open-sse/mcp-server/httpAuthContext.ts`) ব্যবহার করে কলারের প্রকৃত
-`api_keys.scopes` নির্ধারণ করে এবং তা MCP SDK-এর `transport.handleRequest(req, { authInfo })`-এ পাঠায়, ফলে
-প্রতিটি টুল কলে পৌঁছানো `extra.authInfo.scopes` Bearer কীটির নিজস্ব স্কোপ প্রতিফলিত করে।
-`scopeEnforcement.ts`-এর `resolveCallerScopeContext()` ইতিমধ্যেই `_meta` এবং
-`OMNIROUTE_MCP_SCOPES` env ফলব্যাকের চেয়ে `authInfo`-কে অগ্রাধিকার দিত—এটি শুধু সেই প্রথম,
-সর্বোচ্চ-অগ্রাধিকার উৎসটিকে পূরণ করে, যা আগে HTTP-এর মাধ্যমে পূরণ করা হতো না। কোনো API কী নির্ধারণ করা না গেলে
-(হেডার নেই, কী অবৈধ), `authInfo` `undefined` থাকে এবং রেজোলিউশন অপরিবর্তিতভাবে বিদ্যমান
-`meta`/env চেইনে ফিরে যায়। stdio-তে প্রতি-কলার পরিচয় নেই
-(`mcpCallerIdentity.ts` দেখুন) এবং এটি প্রভাবিত হয় না—এটি `_meta`/env ফলব্যাক চেইনেই থাকে।
+HTTP/SSE উপরে, `open-sse/mcp-server/httpTransport.ts` এখন `resolveMcpCallerAuthInfo()` (`open-sse/mcp-server/httpAuthContext.ts`) এর মাধ্যমে কলারের আসল `api_keys.scopes` সমাধান করে এবং এটি MCP SDK এর `transport.handleRequest(req, { authInfo })` এ পাস করে, তাই `extra.authInfo.scopes` প্রতিটি টুল কলে পৌঁছানো বেয়ারার কী-এর নিজস্ব স্কোপগুলিকে প্রতিফলিত করে। `scopeEnforcement.ts` এর `resolveCallerScopeContext()` ইতিমধ্যে `_meta` এবং `OMNIROUTE_MCP_SCOPES` env ফলব্যাক — উপরে `authInfo` অগ্রাধিকার দিয়েছে এটি শুধুমাত্র সেই প্রথম, সর্বোচ্চ-অগ্রাধিকারের উত্সকে পপুলেট করে, যা পূর্বে HTTP উপর আনফেড ছিল। যখন কোন API কী সমাধান করে না (কোন শিরোনাম, অবৈধ কী), `authInfo` `undefined` থাকে এবং রেজোলিউশন অপরিবর্তিত বিদ্যমান `meta`/env চেইনে পড়ে। stdio-এর কোনো প্রতি-কলার পরিচয় নেই ( `mcpCallerIdentity.ts` দেখুন) এবং প্রতি-কী বাইন্ডিং — দ্বারা প্রভাবিত হয় না এটি `_meta` ধাপটি এড়িয়ে যায় (`_meta` শুধুমাত্র একটি HTTP প্রমাণীকরণ প্রসঙ্গে, #15159 মধ্যে সম্মানিত হয়) এবং শুধুমাত্র `OMNIROUTE_MCP_SCOPES` env কী থেকে সমাধান করে।
 
-**সীমিত-স্কোপযুক্ত HTTP/SSE কলারদের জন্য `OMNIROUTE_MCP_ENFORCE_SCOPES`-এর মান নির্বিশেষে
-এনফোর্সমেন্ট বাধ্যতামূলকভাবে চালু করা হয়।** `OMNIROUTE_MCP_ENFORCE_SCOPES`-এর ডিফল্ট মান `false` হওয়া কেবল
-স্থানীয়/stdio একক-অপারেটর প্রবাহের জন্য নিরাপদ, যেখানে স্কোপ প্রয়োগের জন্য কোনো প্রতি-কলার পরিচয় নেই।
-যখনই `resolveCallerScopeContext()` দ্বারা
-`source === "authInfo"` নির্ধারিত হয় (অর্থাৎ একটি প্রকৃত প্রতি-কী HTTP Authorization হেডার, কেবল HTTP/SSE-এর জন্য) এবং সেই
-কীটিতে পূর্ণ `manage`/`admin` স্কোপ থাকে না, তখন `open-sse/mcp-server/server.ts::withScopeEnforcement()`
-প্রতি-টুল স্কোপ এনফোর্সমেন্ট নিঃশর্তভাবে চালু করে (`scopeEnforcement.ts`-এর `shouldForceScopeEnforcement()`)।
-এটি সেই ফাঁকটি বন্ধ করে, যেখানে কেবল সীমিত `mcp:connect` বাইপাস স্কোপধারী একটি কী—যা উপরে
-শুধু `/api/mcp/` LOCAL_ONLY ব্যতিক্রম অনুমোদনকারী হিসেবে নথিভুক্ত—অন্যথায় কোনো অপারেটর
-দূরবর্তী/নন-লুপব্যাক MCP অ্যাক্সেস চালু করার পর প্রতিটি MCP টুল ব্যবহার করতে পারত, শুধু এই কারণে যে
-`OMNIROUTE_MCP_ENFORCE_SCOPES` ডিফল্টভাবে `false` হিসেবে সরবরাহ করা হয়। HTTP-এর মাধ্যমে পূর্ণ
-`manage`/`admin` কী এবং প্রতিটি stdio/স্থানীয় কলারের বিদ্যমান
-`OMNIROUTE_MCP_ENFORCE_SCOPES`-নিয়ন্ত্রিত আচরণ অপরিবর্তিত থাকে।
+**`OMNIROUTE_MCP_ENFORCE_SCOPES` নির্বিশেষে সংকীর্ণ-স্কোপযুক্ত HTTP/SSE কলারদের জন্য এনফোর্সমেন্ট চালু করা হয়।** `open-sse/mcp-server/server.ts::withScopeEnforcement()` প্রতি-টুল স্কোপ এনফোর্সমেন্ট চালু করে নিঃশর্তভাবে ( `scopeEnforcement.ts` তে`shouldForceScopeEnforcement()` ) যখনই `resolveCallerScopeContext()` `source === "authInfo"` সমাধান করে (যেমন একটি আসল প্রতি-কী HTTP অথরাইজেশন হেডার, HTTP/SSE-only) AND সেই কীটি সম্পূর্ণ `manage`/`admin` স্কোপ ধরে না। এটি সেই ব্যবধানটি বন্ধ করে দেয় যেখানে একটি কী ONLY সংকীর্ণ `mcp:connect` বাইপাস স্কোপ — উপরে নথিভুক্ত করে `/api/mcp/` LOCAL_ONLY খোদাই-আউট — অন্যথায় প্রতিটি MCP টুল চালু করতে পারে একবার যখন একজন অপারেটর remote/non-loopback MCP অ্যাক্সেস সক্ষম করে, শুধুমাত্র কারণ `OMNIROUTE_MCP_ENFORCE_SCOPES` দ্বারা `false` জাহাজে পাঠানো হয়। একটি `manage`/`admin` কী HTTP, stdio কলার এবং HTTP ফ্লো ব্যতীত প্রতি-কী `authInfo` বৈশ্বিক পতাকার আচরণ ধরে রাখে। Localhost বাধ্যতামূলক চেক থেকে সংকীর্ণ কী স্কোপ সহ HTTP কলারকে ছাড় দেয় না।
 
 ---
 
-## এনভায়রনমেন্ট ভেরিয়েবলসমূহ
+## এনভায়রনমেন্ট ভেরিয়েবল
 
-| ভেরিয়েবল                               | ডিফল্ট                                  | উদ্দেশ্য                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
-| :-------------------------------------- | :-------------------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `OMNIROUTE_BASE_URL`                    | `http://localhost:20128`                | অভ্যন্তরীণ OmniRoute API কল করার সময় MCP সার্ভার যে বেস URL ব্যবহার করে                                                                                                                                                                                                                                                                                                                                                                                                                                             |
-| `OMNIROUTE_API_KEY`                     | (খালি)                                  | অভ্যন্তরীণ API কলে `Authorization: Bearer` হিসেবে ফরওয়ার্ড করা API কী                                                                                                                                                                                                                                                                                                                                                                                                                                               |
-| `OMNIROUTE_MCP_ENFORCE_SCOPES`          | `false` (শুধু `"true"` এটি সক্রিয় করে) | সক্রিয় থাকলে, প্রয়োজনীয় স্কোপ না থাকলে টুল কল প্রত্যাখ্যান করা হয় এবং অডিট লগে `scope_denied:<reason>` লেখা হয়। এই ফ্ল্যাগ নির্বিশেষে এমন যেকোনো HTTP/SSE কলারের জন্য প্রয়োগও বাধ্যতামূলক করা হয়, যাকে প্রতি-কী Authorization হেডার (`source === "authInfo"`) থেকে শনাক্ত করা হয়েছে এবং যার পূর্ণ `manage`/`admin` স্কোপ নেই—যেমন, শুধু সংকীর্ণ `mcp:connect` বাইপাস স্কোপধারী একটি কী—তাই এই ডিফল্টটি কেবল স্থানীয়/stdio একক-অপারেটর প্রবাহের জন্য নিরাপদ, দূরবর্তী নন-লুপব্যাক অ্যাক্সেসের জন্য কখনোই নয় |
-| `OMNIROUTE_MCP_SCOPES`                  | (খালি)                                  | ডিফল্টভাবে "উপলভ্য" হিসেবে বিবেচিত স্কোপগুলোর কমা-বিচ্ছিন্ন অনুমোদন-তালিকা (কলার নিজস্ব স্কোপ না দিলে ব্যবহৃত হয়)                                                                                                                                                                                                                                                                                                                                                                                                   |
-| `OMNIROUTE_MCP_COMPRESS_DESCRIPTIONS`   | (সেট না করা = চালু)                     | `0/false/off/no` হিসেবে সেট করা হলে, নিবন্ধনের সময় MCP বিবরণ সংকোচন নিষ্ক্রিয় করে                                                                                                                                                                                                                                                                                                                                                                                                                                  |
-| `OMNIROUTE_MCP_DESCRIPTION_COMPRESSION` | (সেট না করা = চালু)                     | উপরের একই টগলের বিকল্প উপনাম                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
-| `OMNIROUTE_MCP_FETCH_TIMEOUT_MS`        | `10000`                                 | অভ্যন্তরীণ ব্যবস্থাপনা রিডের (স্বাস্থ্য, স্থিতিস্থাপকতা, কম্বো, কোটা, ব্যবহার) জন্য বাতিলকরণ সময়সীমা                                                                                                                                                                                                                                                                                                                                                                                                                |
-| `OMNIROUTE_MCP_UPSTREAM_TIMEOUT_MS`     | `60000`                                 | কোনো প্রোভাইডারের জন্য অপেক্ষারত হপগুলোর (`route_request`, `web_search`, `web_fetch`) জন্য বাতিলকরণ সময়সীমা                                                                                                                                                                                                                                                                                                                                                                                                         |
-| `MCP_TOOL_DENY`                         | (সেট না করা = কোনো ফিল্টার নেই)         | `tools/list` থেকে বাদ দেওয়ার জন্য কমা-বিচ্ছিন্ন টুলের নাম (টুল-কার্ডিনালিটি হ্রাস—নিচে দেখুন)                                                                                                                                                                                                                                                                                                                                                                                                                       |
-| `MCP_TOOL_ALLOW`                        | (সেট না করা = কোনো ফিল্টার নেই)         | একচেটিয়াভাবে রাখার জন্য কমা দ্বারা পৃথক করা টুলের নামসমূহ (অনুমোদন-তালিকা মোড — নিচে দেখুন)                                                                                                                                                                                                                                                                                                                                                                                                                         |
-| `DATA_DIR`                              | `~/.omniroute`                          | হার্টবিট ফাইলটি `${DATA_DIR}/runtime/mcp-heartbeat.json`-এ লেখা হয়                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| পরিবর্তনশীল                             | ডিফল্ট                                     | উদ্দেশ্য                                                                                                                                                                                                                                |
+| :-------------------------------------- | :----------------------------------------- | :-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `OMNIROUTE_BASE_URL`                    | `http://localhost:20128`                   | OmniRoute অভ্যন্তরীণ APIs কল করার সময় MCP সার্ভার ব্যবহার করে বেস URL                                                                                                                                                                  |
+| `OMNIROUTE_API_KEY`                     | (খালি)                                     | API কী অভ্যন্তরীণ API কলগুলিতে `Authorization: Bearer` হিসাবে ফরোয়ার্ড করা হয়েছে                                                                                                                                                      |
+| `OMNIROUTE_MCP_ENFORCE_SCOPES`          | `false` (শুধুমাত্র `"true"` এটি সক্ষম করে) | গ্লোবাল টুল-স্কোপ চেক সক্ষম করে; অস্বীকার লগ `scope_denied:<reason>`. প্রতি-কী `authInfo` `manage`/`admin` অভাব আছে এমন HTTP/SSE কলারদের জন্য চেক সবসময় প্রয়োগ করা হয়, এমনকি লুপব্যাকের উপরেও। অন্যান্য প্রবাহ এই পতাকা ব্যবহার করে। |
+| `OMNIROUTE_MCP_SCOPES`                  | (খালি)                                     | ডিফল্টরূপে "উপলব্ধ" বিবেচিত স্কোপের কমা-বিভক্ত অনুমোদিত তালিকা (যখন কলার তার নিজস্ব সুযোগ প্রদান না করে তখন ব্যবহার করা হয়)                                                                                                            |
+| `OMNIROUTE_MCP_COMPRESS_DESCRIPTIONS`   | (আনসেট = চালু)                             | `0/false/off/no` তে সেট করা হলে, রেজিস্ট্রেশনের সময় MCP বর্ণনা কম্প্রেশন অক্ষম করে                                                                                                                                                     |
+| `OMNIROUTE_MCP_DESCRIPTION_COMPRESSION` | (আনসেট = চালু)                             | উপরের মত একই টগলের জন্য বিকল্প উপনাম                                                                                                                                                                                                    |
+| `OMNIROUTE_MCP_FETCH_TIMEOUT_MS`        | `10000`                                    | অভ্যন্তরীণ ব্যবস্থাপনার জন্য বাজেট বাতিল করুন (স্বাস্থ্য, স্থিতিস্থাপকতা, কম্বোস, কোটা, ব্যবহার)                                                                                                                                        |
+| `OMNIROUTE_MCP_UPSTREAM_TIMEOUT_MS`     | `60000`                                    | একটি প্রদানকারীর (`route_request`, `web_search`, `web_fetch`) জন্য অপেক্ষা করা হপগুলির জন্য বাজেট বাতিল করুন                                                                                                                            |
+| `MCP_TOOL_DENY`                         | (আনসেট = কোন ফিল্টার)                      | `tools/list` থেকে বাদ দেওয়ার জন্য কমা-বিচ্ছিন্ন টুলের নাম (টুল-কার্ডিনালিটি হ্রাস — নীচে দেখুন)                                                                                                                                        |
+| `MCP_TOOL_ALLOW`                        | (আনসেট = কোন ফিল্টার)                      | একচেটিয়াভাবে রাখার জন্য কমা দ্বারা পৃথক করা টুলের নাম (অনুমতি-তালিকা মোড — নীচে দেখুন)                                                                                                                                                 |
+| `DATA_DIR`                              | `~/.omniroute`                             | হার্টবিট ফাইলটি `${DATA_DIR}/runtime/mcp-heartbeat.json` তে লেখা হয়                                                                                                                                                                    |
 
 ---
 

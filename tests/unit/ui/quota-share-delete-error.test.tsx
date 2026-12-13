@@ -44,9 +44,12 @@ vi.mock("@/shared/components", () => ({
   Modal: ({ children, isOpen }: { children: React.ReactNode; isOpen: boolean }) =>
     isOpen ? <div data-testid="modal">{children}</div> : null,
 }));
-vi.mock("@/shared/components/Card", () => ({
-  default: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
-}));
+vi.mock("@/shared/components/Card", () => {
+  const Card = ({ children }: { children: React.ReactNode }) => <div>{children}</div>;
+  // The page draws its inner panels with Card.Section (the kit inset card).
+  Card.Section = Card;
+  return { default: Card };
+});
 vi.mock("@/shared/components/ProviderIcon", () => ({ default: () => <span /> }));
 
 const MOCK_POOLS = [
@@ -91,10 +94,10 @@ vi.mock(
 
 const fetchMock = vi.fn();
 vi.stubGlobal("fetch", fetchMock);
-vi.stubGlobal(
-  "confirm",
-  vi.fn(() => true)
-);
+
+// The delete asks through the kit confirm dialog (#19066); the mocked `common` labels are
+// "confirmAction" / "cancel". Each test sets how the user answers it.
+let confirmAnswer: "confirmAction" | "cancel" = "confirmAction";
 
 const { default: QuotaSharePageClient } =
   await import("../../../src/app/(dashboard)/dashboard/costs/quota-share/QuotaSharePageClient");
@@ -124,6 +127,13 @@ async function clickDelete() {
   await act(async () => {
     btn.click();
   });
+  const answer = [
+    ...document.body.querySelectorAll<HTMLButtonElement>('[role="alertdialog"] button'),
+  ].find((b) => b.textContent?.trim() === confirmAnswer);
+  if (!answer) throw new Error("confirm dialog not rendered");
+  await act(async () => {
+    answer.click();
+  });
   // let the awaited fetch + state update flush
   await act(async () => {
     await Promise.resolve();
@@ -139,7 +149,7 @@ describe("quota-share — deleting a pool", { timeout: 15000 }, () => {
       error: null,
       mutate: mockMutate,
     });
-    (globalThis.confirm as ReturnType<typeof vi.fn>).mockReturnValue(true);
+    confirmAnswer = "confirmAction";
   });
 
   afterEach(() => {
@@ -190,7 +200,7 @@ describe("quota-share — deleting a pool", { timeout: 15000 }, () => {
   });
 
   it("does not call the API at all when the confirmation is dismissed", async () => {
-    (globalThis.confirm as ReturnType<typeof vi.fn>).mockReturnValue(false);
+    confirmAnswer = "cancel";
 
     await renderComponent();
     await clickDelete();

@@ -1,11 +1,15 @@
 "use client";
 
-import { useState, useMemo, useCallback, useRef, useEffect } from "react";
+import { useState, useMemo, useCallback } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import Card from "../Card";
 import Icon from "../Icon";
 import Input from "../Input";
 import Tooltip from "../Tooltip";
+import { HeatCell, heatLevel } from "@omniroute/ui-kit/heat-cell";
+import { ActivityCalendar } from "./ActivityCalendar";
+import { useDisplayTimeZone } from "@/shared/hooks/useDisplayTimeZone";
+import { dateKeyInTimeZone, shiftDateKey } from "@/shared/utils/displayTimeZone";
 import { PROVIDER_COLORS } from "./chartColors";
 import {
   fmtCompact as fmt,
@@ -36,21 +40,6 @@ function createDateFormatter(locale: string, options: Intl.DateTimeFormatOptions
   }
 }
 
-// ── Sort Indicator (shared by tables) ──────────────────────────────────────
-
-export function SortIndicator({ active, sortOrder }: { active: boolean; sortOrder: string }) {
-  if (!active) {
-    return <Icon name="unfold_more" size={12} className="opacity-0 group-hover:opacity-30" />;
-  }
-  return (
-    <Icon
-      name={sortOrder === "asc" ? "expand_less" : "expand_more"}
-      size={12}
-      className="text-primary"
-    />
-  );
-}
-
 // ── StatCard (primary KPI) ─────────────────────────────────────────────────
 
 export function StatCard({
@@ -79,9 +68,13 @@ export function StatCard({
 
   const valueElement = (
     <span
-      className={`text-2xl font-bold ${color} truncate cursor-default`}
+      className={`text-2xl font-semibold ${color} truncate cursor-default`}
       data-tooltip={tooltip}
-      title={tooltip ? undefined : String(value)}
+      title={
+        tooltip || (typeof value !== "string" && typeof value !== "number")
+          ? undefined
+          : String(value)
+      }
     >
       {value}
     </span>
@@ -89,7 +82,7 @@ export function StatCard({
 
   return (
     <Card className="px-4 py-3 flex flex-col gap-1 min-w-0">
-      <div className="flex items-center gap-1.5 text-text-muted text-[11px] uppercase font-semibold tracking-wide min-w-0">
+      <div className="flex items-center gap-1.5 text-text-muted text-2xs uppercase font-semibold tracking-wide min-w-0">
         <Icon name={icon} size={14} />
         <span className="truncate">{label}</span>
       </div>
@@ -118,6 +111,9 @@ export function StatCard({
 
 export type CompactStatSection = {
   title: string;
+  /** One plain sentence under the title saying what the figures count. */
+  description?: string;
+  testId?: string;
   items: Array<{ icon: string; label: string; value: any; tooltip?: string; color?: string }>;
   /** On mobile use 1 column instead of 2 — useful when values can be long (model names, etc.) */
   wideValues?: boolean;
@@ -128,11 +124,14 @@ export function CompactStatGrid({ sections }: { sections: CompactStatSection[] }
     <Card className="px-5 py-4">
       <div className="flex flex-col gap-3">
         {sections.map((section, si) => (
-          <div key={si}>
+          <div key={si} data-testid={section.testId}>
             {si > 0 && <div className="border-t border-border mb-3" />}
-            <div className="text-[10px] uppercase font-semibold tracking-widest text-text-muted/50 mb-2">
+            <div className="text-3xs uppercase font-semibold tracking-widest text-text-muted mb-2">
               {section.title}
             </div>
+            {section.description && (
+              <p className="text-xs text-text-muted -mt-1 mb-2">{section.description}</p>
+            )}
             <div
               className={
                 section.wideValues
@@ -143,7 +142,7 @@ export function CompactStatGrid({ sections }: { sections: CompactStatSection[] }
               {section.items.map((stat, i) => {
                 const statValueEl = (
                   <span
-                    className={`text-sm font-bold text-right cursor-default ${section.wideValues ? "truncate min-w-0" : "shrink-0"} ${stat.color || "text-text-main"}`}
+                    className={`text-sm font-semibold text-right cursor-default ${section.wideValues ? "truncate min-w-0" : "shrink-0"} ${stat.color || "text-text-main"}`}
                     data-tooltip={stat.tooltip}
                     title={stat.tooltip ? undefined : String(stat.value)}
                   >
@@ -158,7 +157,7 @@ export function CompactStatGrid({ sections }: { sections: CompactStatSection[] }
                     >
                       <Icon name={stat.icon} size={14} className="text-text-muted" />
                       <span
-                        className={`text-[11px] uppercase font-semibold tracking-wide text-text-muted ${section.wideValues ? "whitespace-nowrap" : "truncate"}`}
+                        className={`text-2xs uppercase font-semibold tracking-wide text-text-muted ${section.wideValues ? "whitespace-nowrap" : "truncate"}`}
                       >
                         {stat.label}
                       </span>
@@ -196,93 +195,14 @@ export function CompactStatGrid({ sections }: { sections: CompactStatSection[] }
 
 // ── ActivityHeatmap ────────────────────────────────────────────────────────
 
-export function ActivityHeatmap({ activityMap }) {
+export function ActivityHeatmap({ activityMap }: { activityMap?: Record<string, number> }) {
   const t = useTranslations("analytics");
   const locale = useLocale();
-  const scrollRef = useRef<HTMLDivElement>(null);
-  const monthFormatter = useMemo(() => createDateFormatter(locale, { month: "short" }), [locale]);
-  const weekdayFormatter = useMemo(
-    () => createDateFormatter(locale, { weekday: "short" }),
-    [locale]
-  );
-
-  const cells = useMemo(() => {
-    const today = new Date();
-    const days = [];
-    let maxVal = 0;
-
-    for (let i = 364; i >= 0; i--) {
-      const d = new Date(today);
-      d.setDate(d.getDate() - i);
-      const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
-      const val = activityMap?.[key] || 0;
-      if (val > maxVal) maxVal = val;
-      days.push({ date: key, value: val, dayOfWeek: d.getDay() });
-    }
-
-    return { days, maxVal };
-  }, [activityMap]);
-
-  const weeks = useMemo(() => {
-    const w = [];
-    let current = [];
-    const firstDay = cells.days[0]?.dayOfWeek || 0;
-    for (let i = 0; i < firstDay; i++) {
-      current.push(null);
-    }
-    for (const day of cells.days) {
-      current.push(day);
-      if (current.length === 7) {
-        w.push(current);
-        current = [];
-      }
-    }
-    if (current.length > 0) w.push(current);
-    return w;
-  }, [cells]);
-
-  // Auto-scroll to the right edge so the current date is visible
-  useEffect(() => {
-    if (scrollRef.current) {
-      scrollRef.current.scrollLeft = scrollRef.current.scrollWidth;
-    }
-  }, [weeks]);
-  const monthLabels = useMemo(() => {
-    const labels = [];
-    let lastMonth = -1;
-    weeks.forEach((week, weekIdx) => {
-      const firstDay = week.find((d) => d !== null);
-      if (firstDay) {
-        const m = new Date(firstDay.date).getMonth();
-        if (m !== lastMonth) {
-          labels.push({ weekIdx, label: monthFormatter.format(new Date(2024, m, 1)) });
-          lastMonth = m;
-        }
-      }
-    });
-    return labels;
-  }, [monthFormatter, weeks]);
-
-  const weekdayLabels = useMemo(
-    () => [1, 3, 5].map((day) => weekdayFormatter.format(new Date(2024, 0, 7 + day))),
-    [weekdayFormatter]
-  );
-
-  function getCellColor(value) {
-    if (!value || value === 0) return "bg-surface-2";
-    const intensity = Math.min(value / (cells.maxVal || 1), 1);
-    if (intensity < 0.25) return "bg-primary/20";
-    if (intensity < 0.5) return "bg-primary/40";
-    if (intensity < 0.75) return "bg-primary/60";
-    return "bg-primary/90";
-  }
 
   return (
     <Card className="p-4 h-full min-w-0 overflow-hidden">
       <div className="flex items-center justify-between mb-3">
-        <h3 className="text-sm font-semibold text-text-muted uppercase tracking-wider">
-          {t("overview")}
-        </h3>
+        <h3 className="text-sm text-text-muted uppercase">{t("overview")}</h3>
         <span className="text-xs text-text-muted">
           {t("activitySummary", {
             active: Object.keys(activityMap || {}).length,
@@ -294,63 +214,14 @@ export function ActivityHeatmap({ activityMap }) {
         </span>
       </div>
 
-      <div ref={scrollRef} className="overflow-x-auto">
-        <div className="w-max">
-          <div className="flex gap-[3px] mb-1 ml-6" style={{ fontSize: "10px" }}>
-            {monthLabels.map((m, i) => (
-              <span
-                key={i}
-                className="text-text-muted"
-                style={{
-                  position: "relative",
-                  left: `${m.weekIdx * 13}px`,
-                  marginLeft: i === 0 ? 0 : "-20px",
-                }}
-              >
-                {m.label}
-              </span>
-            ))}
-          </div>
-
-          <div className="flex gap-[3px]">
-            <div className="flex flex-col gap-[3px] shrink-0 text-[10px] text-text-muted pr-1 sticky left-0 z-10 bg-surface">
-              <span className="h-[10px]"></span>
-              <span className="h-[10px] leading-[10px]">{weekdayLabels[0]}</span>
-              <span className="h-[10px]"></span>
-              <span className="h-[10px] leading-[10px]">{weekdayLabels[1]}</span>
-              <span className="h-[10px]"></span>
-              <span className="h-[10px] leading-[10px]">{weekdayLabels[2]}</span>
-              <span className="h-[10px]"></span>
-            </div>
-
-            {weeks.map((week, wi) => (
-              <div key={wi} className="flex flex-col gap-[3px]">
-                {week.map((day, di) => (
-                  <div
-                    key={di}
-                    title={
-                      day
-                        ? t("activityCellTitle", { date: day.date, tokens: fmtFull(day.value) })
-                        : ""
-                    }
-                    className={`w-[10px] h-[10px] rounded-[2px] ${day ? getCellColor(day.value) : "bg-transparent"}`}
-                  />
-                ))}
-              </div>
-            ))}
-          </div>
-        </div>
-      </div>
-
-      <div className="flex items-center gap-1 mt-2 ml-6 text-[10px] text-text-muted">
-        <span>{t("activityLess")}</span>
-        <div className="w-[10px] h-[10px] rounded-[2px] bg-surface-2" />
-        <div className="w-[10px] h-[10px] rounded-[2px] bg-primary/20" />
-        <div className="w-[10px] h-[10px] rounded-[2px] bg-primary/40" />
-        <div className="w-[10px] h-[10px] rounded-[2px] bg-primary/60" />
-        <div className="w-[10px] h-[10px] rounded-[2px] bg-primary/90" />
-        <span>{t("activityMore")}</span>
-      </div>
+      <ActivityCalendar
+        ariaLabel={t("overview")}
+        activityMap={activityMap}
+        lessLabel={t("activityLess")}
+        moreLabel={t("activityMore")}
+        locale={locale}
+        valueFormatter={(value) => `${fmtFull(value)} ${t("tokens")}`}
+      />
     </Card>
   );
 }
@@ -363,6 +234,7 @@ export function ApiKeyTable({
   displayMode?: "compact" | "exact";
 }) {
   const t = useTranslations("analytics");
+  const locale = useLocale();
   const [query, setQuery] = useState("");
   const [sortBy, setSortBy] = useState("totalTokens");
   const [sortOrder, setSortOrder] = useState<DataTableSortDirection>("desc");
@@ -404,9 +276,7 @@ export function ApiKeyTable({
   if (!hasData) {
     return (
       <Card className="p-4 flex-1">
-        <h3 className="text-sm font-semibold text-text-muted uppercase tracking-wider mb-3">
-          {t("chartApiKeyBreakdown")}
-        </h3>
+        <h3 className="text-sm text-text-muted uppercase mb-3">{t("chartApiKeyBreakdown")}</h3>
         <div className="text-center text-text-muted text-sm py-8">{t("chartNoData")}</div>
       </Card>
     );
@@ -415,9 +285,7 @@ export function ApiKeyTable({
   return (
     <Card className="overflow-hidden">
       <div className="p-4 border-b border-border flex items-center justify-between gap-3">
-        <h3 className="text-sm font-semibold text-text-muted uppercase tracking-wider">
-          {t("chartApiKeyBreakdown")}
-        </h3>
+        <h3 className="text-sm text-text-muted uppercase">{t("chartApiKeyBreakdown")}</h3>
         <Input
           type="search"
           value={query}
@@ -432,6 +300,7 @@ export function ApiKeyTable({
         containerClassName="rounded-none border-0"
         className="text-sm"
         scrollbarLabel={t("chartApiKeyBreakdown")}
+        scrollLabel={t("chartApiKeyBreakdown")}
       >
         <TableHeader>
           <TableRow>
@@ -510,7 +379,7 @@ export function ApiKeyTable({
                   : fmt(row.completionTokens)}
               </TableCell>
               <TableCell
-                className="px-4 py-2.5 text-right font-mono font-semibold"
+                className="px-4 py-2.5 text-right font-mono"
                 title={
                   displayMode === "exact" ? `~${fmt(row.totalTokens)}` : fmtFull(row.totalTokens)
                 }
@@ -518,7 +387,7 @@ export function ApiKeyTable({
                 {displayMode === "exact" ? fmtFull(row.totalTokens) : fmt(row.totalTokens)}
               </TableCell>
               <TableCell className="px-4 py-2.5 text-right font-mono text-warning">
-                {fmtCost(row.cost)}
+                {fmtCost(row.cost, locale)}
               </TableCell>
             </TableRow>
           ))}
@@ -538,24 +407,23 @@ export function ApiKeyTable({
 export function MostActiveDay7d({ activityMap }) {
   const t = useTranslations("analytics");
   const locale = useLocale();
+  const timeZone = useDisplayTimeZone();
+  const today = dateKeyInTimeZone(new Date(), timeZone);
   const weekdayFormatter = useMemo(
-    () => createDateFormatter(locale, { weekday: "long" }),
+    () => createDateFormatter(locale, { weekday: "long", timeZone: "UTC" }),
     [locale]
   );
   const dateFormatter = useMemo(
-    () => createDateFormatter(locale, { month: "short", day: "numeric" }),
+    () => createDateFormatter(locale, { month: "short", day: "numeric", timeZone: "UTC" }),
     [locale]
   );
   const data = useMemo(() => {
     if (!activityMap) return null;
-    const today = new Date();
     let peakKey = null;
     let peakVal = 0;
 
     for (let i = 0; i < 7; i++) {
-      const d = new Date(today);
-      d.setDate(d.getDate() - i);
-      const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+      const key = shiftDateKey(today, -i);
       const val = activityMap[key] || 0;
       if (val > peakVal) {
         peakVal = val;
@@ -564,25 +432,22 @@ export function MostActiveDay7d({ activityMap }) {
     }
     if (!peakKey || peakVal === 0) return null;
 
-    const peakDate = new Date(peakKey + "T12:00:00");
+    const peakDate = new Date(`${peakKey}T00:00:00Z`);
     return {
       weekday: weekdayFormatter.format(peakDate),
       label: dateFormatter.format(peakDate),
       tokens: peakVal,
     };
-  }, [activityMap, dateFormatter, weekdayFormatter]);
+  }, [activityMap, dateFormatter, today, weekdayFormatter]);
 
   return (
     <Card className="p-4 flex flex-col justify-center" style={{ flex: 1, minHeight: 0 }}>
-      <h3
-        className="text-xs font-semibold uppercase tracking-wider mb-2"
-        style={{ color: "var(--color-text-muted)" }}
-      >
+      <h3 className="text-xs uppercase mb-2" style={{ color: "var(--color-text-muted)" }}>
         {t("mostActiveDay")}
       </h3>
       {data ? (
         <>
-          <span className="text-xl font-bold capitalize" style={{ lineHeight: 1.2 }}>
+          <span className="text-xl font-semibold capitalize" style={{ lineHeight: 1.2 }}>
             {data.weekday}
           </span>
           <Tooltip
@@ -617,81 +482,60 @@ export function MostActiveDay7d({ activityMap }) {
 
 // ── WeeklySquares7d ────────────────────────────────────────────────────────
 
+/** Days the activity calendar shows (see ActivityCalendar). */
+const CALENDAR_DAYS = 365;
+
 export function WeeklySquares7d({ activityMap }) {
   const t = useTranslations("analytics");
   const locale = useLocale();
+  const timeZone = useDisplayTimeZone();
+  const today = dateKeyInTimeZone(new Date(), timeZone);
   const weekdayFormatter = useMemo(
-    () => createDateFormatter(locale, { weekday: "short" }),
+    () => createDateFormatter(locale, { weekday: "short", timeZone: "UTC" }),
     [locale]
   );
   const dateFormatter = useMemo(
-    () => createDateFormatter(locale, { month: "short", day: "numeric" }),
+    () => createDateFormatter(locale, { month: "short", day: "numeric", timeZone: "UTC" }),
     [locale]
   );
   const days = useMemo(() => {
     if (!activityMap) return [];
-    const today = new Date();
-    const result = [];
-    let maxVal = 0;
+    // The scale is the peak of the year the calendar beside this strip shows, not of the seven
+    // days, so a day sits on the same step in both.
+    let yearMax = 0;
+    for (let i = 0; i < CALENDAR_DAYS; i++) {
+      yearMax = Math.max(yearMax, activityMap[shiftDateKey(today, -i)] || 0);
+    }
 
+    const result = [];
     for (let i = 6; i >= 0; i--) {
-      const d = new Date(today);
-      d.setDate(d.getDate() - i);
-      const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+      const key = shiftDateKey(today, -i);
+      const date = new Date(`${key}T00:00:00Z`);
       const val = activityMap[key] || 0;
-      if (val > maxVal) maxVal = val;
       result.push({
         key,
         val,
-        label: weekdayFormatter.format(d),
-        dateLabel: dateFormatter.format(d),
+        level: heatLevel(val, yearMax),
+        label: weekdayFormatter.format(date),
+        dateLabel: dateFormatter.format(date),
       });
     }
-    return result.map((d) => ({ ...d, intensity: maxVal > 0 ? d.val / maxVal : 0 }));
-  }, [activityMap, dateFormatter, weekdayFormatter]);
-
-  function getSquareStyle(intensity) {
-    if (intensity === 0) return { background: "var(--color-surface-2)" };
-    const pct = Math.round((0.15 + intensity * 0.75) * 100);
-    // Same 15–90 % intensity ramp as before, on the kit's first chart token.
-    return { background: `color-mix(in oklab, var(--color-chart-1) ${pct}%, transparent)` };
-  }
+    return result;
+  }, [activityMap, dateFormatter, today, weekdayFormatter]);
 
   return (
-    <Card className="p-4 flex flex-col justify-center" style={{ flex: 1, minHeight: 0 }}>
-      <h3
-        className="text-xs font-semibold uppercase tracking-wider mb-3"
-        style={{ color: "var(--color-text-muted)" }}
-      >
-        {t("chartWeekly")}
-      </h3>
-      <div style={{ display: "flex", alignItems: "flex-end", gap: 6, justifyContent: "center" }}>
+    <Card className="flex min-h-0 flex-1 flex-col justify-center p-4">
+      <h3 className="mb-3 text-xs uppercase text-text-muted">{t("chartWeekly")}</h3>
+      <div className="flex items-end justify-center gap-1.5">
         {days.map((d) => (
-          <div
-            key={d.key}
-            style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 4 }}
-          >
-            <div
+          <div key={d.key} className="flex flex-col items-center gap-1">
+            <HeatCell
+              size="lg"
+              level={d.level}
+              label={t("activityCellTitle", { date: d.dateLabel, tokens: fmtFull(d.val) })}
               title={t("activityCellTitle", { date: d.dateLabel, tokens: fmtFull(d.val) })}
-              style={{
-                width: 36,
-                height: 36,
-                borderRadius: 8,
-                ...getSquareStyle(d.intensity),
-                transition: "all 0.2s",
-                cursor: "default",
-              }}
             />
-            <span
-              style={{
-                fontSize: 9,
-                fontWeight: 600,
-                color: "var(--color-text-muted)",
-                letterSpacing: "0.03em",
-              }}
-            >
-              {d.label}
-            </span>
+            <span className="text-3xs text-text-muted">{d.label}</span>
           </div>
         ))}
       </div>
@@ -728,6 +572,7 @@ function getServiceTierCostClass(serviceTier) {
 export function ServiceTierBreakdown({ byServiceTier, summary }) {
   const t = useTranslations("costs") as TranslationFn;
   const tAnalytics = useTranslations("analytics");
+  const locale = useLocale();
   const data = useMemo(() => byServiceTier || [], [byServiceTier]);
   const totalRequests = Number(summary?.totalRequests || 0);
   const totalCost = Number(summary?.totalCost || 0);
@@ -739,10 +584,10 @@ export function ServiceTierBreakdown({ byServiceTier, summary }) {
   return (
     <Card className="overflow-hidden">
       <div className="p-4 border-b border-border flex items-center justify-between gap-3">
-        <h3 className="text-sm font-semibold text-text-muted uppercase tracking-wider">
+        <h3 className="text-sm text-text-muted uppercase">
           {translateCostText(t, "serviceTierBreakdownTitle", "Service Tier")}
         </h3>
-        <span className="text-[11px] text-text-muted">
+        <span className="text-2xs text-text-muted">
           {translateCostText(t, "serviceTierBreakdownSubtitle", "Fast / Flex / Standard split")}
         </span>
       </div>
@@ -768,7 +613,7 @@ export function ServiceTierBreakdown({ byServiceTier, summary }) {
               : "";
           const costDetailText =
             isFlex && costSavings > 0
-              ? `${fmtCost(costSavings)} ${translateCostText(t, "serviceTierCostSaved", "saved")}`
+              ? `${fmtCost(costSavings, locale)} ${translateCostText(t, "serviceTierCostSaved", "saved")}`
               : `${costPct}% ${translateCostText(t, "serviceTierCostShareSuffix", "of cost")}`;
 
           return (
@@ -797,12 +642,19 @@ export function ServiceTierBreakdown({ byServiceTier, summary }) {
                       tier.serviceTier
                     )}`}
                   >
-                    {fmtCost(tier.cost)}
+                    {fmtCost(tier.cost, locale)}
                   </div>
                   <div className="text-xs text-text-muted">{costDetailText}</div>
                 </div>
               </div>
-              <div className="h-1.5 rounded-full bg-surface-2 overflow-hidden">
+              <div
+                role="progressbar"
+                aria-label={tierLabel}
+                aria-valuemin={0}
+                aria-valuemax={100}
+                aria-valuenow={Number(requestPct)}
+                className="h-1.5 rounded-full bg-surface-2 overflow-hidden"
+              >
                 <div
                   className={`h-full rounded-full ${getServiceTierBarClass(tier.serviceTier)}`}
                   style={{ width: `${requestPct}%` }}
@@ -828,9 +680,7 @@ export function UsageDetail({ summary }) {
 
   return (
     <Card className="p-4 flex-1">
-      <h3 className="text-sm font-semibold text-text-muted uppercase tracking-wider mb-3">
-        {t("chartUsageDetail")}
-      </h3>
+      <h3 className="text-sm text-text-muted uppercase mb-3">{t("chartUsageDetail")}</h3>
       <div className="flex flex-col gap-2">
         {items.map((item, i) => (
           <div key={i} className="flex items-center justify-between">
@@ -853,6 +703,7 @@ export function ProviderTable({
   displayMode?: "compact" | "exact";
 }) {
   const t = useTranslations("analytics");
+  const locale = useLocale();
   const [sortBy, setSortBy] = useState("totalTokens");
   const [sortOrder, setSortOrder] = useState<DataTableSortDirection>("desc");
 
@@ -881,9 +732,7 @@ export function ProviderTable({
   if (!data.length) {
     return (
       <Card className="p-4">
-        <h3 className="text-sm font-semibold text-text-muted uppercase tracking-wider mb-3">
-          {t("chartProviderBreakdown")}
-        </h3>
+        <h3 className="text-sm text-text-muted uppercase mb-3">{t("chartProviderBreakdown")}</h3>
         <div className="text-center text-text-muted text-sm py-8">{t("chartNoData")}</div>
       </Card>
     );
@@ -892,14 +741,13 @@ export function ProviderTable({
   return (
     <Card className="overflow-hidden">
       <div className="p-4 border-b border-border">
-        <h3 className="text-sm font-semibold text-text-muted uppercase tracking-wider">
-          {t("chartProviderBreakdown")}
-        </h3>
+        <h3 className="text-sm text-text-muted uppercase">{t("chartProviderBreakdown")}</h3>
       </div>
       <Table
         containerClassName="rounded-none border-0"
         className="text-sm"
         scrollbarLabel={t("chartProviderBreakdown")}
+        scrollLabel={t("chartProviderBreakdown")}
       >
         <TableHeader>
           <TableRow>
@@ -983,7 +831,7 @@ export function ProviderTable({
                   {displayMode === "exact" ? fmtFull(p.completionTokens) : fmt(p.completionTokens)}
                 </TableCell>
                 <TableCell
-                  className="px-4 py-2.5 text-right font-mono font-semibold"
+                  className="px-4 py-2.5 text-right font-mono"
                   title={
                     displayMode === "exact" ? `~${fmt(p.totalTokens)}` : fmtFull(p.totalTokens)
                   }
@@ -991,11 +839,18 @@ export function ProviderTable({
                   {displayMode === "exact" ? fmtFull(p.totalTokens) : fmt(p.totalTokens)}
                 </TableCell>
                 <TableCell className="px-4 py-2.5 text-right font-mono text-warning">
-                  {fmtCost(p.cost)}
+                  {fmtCost(p.cost, locale)}
                 </TableCell>
                 <TableCell className="px-4 py-2.5 text-right">
                   <div className="flex items-center gap-2 justify-end">
-                    <div className="w-16 h-1.5 rounded-full bg-surface-2 overflow-hidden">
+                    <div
+                      role="progressbar"
+                      aria-label={p.provider}
+                      aria-valuemin={0}
+                      aria-valuemax={100}
+                      aria-valuenow={Number(pct)}
+                      className="w-16 h-1.5 rounded-full bg-surface-2 overflow-hidden"
+                    >
                       <div
                         className="h-full rounded-full transition-all"
                         style={{

@@ -8,116 +8,108 @@ Thank you for your interest in contributing! This guide covers everything you ne
 
 ---
 
-## İnkişaf mühitinin qurulması
+## İnkişaf Quraşdırma
 
-### İlkin tələblər
+### İlkin şərtlər
 
 - **Node.js** `>=22.22.2 <23` və ya `>=24.0.0 <27` (tövsiyə olunur: 24 LTS)
-- **npm** 10+
+- **npm** 10 +
 
-> **npm v11+ istifadəçiləri (Node 24+):** `npm install` əmrindən sonra yerli modulların quraşdırıldığını yoxlayın:
-> `node -e "require('better-sqlite3')"`. Əgər `MODULE_NOT_FOUND` xətası ilə uğursuz olarsa,
-> `npm approve-scripts better-sqlite3 && npm install` əmrini icra edin. Baxın:
-> [Problemlərin aradan qaldırılması](docs/guides/TROUBLESHOOTING.md#npm-v11-better-sqlite3-not-installed-cannot-find-module).
+> **Node 24 ilə Windows :** cari 24 LTS yamaq buraxılışını istifadə edin (ən azı 24.20.0). Əvvəlki buraxılışlar `--test-force-exit` prosesi bağlayanda uğurlu sınaqlardan sonra dayandırıla bilər. Node-un [Windows libuv düzəlişi](https://github.com/nodejs/node/pull/61999) bu iş vaxtı qəzasını həll edir; test təsdiqlərini və qaçışçı çıxış yoxlamalarını aktiv saxlayın.
 
 - **Git**
 
-### Klonlama və quraşdırma
+### Klonlayın və Quraşdırın
 
 ```bash
-git clone https://github.com/diegosouzapw/OmniRoute.git
+git clone https://github.com/cheaper-inference/OmniRoute.git
 cd OmniRoute
-npm install
+npm ci --ignore-scripts
+npm run setup:dev
 ```
 
-### Mühit dəyişənləri
+Quraşdırma üçün öz asılılıq ağacı ilə yoxlamadan istifadə edin. CI-nın npm versiyasına uyğunlaşdırmaq üçün [config/ci/toolchain.json](config/ci/toolchain.json) də pindən istifadə edin.
+
+`setup:dev` kilidlənmiş Bun icraedicisini hazırlayır, quraşdırılmış yerli iş vaxtlarını yoxlayır, `.env` sinxronizasiya edir və Husky qarmaqlarını quraşdırır. İnteqrasiya dəstini yerli olaraq işə salmazdan əvvəl icra olunan OpenCode faylını hazırlayın.
 
 ```bash
-# Şablondan .env faylınızı yaradın
-cp .env.example .env
-
-# Tələb olunan məxfi dəyərləri yaradın
-echo "JWT_SECRET=$(openssl rand -base64 48)" >> .env
-echo "API_KEY_SECRET=$(openssl rand -hex 32)" >> .env
+node scripts/ci/prepare-install-scripts.mjs --profile opencode-integration
+npm run test:integration
 ```
+
+### Ətraf Mühit Dəyişənləri
+
+Şablondan `.env` yaratmaq və ya çatışmayan qeydləri əlavə etmək üçün `npm run env:sync` işə salın. O, yeni mühit üçün maşın ID duzunu yaradır və mövcud dəyərləri qoruyur. Server ilk başlanğıcda JWT və API əsas sirlərini təmin edir.
 
 İnkişaf üçün əsas dəyişənlər:
 
-| Dəyişən                | İnkişaf üçün standart    | Təsvir                      |
-| ---------------------- | ------------------------ | --------------------------- |
-| `PORT`                 | `20128`                  | Server portu                |
-| `NEXT_PUBLIC_BASE_URL` | `http://localhost:20128` | Ön tərəf üçün əsas URL      |
-| `JWT_SECRET`           | (yuxarıda yaradın)       | JWT imzalama məxfi dəyəri   |
-| `INITIAL_PASSWORD`     | `CHANGEME`               | İlk giriş parolu            |
-| `APP_LOG_LEVEL`        | `info`                   | Jurnal təfərrüatı səviyyəsi |
+| Dəyişən                | Defolt İnkişaf           | Təsvir                          |
+| ---------------------- | ------------------------ | ------------------------------- |
+| `PORT`                 | `20128`                  | Server portu                    |
+| `NEXT_PUBLIC_BASE_URL` | `http://localhost:20128` | Frontend üçün əsas URL          |
+| `JWT_SECRET`           | (başlanğıcda yaradılır)  | JWT imza sirri                  |
+| `INITIAL_PASSWORD`     | `CHANGEME`               | İlk giriş parolu                |
+| `APP_LOG_LEVEL`        | `info`                   | Qeydin təfərrüatlılıq səviyyəsi |
 
-### İdarəetmə paneli parametrləri
+### İdarə Paneli Parametrləri
 
-İdarəetmə paneli, həmçinin mühit dəyişənləri vasitəsilə konfiqurasiya edilə bilən funksiyalar üçün interfeys keçidləri təqdim edir:
+İdarə paneli ətraf mühit dəyişənləri vasitəsilə də konfiqurasiya edilə bilən funksiyalar üçün UI keçidlərini təmin edir:
 
-| Parametrin yeri        | Keçid paneli          | Təsvir                                          |
-| ---------------------- | --------------------- | ----------------------------------------------- |
-| Parametrlər → Qabaqcıl | Sazlama rejimi        | Sazlama sorğusu jurnallarını aktivləşdirir (UI) |
-| Parametrlər → Ümumi    | Yan panelin görünməsi | Yan panel bölmələrini göstərir/gizlədir         |
+| Yerin qurulması        | Dəyişdirin         | Təsvir                                      |
+| ---------------------- | ------------------ | ------------------------------------------- |
+| Parametrlər → Advanced | Sazlama rejimi     | Sazlama sorğu qeydlərini aktivləşdirin (UI) |
+| Parametrlər → Ümumi    | Yan Panel Görünüşü | Show/hide yan panel bölmələri               |
 
-Bu parametrlər verilənlər bazasında saxlanılır və yenidən başladılmalar arasında qorunur; təyin edildikdə mühit dəyişənlərinin standart dəyərlərini üstələyir.
+Bu parametrlər verilənlər bazasında saxlanılır və quraşdırıldıqda env var defoltlarına üstünlük verərək, yenidən başlatmalarda davam edir.
 
-### Lokal olaraq işə salma
+### Yerli olaraq çalışır
 
 ```bash
-# İnkişaf rejimi (avtomatik yenidən yükləmə)
+# Development mode (hot reload)
 npm run dev
 
-# İstehsal yığımı
-npm run build    # next build → .build/next/, sonra assembleStandalone → dist/
+# Production build
+npm run build    # next build → .build/next/ then assembleStandalone → dist/
 npm run start
 
-# Töhfə verənlərin dəyişiklikləri üçün yalnız arxa tərəf/API üzrə sürətli kompilyasiya
+# Fast backend/API-only compile for contributor changes
 npm run build:contributor
 
-# Buraxılış yığımı (təmiz yenidən yığım + HEAD nəzarət göstəricisi — yerləşdirmə üçün tələb olunur)
-npm run build:release   # rm -rf .build dist && build + dist/BUILD_SHA faylını yazır
+# Release build (clean rebuild + HEAD sentinel — required for deploy)
+npm run build:release   # rm -rf .build dist && build + writes dist/BUILD_SHA
 
-# Ümumi port konfiqurasiyası
+# Common port configuration
 PORT=20128 NEXT_PUBLIC_BASE_URL=http://localhost:20128 npm run dev
 ```
 
-Töhfə verənlər üçün yığım yalnız kompilyasiya yoxlamasını həyata keçirir: o, müstəqil
-paylanmanı yığmır və ya istəyə bağlı yerli paketləmə resurslarını yaratmır. Paylana bilən paketi
-yoxlamaq lazım olduqda adi istehsal yığımından istifadə edin.
+Töhfəçi quruluşu yalnız tərtib üçün doğrulama həyata keçirir: o, müstəqil paylanmanı yığmır və ya isteğe bağlı yerli qablaşdırma aktivləri yaratmır. Göndərilə bilən paketi təsdiqləmək lazım olduqda adi istehsal quruluşundan istifadə edin.
 
-### Yığım çıxışının strukturu
+### Çıxış Layout qurun
 
-| Kataloq   | Məzmun                                                                     | İzlənilir |
-| --------- | -------------------------------------------------------------------------- | --------- |
-| `src/`    | Tətbiqin mənbə kodu (TypeScript / TSX)                                     | Bəli      |
-| `.build/` | Aralıq fayllar — `next build` çıxışı (gitignored, `distDir = .build/next`) | Xeyr      |
-| `dist/`   | Paylana bilən paket — `assembleStandalone` tərəfindən yığılır (gitignored) | Xeyr      |
+| kataloq   | İçindəkilər                                                                       | İzlənib |
+| --------- | --------------------------------------------------------------------------------- | ------- |
+| `src/`    | Tətbiq mənbəyi (TypeScript / TSX)                                                 | Bəli    |
+| `.build/` | Aralıq — `next build` çıxışı (gitignored, `distDir = .build/next`)                | yox     |
+| `dist/`   | Göndərilə bilən — paketi `assembleStandalone` tərəfindən yığılmışdır (gitignored) | yox     |
 
-Yığım konveyeri bir keçiddən ibarətdir:
+Tikinti boru kəməri bir keçiddir:
 
 ```
 npm run build
-  └─ next build → .build/next/standalone  (Next.js çıxışı)
-  └─ assembleStandalone()                 (standalone + static + public + yerli resursları kopyalayır)
-       └─ çıxış: dist/                    (server.js, .next/static/, public/, node_modules/)
+  └─ next build → .build/next/standalone  (Next.js output)
+  └─ assembleStandalone()                 (copies standalone + static + public + native assets)
+       └─ output: dist/                   (server.js, .next/static/, public/, node_modules/)
 ```
 
-`npm run build:release` əlavə olaraq əvvəlcə hər iki kataloqu təmizləyir və yerləşdirmə bütövlüyünün
-nəzarət göstəricisi kimi `dist/BUILD_SHA` (= `git rev-parse --short HEAD`) faylını yazır.
+`npm run build:release` əlavə olaraq hər iki qovluğu təmizləyir və `dist/BUILD_SHA` (= `git rev-parse --short HEAD`) bütövlük nəzarətçisi kimi yazır.
 
-`npm run build:contributor` yalnız arxa tərəf üçün yığım profilindən istifadə edir. O, yığım zamanı
-idarəetmə panelinin UI fayllarını müvəqqəti əvəz edir, API marşrut emalçılarını saxlayır və yığımdan
-sonra orijinal faylları bərpa edir. İdarəetmə panelinin UI hissəsinə təsir edən dəyişikliklər və ya tam
-buraxılış yoxlaması üçün `npm run build` istifadə edin; töhfə verənlər profili buraxılış yığımını əvəz etmir.
+`npm run build:contributor` yalnız backend qurma profilindən istifadə edir. O, qurarkən idarə paneli UI fayllarını müvəqqəti olaraq sındırır, API marşrut idarəçilərini saxlayır və qurulduqdan sonra orijinal faylları bərpa edir. Tablosuna təsir edən dəyişikliklər üçün `npm run build` istifadə edin UI və ya tam buraxılış yoxlanışı; ianəçi profili buraxılış quruluşunu əvəz etmir.
 
-> **VPS-də yerləşdirmə qeydi:** uzaq təsvir kataloqu `/usr/lib/node_modules/omniroute/app/`
-> dəyişməyib. Yerləşdirmə vasitələri `dist/` məzmununu rsync vasitəsilə ora köçürür.
-> Yalnız repozitoriya daxilindəki yığım çıxışının yolu dəyişib (`app/` → `dist/`).
+> **VPS yerləşdirmə qeydi:** uzaq görüntü qovluğu `/usr/lib/node_modules/omniroute/app/` dəyişməzdir. Yerləşdirmə bacarıqları `dist/` məzmununu ona rsync edir. Yalnız repodaxili qurma çıxış yolu köçürüldü (`app/` → `dist/`).
 
-Standart URL-lər:
+Defolt URLs:
 
-- **İdarəetmə paneli**: `http://localhost:20128/dashboard`
+- **İdarə paneli** : `http://localhost:20128/dashboard`
 - **API**: `http://localhost:20128/v1`
 
 ---
@@ -167,88 +159,85 @@ refactor(db): consolidate rate limit tables
 
 ---
 
-## Testlərin işə salınması
+## Çalışan Testlər
 
 ```bash
-# Bütün testlər (modul + vitest + ekosistem + e2e)
+# All tests (unit + vitest + ecosystem + e2e)
 npm run test:all
 
-# Tək test faylı (Node.js-ün daxili test icraedicisi — testlərin əksəriyyəti bundan istifadə edir)
+# Single test file (Node.js native test runner — most tests use this)
 node --import tsx/esm --test tests/unit/your-file.test.ts
 
-# Yalnız etdiyiniz dəyişiklikdən təsirlənən modul testləri (CI keçidi ilə eyni TIA selektoru, #8084)
-npm run test:scoped            # son commit-dəki (və ya işçi ağacındakı) dəyişikliklər
-npm run test:scoped:staged     # yalnız mərhələlənmiş dəyişikliklər — pre-commit işə salınması ilə yaxşı uyğunlaşır
-npm run test:scoped:full       # əvvəlcə import qrafı xəritəsini yenidən qurur (fayllar əlavə edildikdən/köçürüldükdən sonra)
-# Çıxış 1 + "tam dəsti işə salın" mesajı mərkəzi faylın (tsconfig, package.json, …) və ya
-# xəritələnməmiş mənbənin dəyişdiyini bildirir — selektor təhlükəsiz şəkildə dayanır və heç vaxt səssizcə testləri ötürmür.
+# Only the unit tests impacted by your change (same TIA selector as the CI gate, #8084)
+npm run test:scoped            # changes in the last commit (or the working tree)
+npm run test:scoped:staged     # staged changes only — pairs well with a pre-commit run
+npm run test:scoped:full       # rebuild the import-graph map first (after adding/moving files)
+# Exit 1 + "run the full suite" means a hub file (tsconfig, package.json, …) or an
+# unmapped source changed — the selector fails safe, it never silently skips.
 
-# Vitest (MCP serveri, autoCombo, keş)
+# Vitest (MCP server, autoCombo, cache)
 npm run test:vitest
 
-# E2E testləri (Playwright tələb edir)
+# E2E tests (requires Playwright)
 npm run test:e2e
 
-# Protokol klientlərinin E2E testləri (MCP nəqliyyatları, A2A)
+# Protocol clients E2E (MCP transports, A2A)
 npm run test:protocols:e2e
 
-# Ekosistem uyğunluğu testləri
+# Ecosystem compatibility tests
 npm run test:ecosystem
 
-# Əhatə keçidi: ifadələrin/sətirlərin/funksiyaların/budaqların 60%-i
+# Coverage gate: 60% statements/lines/functions/branches
 npm run test:coverage
 npm run coverage:report
 
-# Lint + format yoxlaması
+# Lint + format check
 npm run lint
 npm run check
 
-# Keçidlə qorunan real yuxarı axın kombinasiya tüstü testi (VPS girişi + real provayder kreditləri tələb edir)
-# REAL provayderlərə sorğu göndərir — kiçik xərc yaradır. CI-də HEÇ VAXT işə salınmır. Keçid olmadan düzgün şəkildə ötürülür.
-# Tələb olunur: ssh root@192.168.0.15 girişi (VPS-dən yalnız oxunan DB şəklini mənbə kimi yükləyir).
+# Gated real-upstream combo smoke (requires VPS access + real provider credits)
+# Hits REAL providers — costs a little. NEVER runs in CI. Skips cleanly without the gate.
+# Needs: ssh root@192.168.0.15 access (sources a read-only DB snapshot from the VPS).
 RUN_COMBO_LIVE=1 npm run test:combo:live
 
-# Mərhələ-3 VPS canlı tüstü testi — adi Node ESM skriptləri, birbaşa canlı .15 serverinə sorğu göndərir.
-# Tələb olunur: ssh root@192.168.0.15 girişi (kombinasiyalar SSH sqlite vasitəsilə yaradılır/sökülür).
-# REAL provayderlərə sorğu göndərir (kiçik xərc). Yalnız __live_test__* kombinasiyalarını yaradır/silir. CI-də HEÇ VAXT işə salınmır.
-# .15-də REQUIRE_API_KEY=false olduğundan API açarı lazım deyil, lakin təyin edilibsə COMBO_LIVE_BASE_URL / COMBO_LIVE_API_KEY nəzərə alınır.
-npm run test:combo:live:vps              # 7 HTTP ssenarisi (prioritet/dövri/çəkili/xərc/birləşdirmə/avtomatik + sağlamlıq)
-npm run test:combo:live:vps:failover     # real provayderlərarası ehtiyat keçid ssenarisi əlavə edir (cəmi 8)
+# Phase-3 VPS live smoke — plain Node ESM scripts, hit the live .15 server directly.
+# Requires: ssh root@192.168.0.15 access (combos created/torn down via SSH sqlite).
+# Hits REAL providers (small cost). Creates/deletes only __live_test__* combos. NEVER runs in CI.
+# REQUIRE_API_KEY=false on .15 so no API key needed, but honors COMBO_LIVE_BASE_URL / COMBO_LIVE_API_KEY if set.
+npm run test:combo:live:vps              # 7 HTTP scenarios (priority/round-robin/weighted/cost/fusion/auto + health)
+npm run test:combo:live:vps:failover     # adds a real cross-provider failover scenario (8 total)
 ```
 
 Əhatə qeydləri:
 
-- `npm run test:coverage` əsas modul test dəsti üçün mənbə kodunun əhatəsini ölçür, `tests/**` qovluğunu istisna edir və `open-sse/**` qovluğunu daxil edir
-- Pull request-lər ifadələr/sətirlər/funksiyalar/budaqlar üzrə əhatə keçidini **60%+** səviyyəsində saxlamalıdır
-- PR `src/`, `open-sse/`, `electron/` və ya `bin/` daxilindəki istehsal kodunu dəyişdirirsə, həmin PR-da avtomatlaşdırılmış testlər əlavə edilməli və ya yenilənməlidir
-- `npm run coverage:report` son əhatə işə salınmasından əldə edilmiş fayl-fayl təfərrüatlı hesabatı çap edir
-- `npm run test:coverage:legacy` tarixi müqayisə üçün köhnə metrikanı qoruyur
-- Əhatənin mərhələli şəkildə yaxşılaşdırılması yol xəritəsi üçün `docs/ops/COVERAGE_PLAN.md` faylına baxın
+- `npm run test:coverage` `c8` işə salmazdan əvvəl `coverage/` təmizləyir. O, əsas vahid test paketi üçün mənbə əhatəsini ölçür, `tests/**` istisna edir və `open-sse/**` ehtiva edir.
+- Çəkmə sorğuları əhatə dairəsini açıq saxlamalıdır** 60%+** statements/lines/functions/branches
+- Əgər PR `src/`, `open-sse/`, `electron/` və ya `bin/`-də istehsal kodunu dəyişirsə, o, eyni PR də avtomatlaşdırılmış testləri əlavə etməli və ya yeniləməlidir.
+- `npm run coverage:report` ən son əhatə dairəsindən ətraflı fayl-fayl hesabatını çap edir
+- `npm run test:coverage:legacy` tarixi müqayisə üçün köhnə metrikanı saxlayır
+- Mərhələli əhatə dairəsinin təkmilləşdirilməsi yol xəritəsi üçün `docs/ops/COVERAGE_PLAN.md` baxın
 
-### Pull Request tələbləri
+### Pull Sorğu Tələbləri
 
-PR açmazdan əvvəl dəyişdirdiyiniz hissə üçün fokuslanmış dövrü işə salmaq məqsədilə
-[Contribution Golden Path](docs/ops/CONTRIBUTION_GOLDEN_PATH.md) sənədindən istifadə edin.
-Tam modul test dəsti (4 CI hissəsi), Vitest, **60%+** əhatə keçidi və istehsal qurulması
-CI-ın məsuliyyətidir — bunları lokal olaraq işə salmaq PR yoxlamalarının sizə onsuz da
-verəcəyi məlumatdan əlavə heç bir məlumat vermir və daha zəif maşınlarda sistemi tam yükləyə bilər (#8084):
+PR açmazdan əvvəl, dəyişdirdiyiniz şeyə yönəlmiş döngəni işə salmaq üçün [Töhfə Qızıl Yolundan](docs/ops/CONTRIBUTION_GOLDEN_PATH.md) istifadə edin. Tam vahid dəsti (4 CI parça), Vitest, the** 60%+** əhatə qapısı və istehsalın qurulması CI-nin məsuliyyətidir — onları yerli olaraq idarə etmək PR yoxlamalarının sizə artıq verməyəcəyi heç bir siqnal əlavə etmir və daha kiçik maşınlarda o, hostu (#8084) doyura bilər:
 
-- Dəyişikliyinizi əhatə edən test fayllarını işə salın: `node --import tsx/esm --test tests/unit/<file>.test.ts`
-- `npm run lint` əmrini işə salın
-- İstehsal kodu dəyişdikdə həmin PR-da avtomatlaşdırılmış testlər əlavə edin və ya yeniləyin
-- İstehsal kodu dəyişdikdə dəyişdirilmiş və ya əlavə edilmiş test fayllarını PR təsvirinə daxil edin
-- Layihə sirləri CI-da konfiqurasiya edildikdə PR-dakı SonarQube nəticəsini yoxlayın
+- Dəyişikliklərinizi əhatə edən test fayllarını işə salın: `node --import tsx/esm --test tests/unit/<file>.test.ts`
+- `npm run lint` çalıştırın
+- İstehsal kodu dəyişdikdə avtomatlaşdırılmış testləri eyni PR -ya daxil edin və ya yeniləyin
+- `node:test` fayllarında hər bir yüksək səviyyəli `await` (məsələn, `await import(...)`) birinci `test()` / `describe()` dən əvvəl qoyun: `--test-force-exit` altında, ondan sonra qeydə alınmış testlər heç vaxt səssizcə işləyə bilməz (#18045; `npm run check:test-tla-order` tərəfindən tətbiq edilir )
+- İstehsal kodu dəyişdirildikdə, dəyişdirilmiş və ya əlavə edilmiş test fayllarını PR təsvirinə daxil edin
+- Layihə sirləri CI-də konfiqurasiya edildikdə SonarQube nəticəsini PR -də yoxlayın
 
-Cari test vəziyyəti: aşağıdakıları əhatə edən **122 modul test faylı**:
+Cari test vəziyyəti:** 122 vahid test faylı** əhatə:
 
-- Provayder tərcüməçiləri və format çevrilməsi
-- Sürət məhdudlaşdırması, dövrə açarı və dayanıqlılıq
-- Semantik keş, idempotentlik, irəliləyişin izlənməsi
-- Verilənlər bazası əməliyyatları və sxem (21 DB modulu)
+- Provayder tərcüməçiləri və formatın çevrilməsi
+- Məhdudiyyət dərəcəsi, elektrik açarı və möhkəmlik
+- Semantik keş, idempotentlik, tərəqqinin izlənməsi
+- Verilənlər bazası əməliyyatları və sxemi (21 DB modulu)
 - OAuth axınları və autentifikasiya
-- API son nöqtələrinin yoxlanması (Zod v4)
-- MCP server alətləri və əhatə dairəsinin məcburi tətbiqi
-- Yaddaş və Bacarıqlar sistemləri
+- API son nöqtənin doğrulanması (Zod v4)
+- MCP server alətləri və əhatə dairəsinin tətbiqi
+- Yaddaş və Bacarıq sistemləri
 
 ---
 
@@ -288,72 +277,72 @@ Tətbiq edilmiş nümunələr üçün `open-sse/utils/stream.ts` və `open-sse/u
 
 ---
 
-## Layihə Strukturu
+## Layihənin strukturu
 
 ```
 src/                        # TypeScript (.ts / .tsx)
 ├── app/                    # Next.js 16 App Router
-│   ├── (dashboard)/        # İdarə paneli səhifələri (23 bölmə)
-│   ├── api/                # API marşrutları (51 kataloq)
-│   └── login/              # Autentifikasiya səhifələri (.tsx)
-├── domain/                 # Siyasət mühərriki (policyEngine, comboResolver, costRules və s.)
-├── lib/                    # Əsas biznes məntiqi (.ts)
-│   ├── a2a/                # Agent-to-Agent v0.3 protokol serveri
-│   ├── acp/                # Agent Communication Protocol reyestri
-│   ├── compliance/         # Uyğunluq siyasəti mühərriki
-│   ├── db/                 # SQLite domen modulları + 130 miqrasiya
-│   ├── memory/             # Davamlı dialoq yaddaşı
-│   ├── oauth/              # OAuth provayderləri, xidmətləri və utilitləri
-│   ├── skills/             # Genişləndirilə bilən bacarıq çərçivəsi
-│   ├── usage/              # İstifadənin izlənməsi və xərcin hesablanması
-│   └── localDb.ts          # Yalnız təkrar ixrac qatı — heç vaxt buraya məntiq əlavə etməyin
-├── middleware/              # Sorğu ara proqramı (promptInjectionGuard)
-├── mitm/                   # MITM proksisi (sertifikat, DNS, hədəf marşrutlaşdırması)
+│   ├── (dashboard)/        # Dashboard pages (23 sections)
+│   ├── api/                # API routes (51 directories)
+│   └── login/              # Auth pages (.tsx)
+├── domain/                 # Policy engine (policyEngine, comboResolver, costRules, etc.)
+├── lib/                    # Core business logic (.ts)
+│   ├── a2a/                # Agent-to-Agent v0.3 protocol server
+│   ├── acp/                # Agent Communication Protocol registry
+│   ├── compliance/         # Compliance policy engine
+│   ├── db/                 # SQLite domain modules + 130 migrations
+│   ├── memory/             # Persistent conversational memory
+│   ├── oauth/              # OAuth providers, services, and utilities
+│   ├── skills/             # Extensible skill framework
+│   ├── usage/              # Usage tracking and cost calculation
+│   └── localDb.ts          # Re-export layer only — never add logic here
+├── middleware/              # Request middleware (promptInjectionGuard)
+├── mitm/                   # MITM proxy (cert, DNS, target routing)
 ├── shared/
-│   ├── components/         # React komponentləri (.tsx)
-│   ├── constants/          # Provayder tərifləri (329), MCP əhatə dairələri, 20 marşrutlaşdırma strategiyası
-│   ├── utils/              # Dövrə açarı, təmizləyici, autentifikasiya köməkçiləri
-│   └── validation/         # Zod v4 sxemləri
-└── sse/                    # SSE proksi emal xətti
+│   ├── components/         # React components (.tsx)
+│   ├── constants/          # Provider definitions (329), MCP scopes, 22 routing strategies
+│   ├── utils/              # Circuit breaker, sanitizer, auth helpers
+│   └── validation/         # Zod v4 schemas
+└── sse/                    # SSE proxy pipeline
 
-open-sse/                   # @omniroute/open-sse iş sahəsi
-├── executors/              # 150 icraçı modulu (icraçı sinifləri + hər provayder üçün köməkçilər)
-├── handlers/               # 11 sorğu emalçısı (söhbət, cavablar, vektor təsvirləri, şəkillər və s.)
-├── mcp-server/             # MCP serveri (110 unikal alət, 3 nəqliyyat mexanizmi, 33 əhatə dairəsi)
-├── services/               # 178 üst səviyyəli xidmət (combo, autoCombo, rateLimitManager və s.)
-├── translator/             # Format çeviriciləri (OpenAI ↔ Claude ↔ Gemini ↔ Responses ↔ Ollama)
-├── transformer/            # Responses API transformatoru
-└── utils/                  # 22 utilit modulu (axın, TLS, proksi, jurnallaşdırma)
+open-sse/                   # @omniroute/open-sse workspace
+├── executors/              # 150 executor modules (executor classes + per-provider helpers)
+├── handlers/               # 11 request handlers (chat, responses, embeddings, images, etc.)
+├── mcp-server/             # MCP server (110 unique tools, 3 transports, 33 scopes)
+├── services/               # 178 top-level services (combo, autoCombo, rateLimitManager, etc.)
+├── translator/             # Format translators (OpenAI ↔ Claude ↔ Gemini ↔ Responses ↔ Ollama)
+├── transformer/            # Responses API transformer
+└── utils/                  # 22 utility modules (stream, TLS, proxy, logging)
 
-electron/                   # Electron masaüstü tətbiqi (çarpaz platformalı)
+electron/                   # Electron desktop app (cross-platform)
 
 tests/
-├── unit/                   # Node.js test icraçısı (1 574 test faylı)
-├── integration/            # İnteqrasiya testləri
-├── e2e/                    # Playwright testləri
-├── security/               # Təhlükəsizlik testləri
-├── translator/             # Çeviriciyə xas testlər
-└── load/                   # Yük testləri
+├── unit/                   # Node.js test runner (1,574 test files)
+├── integration/            # Integration tests
+├── e2e/                    # Playwright tests
+├── security/               # Security tests
+├── translator/             # Translator-specific tests
+└── load/                   # Load tests
 
 docs/
-├── adr/                     # Arxitektura Qərarlarının Qeydləri
-├── architecture/            # Sistem arxitekturası və dayanıqlılığı
-├── comparison/              # OmniRoute və alternativlərin müqayisəsi
-├── compression/             # Sıxılma təlimatları və qaydaları
-├── dev/                     # Tərtibat təlimatları
-├── diagrams/                # Arxitektura diaqramları
+├── adr/                     # Architecture Decision Records
+├── architecture/            # System architecture & resilience
+├── comparison/              # OmniRoute vs alternatives
+├── compression/             # Compression guides & rules
+├── dev/                     # Development guides
+├── diagrams/                # Architecture diagrams
 ├── frameworks/              # MCP, A2A, OpenCode, Memory, Skills
-├── guides/                  # İstifadəçi təlimatı, Docker, quraşdırma, nasazlıqların aradan qaldırılması
-├── i18n/                    # Beynəlmiləlləşdirilmiş README tərcümələri
-├── marketing/               # Marketinq materialları
-├── ops/                     # Yerləşdirmə, proksi, əhatə dairəsi, buraxılışlar
-├── providers/               # Provayderlərə xas sənədlər
-├── reference/               # API arayışı, mühit dəyişənləri, CLI alətləri, pulsuz səviyyələr
-├── releases/                # Buraxılış qeydləri
-├── routing/                 # Avtomatik kombinasiya mühərriki, mühakimənin təkrar icrası
-├── screenshots/             # İdarə panelinin ekran görüntüləri
-├── security/                # Qoruyucu məhdudiyyətlər, uyğunluq, gizlilik, tokenlər
-└── specs/                   # Dizayn spesifikasiyaları
+├── guides/                  # User guide, Docker, setup, troubleshooting
+├── i18n/                    # Internationalized README translations
+├── marketing/               # Marketing materials
+├── ops/                     # Deployment, proxy, coverage, releases
+├── providers/               # Provider-specific docs
+├── reference/               # API reference, env vars, CLI tools, free tiers
+├── releases/                # Release notes
+├── routing/                 # Auto-combo engine, reasoning replay
+├── screenshots/             # Dashboard screenshots
+├── security/                # Guardrails, compliance, stealth, tokens
+└── specs/                   # Design specs
 ```
 
 ---
@@ -394,6 +383,32 @@ Model təriflərini `open-sse/config/providerRegistry.ts` faylına əlavə edin.
 
 ---
 
+## Pulsuz planı 10 dəqiqə ərzində düzəldin
+
+1. Provayderin rəsmi səhifəsini açın. Dəyişikliyi göstərən cümləni və ya JSON sahəsini kopyalayın.
+2. `open-sse/config/freeModelCatalog.data.ts`-da sıra tapın. Lazım olduqda `monthlyTokens`, `freeType` və ya IDs -ni yeniləyin. `// evidence:` şərhini URL, tarix və sitat ilə yeniləyin. Mənbəni yoxladığınız tarixə `FREE_CATALOG_CURATED_AT` təyin edin.
+3. Hələ də pulsuz giriş imkanı verən sıra üçün köməkçini yenilənmiş provayder və IDs modeli və rəsmi mənbə URL ilə işlədin.
+
+   ```bash
+   npm run quality:evidence-stub -- --provider '<id>' --model '<id>' --url '<url>' --source-type public-page
+   ```
+
+   `config/quality/free-catalog-evidence.json`-də `evidence` massivinə JSON əlavə edin, həmin cərgə üçün istənilən girişi əvəz edin. İstənilən halda hər bir `TODO` mənbə çıxarışı, xülasə, məhdudiyyətlər və adınız və ya GitHub sapı ilə doldurun. Əgər varsa, cərgənin köhnə açarını `debt` dən çıxarın. Silinmiş, adı dəyişdirilmiş və ya `discontinued` kimi qeyd edilmiş IDs modeli üçün köhnə qeydləri silin.
+
+4. Eyni PR-da `scripts/quality/catalog-drift/manifest.json`-də provayderin sondasını yeniləyin. Gözlənilən ifadəni və ya JSON təsdiqini, `excerpt.sha256_16` və `backs` uyğun olaraq yeniləyin. Provayderdə heç bir prob yoxdursa, əlavə edin. Bir səhifə üçün ictimai GET və ya provayderin öz domenində API istifadə edin. Bugünkü mənbə kataloqla ziddiyyət təşkil edirsə və düzəliş gözləmək məcburiyyətindədirsə, onu gizlətmək üçün `backs` dəyişməyin. Məsələdə və PR təsvirində belə deyin. Problem başa çatdıqdan sonra prob hələ də eyni dəyişikliyi aşkar edərsə, detektor qeyd edir ki, zond hələ də köhnə əsas xətti görür.
+5. Hər iki yoxlamanı həyata keçirin.
+
+   ```bash
+   npm run check:free-catalog-evidence
+   node --import tsx/esm --test tests/unit/catalog-drift-live-manifest.test.ts
+   ```
+
+6. PR açın və onun təsvirinə `Closes #<issue>` əlavə edin.
+
+[Pulsuz plana dəyişiklik barədə məlumat verin](https://github.com/cheaper-inference/OmniRoute/issues/new?template=free_tier_change.yml). Problemin yazılması aktiv olduqda, gündəlik detektor hər kəsin ala biləcəyi `catalog-drift` məsələlərini açır.
+
+---
+
 ## Pull Request yoxlama siyahısı
 
 - [ ] Testlər uğurla keçir (`npm test`)
@@ -423,10 +438,10 @@ Daha sonra `dist/` qovluğunu uzaq `app/` qovluğuna rsync edən `/deploy-vps-*-
 
 ---
 
-## Yardım Almaq
+## Yardım əldə etmək
 
-- **Arxitektura**: [`docs/architecture/ARCHITECTURE.md`](docs/architecture/ARCHITECTURE.md) sənədinə baxın
-- **API Arayışı**: [`docs/reference/API_REFERENCE.md`](docs/reference/API_REFERENCE.md) sənədinə baxın
-- **Təhlükəsizlik sənədləri**: [`docs/security/CLI_TOKEN.md`](docs/security/CLI_TOKEN.md), [`docs/security/ROUTE_GUARD_TIERS.md`](docs/security/ROUTE_GUARD_TIERS.md), [`docs/security/ERROR_SANITIZATION.md`](docs/security/ERROR_SANITIZATION.md), [`docs/security/PUBLIC_CREDS.md`](docs/security/PUBLIC_CREDS.md)
-- **Əməliyyat sənədləri**: [`docs/ops/SQLITE_RUNTIME.md`](docs/ops/SQLITE_RUNTIME.md)
-- **Problemlər**: [github.com/diegosouzapw/OmniRoute/issues](https://github.com/diegosouzapw/OmniRoute/issues)
+- **Memarlıq** : Bax [`docs/architecture/ARCHITECTURE.md`](docs/architecture/ARCHITECTURE.md)
+- **API İstinad** : Bax [`docs/reference/API_REFERENCE.md`](docs/reference/API_REFERENCE.md)
+- **Təhlükəsizlik sənədləri** : [`docs/security/CLI_TOKEN.md`](docs/security/CLI_TOKEN.md), [`docs/security/ROUTE_GUARD_TIERS.md`](docs/security/ROUTE_GUARD_TIERS.md), [`docs/security/ERROR_SANITIZATION.md`](docs/security/ERROR_SANITIZATION.md), [`docs/security/PUBLIC_CREDS.md`](docs/security/PUBLIC_CREDS.md)
+- **Əməliyyat sənədləri** : [`docs/ops/SQLITE_RUNTIME.md`](docs/ops/SQLITE_RUNTIME.md)
+- **Məsələlər** : [github.com/cheaper-inference/OmniRoute/issues](https://github.com/cheaper-inference/OmniRoute/issues)

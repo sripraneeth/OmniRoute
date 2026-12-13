@@ -1,4 +1,5 @@
 import { CHATGPT_WEB_CODEX_CONNECTOR_NAME } from "@/shared/constants/chatgptWebCodex";
+import { resolveByteplusEndpointMode } from "@omniroute/open-sse/config/byteplus.ts";
 import { defaultValidationModelIdForProvider } from "../../providerPageHelpers";
 import { computeConnectionDefaultName } from "./computeConnectionDefaultName";
 import { EMPTY_QUOTA_SCRAPING_FIELDS } from "./QuotaScrapingFields";
@@ -31,17 +32,22 @@ export function createInitialAddApiKeyFormData({
     name: computeConnectionDefaultName(existingConnectionNames),
     apiKey: "",
     tokenSecret: "", // #5446 — Modal Token Secret (joined with apiKey as id:secret)
+    m365RefreshToken: "",
     defaultModel: "",
     priority: 1,
     baseUrl: initialBaseUrl || defaultBaseUrl,
     cx: "",
     region: showsRegion ? defaultRegion : "",
+    vertexProjectId: "",
+    jamaibaseProjectId: "",
     awsAccessKeyId: "",
     awsSessionToken: "",
     apiRegion: "international",
+    endpointMode: resolveByteplusEndpointMode(undefined),
     validationModelId: defaultValidationModelIdForProvider(provider), // #5446 item 4 — Modal probe model pre-fill
     routingTags: "",
     excludedModels: "",
+    azureDeploymentNames: "",
     customUserAgent: "",
     huggingfaceBillTo: "",
     accountId: "",
@@ -56,6 +62,8 @@ export function createInitialAddApiKeyFormData({
     ccCompatibleSummarizeThinking: false,
     passthroughModels: false,
     importFreeModelsOnly: false,
+    cacheControlPassthroughEnabled: false,
+    commandCodeZdrEnabled: false,
     tunnelId: "",
     runtimeKey: "",
     connectorName: CHATGPT_WEB_CODEX_CONNECTOR_NAME,

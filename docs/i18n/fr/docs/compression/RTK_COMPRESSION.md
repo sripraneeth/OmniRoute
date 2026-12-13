@@ -23,22 +23,24 @@ Cumulée :       1 - (1 - 0.80) * (1 - 0.46) = 89.2% économisés
 Plage :         1 - (1 - 0.60..0.90) * (1 - 0.46) = 78.4-94.6%
 ```
 
-## Ce qui est compressé
+## Ce qu'il compresse
 
-Le catalogue intégré fournit actuellement 49 filtres répartis dans les catégories suivantes :
+Le catalogue intégré est actuellement livré avec 56 filtres répartis dans les catégories suivantes :
 
 | Catégorie | Exemples                                                      |
 | --------- | ------------------------------------------------------------- |
 | `git`     | `git status`, `git branch`, `git diff`, `git log`             |
-| `test`    | Vitest, Jest, Pytest, Playwright, tests Go, tests Cargo       |
+| `test`    | Vitest, Jest, Pytest, PHPUnit, Playwright, Go, tests Cargo    |
 | `build`   | TypeScript, ESLint, Biome, Prettier, Vite, Webpack, Turbo, Nx |
 | `package` | `npm install`, `npm audit`, `pip`, `uv sync`, Poetry, Bundler |
 | `shell`   | `ls`, `find`, `grep`, journaux shell génériques               |
 | `docker`  | `docker ps`, journaux Docker                                  |
 | `infra`   | Terraform, OpenTofu, `systemctl status`                       |
-| `generic` | Sortie JSON, traces de pile, solution de repli générique      |
+| `generic` | sortie JSON, traces de pile, repli sur une sortie générique   |
 
-Le détecteur dans `open-sse/services/compression/engines/rtk/commandDetector.ts` classifie la sortie avant la sélection du filtre. Les filtres peuvent également effectuer une correspondance à partir d’un motif de commande ou d’une expression régulière appliquée à la sortie lorsqu’une classe de commande ne suffit pas.
+Le détecteur dans `open-sse/services/compression/engines/rtk/commandDetector.ts` classifie la sortie
+avant la sélection du filtre. Les filtres peuvent également correspondre par motif de commande ou
+expression régulière sur la sortie lorsqu'une classe de commande ne suffit pas.
 
 ## Résolution des filtres
 
@@ -120,22 +122,14 @@ Champs importants :
 Les filtres intégrés doivent normalement inclure des exemples de test `tests[]`. Les filtres personnalisés devraient également
 en inclure, en particulier lorsqu'ils sont partagés entre plusieurs projets.
 
-## Déduplication des lignes (deux niveaux)
+## Déduplication de ligne (deux couches)
 
-RTK regroupe les lignes dupliquées à deux niveaux indépendants :
+RTK réduit les lignes en double sur deux calques indépendants :
 
-1. **`deduplicate` par filtre (optionnel, valeur par défaut : `false`).** Un filtre peut définir `rules.deduplicate: true`
-   afin de regrouper les lignes dupliquées consécutives _dans la sortie correspondante de ce filtre_, avant la troncature.
-   Cette opération s’exécute dans `lineFilter.ts`. Pour les filtres historiques, elle est automatiquement activée lorsque le filtre définit
-   `collapsePatterns`. Schéma : `deduplicate: z.boolean().default(false)` dans
-   `open-sse/services/compression/engines/rtk/filterSchema.ts`.
-2. **`deduplicateThreshold` à l’échelle du moteur (valeur par défaut : `3`).** Une fois tous les filtres exécutés, le moteur regroupe
-   toute séquence d’au moins `deduplicateThreshold` lignes consécutives identiques dans l’ensemble du résultat
-   (`deduplicateRepeatedLines`, appliqué dans `engines/rtk/index.ts`). La valeur est limitée à l’intervalle 2–100 lors de
-   la normalisation.
+1. **`deduplicate` par filtre (opt-in, `false` par défaut).** Un filtre peut configurer `rules.deduplicate: true` pour réduire les lignes en double consécutives _dans la sortie correspondante de ce filtre_, avant la troncature. Cela s'exécute à l'intérieur `lineFilter.ts`. Pour les filtres existants, il est automatiquement activé lorsque le filtre définit `collapsePatterns`. Schéma : `deduplicate: z.boolean().default(false)` dans `open-sse/services/compression/engines/rtk/filterSchema.ts`.
+2. **`deduplicateThreshold` à l’échelle du moteur ( `3` par défaut).** Une fois tous les filtres exécutés, le moteur réduit toute série de lignes consécutives identiques `>= deduplicateThreshold` sur l'ensemble du résultat (`deduplicateRepeatedLines`, appliqué dans `engines/rtk/index.ts`). La valeur est limitée à 2-100 lors de la normalisation.
 
-Le traitement par filtre s’exécute en premier (dans le filtre), tandis que le traitement à l’échelle du moteur s’exécute en dernier (sur la sortie
-concaténée) ; les deux peuvent donc être combinés sans double comptage.
+Le passage par filtre s'exécute en premier (à l'intérieur du filtre), le passage à l'échelle du moteur s'exécute en dernier (sur la sortie jointe), de sorte que les deux se composent sans double comptage.
 
 ## Regroupement des lignes (`enableGrouping`)
 
@@ -145,6 +139,67 @@ octet par octet). `rtkConfig.groupingThreshold` (valeur par défaut : `3`) corre
 le regroupement. Il s’agit du pendant structurel de `deduplicateThreshold` : la déduplication traite les répétitions exactes,
 tandis que le regroupement traite « la même structure avec de petites différences ». Ces deux options font partie du JSON `rtkConfig`
 persisté dans la table `key_value` (voir la section Configuration ci-dessus), de sorte que le paramètre est conservé après les redémarrages.
+
+## Rendus structurels (opt-in)
+
+Le résultat d’un outil peut être résumé par son format au lieu d’être coupé par les filtres. Ceci est désactivé par défaut et nécessite tous : l'indicateur de fonctionnalité `OMNIROUTE_RTK_STRUCTURAL_RENDERERS_ENABLED` (voir [Feature Flags](../reference/FEATURE_FLAGS.md) ), `rtkConfig.enableRenderers: true`, `rtkConfig.applyToToolResults: true` et une requête dont la politique de compression autorise RTK (une requête `safe` n'exécute jamais RTK, elle n'atteint donc jamais ce chemin). Lorsque l’un d’entre eux est désactivé, la sortie est identique en octets à celle du pipeline existant. L'indicateur est lu une fois par requête au point d'entrée de compression et est transmis avec la requête à la clé de mémorisation et au travailleur de compression ; il ne peut pas être défini à partir de `stepConfig`.
+
+Le premier format est un `git diff` unifié (`engines/rtk/renderers/gitDiff.ts`, `renderUnifiedDiff`). Il conserve chaque en-tête de fichier, les métadonnées importantes (fichiers créés, supprimés, renommés, copiés et modifiés en mode), chaque en-tête de morceau et chaque ligne modifiée, ajoute un nombre `# +N -M` par fichier calculé à partir de l'ensemble de l'entrée et supprime les identifiants de blob et le contexte inchangé. L'expédition vit à `engines/rtk/renderers/structural.ts`:
+
+- Il s'exécute sur la sortie d'origine, avant tout filtre, déduplication ou troncature. Un résumé accepté va directement à la comptabilité des jetons et à la conservation des résultats bruts.
+- Le format provient de la commande shell corrélée (`git diff` / `git show`) lorsqu'il y en a une, sinon d'une signature diff sur la première ligne. Les outils non-shell, le texte de l'assistant et les blocs de code ne sont jamais acheminés ici, à une exception près : l'outil natif `Grep` (voir "Rechercher des correspondances" ci-dessous), sélectionné par nom d'outil ; dans un corps de réponses, seul un `local_shell_call_output` éligible est. Les blocs Anthropic `tool_result` marqués `is_error: true` ou portant `cache_control` sont restitués intacts, comme auparavant.
+- Une différence reconnue qui ne peut pas être résumée fidèlement est renvoyée** inchangé** : différences combinées (fusion), marqueurs de conflit, sections binaires (`Binary files … differ`, `GIT binary patch`), morceaux dont le nombre de lignes déclaré ne correspond pas, sortie de différence de mots (`--word-diff`, `--color-words` ou un morceau sans ligne modifiée), sections tronquées ou texte de fin. La même chose s'applique lorsque le résumé dépasse `maxLinesPerResult` / `maxCharsPerResult` (après la mise à l'échelle d'intensité de `effectiveMaxLines`, qui ne descend jamais en dessous d'une ligne, donc un `maxLinesPerResult` de `0` est ici un budget d'une ligne exactement comme sur le chemin hérité) ou n'est pas plus petit en jetons.
+- Plafond d'analyse : une saisie sur 512 KiB, 8 192 lignes ou 16 KiB (UTF-8 octets) sur une ligne ignore l'analyseur et utilise l'ancien RTK; la règle `rtk:structural:over-budget` est enregistrée afin que l'incidence puisse être mesurée.
+- Un projet ou un filtre global qui correspond à la commande, tout filtre explicitement activé ou le filtre correspondant explicitement désactivé conserve le chemin hérité. La liste blanche `rtkConfig.renderers` est comparée au nom du format (`git-diff`, `shell-grep`, `git-status`, `docker-logs`, `json-output`, `aws`, un nom d'exécuteur pour la sortie du test et les formats de liste ci-dessous).
+
+### Listes de fichiers
+
+`engines/rtk/renderers/fileListing.ts` résume les listes de répertoires et de fichiers. Chaque nom et chemin est conservé ; seules les colonnes qui ne contiennent aucune information de chemin sont supprimées. Liste autorisée des noms entre parenthèses.
+
+| Source (nom `rtkConfig.renderers` )                   | Reconnu par                                                                                                                                                                | Résumé                                                                                                                                                                                                                                                                                                                     |
+| ----------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `ls -l` (`shell-ls`)                                  | commande corrélée avec un court cluster d'options contenant `l`                                                                                                            | ligne `total`, puis `mode size name` par entrée (les liens symboliques conservent `name -> target`). Le nombre de liens et les dates sont supprimés ; un owner/group identique sur chaque ligne devient une ligne `owner:group`, sinon il reste par entrée.                                                                |
+| `find` (`shell-find`)                                 | commande corrélée                                                                                                                                                          | Chemins regroupés par répertoire sous la forme `dir/ (N)` plus les N noms indentés, par ordre de première apparition. Un répertoire comportant moins de 3 entrées conserve ses chemins complets.                                                                                                                           |
+| `tree` (`shell-tree`)                                 | commande corrélée, ou (pas de commande) une ligne racine, un connecteur sur la ligne 2 et un pied de page dont les comptes correspondent                                   | Deux espaces par niveau au lieu de dessiner des caractères (dispositions Unicode, ASCII et espaces insécables), `/` après un répertoire qui a des enfants, pied de page conservé textuellement.                                                                                                                            |
+| `Glob` natif et listes d'annuaires (`native-listing`) | nom de l'outil `glob`, `glob_file_search`, `ls`, `list`, `list_dir`, `list_directory`, `listfiles`, `list_files`, `find_files`, `file_search` ou `dir` (dans tous les cas) | Un chemin par ligne, éventuellement derrière un en-tête `Found N files` dont le nombre doit correspondre. Regroupé comme pour `find`, mais une série de chemins se termine lorsque le répertoire change, car l'ordre d'un résultat Glob est significatif. L'enveloppe du message `tool_result` /tool n'est jamais touchée. |
+
+Une liste est renvoyée** inchangé** lorsqu'une ligne n'est pas classée : un diagnostic (`find: …: Permission denied`, `ls: cannot open …`), une note de troncature, des correspondances de recherche (`path:12:text`), un mauvais nombre `Found N` ou de pied de page d'arbre, des terminaisons CRLF/LF mixtes (un seul CR peut faire partie d'un nom) ou une option qui modifie la disposition (`ls -i`/`-R`/`--full-time`, `find -exec` /`-printf`/`-ls` `-print0` `tree -f`/`-F`/`-s`/`-J`). Les listes CRLF sont lues et résumées avec LF. `ls` sans `-l`, un canal vers autre chose que `head`/`tail`/`sort`/`uniq`/`cat` et un résultat `find` ou `ls` sans commande corrélée restent sur le chemin hérité. Sans économie de jetons, ou au-dessus des limites de lignes et de caractères RTK, l'original est également conservé.
+
+### Rechercher des correspondances (`rg`, `grep`, `ag`, native `Grep`)
+
+`renderSearchMatches` (`renderers/searchMatches.ts`, format `shell-grep`) résume le résultat de la recherche en mode contenu, où chaque ligne est `path:line:text` (`rg -n`, `grep -rn`). Par fichier, dans l'ordre d'apparition, il conserve le chemin, le nombre total de correspondances, les cinq premières correspondances textuellement (numéro de ligne inclus) et un décompte `(+N omitted)` ; un en-tête `N matches in M files` d'une ligne ouvre le résumé. La commande est reconnue à partir de l'appel shell corrélé (`rg`, `grep`, `ag`) et la sortie doit également s'ouvrir comme une liste de correspondances, sinon le chemin hérité s'exécute. Pour `rg` et `grep` la commande doit également demander des numéros de ligne (`-n`, `--line-number`, `--vimgrep`; le dernier des `-n` / `-N` / `--no-line-number` gagne) : sans eux, un préfixe numérique est le contenu du fichier, pas un emplacement, donc la sortie revient inchangée.
+
+L'outil `Grep` natif est acheminé par son nom d'outil (insensible à la casse) via `NATIVE_TOOL_ROUTES` dans `structural.ts`, car RTK n'exécute jamais de filtres shell sur des outils non-shell. La sortie en mode contenu est résumée de la même manière ; un en-tête `Found N matches` facultatif et un pied de page `[Showing results with pagination = …]` sont conservés textuellement, de sorte que l'enveloppe survit. Les sorties `files_with_matches`, count et "no matches" ne s'ouvrent pas comme une liste de correspondances et restent sur le chemin hérité.
+
+Le moteur de rendu valide l'intégralité de la liste et refuse la première ligne qui ne rentre pas : une ligne de contexte (`path-12-text`) ou un séparateur `--`, une notification `Binary file … matches`, une erreur I/O telle que `rg: … No such file or directory`, une ligne vide, un champ de ligne non numérique ou un chemin avec deux points ambigus (un chemin de lecteur Windows ). Un listing qui commence valide et se termine par une ligne inconnue est donc renvoyé dans son intégralité, jamais avec un décompte partiel.
+
+### Statut Git (`git status --porcelain`, `--short`)
+
+`renderGitStatus` (`renderers/gitStatus.ts`, format `git-status`) accepte uniquement la forme textuelle v1 : une ligne `## branch` facultative, puis des entrées `XY path`. Il conserve la ligne secondaire textuellement et divise les entrées en `staged`, `unstaged`, `unmerged`, `untracked` et `ignored`, chacune avec son total. Un fichier modifié sur les deux axes (`MM`) apparaît sous les deux, avec la lettre de chaque axe ; les renommages et les copies conservent les deux côtés (`R old.ts -> new.ts`). Les entrées mises en scène, non mises en scène et non fusionnées sont répertoriées dans leur intégralité ; les fichiers non suivis et ignorés sont regroupés par répertoire avec un total et leurs trois premiers noms. Les chemins cités (noms avec espaces ou octets spéciaux) sont répertoriés tels qu'écrits, jamais regroupés.
+
+La commande doit demander ce format (`--porcelain`, `--porcelain=v1`, `-s`, `--short`) ; le `git status` lisible par l'homme reste sur le chemin hérité. sortie `-z` (NUL séparé), porcelaine v2, codes de couleur, lettres d'état inconnues, un renommage sans les deux côtés, une ligne `##` après la première ou toute ligne parasite sont renvoyés dans leur intégralité : `-z` et v2 sont reconnus à partir de la commande seule afin qu'ils n'atteignent jamais un filtre tronquant.
+
+### Sortie du programme d'exécution de test (Vitest, Jest, pytest)
+
+`renderTestSummary` (`engines/rtk/renderers/testGreen.ts`) résume un test qui a réussi. Le format est nommé par la commande corrélée (`vitest`, `jest`, `pytest`, également derrière `npx`, `pnpm exec`, `yarn`, `python -m` et `uv run`) ; un script de package tel que `npm test` ne route que lorsque la sortie elle-même identifie le coureur. Sans commande, rien n'est deviné. Les noms de la liste blanche `rtkConfig.renderers` sont `test-vitest`, `test-jest` et `test-pytest`, et un résumé accepté est étiqueté `rtk-render:test-summary`.
+
+- **Gardé:** les propres totaux du coureur (Vitest `Test Files` / `Tests` / `Snapshots` / `Start at` / `Duration`; Jest `Test Suites` / `Tests` / `Snapshots` / `Time` / `Ran all test suites`; pytest `collected N items` et la ligne finale `N passed, M skipped in Xs` ), derrière une note d'une ligne avec le nombre de lignes de progression omises. Les lignes de transmission par fichier, par test et par points de progression sont supprimées.
+- **La classification est stricte.** La sortie est lue avec les codes ANSI supprimés (le résumé n'en comporte aucun), et chaque ligne non vide doit être celle que le coureur imprime pour une course de réussite. Les décomptes du coureur doivent être en accord entre eux (les totaux déclarés sont égaux aux résultats) et avec les lignes de progression (points pytest et lignes `PASSED` par rapport aux décomptes finaux, lignes Vitest et Jest par fichier par rapport aux décomptes de fichiers et de suites), et le résumé final doit être présent. `failed: 0` / `0 failed` est accepté ; tout échec ou nombre d’erreurs supérieur à zéro ne l’est pas. Les protections contre les pannes de `renderTestGreen` (`hasFailureSignal`) parcourent les lignes conservées.
+- **Tout le reste est restitué entier** , non transmis aux filtres hérités : un échec, un diff d'instantané ou une trace de pile, une console ou un bloc `stdout |`, des avertissements pytest, des tables de couverture, un résumé manquant ou tronqué, des en-têtes Jest verbeux, une sortie xdist ou en mode montre, des codes de redessin du terminal (mouvement du curseur, ligne d'effacement), un format de coureur mixte ou des décomptes qui ne s'additionnent pas.
+- L'entrée sur le plafond d'analyse ci-dessus utilise toujours l'ancien RTK (une commande de test sur les enregistrements de plafond `rtk:structural:over-budget`).
+
+**Journaux répétés** (`docker logs`, `docker compose logs`; `engines/rtk/renderers/repeatedLogs.ts`, nom du format `docker-logs`). Le format provient uniquement de la commande corrélée. Le moteur de rendu réduit une série de lignes `>= 3` identiques en octets, consécutives et routinières (niveaux `TRACE`, `DEBUG`, `INFO`, `NOTICE`, avec un préfixe de composition et un horodatage facultatifs) dans la première ligne plus `[N repetições omitidas]`, où `N` est le nombre de lignes supprimées. Il compte les exécutions avec le même assistant que celui utilisé par le déduplicateur existant (`identicalRunLength`), dont la sortie reste inchangée. Tout le reste est copié textuellement et dans l'ordre : les niveaux de diagnostic (`WARN`, `ERROR`, `FATAL`, ...) même lorsqu'ils sont répétés, les lignes de routine qui mentionnent un mot d'échec du vocabulaire de gravité partagé ou portent un résultat (`started`, `finished`, `listening`, ...), les lignes de continuation (frames de pile, charges utiles, lignes vides) et un enregistrement de routine qui possède les lignes de continuation. Deux salves séparées par une autre ligne sont comptées séparément. Une entrée qui contient déjà une ligne en forme de marqueur d'omission est ambiguë et est renvoyée inchangée, comme l'est tout texte sans passage à réduire.
+
+### JSON (`json-output`, `aws`)
+
+`engines/rtk/renderers/jsonOutput.ts` (`renderJsonOutput`) compacte un document JSON en retrait. Il valide l'intégralité du texte avec `JSON.parse`, puis supprime uniquement les espaces entre les jetons (espace, tabulation, CR, LF) avec une analyse linéaire prenant en compte les chaînes, de sorte que la sortie n'est pas une re-sérialisation : l'ordre des clés, les clés en double, les lexèmes numériques (`9007199254740993`, `1.50`, `1E+400`) et les échappements de chaîne sortent octet par octet au fur et à mesure de leur entrée, et les espaces à l'intérieur des chaînes sont conservés.
+
+- Routage : la commande corrélée doit être `jq`, `cat <file>.json` ou `aws` sans indicateur `--output` ou `--output json` (tout autre `--output` reste sur le chemin hérité). Le texte doit commencer par `{` ou `[`. Un appel sans commande n'est jamais acheminé vers JSON. La liste autorisée `rtkConfig.renderers` correspond à `json-output` pour `jq`/`cat` et `aws` pour `aws`, les mêmes noms utilisés par le détecteur existant.
+- JSON déjà compact, ou un document sans espace à supprimer, est renvoyé** inchangé** . Il n'y a pas de mode d'échantillonnage ou d'omission.
+- Le texte qui n'est pas exactement un document valide (tronqué, virgule de fin, plusieurs documents concaténés, mots de fin) est renvoyé inchangé.
+- Un document compacté qui ne rentre pas dans `maxCharsPerResult` est renvoyé inchangé, comme pour tout autre format.
+- L'entrée au-delà du plafond d'analyse (512 KiB, 8 192 lignes, 16 KiB sur une ligne) va à l'ancien RTK sans que l'analyseur soit appelé (`rtk:structural:over-budget`).
+- Avec le chemin structurel activé, un appel acheminé vers JSON n'atteint plus l'ancien moteur de rendu `structured-table` : un tableau d'objets JSON est compacté avec chaque ligne et colonne, ou conservé intact, au lieu d'être réduit en table. Le moteur de rendu de table est inchangé et sert toujours dans tous les autres cas (drapeau désactivé, saisie de dépassement de budget, commande différente).
 
 ## Suppression des commentaires de code (`stripCodeComments` / `preserveDocstrings`)
 
@@ -338,19 +393,19 @@ node --import tsx/esm --test \
 
 ---
 
-## Niveaux d’intensité (v3.8.16+)
+## Niveaux d'intensité (v3.8.16+)
 
-RTK prend en charge **3 niveaux d’intensité** offrant différents compromis entre **l’agressivité de la compression** et la **sécurité**. Le niveau est défini via `config.intensity` dans la configuration du moteur.
+RTK prend en charge **3 niveaux d'intensité** qui établissent un compromis entre **l'agressivité de la compression** et **la sécurité**. Le niveau est défini via `config.intensity` dans la configuration du moteur.
 
 ### Les 3 niveaux
 
-| Niveau              | Seuil de troncature   | Économie de jetons | Risque      | Idéal pour                             |
-| ------------------- | --------------------- | ------------------ | ----------- | -------------------------------------- |
-| `minimal`           | 24 lignes par section | ~20-40%            | Très faible | Production avec un contexte critique   |
-| `standard` (défaut) | 24 lignes par section | ~50-70%            | Faible      | Sessions quotidiennes de programmation |
-| `aggressive`        | 16 lignes par section | ~70-90%            | Moyen       | Longues sessions, économies maximales  |
+| Niveau                  | Seuil de troncature   | Économies de tokens | Risque      | Idéal pour                            |
+| ----------------------- | --------------------- | ------------------- | ----------- | ------------------------------------- |
+| `minimal`               | 24 lignes par section | ~20-40 %            | Très faible | Production avec contexte critique     |
+| `standard` (par défaut) | 24 lignes par section | ~50-70 %            | Faible      | Sessions de codage quotidiennes       |
+| `aggressive`            | 16 lignes par section | ~70-90 %            | Moyen       | Sessions longues, économies maximales |
 
-### Emplacement de la troncature
+### Où s'applique la troncature
 
 Le seuil de troncature affecte `lineFilter.ts` :
 
@@ -360,40 +415,39 @@ config.intensity === "aggressive" ? 16 : 24,
 config.intensity === "aggressive" ? 16 : 24,
 ```
 
-Le **début** et la **fin** de chaque section sont tous deux préservés ; le contenu intermédiaire est supprimé lorsque la troncature s’applique.
+Le **début** et la **fin** de chaque section sont conservés ; le contenu intermédiaire est supprimé lorsque la troncature s'applique.
 
 ### Ce qui est conservé et ce qui est supprimé
 
-| Contenu                          | minimal       | standard      | aggressive    |
-| -------------------------------- | ------------- | ------------- | ------------- |
-| Erreurs / traces de pile         | ✅ préservées | ✅ préservées | ✅ préservées |
-| Échecs de tests                  | ✅ préservés  | ✅ préservés  | ✅ préservés  |
-| Erreurs de compilation           | ✅ préservées | ✅ préservées | ✅ préservées |
-| Tests réussis (sortie détaillée) | ✅ préservés  | 🟡 condensés  | 🟡 condensés  |
-| Sortie courante (journaux info)  | 🟡 condensée  | 🟡 condensée  | ❌ supprimée  |
-| Barres de progression            | 🟡 condensées | ❌ supprimées | ❌ supprimées |
-| Bannière / art ASCII             | 🟡 condensé   | ❌ supprimé   | ❌ supprimé   |
+| Contenu                         | minimal     | standard    | aggressive  |
+| ------------------------------- | ----------- | ----------- | ----------- |
+| Erreurs / traces de pile        | ✅ conservé | ✅ conservé | ✅ conservé |
+| Échecs de tests                 | ✅ conservé | ✅ conservé | ✅ conservé |
+| Erreurs de build                | ✅ conservé | ✅ conservé | ✅ conservé |
+| Tests réussis (verbeux)         | ✅ conservé | 🟡 condensé | 🟡 condensé |
+| Sortie de routine (logs d'info) | 🟡 condensé | 🟡 condensé | ❌ supprimé |
+| Barres de progression           | 🟡 condensé | ❌ supprimé | ❌ supprimé |
+| Bannière / art ASCII            | 🟡 condensé | ❌ supprimé | ❌ supprimé |
 
-### Choix de l’intensité appropriée
+### Choisir la bonne intensité
 
 ```
-                  La perte de contexte est-elle catastrophique ?
+                  Is losing context catastrophic?
                   │
       ┌───────────┼───────────┐
       │           │           │
-    OUI          NON       INCERTAIN
+    YES          NO          NOT SURE
       │           │           │
       ▼           │           │
    minimal        │           │
       │           │           │
       │           ▼           ▼
-      │      Quel est le     Essayez d’abord `standard`
-      │      niveau critique (convient à 80 % des
-      │      du débit ?      cas)
-      │           │
+      │      How critical    Try `standard` first
+      │      is throughput?  (works for 80% of
+      │           │          cases)
       │      ┌────┴────┐
       │      │         │
-      │   FAIBLE      ÉLEVÉ
+      │     LOW       HIGH
       │      │         │
       │      ▼         ▼
       │   standard   aggressive
@@ -401,7 +455,7 @@ Le **début** et la **fin** de chaque section sont tous deux préservés ; le co
       └──────┴─────────┘
 ```
 
-### Configuration de l’intensité
+### Configurer l'intensité
 
 **Par combo** (dans la configuration du combo) :
 
@@ -419,8 +473,8 @@ Le **début** et la **fin** de chaque section sont tous deux préservés ; le co
 **Par programmation** :
 
 `rtkEngine` (`@omniroute/open-sse/services/compression/engines/rtk`) est un
-`CompressionEngine` et ne possède aucune méthode `updateConfig`. Mettez à jour la configuration d’un moteur
-à l’aide de l’utilitaire du registre :
+`CompressionEngine` et ne possède pas de méthode `updateConfig`. Mettez plutôt à jour
+la configuration d'un moteur via l'utilitaire du registre :
 
 ```ts
 import { updateEngineConfig } from "@omniroute/open-sse/services/compression/engines/registry";
@@ -428,16 +482,16 @@ import { updateEngineConfig } from "@omniroute/open-sse/services/compression/eng
 updateEngineConfig("rtk", { intensity: "aggressive" });
 ```
 
-### Vérification de l’effet
+### Vérifier l'effet
 
-Utilisez la **barrière de vérification** (voir ci-dessous) pour confirmer que votre filtre est sûr avec l’intensité choisie :
+Utilisez le **Verify Gate** (voir ci-dessous) pour confirmer que votre filtre est sûr au niveau d'intensité choisi :
 
 ```ts
 import { runRtkFilterTests } from "omniroute/compression/engines/rtk/verify";
 
 const result = runRtkFilterTests({ intensity: "aggressive" });
 if (!result.passed) {
-  console.error("Échec des filtres avec l’intensité aggressive");
+  console.error("Filters failed at aggressive intensity");
 }
 ```
 

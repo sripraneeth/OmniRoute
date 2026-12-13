@@ -5,11 +5,23 @@ import { useTranslations } from "next-intl";
 import { CheckboxGroup } from "@omniroute/ui-kit/checkbox";
 import { Field } from "@omniroute/ui-kit/field";
 import { RadioGroup, RadioGroupItem } from "@omniroute/ui-kit/radio-group";
-import { Badge, Button, Card, Checkbox, EmptyState, Input, Textarea } from "@/shared/components";
+import {
+  Badge,
+  Button,
+  Card,
+  Checkbox,
+  EmptyState,
+  Input,
+  NumberInput,
+  Textarea,
+} from "@/shared/components";
+import { useConfirmDialog } from "@/shared/hooks/useConfirmDialog";
 import { isNeedsCoreNode } from "@/lib/proxySubscription/needsCore";
 import { parseLocalCoreEndpoints } from "@/lib/proxySubscription/coreEndpoint";
 import { parseSelectorTag } from "@/lib/proxySubscription/selectorEndpoint";
 import type { SelectorEarlyReasonCounts } from "@/lib/proxySubscription/selectorEarlyReasons";
+import { InlineCode } from "@omniroute/ui-kit/inline-code";
+import Notice from "@/shared/components/Notice";
 
 interface SelectorLastSwitchEntry {
   at: string;
@@ -182,6 +194,46 @@ async function fetchSubscriptionsResult(
   }
 }
 
+type SubscriptionFieldErrors = { name?: string; url?: string; ruleProviders?: string };
+
+/**
+ * Client-side form validation. Mirror of requireNameUrl (server): the feed URL
+ * may be empty only for a feedless (selector-only) subscription, which is
+ * accepted when a control URL is set. Pure.
+ */
+function validateSubscriptionForm(
+  form: FormState,
+  t: (key: string) => string
+): SubscriptionFieldErrors {
+  const errors: SubscriptionFieldErrors = {};
+  if (!form.name.trim()) errors.name = t("proxySubscription.nameRequired");
+  if (!form.url.trim() && !form.controlUrl.trim()) {
+    errors.url = t("proxySubscription.urlRequired");
+  }
+  if (form.mode === "rule" && form.ruleProviders.length === 0) {
+    errors.ruleProviders = t("proxySubscription.ruleModeProviderRequired");
+  }
+  return errors;
+}
+
+/** Subscription creation/update payload from the edited form. Pure. */
+function buildSubscriptionPayload(form: FormState): Record<string, unknown> {
+  const payload: Record<string, unknown> = {
+    name: form.name.trim(),
+    url: form.url.trim(),
+    mode: form.mode,
+    ruleProviders: form.mode === "rule" ? form.ruleProviders : null,
+    localCoreEndpoint: form.localCoreEndpoint.trim() || null,
+    controlUrl: form.controlUrl.trim() || null,
+    coreConfigPath: form.coreConfigPath.trim() || null,
+    selectorMinGapSeconds: Number(form.selectorMinGapSeconds) || 60,
+    updateIntervalMinutes: Number(form.updateIntervalMinutes) || 60,
+    enabled: form.enabled,
+  };
+  if (form.controlSecret.length > 0) payload.controlSecret = form.controlSecret;
+  return payload;
+}
+
 type EarlyReasonLabelKey =
   | "proxySubscription.earlySkipsSinceRestart"
   | "proxySubscription.error.SELECTOR_EARLY_NO_CONTROL"
@@ -224,6 +276,7 @@ export default function SubscriptionTab() {
   const [error, setError] = useState<string | null>(null);
 
   const t = useTranslations("settings");
+  const { requestConfirm, confirmDialog } = useConfirmDialog();
   const localCoreId = useId();
 
   // Map a stored refusal kind to a generic display label. Unknown future
@@ -347,29 +400,12 @@ export default function SubscriptionTab() {
 
   const save = async () => {
     setFormError(null);
-    const nextFieldErrors: { name?: string; url?: string; ruleProviders?: string } = {};
-    if (!form.name.trim()) nextFieldErrors.name = t("proxySubscription.nameRequired");
-    if (!form.url.trim()) nextFieldErrors.url = t("proxySubscription.urlRequired");
-    if (form.mode === "rule" && form.ruleProviders.length === 0) {
-      nextFieldErrors.ruleProviders = t("proxySubscription.ruleModeProviderRequired");
-    }
+    const nextFieldErrors = validateSubscriptionForm(form, t);
     setFieldErrors(nextFieldErrors);
     if (Object.keys(nextFieldErrors).length > 0) return;
     setSaving(true);
     try {
-      const payload: Record<string, unknown> = {
-        name: form.name.trim(),
-        url: form.url.trim(),
-        mode: form.mode,
-        ruleProviders: form.mode === "rule" ? form.ruleProviders : null,
-        localCoreEndpoint: form.localCoreEndpoint.trim() || null,
-        controlUrl: form.controlUrl.trim() || null,
-        coreConfigPath: form.coreConfigPath.trim() || null,
-        selectorMinGapSeconds: Number(form.selectorMinGapSeconds) || 60,
-        updateIntervalMinutes: Number(form.updateIntervalMinutes) || 60,
-        enabled: form.enabled,
-      };
-      if (form.controlSecret.length > 0) payload.controlSecret = form.controlSecret;
+      const payload = buildSubscriptionPayload(form);
       const res = editingId
         ? await fetch(`/api/v1/management/proxy-subscriptions/${editingId}`, {
             method: "PATCH",
@@ -427,7 +463,7 @@ export default function SubscriptionTab() {
   };
 
   const remove = async (sub: SubscriptionRecord) => {
-    if (!window.confirm(t("proxySubscription.confirmDelete", { name: sub.name }))) return;
+    if (!(await requestConfirm(t("proxySubscription.confirmDelete", { name: sub.name })))) return;
     setBusyId(sub.id);
     try {
       const res = await fetch(`/api/v1/management/proxy-subscriptions/${sub.id}`, {
@@ -484,14 +520,7 @@ export default function SubscriptionTab() {
         )}
       </div>
 
-      {error && (
-        <div
-          role="alert"
-          className="rounded-md border border-error/30 bg-error-bg px-3 py-2 text-sm text-error"
-        >
-          {error}
-        </div>
-      )}
+      {error && <Notice variant="critical">{error}</Notice>}
 
       {showForm && (
         <Card
@@ -529,6 +558,9 @@ export default function SubscriptionTab() {
                 placeholder={t("proxySubscription.urlPlaceholder")}
                 error={fieldErrors.url}
               />
+              <span className="text-xs text-text-muted">
+                {t("proxySubscription.urlFeedlessHint")}
+              </span>
             </div>
 
             <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
@@ -631,28 +663,22 @@ export default function SubscriptionTab() {
             </div>
 
             <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
-              <Input
-                type="number"
+              <NumberInput
                 min={0}
                 max={3600}
                 label={t("proxySubscription.selectorMinGap")}
                 value={form.selectorMinGapSeconds}
-                onChange={(e) =>
-                  setForm({ ...form, selectorMinGapSeconds: Number(e.target.value) || 0 })
-                }
+                onValueChange={(value) => setForm({ ...form, selectorMinGapSeconds: value ?? 0 })}
                 hint={t("proxySubscription.selectorHelp")}
               />
             </div>
 
             <div className="grid grid-cols-1 gap-3 md:grid-cols-2 md:items-end">
-              <Input
-                type="number"
+              <NumberInput
                 min={5}
                 label={t("proxySubscription.autoRefreshInterval")}
                 value={form.updateIntervalMinutes}
-                onChange={(e) =>
-                  setForm({ ...form, updateIntervalMinutes: Number(e.target.value) || 60 })
-                }
+                onValueChange={(value) => setForm({ ...form, updateIntervalMinutes: value || 60 })}
               />
               <Checkbox
                 className="md:pb-2.5"
@@ -749,9 +775,7 @@ export default function SubscriptionTab() {
                       </p>
                       <p>{t("proxySubscription.coreHintDesc")}</p>
                       <div className="flex flex-wrap items-center gap-2">
-                        <code className="rounded bg-surface px-2 py-1 border border-border">
-                          socks5://127.0.0.1:2080
-                        </code>
+                        <InlineCode>socks5://127.0.0.1:2080</InlineCode>
                         <Button
                           size="sm"
                           variant="outline"
@@ -811,6 +835,7 @@ export default function SubscriptionTab() {
           );
         })}
       </div>
+      {confirmDialog}
     </div>
   );
 }

@@ -5,6 +5,10 @@ import { jwtVerify, createRemoteJWKSet } from "jose";
 import { cookies } from "next/headers";
 import { timingSafeCompare } from "@/shared/utils/timingSafeCompare";
 import {
+  matchesOidcAdmissionClaim,
+  oidcAdmissionClaimSchema,
+} from "@/shared/utils/oidcAdmissionClaim";
+import {
   getDashboardJwtSecret,
   mintDashboardSessionToken,
 } from "@/shared/utils/dashboardSessionToken";
@@ -70,6 +74,7 @@ export async function GET(request: Request) {
   // Clear state cookie
   cookieStore.set("oidc_state", "", {
     httpOnly: true,
+    secure: process.env.AUTH_COOKIE_SECURE === "true" || schemeEarly === "https",
     sameSite: "lax",
     path: "/",
     maxAge: 0,
@@ -94,7 +99,17 @@ export async function GET(request: Request) {
     ? settings.oidcAllowedSubjects.filter((v: unknown) => typeof v === "string" && v.trim() !== "")
     : [];
 
-  if (!enabled || !rawIssuer || !clientId || !clientSecret || allowed.length === 0) {
+  const rawAdmissionClaim = settings.oidcAdmissionClaim;
+  const admissionClaim =
+    rawAdmissionClaim == null ? null : oidcAdmissionClaimSchema.safeParse(rawAdmissionClaim);
+  if (
+    !enabled ||
+    !rawIssuer ||
+    !clientId ||
+    !clientSecret ||
+    (rawAdmissionClaim != null && !admissionClaim?.success) ||
+    (allowed.length === 0 && !admissionClaim)
+  ) {
     return NextResponse.redirect(new URL("/login?oidc_error=not_configured", originEarly));
   }
 
@@ -228,8 +243,11 @@ export async function GET(request: Request) {
       if (v === sub) return true;
       return email !== "" && v.toLowerCase() === email;
     });
-    if (!ok) {
+    if (allowed.length > 0 && !ok) {
       return NextResponse.redirect(new URL("/login?oidc_error=subject_not_allowed", originEarly));
+    }
+    if (admissionClaim?.success && !matchesOidcAdmissionClaim(payload, admissionClaim.data)) {
+      return NextResponse.redirect(new URL("/login?oidc_error=role_not_allowed", originEarly));
     }
   } catch {
     return NextResponse.redirect(new URL("/login?oidc_error=id_token_invalid", originEarly));
@@ -266,12 +284,14 @@ export async function GET(request: Request) {
   // Single-use PKCE material: clear it once the session is minted.
   store.set("oidc_pkce_verifier", "", {
     httpOnly: true,
+    secure: useSecureCookie,
     sameSite: "lax",
     path: "/",
     maxAge: 0,
   });
   store.set("oidc_nonce", "", {
     httpOnly: true,
+    secure: useSecureCookie,
     sameSite: "lax",
     path: "/",
     maxAge: 0,

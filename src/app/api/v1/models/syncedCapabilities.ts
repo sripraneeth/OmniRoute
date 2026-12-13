@@ -39,7 +39,7 @@ interface SyncedCapabilityFlags {
 // `k3`/`k3-256k` (and prefixed forms such as `kmca/k3`). Same shape the
 // executor/translator layers use to recognize K3 elsewhere
 // (reasoningContentInjector.ts::K3_AUTHENTIC_REASONING_PATTERN).
-const KIMI_K3_MODEL_ID_PATTERN = /(?:^|\/)(?:kimi-)?k3(?:$|-)/i;
+const KIMI_K3_MODEL_ID_PATTERN = /(?:^|\/)(?:kimi-)?k3(?:$|[.-])/i;
 
 /**
  * #12299: only Kimi K3's synced BASE entries are exempt from the
@@ -86,9 +86,10 @@ export function buildSyncedCapabilities(
   ownedBy: string
 ): Record<string, boolean | string[]> | undefined {
   const tiers = effectiveEffortTiers(sm, ownedBy);
-  if (!sm.supportsVision && !tiers) return undefined;
+  const hasVisionDeclaration = typeof sm.supportsVision === "boolean";
+  if (!hasVisionDeclaration && !tiers) return undefined;
   return {
-    ...(sm.supportsVision ? { vision: true } : {}),
+    ...(hasVisionDeclaration ? { vision: sm.supportsVision } : {}),
     ...(tiers ? { effort_tiers: tiers } : {}),
   };
 }
@@ -104,10 +105,11 @@ export function mergeSyncedCapabilities(
   ownedBy: string
 ): Record<string, unknown> | undefined {
   const tiers = effectiveEffortTiers(sm, ownedBy);
-  if (!sm.supportsVision && !tiers && !existing) return undefined;
+  const hasVisionDeclaration = typeof sm.supportsVision === "boolean";
+  if (!hasVisionDeclaration && !tiers && !existing) return undefined;
   return {
     ...(existing || {}),
-    ...(sm.supportsVision ? { vision: true } : {}),
+    ...(hasVisionDeclaration ? { vision: sm.supportsVision } : {}),
     ...(tiers ? { effort_tiers: tiers } : {}),
   };
 }

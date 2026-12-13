@@ -8,116 +8,108 @@ Thank you for your interest in contributing! This guide covers everything you ne
 
 ---
 
-## డెవలప్మెంట్ సెటప్
+## అభివృద్ధి సెటప్
 
 ### ముందస్తు అవసరాలు
 
-- **Node.js** `>=22.22.2 <23`, లేదా `>=24.0.0 <27` (సిఫార్సు: 24 LTS)
-- **npm** 10+
+- **Node.js** `>=22.22.2 <23`, లేదా `>=24.0.0 <27` (సిఫార్సు చేయబడింది: 24 LTS)
+- **npm** 10 +
 
-> **npm v11+ వినియోగదారులు (Node 24+):** `npm install` తర్వాత, స్థానిక మాడ్యూల్లు ఇన్స్టాల్ అయ్యాయో లేదో ధృవీకరించండి:
-> `node -e "require('better-sqlite3')"`. ఇది `MODULE_NOT_FOUND`తో విఫలమైతే,
-> `npm approve-scripts better-sqlite3 && npm install` అమలు చేయండి. చూడండి:
-> [సమస్య పరిష్కారం](docs/guides/TROUBLESHOOTING.md#npm-v11-better-sqlite3-not-installed-cannot-find-module).
+> **నోడ్ 24తోWindows :** ప్రస్తుత 24 LTS ప్యాచ్ విడుదలను ఉపయోగించండి (కనీసం 24.20.0). `--test-force-exit` ప్రక్రియను మూసివేసినప్పుడు విజయవంతమైన పరీక్షల తర్వాత మునుపటి విడుదలలు నిలిపివేయబడతాయి. నోడ్ యొక్క [Windows libuv పరిష్కారము](https://github.com/nodejs/node/pull/61999) ఈ రన్టైమ్ క్రాష్ను సూచిస్తుంది; పరీక్ష ప్రకటనలు మరియు రన్నర్ నిష్క్రమణ తనిఖీలను ప్రారంభించి ఉంచండి.
 
 - **Git**
 
-### క్లోన్ చేయడం & ఇన్స్టాల్ చేయడం
+### క్లోన్ & ఇన్స్టాల్ చేయండి
 
 ```bash
-git clone https://github.com/diegosouzapw/OmniRoute.git
+git clone https://github.com/cheaper-inference/OmniRoute.git
 cd OmniRoute
-npm install
+npm ci --ignore-scripts
+npm run setup:dev
+```
+
+ఇన్స్టాలేషన్ కోసం దాని స్వంత డిపెండెన్సీ ట్రీతో చెక్అవుట్ని ఉపయోగించండి. CI యొక్క npm వెర్షన్తో సరిపోలడానికి, [config/ci/toolchain.json](config/ci/toolchain.json) లో పిన్ని ఉపయోగించండి.
+
+`setup:dev` లాక్ చేయబడిన Bun ఎక్జిక్యూటబుల్ను సిద్ధం చేస్తుంది, ఇన్స్టాల్ చేయబడిన స్థానిక రన్టైమ్లను ధృవీకరిస్తుంది, `.env` సమకాలీకరించబడుతుంది మరియు హస్కీ హుక్స్లను ఇన్స్టాల్ చేస్తుంది. స్థానికంగా ఇంటిగ్రేషన్ సూట్ను అమలు చేయడానికి ముందు OpenCode ఎక్జిక్యూటబుల్ని సిద్ధం చేయండి.
+
+```bash
+node scripts/ci/prepare-install-scripts.mjs --profile opencode-integration
+npm run test:integration
 ```
 
 ### ఎన్విరాన్మెంట్ వేరియబుల్స్
 
-```bash
-# టెంప్లేట్ నుండి మీ .envను సృష్టించండి
-cp .env.example .env
+టెంప్లేట్ నుండి `.env` సృష్టించడానికి లేదా తప్పిపోయిన ఎంట్రీలను జోడించడానికి `npm run env:sync` అమలు చేయండి. ఇది కొత్త పర్యావరణం కోసం యంత్రం ID ఉప్పును ఉత్పత్తి చేస్తుంది మరియు ఇప్పటికే ఉన్న విలువలను సంరక్షిస్తుంది. సర్వర్ మొదటి ప్రారంభంలో JWT మరియు API కీ రహస్యాలను అందిస్తుంది.
 
-# అవసరమైన సీక్రెట్లను రూపొందించండి
-echo "JWT_SECRET=$(openssl rand -base64 48)" >> .env
-echo "API_KEY_SECRET=$(openssl rand -hex 32)" >> .env
-```
+అభివృద్ధి కోసం కీలక వేరియబుల్స్:
 
-డెవలప్మెంట్కు ముఖ్యమైన వేరియబుల్స్:
+| వేరియబుల్              | అభివృద్ధి డిఫాల్ట్           | వివరణ                   |
+| ---------------------- | ---------------------------- | ----------------------- |
+| `PORT`                 | `20128`                      | సర్వర్ పోర్ట్           |
+| `NEXT_PUBLIC_BASE_URL` | `http://localhost:20128`     | ఫ్రంటెండ్ కోసం బేస్ URL |
+| `JWT_SECRET`           | (ప్రారంభంలో రూపొందించబడింది) | JWT సంతకం రహస్యం        |
+| `INITIAL_PASSWORD`     | `CHANGEME`                   | మొదటి లాగిన్ పాస్వర్డ్  |
+| `APP_LOG_LEVEL`        | `info`                       | లాగ్ వెర్బోసిటీ స్థాయి  |
 
-| వేరియబుల్              | డెవలప్మెంట్ డిఫాల్ట్     | వివరణ                  |
-| ---------------------- | ------------------------ | ---------------------- |
-| `PORT`                 | `20128`                  | సర్వర్ పోర్ట్          |
-| `NEXT_PUBLIC_BASE_URL` | `http://localhost:20128` | ఫ్రంట్ఎండ్ బేస్ URL    |
-| `JWT_SECRET`           | (పైన రూపొందించండి)       | JWT సంతకం సీక్రెట్     |
-| `INITIAL_PASSWORD`     | `CHANGEME`               | మొదటి లాగిన్ పాస్వర్డ్ |
-| `APP_LOG_LEVEL`        | `info`                   | లాగ్ వివరాల స్థాయి     |
+### డాష్బోర్డ్ సెట్టింగ్లు
 
-### డ్యాష్బోర్డ్ సెట్టింగ్లు
+ఎన్విరాన్మెంట్ వేరియబుల్స్ ద్వారా కూడా కాన్ఫిగర్ చేయగల ఫీచర్ల కోసం డాష్బోర్డ్ UI టోగుల్లను అందిస్తుంది:
 
-ఎన్విరాన్మెంట్ వేరియబుల్స్ ద్వారా కూడా కాన్ఫిగర్ చేయగల ఫీచర్ల కోసం డ్యాష్బోర్డ్ UI టాగుల్లను అందిస్తుంది:
+| స్థానాన్ని సెట్ చేస్తోంది | టోగుల్ చేయండి      | వివరణ                                   |
+| ------------------------- | ------------------ | --------------------------------------- |
+| సెట్టింగులు → అధునాతన     | డీబగ్ మోడ్         | డీబగ్ అభ్యర్థన లాగ్లను ప్రారంభించు (UI) |
+| సెట్టింగులు → జనరల్       | సైడ్బార్ దృశ్యమానత | Show/hide సైడ్బార్ విభాగాలు             |
 
-| సెట్టింగ్ స్థానం      | టాగుల్             | వివరణ                                       |
-| --------------------- | ------------------ | ------------------------------------------- |
-| సెట్టింగ్లు → అధునాతన | డీబగ్ మోడ్         | డీబగ్ రిక్వెస్ట్ లాగ్లను ప్రారంభించండి (UI) |
-| సెట్టింగ్లు → సాధారణ  | సైడ్బార్ దృశ్యమానత | సైడ్బార్ విభాగాలను చూపండి/దాచండి            |
+ఈ సెట్టింగ్లు డేటాబేస్లో నిల్వ చేయబడతాయి మరియు పునఃప్రారంభించబడే అంతటా కొనసాగుతాయి, సెట్ చేసినప్పుడు env var డిఫాల్ట్లను భర్తీ చేస్తాయి.
 
-ఈ సెట్టింగ్లు డేటాబేస్లో నిల్వ చేయబడతాయి, పునఃప్రారంభాల తర్వాత కూడా కొనసాగుతాయి, అలాగే సెట్ చేసినప్పుడు env var డిఫాల్ట్లను ఓవర్రైడ్ చేస్తాయి.
-
-### స్థానికంగా అమలు చేయడం
+### స్థానికంగా నడుస్తోంది
 
 ```bash
-# డెవలప్మెంట్ మోడ్ (హాట్ రీలోడ్)
+# Development mode (hot reload)
 npm run dev
 
-# ప్రొడక్షన్ బిల్డ్
-npm run build    # next build → .build/next/ ఆపై assembleStandalone → dist/
+# Production build
+npm run build    # next build → .build/next/ then assembleStandalone → dist/
 npm run start
 
-# కాంట్రిబ్యూటర్ మార్పుల కోసం వేగవంతమైన బ్యాకెండ్/API-మాత్రమే కంపైల్
+# Fast backend/API-only compile for contributor changes
 npm run build:contributor
 
-# రిలీజ్ బిల్డ్ (క్లీన్ రీబిల్డ్ + HEAD సెంటినల్ — డిప్లాయ్కు అవసరం)
-npm run build:release   # rm -rf .build dist && build + dist/BUILD_SHAను వ్రాస్తుంది
+# Release build (clean rebuild + HEAD sentinel — required for deploy)
+npm run build:release   # rm -rf .build dist && build + writes dist/BUILD_SHA
 
-# సాధారణ పోర్ట్ కాన్ఫిగరేషన్
+# Common port configuration
 PORT=20128 NEXT_PUBLIC_BASE_URL=http://localhost:20128 npm run dev
 ```
 
-కాంట్రిబ్యూటర్ బిల్డ్ కంపైల్-మాత్రమే ధ్రువీకరణను నిర్వహిస్తుంది: ఇది స్టాండ్అలోన్
-డిస్ట్రిబ్యూషన్ను అసెంబుల్ చేయదు లేదా ఐచ్ఛిక స్థానిక ప్యాకేజింగ్ అసెట్లను బిల్డ్ చేయదు. పంపిణీ చేయగల బండిల్ను
-ధ్రువీకరించాల్సినప్పుడు సాధారణ ప్రొడక్షన్ బిల్డ్ను ఉపయోగించండి.
+కంట్రిబ్యూటర్ బిల్డ్ కంపైల్-మాత్రమే ధ్రువీకరణను నిర్వహిస్తుంది: ఇది స్వతంత్ర పంపిణీని సమీకరించదు లేదా ఐచ్ఛిక స్థానిక ప్యాకేజింగ్ ఆస్తులను నిర్మించదు. మీరు రవాణా చేయగల బండిల్ను ధృవీకరించాల్సిన అవసరం వచ్చినప్పుడు సాధారణ ఉత్పత్తి నిర్మాణాన్ని ఉపయోగించండి.
 
-### బిల్డ్ అవుట్పుట్ లేఅవుట్
+### అవుట్పుట్ లేఅవుట్ను రూపొందించండి
 
-| డైరెక్టరీ | కంటెంట్లు                                                                         | ట్రాక్ చేయబడుతుందా |
-| --------- | --------------------------------------------------------------------------------- | ------------------ |
-| `src/`    | అప్లికేషన్ సోర్స్ (TypeScript / TSX)                                              | అవును              |
-| `.build/` | మధ్యంతర ఫైల్లు — `next build` అవుట్పుట్ (gitignored, `distDir = .build/next`)     | కాదు               |
-| `dist/`   | పంపిణీ చేయగల బండిల్ — `assembleStandalone` ద్వారా అసెంబుల్ చేయబడింది (gitignored) | కాదు               |
+| డైరెక్టరీ | కంటెంట్లు                                                                      | ట్రాక్ చేయబడింది |
+| --------- | ------------------------------------------------------------------------------ | ---------------- |
+| `src/`    | అప్లికేషన్ మూలం (TypeScript / TSX)                                             | అవును            |
+| `.build/` | మధ్యవర్తులు — `next build` అవుట్పుట్ (gitignored, `distDir = .build/next`)     | నం               |
+| `dist/`   | రవాణా చేయగల బండిల్ — `assembleStandalone` ద్వారా సమీకరించబడింది (జిటిగ్నోర్డ్) | నం               |
 
-బిల్డ్ పైప్లైన్ ఒకే పాస్లో ఉంటుంది:
+బిల్డ్ పైప్లైన్ ఒకే పాస్:
 
 ```
 npm run build
-  └─ next build → .build/next/standalone  (Next.js అవుట్పుట్)
-  └─ assembleStandalone()                 (స్టాండ్అలోన్ + స్టాటిక్ + పబ్లిక్ + స్థానిక అసెట్లను కాపీ చేస్తుంది)
-       └─ అవుట్పుట్: dist/               (server.js, .next/static/, public/, node_modules/)
+  └─ next build → .build/next/standalone  (Next.js output)
+  └─ assembleStandalone()                 (copies standalone + static + public + native assets)
+       └─ output: dist/                   (server.js, .next/static/, public/, node_modules/)
 ```
 
-`npm run build:release` అదనంగా ముందుగా రెండు డైరెక్టరీలను క్లీన్ చేసి, డిప్లాయ్ సమగ్రత సెంటినల్గా
-`dist/BUILD_SHA` (= `git rev-parse --short HEAD`)ను వ్రాస్తుంది.
+`npm run build:release` అదనంగా రెండు డైరెక్టరీలను ముందుగా క్లీన్ చేస్తుంది మరియు `dist/BUILD_SHA` (= `git rev-parse --short HEAD`)ని డిప్లాయ్ ఇంటెగ్రిటీ సెంటినల్గా వ్రాస్తుంది.
 
-`npm run build:contributor` బ్యాకెండ్-మాత్రమే బిల్డ్ ప్రొఫైల్ను ఉపయోగిస్తుంది. ఇది బిల్డ్ చేస్తున్నప్పుడు
-డ్యాష్బోర్డ్ UI ఫైల్లను తాత్కాలికంగా స్టబ్ చేస్తుంది, API రూట్ హ్యాండ్లర్లను ఉంచుతుంది, బిల్డ్ తర్వాత అసలు ఫైల్లను
-పునరుద్ధరిస్తుంది. డ్యాష్బోర్డ్ UIపై ప్రభావం చూపే మార్పుల కోసం లేదా పూర్తి
-రిలీజ్ ధ్రువీకరణ కోసం `npm run build`ను ఉపయోగించండి; కాంట్రిబ్యూటర్ ప్రొఫైల్ రిలీజ్ బిల్డ్కు ప్రత్యామ్నాయం కాదు.
+`npm run build:contributor` బ్యాకెండ్-మాత్రమే బిల్డ్ ప్రొఫైల్ని ఉపయోగిస్తుంది. ఇది నిర్మించేటప్పుడు డాష్బోర్డ్ UI ఫైల్లను తాత్కాలికంగా స్టబ్ చేస్తుంది, API రూట్ హ్యాండ్లర్లను ఉంచుతుంది మరియు బిల్డ్ తర్వాత అసలు ఫైల్లను పునరుద్ధరిస్తుంది. డాష్బోర్డ్ UI ప్రభావితం చేసే మార్పుల కోసం లేదా పూర్తి విడుదల ధ్రువీకరణ కోసం `npm run build` ఉపయోగించండి; కంట్రిబ్యూటర్ ప్రొఫైల్ విడుదల బిల్డ్కు ప్రత్యామ్నాయం కాదు.
 
-> **VPS డిప్లాయ్ గమనిక:** రిమోట్ ఇమేజ్ డైరెక్టరీ `/usr/lib/node_modules/omniroute/app/`
-> మారలేదు. డిప్లాయ్ స్కిల్స్ `dist/`లోని కంటెంట్లను దానిలోకి rsync చేస్తాయి.
-> రిపోజిటరీలోని బిల్డ్ అవుట్పుట్ పాత్ మాత్రమే మారింది (`app/` → `dist/`).
+> **VPS విస్తరణ గమనిక:** రిమోట్ ఇమేజ్ డైరెక్టరీ `/usr/lib/node_modules/omniroute/app/` మారదు. డిప్లాయ్ స్కిల్స్ `dist/` లోని కంటెంట్లను దానిలోకి rsync చేస్తుంది. ఇన్-రెపో బిల్డ్ అవుట్పుట్ పాత్ మాత్రమే తరలించబడింది (`app/` → `dist/`).
 
-డిఫాల్ట్ URLలు:
+డిఫాల్ట్ URLs:
 
-- **డ్యాష్బోర్డ్**: `http://localhost:20128/dashboard`
+- **డాష్బోర్డ్** : `http://localhost:20128/dashboard`
 - **API**: `http://localhost:20128/v1`
 
 ---
@@ -166,87 +158,85 @@ refactor(db): రేట్ లిమిట్ టేబుల్లను ఏక
 
 ---
 
-## పరీక్షలను అమలు చేయడం
+## రన్నింగ్ టెస్టులు
 
 ```bash
-# అన్ని పరీక్షలు (unit + vitest + ecosystem + e2e)
+# All tests (unit + vitest + ecosystem + e2e)
 npm run test:all
 
-# ఒకే పరీక్ష ఫైల్ (Node.js స్థానిక టెస్ట్ రన్నర్ — చాలా పరీక్షలు దీనినే ఉపయోగిస్తాయి)
+# Single test file (Node.js native test runner — most tests use this)
 node --import tsx/esm --test tests/unit/your-file.test.ts
 
-# మీ మార్పు ప్రభావితం చేసిన unit పరీక్షలు మాత్రమే (CI గేట్లోని అదే TIA సెలెక్టర్, #8084)
-npm run test:scoped            # చివరి commitలోని మార్పులు (లేదా working tree)
-npm run test:scoped:staged     # staged మార్పులు మాత్రమే — pre-commit అమలుతో బాగా సరిపోతుంది
-npm run test:scoped:full       # ముందుగా import-graph మ్యాప్ను మళ్లీ నిర్మిస్తుంది (ఫైళ్లను జోడించిన/తరలించిన తర్వాత)
-# Exit 1 + "run the full suite" అంటే hub ఫైల్ (tsconfig, package.json, …) లేదా మ్యాప్ చేయని
-# source మారిందని అర్థం — selector సురక్షితంగా విఫలమవుతుంది, అది ఎప్పుడూ నిశ్శబ్దంగా దాటవేయదు.
+# Only the unit tests impacted by your change (same TIA selector as the CI gate, #8084)
+npm run test:scoped            # changes in the last commit (or the working tree)
+npm run test:scoped:staged     # staged changes only — pairs well with a pre-commit run
+npm run test:scoped:full       # rebuild the import-graph map first (after adding/moving files)
+# Exit 1 + "run the full suite" means a hub file (tsconfig, package.json, …) or an
+# unmapped source changed — the selector fails safe, it never silently skips.
 
 # Vitest (MCP server, autoCombo, cache)
 npm run test:vitest
 
-# E2E పరీక్షలు (Playwright అవసరం)
+# E2E tests (requires Playwright)
 npm run test:e2e
 
 # Protocol clients E2E (MCP transports, A2A)
 npm run test:protocols:e2e
 
-# Ecosystem అనుకూలత పరీక్షలు
+# Ecosystem compatibility tests
 npm run test:ecosystem
 
-# Coverage గేట్: statements/lines/functions/branchesకు 60%
+# Coverage gate: 60% statements/lines/functions/branches
 npm run test:coverage
 npm run coverage:report
 
-# Lint + format తనిఖీ
+# Lint + format check
 npm run lint
 npm run check
 
-# గేట్ చేయబడిన నిజమైన upstream combo smoke (VPS యాక్సెస్ + నిజమైన provider credits అవసరం)
-# ఇది నిజమైన providersను ఉపయోగిస్తుంది — కొద్దిగా ఖర్చవుతుంది. CIలో ఎప్పుడూ అమలు కాదు. గేట్ లేకపోతే సక్రమంగా దాటవేయబడుతుంది.
-# అవసరం: ssh root@192.168.0.15 యాక్సెస్ (VPS నుండి read-only DB snapshotను source చేస్తుంది).
+# Gated real-upstream combo smoke (requires VPS access + real provider credits)
+# Hits REAL providers — costs a little. NEVER runs in CI. Skips cleanly without the gate.
+# Needs: ssh root@192.168.0.15 access (sources a read-only DB snapshot from the VPS).
 RUN_COMBO_LIVE=1 npm run test:combo:live
 
-# Phase-3 VPS ప్రత్యక్ష smoke — సాధారణ Node ESM scripts, ప్రత్యక్ష .15 serverను నేరుగా ఉపయోగిస్తాయి.
-# అవసరం: ssh root@192.168.0.15 యాక్సెస్ (SSH sqlite ద్వారా combos సృష్టించబడతాయి/తొలగించబడతాయి).
-# నిజమైన providersను ఉపయోగిస్తుంది (చిన్న ఖర్చు). __live_test__* combosను మాత్రమే సృష్టిస్తుంది/తొలగిస్తుంది. CIలో ఎప్పుడూ అమలు కాదు.
-# .15లో REQUIRE_API_KEY=false కాబట్టి API key అవసరం లేదు, కానీ సెట్ చేసి ఉంటే COMBO_LIVE_BASE_URL / COMBO_LIVE_API_KEYను గౌరవిస్తుంది.
-npm run test:combo:live:vps              # 7 HTTP సందర్భాలు (priority/round-robin/weighted/cost/fusion/auto + health)
-npm run test:combo:live:vps:failover     # నిజమైన cross-provider failover సందర్భాన్ని జోడిస్తుంది (మొత్తం 8)
+# Phase-3 VPS live smoke — plain Node ESM scripts, hit the live .15 server directly.
+# Requires: ssh root@192.168.0.15 access (combos created/torn down via SSH sqlite).
+# Hits REAL providers (small cost). Creates/deletes only __live_test__* combos. NEVER runs in CI.
+# REQUIRE_API_KEY=false on .15 so no API key needed, but honors COMBO_LIVE_BASE_URL / COMBO_LIVE_API_KEY if set.
+npm run test:combo:live:vps              # 7 HTTP scenarios (priority/round-robin/weighted/cost/fusion/auto + health)
+npm run test:combo:live:vps:failover     # adds a real cross-provider failover scenario (8 total)
 ```
 
-Coverage గమనికలు:
+కవరేజ్ నోట్స్:
 
-- `npm run test:coverage` ప్రధాన unit test suiteకు source coverageను కొలుస్తుంది, `tests/**`ను మినహాయిస్తుంది, అలాగే `open-sse/**`ను చేర్చుతుంది
-- Pull requests తప్పనిసరిగా statements/lines/functions/branches coverage గేట్ను **60%+** వద్ద ఉంచాలి
-- ఒక PR `src/`, `open-sse/`, `electron/`, లేదా `bin/`లోని production codeను మార్చితే, అదే PRలో automated testsను జోడించాలి లేదా నవీకరించాలి
-- `npm run coverage:report` తాజా coverage run నుండి వివరణాత్మక file-by-file reportను ముద్రిస్తుంది
-- `npm run test:coverage:legacy` చారిత్రక పోలిక కోసం పాత metricను అలాగే ఉంచుతుంది
-- దశలవారీ coverage మెరుగుదల roadmap కోసం `docs/ops/COVERAGE_PLAN.md` చూడండి
+- `c8` ని అమలు చేయడానికి ముందు`npm run test:coverage` `coverage/` ని క్లియర్ చేస్తుంది. ఇది ప్రధాన యూనిట్ టెస్ట్ సూట్ కోసం సోర్స్ కవరేజీని కొలుస్తుంది, `tests/**` మినహాయిస్తుంది మరియు `open-sse/**` కలిగి ఉంటుంది.
+- పుల్ అభ్యర్థనలు తప్పనిసరిగా కవరేజ్ గేట్ వద్ద ఉంచాలి** 60%+** statements/lines/functions/branches
+- PR `src/`, `open-sse/`, `electron/` లేదా `bin/` లో ప్రొడక్షన్ కోడ్ని మార్చినట్లయితే, అది తప్పనిసరిగా అదే PR లో ఆటోమేటెడ్ పరీక్షలను జోడించాలి లేదా నవీకరించాలి
+- `npm run coverage:report` తాజా కవరేజ్ రన్ నుండి వివరణాత్మక ఫైల్-బై-ఫైల్ నివేదికను ప్రింట్ చేస్తుంది
+- `npm run test:coverage:legacy` చారిత్రక పోలిక కోసం పాత మెట్రిక్ను భద్రపరుస్తుంది
+- దశలవారీ కవరేజ్ మెరుగుదల రోడ్మ్యాప్ కోసం `docs/ops/COVERAGE_PLAN.md` చూడండి
 
-### Pull Request అవసరాలు
+### పుల్ అభ్యర్థన అవసరాలు
 
-PRను తెరవడానికి ముందు, మీరు మార్చిన వాటికి సంబంధించిన focused loopను అమలు చేయడానికి
-[Contribution Golden Path](docs/ops/CONTRIBUTION_GOLDEN_PATH.md)ను ఉపయోగించండి. పూర్తి unit suite (4 CI shards), Vitest, **60%+** coverage గేట్, మరియు
-production build CI బాధ్యత — వాటిని స్థానికంగా అమలు చేయడం వల్ల PR
-తనిఖీలు ఇప్పటికే అందించని అదనపు సంకేతమేదీ రాదు, అలాగే చిన్న machinesలో అది hostను పూర్తిగా వినియోగించవచ్చు (#8084):
+PR తెరవడానికి ముందు, మీరు మార్చిన వాటి కోసం ఫోకస్డ్ లూప్ని అమలు చేయడానికి [కంట్రిబ్యూషన్ గోల్డెన్ పాత్ని](docs/ops/CONTRIBUTION_GOLDEN_PATH.md) ఉపయోగించండి. పూర్తి యూనిట్ సూట్ (4 CI ముక్కలు), Vitest, ది** 60%+** కవరేజ్ గేట్, మరియు ప్రొడక్షన్ బిల్డ్ అనేది CI యొక్క బాధ్యత — వాటిని స్థానికంగా అమలు చేయడం వలన PR తనిఖీలు మీకు ఇప్పటికే ఇవ్వని సిగ్నల్ను జోడించవు మరియు చిన్న మెషీన్లలో ఇది హోస్ట్ (#8084):
 
-- మీ మార్పును cover చేసే test filesను అమలు చేయండి: `node --import tsx/esm --test tests/unit/<file>.test.ts`
-- `npm run lint`ను అమలు చేయండి
-- production code మారినప్పుడల్లా అదే PRలో automated testsను చేర్చండి లేదా నవీకరించండి
-- production code మారినప్పుడు, మార్చిన లేదా జోడించిన test filesను PR వివరణలో చేర్చండి
-- CIలో project secrets configure చేసి ఉన్నప్పుడు PRపై SonarQube ఫలితాన్ని తనిఖీ చేయండి
+- మీ మార్పును కవర్ చేసే పరీక్ష ఫైల్లను అమలు చేయండి: `node --import tsx/esm --test tests/unit/<file>.test.ts`
+- `npm run lint` ని అమలు చేయండి
+- ప్రొడక్షన్ కోడ్ మారినప్పుడల్లా అదే PR లో స్వయంచాలక పరీక్షలను చేర్చండి లేదా నవీకరించండి
+- `node:test` ఫైల్లలో, మొదటి `test()` / `describe()` ముందు ప్రతి ఉన్నత-స్థాయి `await` ( `await import(...)` వంటివి) ఉంచండి: `--test-force-exit` కింద, దాని తర్వాత నమోదు చేయబడిన పరీక్షలు నిశ్శబ్దంగా ఎప్పటికీ అమలు చేయబడవు (#18045; `npm run check:test-tla-order` ద్వారా అమలు చేయబడినవి)
+- ఉత్పత్తి కోడ్ మారినప్పుడు PR వివరణలో మార్చబడిన లేదా జోడించిన పరీక్ష ఫైల్లను చేర్చండి
+- ప్రాజెక్ట్ రహస్యాలు CI లో కాన్ఫిగర్ చేయబడినప్పుడు PR లో SonarQube ఫలితాన్ని తనిఖీ చేయండి
 
-ప్రస్తుత పరీక్ష స్థితి: కింది వాటిని cover చేసే **122 unit test files**:
+ప్రస్తుత పరీక్ష స్థితి:** 122 యూనిట్ పరీక్ష ఫైళ్లు** కవర్:
 
-- Provider translators మరియు format conversion
-- Rate limiting, circuit breaker, మరియు resilience
-- Semantic cache, idempotency, progress tracking
-- Database operations మరియు schema (21 DB modules)
-- OAuth flows మరియు authentication
-- API endpoint validation (Zod v4)
-- MCP server tools మరియు scope enforcement
-- Memory మరియు Skills systems
+- ప్రొవైడర్ అనువాదకులు మరియు ఫార్మాట్ మార్పిడి
+- రేటు పరిమితి, సర్క్యూట్ బ్రేకర్ మరియు స్థితిస్థాపకత
+- సెమాంటిక్ కాష్, ఐడెంపోటెన్సీ, ప్రోగ్రెస్ ట్రాకింగ్
+- డేటాబేస్ కార్యకలాపాలు మరియు స్కీమా (21 DB మాడ్యూల్స్)
+- OAuth ప్రవాహాలు మరియు ప్రమాణీకరణ
+- API ఎండ్పాయింట్ ధ్రువీకరణ (Zod v4)
+- MCP సర్వర్ సాధనాలు మరియు స్కోప్ అమలు
+- మెమరీ మరియు స్కిల్స్ సిస్టమ్స్
 
 ---
 
@@ -286,67 +276,67 @@ production build CI బాధ్యత — వాటిని స్థాని
 ```
 src/                        # TypeScript (.ts / .tsx)
 ├── app/                    # Next.js 16 App Router
-│   ├── (dashboard)/        # డ్యాష్బోర్డ్ పేజీలు (23 విభాగాలు)
-│   ├── api/                # API రూట్లు (51 డైరెక్టరీలు)
-│   └── login/              # ప్రామాణీకరణ పేజీలు (.tsx)
-├── domain/                 # పాలసీ ఇంజిన్ (policyEngine, comboResolver, costRules, మొదలైనవి)
-├── lib/                    # ప్రధాన వ్యాపార లాజిక్ (.ts)
-│   ├── a2a/                # Agent-to-Agent v0.3 ప్రోటోకాల్ సర్వర్
-│   ├── acp/                # Agent Communication Protocol రిజిస్ట్రీ
-│   ├── compliance/         # అనుగుణ్యత పాలసీ ఇంజిన్
-│   ├── db/                 # SQLite డొమైన్ మాడ్యూల్స్ + 130 మైగ్రేషన్లు
-│   ├── memory/             # నిరంతర సంభాషణాత్మక మెమరీ
-│   ├── oauth/              # OAuth ప్రొవైడర్లు, సేవలు మరియు యుటిలిటీలు
-│   ├── skills/             # విస్తరించగల స్కిల్ ఫ్రేమ్వర్క్
-│   ├── usage/              # వినియోగ ట్రాకింగ్ మరియు ఖర్చు గణన
-│   └── localDb.ts          # రీ-ఎక్స్పోర్ట్ లేయర్ మాత్రమే — ఇక్కడ లాజిక్ను ఎప్పుడూ జోడించవద్దు
-├── middleware/              # అభ్యర్థన మిడిల్వేర్ (promptInjectionGuard)
-├── mitm/                   # MITM ప్రాక్సీ (సర్టిఫికేట్, DNS, లక్ష్య రూటింగ్)
+│   ├── (dashboard)/        # Dashboard pages (23 sections)
+│   ├── api/                # API routes (51 directories)
+│   └── login/              # Auth pages (.tsx)
+├── domain/                 # Policy engine (policyEngine, comboResolver, costRules, etc.)
+├── lib/                    # Core business logic (.ts)
+│   ├── a2a/                # Agent-to-Agent v0.3 protocol server
+│   ├── acp/                # Agent Communication Protocol registry
+│   ├── compliance/         # Compliance policy engine
+│   ├── db/                 # SQLite domain modules + 130 migrations
+│   ├── memory/             # Persistent conversational memory
+│   ├── oauth/              # OAuth providers, services, and utilities
+│   ├── skills/             # Extensible skill framework
+│   ├── usage/              # Usage tracking and cost calculation
+│   └── localDb.ts          # Re-export layer only — never add logic here
+├── middleware/              # Request middleware (promptInjectionGuard)
+├── mitm/                   # MITM proxy (cert, DNS, target routing)
 ├── shared/
-│   ├── components/         # React కాంపోనెంట్లు (.tsx)
-│   ├── constants/          # ప్రొవైడర్ నిర్వచనాలు (329), MCP స్కోప్లు, 20 రూటింగ్ వ్యూహాలు
-│   ├── utils/              # సర్క్యూట్ బ్రేకర్, శానిటైజర్, ప్రామాణీకరణ సహాయకాలు
-│   └── validation/         # Zod v4 స్కీమాలు
-└── sse/                    # SSE ప్రాక్సీ పైప్లైన్
+│   ├── components/         # React components (.tsx)
+│   ├── constants/          # Provider definitions (329), MCP scopes, 22 routing strategies
+│   ├── utils/              # Circuit breaker, sanitizer, auth helpers
+│   └── validation/         # Zod v4 schemas
+└── sse/                    # SSE proxy pipeline
 
-open-sse/                   # @omniroute/open-sse వర్క్స్పేస్
-├── executors/              # 150 ఎగ్జిక్యూటర్ మాడ్యూల్స్ (ఎగ్జిక్యూటర్ క్లాసులు + ప్రతి ప్రొవైడర్కు సహాయకాలు)
-├── handlers/               # 11 అభ్యర్థన హ్యాండ్లర్లు (చాట్, ప్రతిస్పందనలు, ఎంబెడ్డింగ్లు, చిత్రాలు, మొదలైనవి)
-├── mcp-server/             # MCP సర్వర్ (110 ప్రత్యేక టూల్స్, 3 ట్రాన్స్పోర్ట్లు, 33 స్కోప్లు)
-├── services/               # 178 అగ్ర-స్థాయి సేవలు (combo, autoCombo, rateLimitManager, మొదలైనవి)
-├── translator/             # ఫార్మాట్ ట్రాన్స్లేటర్లు (OpenAI ↔ Claude ↔ Gemini ↔ Responses ↔ Ollama)
-├── transformer/            # Responses API ట్రాన్స్ఫార్మర్
-└── utils/                  # 22 యుటిలిటీ మాడ్యూల్స్ (స్ట్రీమ్, TLS, ప్రాక్సీ, లాగింగ్)
+open-sse/                   # @omniroute/open-sse workspace
+├── executors/              # 150 executor modules (executor classes + per-provider helpers)
+├── handlers/               # 11 request handlers (chat, responses, embeddings, images, etc.)
+├── mcp-server/             # MCP server (110 unique tools, 3 transports, 33 scopes)
+├── services/               # 178 top-level services (combo, autoCombo, rateLimitManager, etc.)
+├── translator/             # Format translators (OpenAI ↔ Claude ↔ Gemini ↔ Responses ↔ Ollama)
+├── transformer/            # Responses API transformer
+└── utils/                  # 22 utility modules (stream, TLS, proxy, logging)
 
-electron/                   # Electron డెస్క్టాప్ యాప్ (బహుళ-ప్లాట్ఫారమ్)
+electron/                   # Electron desktop app (cross-platform)
 
 tests/
-├── unit/                   # Node.js టెస్ట్ రన్నర్ (1,574 టెస్ట్ ఫైళ్లు)
-├── integration/            # ఇంటిగ్రేషన్ పరీక్షలు
-├── e2e/                    # Playwright పరీక్షలు
-├── security/               # భద్రతా పరీక్షలు
-├── translator/             # ట్రాన్స్లేటర్-నిర్దిష్ట పరీక్షలు
-└── load/                   # లోడ్ పరీక్షలు
+├── unit/                   # Node.js test runner (1,574 test files)
+├── integration/            # Integration tests
+├── e2e/                    # Playwright tests
+├── security/               # Security tests
+├── translator/             # Translator-specific tests
+└── load/                   # Load tests
 
 docs/
-├── adr/                     # ఆర్కిటెక్చర్ నిర్ణయ రికార్డులు
-├── architecture/            # సిస్టమ్ ఆర్కిటెక్చర్ & స్థితిస్థాపకత
-├── comparison/              # OmniRoute మరియు ప్రత్యామ్నాయాల మధ్య పోలిక
-├── compression/             # కంప్రెషన్ మార్గదర్శకాలు & నియమాలు
-├── dev/                     # అభివృద్ధి మార్గదర్శకాలు
-├── diagrams/                # ఆర్కిటెక్చర్ రేఖాచిత్రాలు
+├── adr/                     # Architecture Decision Records
+├── architecture/            # System architecture & resilience
+├── comparison/              # OmniRoute vs alternatives
+├── compression/             # Compression guides & rules
+├── dev/                     # Development guides
+├── diagrams/                # Architecture diagrams
 ├── frameworks/              # MCP, A2A, OpenCode, Memory, Skills
-├── guides/                  # వినియోగదారు మార్గదర్శకం, Docker, సెటప్, సమస్య పరిష్కారం
-├── i18n/                    # అంతర్జాతీయీకరించిన README అనువాదాలు
-├── marketing/               # మార్కెటింగ్ సామగ్రి
-├── ops/                     # డిప్లాయ్మెంట్, ప్రాక్సీ, కవరేజ్, విడుదలలు
-├── providers/               # ప్రొవైడర్-నిర్దిష్ట డాక్యుమెంటేషన్
-├── reference/               # API సూచన, పర్యావరణ వేరియబుల్స్, CLI టూల్స్, ఉచిత టియర్లు
-├── releases/                # విడుదల గమనికలు
-├── routing/                 # ఆటో-కాంబో ఇంజిన్, రీజనింగ్ రీప్లే
-├── screenshots/             # డ్యాష్బోర్డ్ స్క్రీన్షాట్లు
-├── security/                # గార్డ్రైల్స్, అనుగుణ్యత, స్టెల్త్, టోకెన్లు
-└── specs/                   # డిజైన్ స్పెసిఫికేషన్లు
+├── guides/                  # User guide, Docker, setup, troubleshooting
+├── i18n/                    # Internationalized README translations
+├── marketing/               # Marketing materials
+├── ops/                     # Deployment, proxy, coverage, releases
+├── providers/               # Provider-specific docs
+├── reference/               # API reference, env vars, CLI tools, free tiers
+├── releases/                # Release notes
+├── routing/                 # Auto-combo engine, reasoning replay
+├── screenshots/             # Dashboard screenshots
+├── security/                # Guardrails, compliance, stealth, tokens
+└── specs/                   # Design specs
 ```
 
 ---
@@ -387,6 +377,32 @@ docs/
 
 ---
 
+## 10 నిమిషాల్లో ఉచిత ప్లాన్ను పరిష్కరించండి
+
+1. ప్రొవైడర్ యొక్క అధికారిక పేజీని తెరవండి. మార్పును చూపే వాక్యం లేదా JSON ఫీల్డ్ను కాపీ చేయండి.
+2. `open-sse/config/freeModelCatalog.data.ts` లో అడ్డు వరుసను కనుగొనండి. అవసరం మేరకు `monthlyTokens`, `freeType`, లేదా IDs ని నవీకరించండి. `// evidence:` వ్యాఖ్యను URL, తేదీ మరియు కోట్తో నవీకరించండి. మీరు మూలాన్ని తనిఖీ చేసిన తేదీకి `FREE_CATALOG_CURATED_AT` సెట్ చేయండి.
+3. ఇప్పటికీ ఉచిత యాక్సెస్ను మంజూరు చేసే అడ్డు వరుస కోసం, అప్డేట్ చేయబడిన ప్రొవైడర్ మరియు మోడల్ IDs మరియు అధికారిక సోర్స్ URL తో హెల్పర్ని అమలు చేయండి.
+
+   ```bash
+   npm run quality:evidence-stub -- --provider '<id>' --model '<id>' --url '<url>' --source-type public-page
+   ```
+
+   `config/quality/free-catalog-evidence.json` లోని `evidence` శ్రేణికి JSON జోడించండి, ఆ అడ్డు వరుస కోసం ఏదైనా ఎంట్రీని భర్తీ చేయండి. అభ్యర్థించినట్లయితే మూల సారాంశం, సారాంశం, పరిమితులు మరియు మీ పేరు లేదా GitHub హ్యాండిల్తో ప్రతి `TODO` పూరించండి. ఒకవేళ `debt` నుండి అడ్డు వరుస పాత కీని తీసివేయండి. మోడల్ IDs కోసం తొలగించబడిన, పేరు మార్చబడిన లేదా `discontinued` గుర్తు పెట్టబడిన పాత రికార్డులను తొలగించండి.
+
+4. అదే PR లో, ప్రొవైడర్ ప్రోబ్ను `scripts/quality/catalog-drift/manifest.json` లో అప్డేట్ చేయండి. ఊహించిన పదబంధం లేదా JSON ధృవీకరణ, `excerpt.sha256_16`, మరియు `backs` వర్తించే విధంగా నవీకరించండి. ప్రొవైడర్ వద్ద ఏదీ లేకుంటే ప్రోబ్ను జోడించండి. ప్రదాత స్వంత డొమైన్లోని పేజీ లేదా API కి పబ్లిక్ GET ఉపయోగించండి. నేటి మూలం కేటలాగ్కు విరుద్ధంగా ఉంటే మరియు పరిష్కారానికి వేచి ఉండాల్సి వస్తే, దానిని దాచడానికి `backs` మార్చవద్దు. సంచికలో మరియు PR వివరణలో అలా చెప్పండి. సమస్య పూర్తయిన తర్వాత కూడా అదే మార్పును ప్రోబ్ గుర్తిస్తే, ప్రోబ్ ఇప్పటికీ పాత బేస్లైన్ను చూస్తుందని డిటెక్టర్ వ్యాఖ్యానిస్తుంది.
+5. రెండు తనిఖీలను అమలు చేయండి.
+
+   ```bash
+   npm run check:free-catalog-evidence
+   node --import tsx/esm --test tests/unit/catalog-drift-live-manifest.test.ts
+   ```
+
+6. PR తెరిచి దాని వివరణకు `Closes #<issue>` జోడించండి.
+
+[ఉచిత ప్లాన్కి మార్పును నివేదించండి](https://github.com/cheaper-inference/OmniRoute/issues/new?template=free_tier_change.yml). సమస్య రాయడం ప్రారంభించబడినప్పుడు, రోజువారీ డిటెక్టర్ ఎవరైనా తీయగల `catalog-drift` సమస్యలను తెరుస్తుంది.
+
+---
+
 ## పుల్ రిక్వెస్ట్ చెక్లిస్ట్
 
 - [ ] పరీక్షలు విజయవంతమయ్యాయి (`npm test`)
@@ -416,10 +432,10 @@ VPS డిప్లాయ్మెంట్ల కోసం, `npm run build` క
 
 ---
 
-## సహాయం పొందడం
+## సహాయం పొందుతోంది
 
-- **ఆర్కిటెక్చర్**: [`docs/architecture/ARCHITECTURE.md`](docs/architecture/ARCHITECTURE.md) చూడండి
-- **API రిఫరెన్స్**: [`docs/reference/API_REFERENCE.md`](docs/reference/API_REFERENCE.md) చూడండి
-- **భద్రతా డాక్యుమెంటేషన్**: [`docs/security/CLI_TOKEN.md`](docs/security/CLI_TOKEN.md), [`docs/security/ROUTE_GUARD_TIERS.md`](docs/security/ROUTE_GUARD_TIERS.md), [`docs/security/ERROR_SANITIZATION.md`](docs/security/ERROR_SANITIZATION.md), [`docs/security/PUBLIC_CREDS.md`](docs/security/PUBLIC_CREDS.md)
-- **ఆపరేషన్స్ డాక్యుమెంటేషన్**: [`docs/ops/SQLITE_RUNTIME.md`](docs/ops/SQLITE_RUNTIME.md)
-- **సమస్యలు**: [github.com/diegosouzapw/OmniRoute/issues](https://github.com/diegosouzapw/OmniRoute/issues)
+- **ఆర్కిటెక్చర్** : [`docs/architecture/ARCHITECTURE.md`](docs/architecture/ARCHITECTURE.md) చూడండి
+- **API సూచన** : [`docs/reference/API_REFERENCE.md`](docs/reference/API_REFERENCE.md) చూడండి
+- **భద్రతా పత్రాలు** : [`docs/security/CLI_TOKEN.md`](docs/security/CLI_TOKEN.md), [`docs/security/ROUTE_GUARD_TIERS.md`](docs/security/ROUTE_GUARD_TIERS.md), [`docs/security/ERROR_SANITIZATION.md`](docs/security/ERROR_SANITIZATION.md), [`docs/security/PUBLIC_CREDS.md`](docs/security/PUBLIC_CREDS.md)
+- **Ops డాక్స్** : [`docs/ops/SQLITE_RUNTIME.md`](docs/ops/SQLITE_RUNTIME.md)
+- **సమస్యలు** : [github.com/cheaper-inference/OmniRoute/issues](https://github.com/cheaper-inference/OmniRoute/issues)

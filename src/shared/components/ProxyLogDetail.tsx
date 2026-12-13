@@ -1,12 +1,22 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { TYPE_COLORS, LEVEL_COLORS, PROVIDER_COLORS } from "@/shared/constants/colors";
+import { useDisplayTimeZone } from "@/shared/hooks/useDisplayTimeZone";
+import {
+  TYPE_COLORS,
+  LEVEL_COLORS,
+  PROVIDER_COLORS,
+  neutralBadge,
+} from "@/shared/constants/colors";
 import {
   formatDuration as formatLatency,
   maskAccount,
   maskSegment,
 } from "@/shared/utils/formatting";
+import {
+  EGRESS_FAMILY_LABEL_ARGUMENT,
+  observedEgressAddresses,
+} from "@/shared/network/egressAddress";
 import useEmailPrivacyStore from "@/store/emailPrivacyStore";
 import Badge from "./Badge";
 import Modal, { TALL_MODAL_PROPS } from "./Modal";
@@ -35,16 +45,44 @@ function formatAttemptTiming(ms: unknown): string {
 function ObservedField({ label, children }) {
   return (
     <div>
-      <div className="text-[10px] text-text-muted uppercase tracking-wider mb-1">{label}</div>
+      <div className="text-3xs text-text-muted uppercase tracking-wider mb-1">{label}</div>
       <div className="text-sm font-medium font-mono">{children}</div>
     </div>
+  );
+}
+
+/**
+ * The egress addresses of a log line: the reported one first, then the other
+ * address observed for a family, each with the family it was observed in. No
+ * address at all renders the dash alone — a missing address is not a family.
+ */
+function ObservedEgressAddresses({ log, t }) {
+  const addresses = observedEgressAddresses({
+    primary: log.egressIp ?? null,
+    ipv4: log.egressIpv4 ?? null,
+    ipv6: log.egressIpv6 ?? null,
+  });
+  if (addresses.length === 0) return <span className="text-success">—</span>;
+  return (
+    <>
+      {addresses.map((entry) => (
+        <div key={entry.address}>
+          <span className="text-success">{maskSegment(entry.address)}</span>
+          {entry.family ? (
+            <span className="ml-1 text-text-muted">
+              {t("egressIpFamily", { version: EGRESS_FAMILY_LABEL_ARGUMENT[entry.family] })}
+            </span>
+          ) : null}
+        </div>
+      ))}
+    </>
   );
 }
 
 function ObservedLinkField({ label, href, title, short }) {
   return (
     <div>
-      <div className="text-[10px] text-text-muted uppercase tracking-wider mb-1">{label}</div>
+      <div className="text-3xs text-text-muted uppercase tracking-wider mb-1">{label}</div>
       {href ? (
         <a
           href={href}
@@ -61,46 +99,37 @@ function ObservedLinkField({ label, href, title, short }) {
 }
 
 function StatusBadges({ log, t }) {
-  const typeColor = TYPE_COLORS[log.proxy?.type] || {
-    bg: "#6B7280",
-    text: "#fff",
-    label: log.proxy?.type || "-",
-  };
+  const typeColor = TYPE_COLORS[log.proxy?.type] || neutralBadge(log.proxy?.type || "-");
   const levelColor = LEVEL_COLORS[log.level] || LEVEL_COLORS.direct;
-  const providerColor = PROVIDER_COLORS[log.provider] || {
-    bg: "#374151",
-    text: "#fff",
-    label: (log.provider || "-").toUpperCase(),
-  };
+  const providerColor =
+    PROVIDER_COLORS[log.provider] || neutralBadge((log.provider || "-").toUpperCase());
   return (
     <>
       <div>
-        <div className="text-[10px] text-text-muted uppercase tracking-wider mb-1">{t("type")}</div>
+        <div className="text-3xs text-text-muted uppercase tracking-wider mb-1">{t("type")}</div>
         <span
-          className="inline-block px-2.5 py-1 rounded text-[10px] font-bold uppercase"
+          className="inline-block px-2.5 py-1 rounded text-3xs font-semibold uppercase"
           style={{ backgroundColor: typeColor.bg, color: typeColor.text }}
         >
           {typeColor.label}
         </span>
       </div>
       <div>
-        <div className="text-[10px] text-text-muted uppercase tracking-wider mb-1">
-          {t("level")}
-        </div>
+        <div className="text-3xs text-text-muted uppercase tracking-wider mb-1">{t("level")}</div>
         <span
-          className="inline-block px-2.5 py-1 rounded text-[10px] font-bold uppercase"
+          className="inline-block px-2.5 py-1 rounded text-3xs font-semibold uppercase"
           style={{ backgroundColor: levelColor.bg, color: levelColor.text }}
         >
           {levelColor.label}
         </span>
       </div>
       <div>
-        <div className="text-[10px] text-text-muted uppercase tracking-wider mb-1">
+        <div className="text-3xs text-text-muted uppercase tracking-wider mb-1">
           {t("provider")}
         </div>
         {log.provider ? (
           <span
-            className="inline-block px-2.5 py-1 rounded text-[10px] font-bold uppercase"
+            className="inline-block px-2.5 py-1 rounded text-3xs font-semibold uppercase"
             style={{ backgroundColor: providerColor.bg, color: providerColor.text }}
           >
             {providerColor.label}
@@ -117,11 +146,11 @@ function StatusBadges({ log, t }) {
 function TlsBadge({ log, t }) {
   return (
     <div>
-      <div className="text-[10px] text-text-muted uppercase tracking-wider mb-1">
+      <div className="text-3xs text-text-muted uppercase tracking-wider mb-1">
         {t("tlsFingerprint")}
       </div>
       {log.tlsFingerprint ? (
-        <Badge variant="info" className="text-[10px] font-bold uppercase">
+        <Badge variant="info" className="text-3xs font-semibold uppercase">
           <span aria-hidden="true">🔒</span> Chrome 124
         </Badge>
       ) : (
@@ -132,28 +161,25 @@ function TlsBadge({ log, t }) {
 }
 
 function ObservedMetadataGrid({ log, t, emailsVisible }) {
+  const timeZone = useDisplayTimeZone();
   return (
     <div className="grid grid-cols-2 md:grid-cols-3 gap-4 p-4 bg-bg-subtle rounded-xl border border-border">
       <div>
-        <div className="text-[10px] text-text-muted uppercase tracking-wider mb-1">{t("time")}</div>
-        <div className="text-sm font-medium">{formatDateValue(log.timestamp)}</div>
+        <div className="text-3xs text-text-muted uppercase tracking-wider mb-1">{t("time")}</div>
+        <div className="text-sm font-medium">{formatDateValue(log.timestamp, timeZone)}</div>
       </div>
       <div>
-        <div className="text-[10px] text-text-muted uppercase tracking-wider mb-1">
-          {t("latency")}
-        </div>
+        <div className="text-3xs text-text-muted uppercase tracking-wider mb-1">{t("latency")}</div>
         <div className="text-sm font-medium">{formatLatency(log.latencyMs)}</div>
       </div>
       <div>
-        <div className="text-[10px] text-text-muted uppercase tracking-wider mb-1">
+        <div className="text-3xs text-text-muted uppercase tracking-wider mb-1">
           {t("clientIp")}
         </div>
         <div className="text-sm font-medium font-mono text-success">{log.clientIp || "—"}</div>
       </div>
       <div>
-        <div className="text-[10px] text-text-muted uppercase tracking-wider mb-1">
-          {t("proxy")}
-        </div>
+        <div className="text-3xs text-text-muted uppercase tracking-wider mb-1">{t("proxy")}</div>
         <div className="text-sm font-medium font-mono text-primary">
           {formatProxyLabel(log.proxy, t("direct"))}
         </div>
@@ -167,7 +193,7 @@ function ObservedMetadataGrid({ log, t, emailsVisible }) {
         {formatAttemptTiming(log.firstChunkMs)}
       </ObservedField>
       <ObservedField label={t("egressIp")}>
-        <span className="text-success">{maskSegment(log.egressIp) || "—"}</span>
+        <ObservedEgressAddresses log={log} t={t} />
       </ObservedField>
       <ObservedLinkField
         label={t("correlationId")}
@@ -183,7 +209,7 @@ function ObservedMetadataGrid({ log, t, emailsVisible }) {
         {maskAccount(log.rotationAccount ?? log.account, emailsVisible) || "—"}
       </ObservedField>
       <div className="col-span-2">
-        <div className="text-[10px] text-text-muted uppercase tracking-wider mb-1">
+        <div className="text-3xs text-text-muted uppercase tracking-wider mb-1">
           {t("targetUrl")}
         </div>
         <div className="text-sm font-medium font-mono text-text-muted break-all">
@@ -194,10 +220,14 @@ function ObservedMetadataGrid({ log, t, emailsVisible }) {
   );
 }
 
-function formatDateValue(iso) {
+function formatDateValue(iso, timeZone: string) {
   try {
     const d = new Date(iso);
-    return d.toLocaleDateString("pt-BR") + ", " + d.toLocaleTimeString("en-US", { hour12: false });
+    return (
+      d.toLocaleDateString("pt-BR", { timeZone }) +
+      ", " +
+      d.toLocaleTimeString("en-US", { hour12: false, timeZone })
+    );
   } catch {
     return iso;
   }
@@ -226,7 +256,7 @@ export default function ProxyLogDetail({ log, onClose }) {
       {...TALL_MODAL_PROPS}
       title={
         <span className="flex items-center gap-3">
-          <Badge variant={proxyStatusTone(log.status)} className="font-bold uppercase">
+          <Badge variant={proxyStatusTone(log.status)} className="font-semibold uppercase">
             {log.status}
           </Badge>
           <span>{t("event")}</span>
@@ -240,7 +270,7 @@ export default function ProxyLogDetail({ log, onClose }) {
         {/* Error */}
         {log.error && (
           <div className="rounded-xl border border-error/30 bg-error/10 p-4">
-            <div className="mb-1 text-[10px] font-bold uppercase tracking-wider text-error">
+            <div className="mb-1 text-3xs font-semibold uppercase tracking-wider text-error">
               {t("error")}
             </div>
             <div className="font-mono text-sm text-error">{log.error}</div>
@@ -250,7 +280,7 @@ export default function ProxyLogDetail({ log, onClose }) {
         {/* Proxy Config Details */}
         {log.proxy && (
           <div className="rounded-xl border border-border bg-bg-subtle p-4">
-            <div className="mb-2 text-[10px] font-bold uppercase tracking-wider text-text-muted">
+            <div className="mb-2 text-3xs font-semibold uppercase tracking-wider text-text-muted">
               {t("configuration")}
             </div>
             <pre className="overflow-x-auto rounded-lg bg-surface-2 p-3 font-mono text-xs text-text-primary">

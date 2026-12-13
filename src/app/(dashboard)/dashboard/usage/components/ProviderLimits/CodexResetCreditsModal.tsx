@@ -4,10 +4,12 @@ import { useMemo, useState } from "react";
 import { useTranslations } from "next-intl";
 
 import Icon from "@/shared/components/Icon";
+import Badge from "@/shared/components/Badge";
 import Button from "@/shared/components/Button";
 import Modal from "@/shared/components/Modal";
 import { translateUsageOrFallback, type UsageTranslationValues } from "./i18nFallback";
 import type { CodexResetCreditView } from "./useCodexResetCreditRedemption";
+import Card from "@/shared/components/Card";
 
 interface Props {
   credits: CodexResetCreditView[];
@@ -20,7 +22,7 @@ interface Props {
 }
 
 function isGlmResetProvider(provider: string): boolean {
-  return provider !== "codex";
+  return ["glm", "glm-cn", "glmt", "zai"].includes(provider);
 }
 
 export function getResetCreditWindowTitle(
@@ -28,6 +30,9 @@ export function getResetCreditWindowTitle(
   credit: CodexResetCreditView,
   tr: (key: string, fallback: string, values?: UsageTranslationValues) => string
 ): string {
+  if (provider === "claude") {
+    return credit.title || tr("claudeResetCreditDefaultTitle", "Claude limit reset");
+  }
   if (!isGlmResetProvider(provider)) {
     return credit.title || tr("resetCreditDefaultTitle", "Full reset");
   }
@@ -44,6 +49,12 @@ export function getResetCreditConfirmation(
   resetType: string | undefined,
   tr: (key: string, fallback: string, values?: UsageTranslationValues) => string
 ): string {
+  if (provider === "claude") {
+    return tr(
+      "confirmRedeemClaudeResetCredit",
+      "Redeeming immediately resets the eligible Claude usage limits and permanently consumes this credit."
+    );
+  }
   if (!isGlmResetProvider(provider)) {
     return tr(
       "confirmRedeemResetCredit",
@@ -189,9 +200,9 @@ function ResetCreditList({
   return (
     <div className="space-y-2">
       {credits.map((credit, index) => (
-        <div
+        <Card.Section
           key={credit.selectionToken}
-          className="flex flex-col gap-3 rounded-lg border border-border bg-bg-subtle/40 p-3 sm:flex-row sm:items-center"
+          className="flex flex-col gap-3 sm:flex-row sm:items-center"
         >
           <CreditSummary credit={credit} provider={provider} tr={tr} recommended={index === 0} />
           <Button
@@ -202,7 +213,7 @@ function ResetCreditList({
           >
             {tr("redeemThisResetCredit", "Redeem")}
           </Button>
-        </div>
+        </Card.Section>
       ))}
     </div>
   );
@@ -252,7 +263,9 @@ export default function CodexResetCreditsModal({
       title={
         isGlmResetProvider(provider)
           ? tr("glmResetCreditsModalTitle", "GLM Coding Plan reset cards")
-          : tr("resetCreditsModalTitle", "Codex reset credits")
+          : provider === "claude"
+            ? tr("claudeResetCreditsModalTitle", "Claude reset credits")
+            : tr("resetCreditsModalTitle", "Codex reset credits")
       }
       size="lg"
       closeOnOverlay={!loading}
@@ -277,10 +290,15 @@ export default function CodexResetCreditsModal({
                   "glmResetCreditsModalExplainer",
                   "Reset cards are ordered by expiration. Choose the 5-hour or weekly window you want to reset."
                 )
-              : tr(
-                  "resetCreditsModalExplainer",
-                  "Credits are ordered by expiration. Automatic redemption always uses the credit that expires first."
-                )}
+              : provider === "claude"
+                ? tr(
+                    "claudeResetCreditsModalExplainer",
+                    "Available Claude reset credits and weekly session resets for this account."
+                  )
+                : tr(
+                    "resetCreditsModalExplainer",
+                    "Credits are ordered by expiration. Automatic redemption always uses the credit that expires first."
+                  )}
           </p>
           <ResetCreditList
             availableCount={availableCount}
@@ -318,9 +336,9 @@ function CreditSummary({
           {getResetCreditWindowTitle(provider, credit, tr)}
         </span>
         {recommended && (
-          <span className="rounded-full bg-primary/10 px-2 py-0.5 text-[10px] font-semibold text-primary">
+          <Badge size="sm" variant="primary">
             {tr("resetCreditExpiresFirst", "Expires first")}
-          </span>
+          </Badge>
         )}
       </div>
       {credit.description && (

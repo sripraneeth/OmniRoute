@@ -10,57 +10,56 @@
 
 ## Quraşdırma
 
-OmniRoute MCP daxildə mövcuddur. Onu belə başladın:
+OmniRoute MCP quraşdırılmışdır. Buna başlayın:
 
 ```bash
 omniroute --mcp
 ```
 
-Yaxud open-sse nəqliyyatı vasitəsilə:
+Və ya açıq nəqliyyat vasitəsi ilə:
 
 ```bash
-# HTTP axınlı nəqliyyat (port 20130)
-omniroute --dev  # MCP /mcp son nöqtəsində avtomatik başlayır
+# Streamable HTTP transport (default port 20128, in-process on the dashboard server)
+omniroute                                          # start the dashboard server
+omniroute mcp enable --transport streamable-http   # from another shell; HTTP is off by default
+# Client endpoint: http://localhost:20128/api/mcp/stream
+# stdio: omniroute --mcp
 ```
 
-HTTP nəqliyyatları (`sse` / `streamable-http`, idarə paneli serveri tərəfindən proses daxilində təqdim olunur)
-standart olaraq deaktivdir və əvvəllər yalnız `/dashboard/mcp` səhifəsindən dəyişdirilə bilirdi. v3.8.51-dən
-etibarən CLI də eyni imkanlara malikdir:
+HTTP nəqlləri (`sse` / `streamable-http`, idarə paneli serveri tərəfindən prosesdə xidmət edilir) defolt olaraq söndürülür və əvvəllər yalnız `/dashboard/mcp` səhifəsindən dəyişdirilə bilirdi. v3.8.51-dən etibarən CLI paritetə malikdir:
 
 ```bash
-omniroute mcp status                                  # aktiv/onlayn vəziyyəti, nəqliyyat, alət sayı
+omniroute mcp status                                  # enabled/online, transport, tool count
 omniroute mcp enable [--transport stdio|sse|streamable-http]
 omniroute mcp disable
-omniroute mcp restart                                 # aktiv sse/streamable-http sessiyalarını sıfırlayır
+omniroute mcp restart                                 # resets active sse/streamable-http sessions
 ```
 
-`mcp enable`/`mcp disable`, idarə panelinin `/api/settings` vasitəsilə dəyişdirdiyi eyni `mcpEnabled`
-(və istəyə görə `mcpTransport`) parametrini PATCH edir. `mcp restart`, `POST /api/mcp/restart` çağırır: növbəti
-sorğunun təmiz şəkildə yenidən başladılması üçün aktiv `sse`/`streamable-http` sessiyalarını dayandırır, MCP
-deaktivdirsə `409`, `stdio` nəqliyyatı üçün isə `501` qaytarır (stdio klientləri öz alt proseslərinə sahibdir —
-yenidən başlatmaq üçün prosesdaxili idarəetmə mexanizmi yoxdur).
+`mcp enable`/`mcp disable` PATCH eyni `mcpEnabled` (və istəyə görə `mcpTransport`) tablosunu `/api/settings` vasitəsilə dəyişdirir. `mcp restart` `POST /api/mcp/restart` çağırır: o, aktiv `sse`/`streamable-http` seanslarını sıradan çıxarır, beləliklə, növbəti sorğu təmiz şəkildə yenidən işə salınır, MCP qeyri-aktivdirsə `409` qaytarır və `stdio` nəqli üçün `501` (stdio müştəriləri öz alt prosesinə malikdir — yenidən başlamaq üçün prosesdaxili idarə yoxdur).
 
 ## Nəqliyyatlar
 
-MCP serveri eyni `createMcpServer()` fabrikinə əsaslanan üç nəqliyyat təqdim edir:
+MCP serveri eyni `createMcpServer()` fabriki tərəfindən dəstəklənən üç nəqliyyatı ifşa edir:
 
-| Nəqliyyat         | Harada                                             | Nə zaman istifadə edilməli                              |
+| Nəqliyyat         | Harada                                             | Nə vaxt istifadə etməli                                 |
 | :---------------- | :------------------------------------------------- | :------------------------------------------------------ |
 | `stdio`           | `open-sse/mcp-server/server.ts`                    | IDE inteqrasiyaları (Claude Desktop, Cursor və s.)      |
-| `sse`             | `httpTransport` vasitəsilə `POST/GET /api/mcp/sse` | Hadisə axınına ehtiyacı olan brauzer/agent klientləri   |
-| `streamable-http` | `POST/GET/DELETE /api/mcp/stream`                  | Çoxsessiyalı HTTP klientləri (`mcp-session-id` başlığı) |
+| `sse`             | `POST/GET /api/mcp/sse` `httpTransport` vasitəsilə | hadisə axınına ehtiyacı olan Browser/agent müştəriləri  |
+| `streamable-http` | `POST/GET/DELETE /api/mcp/stream`                  | Çox seanslı HTTP müştəriləri (`mcp-session-id` başlığı) |
 
-Aktiv HTTP nəqliyyatı (`sse` və ya `streamable-http`) `mcpTransport` parametri ilə seçilir. Nəqliyyatların dəyişdirilməsi digər nəqliyyatdakı mövcud sessiyaları bağlayır.
+Aktiv HTTP nəqli (`sse` və ya `streamable-http`) `mcpTransport` parametri ilə seçilir. Nəqliyyatların dəyişdirilməsi digər nəqliyyatda mövcud seansları bağlayır.
 
-### Uzaqdan giriş (manage əhatə dairəsindən yan keçmə)
+### Uzaqdan giriş (əhatə dairəsini idarə etmə)
 
-`/api/mcp/*` LOCAL_ONLY səviyyəsindədir (`src/server/authz/routeGuard.ts`) — standart olaraq ona yalnız geridöngə hostları (`localhost`, `127.0.0.1`, `::1`) çata bilər. v3.8.2-dən etibarən geridöngə olmayan klientlər, `manage` əhatə dairəsinə malik açarın daxil olduğu `Authorization: Bearer <api-key>` təqdim etdikdə qoşula bilərlər. Tunel, əks proksi və ya ictimai host adı vasitəsilə uzaq MCP serverinə çatmağın yeganə yolu budur.
+`/api/mcp/*` LOCAL_ONLY səviyyəsindədir (`src/server/authz/routeGuard.ts`). Marşrut qoruyucusu geri dönmə və etibarlı şəxsi LAN həmyaşıdlarını tanıyır. Konfiqurasiya edilmiş `/api/mcp/` bypass aktivləşdirildikdə və onlar `mcp:connect`, `manage` və ya `admin` ilə `Authorization: Bearer <api-key>` təqdim etdikdə digər müştərilər nəqliyyatlara çata bilər. Doğrulanmış idarə paneli sessiyası da bu keçidi təmin edə bilər.
+
+Uzaqdan yalnız MCP-li müştəri üçün `mcp:connect` və ehtiyac duyduğu alətlərin əhatə dairəsini verin; məsələn, `mcp:connect` və `read:health` `omniroute_get_health` qoşulmağa və zəng etməyə icazə verir. Yalnız əlaqə sahəsi alət əməliyyatlarına icazə vermir. Alət əhatə dairəsinin yoxlanılması `OMNIROUTE_MCP_ENFORCE_SCOPES` dan asılı olmayaraq `manage` və ya `admin` olmayan HTTP/SSE düymələri üçün məcburidir.
 
 ```bash
-# manage əhatə dairəsini verin: idarə panelində API Keys səhifəsini açın və açar üçün
-# "Management Access" seçimini aktivləşdirin və ya yaradarkən POST scopes:["manage"] göndərin.
+# Create an OmniRoute key with mcp:connect and the required tool scopes.
+# A key with manage or admin also passes the remote route gate.
 
-# Sonra uzaq MCP klientindən qoşulun:
+# Then connect from a remote MCP client:
 curl -i \
   -H "Host: your-public-host.example" \
   -H "Authorization: Bearer sk-…" \
@@ -70,7 +69,17 @@ curl -i \
   https://your-public-host.example/api/mcp/stream
 ```
 
-`manage` əhatə dairəsi olmayan açar (və ya Bearer olmadıqda) `403 LOCAL_ONLY` qaytarır. Qonşu `/api/cli-tools/runtime/*` prefiksi üçün yan keçmə qəsdən MÜMKÜN DEYİL — [Route Guard səviyyələri — manage əhatə dairəsi üçün istisna](../security/ROUTE_GUARD_TIERS.md#manage-scope-carve-out) bölməsinə baxın.
+Aktivləşdirilmiş bypassı təmin edə bilməyən xarici müştəri `403 LOCAL_ONLY` qaytarır. `localOnlyManageScopeBypassEnabled` söndürülməsi və ya `/api/mcp/` prefiksinin silinməsi hətta idarəetmə açarı üçün belə xarici marşrut girişini qeyri-aktiv edir. Qardaş prefiksi `/api/cli-tools/runtime/*` qəsdən yan keçə bilməz — Baxın [Marşrut Mühafizəsi Səviyyələri — Əhatə dairəsini idarə et](../security/ROUTE_GUARD_TIERS.md#manage-scope-carve-out).
+
+### Mənşənin doğrulanması
+
+Doğrulamadan sonra, `status`, `tools`, `audit` və `restart` — kimi nəqliyyatları və idarəetmə marşrutlarını `/api/mcp/*` — üçün hər sorğu zəng edəndən asılı olmayaraq, `Origin` başlığı təsdiqlənir (API açarı, CLI nişanı, tablosuna sessiya və ya daxilolma ilə anonim geri dönmə). Bu, MCP Streamable HTTP spesifikasiyasının tələb etdiyi DNS-ni yenidən bağlayan qorumadır.
+
+- **`Origin` başlığı yoxdur** → icazə verilir. OmniRoute CLI, SDK və IDE müştəriləri birini göndərmir.
+- **İcazə verilir `Origin`** hər hansı portda → `localhost`, `127.0.0.1` və ya `[::1]` və ya OmniRoute-in öz ictimai mənşəyi: `OMNIROUTE_PUBLIC_BASE_URL` / `NEXT_PUBLIC_BASE_URL` / `NEXT_PUBLIC_APP_URL`, etibarlı əks proksinin yönləndirilmiş mənşəyi (`OMNIROUTE_TRUST_PROXY`, yalnız heç bir əsas URL təyin edilmədikdə) və ya birbaşa loopback/LAN IP hostu. Tək başına `Host` başlığı heç vaxt mənşəyi etibarlı etmir.
+- **Hər hansı digər `Origin`, o cümlədən `null`** JSON-RPC xətası gövdəsi ilə → `403` : `id: null`, `error.code: -32000`, `error.data.code: "INVALID_ORIGIN"`. Etibarlı CSRF nişanı təqdim edən tablosuna sessiya, digər tablosuna yazılarda olduğu kimi hələ də qəbul edilir.
+
+Əks proksi arxasında xidmət göstərən brauzer MCP müştərisi `OMNIROUTE_PUBLIC_BASE_URL` tələb edir; digər mənşələr üçün icazə siyahısı yoxdur. CORS preflight (`OPTIONS`) Mənşə yoxlanılmayıb; aşağıdakı sorğudur.
 
 ## IDE Konfiqurasiyası
 
@@ -120,54 +129,42 @@ Claude Desktop, Cursor, Cline və uyğun MCP klientlərinin qurulması üçün [
 | `omniroute_cache_stats` | `read:cache`   | Semantik keş, sorğu keşi və idempotentlik statistikası |
 | `omniroute_cache_flush` | `write:cache`  | Keşi qlobal şəkildə və ya imza/model üzrə təmizləyir   |
 
-## Sıxışdırma Alətləri (13)
+## Sıxılma Alətləri (13)
 
-| Alət                                | İcazə sahələri      | Təsvir                                                                                                                                                   |
-| :---------------------------------- | :------------------ | :------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `omniroute_compression_status`      | `read:compression`  | Sıxışdırma parametrləri, analitika xülasəsi və keş nəzərə alınmaqla statistika (`analytics.mcpDescriptionCompression` metadatasını ehtiva edir)          |
-| `omniroute_compression_configure`   | `write:compression` | Sıxışdırma rejimini, həddi, hədəf nisbətini, sistem sorğusunun qorunmasını və MCP təsviri sıxışdırma keçidini konfiqurasiya edir                         |
-| `omniroute_set_compression_engine`  | `write:compression` | Aktiv mühərriki (off/caveman/rtk/stacked) və Caveman/RTK intensivliyini seçir                                                                            |
-| `omniroute_list_compression_combos` | `read:compression`  | Adlandırılmış sıxışdırma kombinasiyalarını və onların mühərrik konveyerlərini sadalayır                                                                  |
-| `omniroute_compression_combo_stats` | `read:compression`  | Sıxışdırma kombinasiyası və mühərrik üzrə qruplaşdırılmış analitika                                                                                      |
-| `omniroute_ccr_store`               | `write:compression` | Çağıran tərəfə görə təcrid olunmuş məzmunu ölçüsü məhdudlaşdırılmış yaddaşdaxili CCR yaddaşında saxlayır və markerlə birlikdə `ccr://` istinadı qaytarır |
-| `omniroute_ccr_retrieve`            | `read:compression`  | CCR məzmununu tam şəkildə və ya başlanğıc, sonluq, sətirlər, grep və statistika rejimləri ilə əldə edir                                                  |
-| `omniroute_ccr_inspect`             | `read:compression`  | Məzmunu qaytarmadan çağıran tərəfə məxsus CCR metadatasını yoxlayır                                                                                      |
-| `omniroute_ccr_list`                | `read:compression`  | Çağıran tərəfə məxsus CCR blokları üçün səhifələnmiş metadatanı sadalayır                                                                                |
-| `omniroute_ccr_delete`              | `write:compression` | Çağıran tərəfə məxsus CCR blokunu silir                                                                                                                  |
-| `omniroute_ccr_stats`               | `read:compression`  | Çağıran tərəf üzrə yaddaş istifadəsini, həyat dövrü sayğaclarını və yaddaş məhdudiyyətlərini bildirir                                                    |
-| `omniroute_rtk_discover`            | `read:compression`  | İştirakı könüllü seçilmiş RTK çıxış nümunələrində təkrarlanan küyü aşkarlayır                                                                            |
-| `omniroute_rtk_learn`               | `read:compression`  | İştirakı könüllü seçilmiş nümunələrdən nəzərdən keçirilə bilən RTK filtri qaralaması yaradır                                                             |
+| Alət                                | Əhatə dairələri     | Təsvir                                                                                                                                   |
+| :---------------------------------- | :------------------ | :--------------------------------------------------------------------------------------------------------------------------------------- |
+| `omniroute_compression_status`      | `read:compression`  | Sıxılma parametrləri, analitika xülasəsi və keşdən xəbərdar olan statistika ( `analytics.mcpDescriptionCompression` metadatası daxildir) |
+| `omniroute_compression_configure`   | `write:compression` | Sıxılma rejimini, həddi, hədəf nisbətini, sistem operativ qorunmasını, MCP təsviri sıxılma keçidini konfiqurasiya edin                   |
+| `omniroute_set_compression_engine`  | `write:compression` | Aktiv mühərriki (off/caveman/rtk/stacked) və Caveman/RTK intensivliyini seçin                                                            |
+| `omniroute_list_compression_combos` | `read:compression`  | Adlandırılmış sıxılma kombinlərini və onların mühərrik boru kəmərlərini sadalayın                                                        |
+| `omniroute_compression_combo_stats` | `read:compression`  | Sıxılma kombisi və mühərrikə görə qruplaşdırılmış analitika                                                                              |
+| `omniroute_ccr_store`               | `write:compression` | Zəng edən tərəfindən təcrid olunmuş məzmunu məhdud yaddaşdaxili CCR mağazasında saxlayın və marker və `ccr://` arayışı qaytarın          |
+| `omniroute_ccr_retrieve`            | `read:compression`  | CCR məzmununu tam və ya baş, quyruq, xətlər, grep və statistika rejimləri ilə əldə edin                                                  |
+| `omniroute_ccr_inspect`             | `read:compression`  | Məzmunu qaytarmadan zəng edənə məxsus CCR metadatasını yoxlayın                                                                          |
+| `omniroute_ccr_list`                | `read:compression`  | Zəng edənə məxsus CCR blokları üçün səhifələnmiş metadata siyahıları                                                                     |
+| `omniroute_ccr_delete`              | `write:compression` | Zəng edənə məxsus CCR blokunu silin                                                                                                      |
+| `omniroute_ccr_stats`               | `read:compression`  | Zəng edənin əhatə etdiyi yaddaş istifadəsini, həyat dövrü sayğaclarını və mağaza limitlərini bildirin                                    |
+| `omniroute_rtk_discover`            | `read:compression`  | Seçilmiş RTK çıxış nümunələrində təkrarlanan səs-küyü kəşf edin                                                                          |
+| `omniroute_rtk_learn`               | `read:compression`  | Seçilmiş nümunələrdən nəzərdən keçirilə bilən RTK filtr layihəsi yaradın                                                                 |
 
-CCR qeydləri yalnız yaddaş daxilində saxlanılır və yenidən başladıldıqda yox olur. Hər blok 2 MiB, hər
-əsas subyekt 16 MiB, qlobal yaddaş isə 64 MiB ilə məhdudlaşdırılıb. Qeydlər üçün standart TTL 24 saatdır (maksimum
-yeddi gün). Tam MCP əldəetməsi 256 KiB ilə məhdudlaşdırılıb; daha böyük bloklar diapazon və grep rejimləri vasitəsilə
-əlçatan qalır. Saxlama, əldəetmə, siyahılama, yoxlama, silmə və statistika autentifikasiya edilmiş
-API açarının əsas subyektinə görə təcrid olunur. Audit qeydlərində yalnız heşlər və ölçü metadatası saxlanılır, məzmun isə heç vaxt saxlanılmır.
+CCR girişləri iki səviyyəli mağazadan istifadə edir: yerli qeyri-bulud iş vaxtlarında, davamlı SQLite səviyyəsi ilə dəstəklənən isti yaddaşdaxili səviyyə (`ccr_blocks`, standart olaraq aktivdir), beləliklə blok TTL bitənə qədər 512 KB dən çox bloklar istisna olmaqla, — çıxarılmadan və ya yenidən işə `COMPRESSION_CCR_DURABLE_STORE=false` sağ qalır. Davamlı yazmaq ən yaxşı səydir: 1000 yazma artıq gözlənilən halda atılır və uğursuz SQLite yazısı daxil edilir, təkrar cəhd edilmir, beləliklə, blok yenidən başladıqda itirilir. Hər blok 2 MiB, hər bir əsas 16 MiB və qlobal mağaza 64 MiB ilə məhdudlaşır . Girişlər standart olaraq 24 saatlıq TTL (maksimum yeddi gün). Tam MCP axtarışı 256 KiB ilə məhdudlaşır; diapazonlu və grep rejimləri vasitəsilə daha böyük bloklar əlçatan qalır. Saxlama, axtarış, siyahı, yoxlama, silinmə və statistik məlumatlar təsdiqlənmiş API açarı prinsipi ilə təcrid olunur. Audit qeydlərində heşlər və ölçü metadataları var, heç vaxt məzmun yoxdur. Operatorla bağlı təfərrüatlar (iki marker, müştəri ilkin şərtləri, `codemode:false`, hər alət üzrə əhatə dairəsi, səhifələşdirmə və diaqnostik matrisa) [Sıxılma Mühərrikləri → İlkin şərtlər / operator təlimatında](../compression/COMPRESSION_ENGINES.md#prerequisites--operator-guide-ccr--session-dedup) mövcuddur.
 
-`omniroute_compression_status` MCP təsvir sıxılmasını ayrıca
-`analytics.mcpDescriptionCompression` altında bildirir. Bu dəyərlər MCP-də siyahılana bilən
-təsvirlər (`tools`, `prompts`, `resources` və `resourceTemplates`) üçün metadata ölçüsü təxminləridir;
-onlar provayder istifadə qəbzləri deyil və `source: "mcp_metadata_estimate"` ilə işarələnir.
+`omniroute_compression_status` ayrıca `analytics.mcpDescriptionCompression` altında MCP təsvirinin sıxılmasını bildirir. Bu dəyərlər MCP siyahıya alına bilən təsvirlər üçün metadata ölçüsündə təxminlərdir (`tools`, `prompts`, `resources` və `resourceTemplates`); onlar provayderin istifadə qəbzləri deyil və `source: "mcp_metadata_estimate"` ilə qeyd olunur.
 
-### MCP Əlçatanlıq Ağacı Filtri (v3.8.0)
+### MCP Əlçatımlılıq Ağacı Filtri (v3.8.0)
 
-Yuxarıdakı sıxılma alətlərindən ayrı olaraq, OmniRoute MCP brauzer/əlçatanlıq alətlərinin
-**alət nəticələrini** agentə qaytarmazdan əvvəl sıxan icradan sonrakı filtr ehtiva edir. Bu filtr özü
-alət deyil — geniş həcmli əlçatanlıq ağacı və ya brauzer ani görüntüsü mətni (≥2000 simvol) ehtiva
-edən istənilən alət nəticəsi üzərində şəffaf şəkildə işləyir.
+Yuxarıdakı sıxılma vasitələrindən ayrı olaraq, OmniRoute -ya sıxışdıran icradan sonrakı filtr daxildir** alət nəticələri** MCP browser/accessibility alətlərinin agentə qaytarılmasından əvvəl. Bu filtr özü alət deyil — o, ətraflı əlçatanlıq ağacı və ya brauzerin snapshot mətni (≥ 2000 simvol) olan istənilən alət nəticəsində şəffaf şəkildə işləyir.
 
 Əsas davranışlar:
 
-- Ardıcıl təkrarlanan ≥30 qonşu sətri başlanğıc + son xülasə formasında yığcamlaşdırır
-- Playwright/computer-use üçün tələb olunan `[ref=eXX]` lövbərlərini qoruyur
-- Həddindən artıq böyük mətni (>50,000 simvol) naviqasiya ipucu ilə məcburi şəkildə qısaldır
-- Gözlənilən qənaət: brauzer ani görüntüsü faydalı yüklərində **60–80%**
+- ≥ 30 ardıcıl təkrarlanan qardaş sətirləri baş + quyruq xülasəsinə yığır
+- Playwright/computer-use tərəfindən tələb olunan `[ref=eXX]` lövbərlərini qoruyur
+- Naviqasiya işarəsi ilə böyük ölçülü mətni (> 50.000 simvol) sərt şəkildə kəsir
+- Gözlənilən qənaət:** 60-80%** brauzer snapshot yüklərində
 
-Konfiqurasiya: qlobal parametrlərdə `compression.mcpAccessibility` (miqrasiya 056).
-İmplementasiya: `open-sse/services/compression/engines/mcpAccessibility/`.
-Tam sənədlər: [Sıxılma Mühərrikləri — MCP Əlçatanlıq Ağacı Filtri](../compression/COMPRESSION_ENGINES.md#mcp-accessibility-tree-filter).
+Konfiqurasiya: qlobal parametrlərdə `compression.mcpAccessibility` (miqrasiya 056). İcra: `open-sse/services/compression/engines/mcpAccessibility/`. Tam sənədlər: [Sıxılma Mühərrikləri — MCP Əlçatanlıq Ağacı Filtri](../compression/COMPRESSION_ENGINES.md#mcp-accessibility-tree-filter).
 
-Bu alətlərin arxasındakı icra vaxtı sıxılma modeli üçün [Sıxılma Mühərrikləri](../compression/COMPRESSION_ENGINES.md) və [RTK Sıxılması](../compression/RTK_COMPRESSION.md) sənədlərinə baxın.
+Bu alətlərin arxasında işləmə zamanı sıxılma modeli üçün [Sıxılma Mühərriklərinə](../compression/COMPRESSION_ENGINES.md) və [RTK Sıxılmaya](../compression/RTK_COMPRESSION.md) baxın.
 
 ## 1Proxy Alətləri (3)
 
@@ -287,212 +284,137 @@ Həm SSE, həm də Axınlı HTTP nəqliyyatları MCP serveri Parametrlərdə (`m
 
 ---
 
-## Autentifikasiya və əhatə dairələri
+## Doğrulama və əhatə dairələri
 
-MCP alət çağırışları əhatə dairəsi sətirlərini çağıran tərəfdən oxuyur. Bu yoxlama üç
-müstəqil ad fəzasından biridir. Bir yoxlayıcıdan keçmək digərlərindən keçmək demək deyil.
-Qaydalar üçün [Üç əhatə dairəsi ad fəzası](#three-scope-namespaces) bölməsinə baxın.
-Alət kataloqu [MCP alət əhatə dairələri](#mcp-tool-scopes) bölməsindədir.
+MCP aləti zəng edənin əhatə dairəsini oxuyur. Bu yoxlama üç müstəqil ad sahəsindən biridir. Bir dama keçidi digərlərinin keçidi deyil. Qaydalar [Üç əhatə dairəsi ad](#three-scope-namespaces) sahəsidir. Alətlər kataloqu [MCP alət dairələridir](#mcp-tool-scopes).
 
-### Üç əhatə dairəsi ad fəzası
+### Üç əhatə dairəsi ad sahəsi
 
-API açarındakı `manage`, MCP alətindəki `read:compression` və
-`oma_live_…` giriş tokenindəki `read` üç fərqli icazədir. Dəyişiklik edən
-idarəetmə marşrutuna `read` giriş tokeni göndərən çağıranlar HTTP 403
-`Access token scope 'read' is insufficient; 'write' required.`
-xətası alır. Bu dərəcələndirmə `scopeSatisfies` vasitəsilə aparılır. O, MCP cədvəlinə
-müraciət etmir və MCP uyğunlaşdırıcısı da ona müraciət etmir.
+API açarında `manage`, MCP alətində `read:compression` və `oma_live_…` giriş nişanında `read` üç fərqli qrantdır. Mutasyona uğrayan idarəetmə marşrutuna `read` giriş nişanı göndərən zəng edənlər HTTP 403 `Access token scope 'read' is insufficient; 'write' required.` alırlar. Bu dərəcə `scopeSatisfies` dir. O, MCP cədvəli ilə məsləhətləşmir və MCP uyğunlayıcısı onunla məsləhətləşmir.
 
-| Ad fəzası                        | Etimadnamə                                                           | Yoxlayıcı                      | Uğurlu yoxlamanın icazə verdiyi əməl                        |
-| :------------------------------- | :------------------------------------------------------------------- | :----------------------------- | :---------------------------------------------------------- |
-| API açarının idarə edilməsi      | `api_keys.scopes`                                                    | `hasManageScope`               | Həmin Bearer açarı üçün idarəetmə REST interfeysi           |
-| API açarının əlavə əhatə dairəsi | eyni massiv, bir dəqiq sətir                                         | aşağıda adı göstərilən köməkçi | Yalnız həmin bir imkan                                      |
-| MCP alət əhatə dairələri         | eyni massiv, əks halda MCP `_meta`, əks halda `OMNIROUTE_MCP_SCOPES` | `scopeMatches`                 | Məcburi tətbiq aktiv olduqdan sonra həmin alət              |
-| Giriş tokeni                     | `oma_live_…`                                                         | `scopeSatisfies`               | Metodu və yolu həmin dərəcəni tələb edən idarəetmə marşrutu |
+| Ad sahəsi                   | Etibarnamə                                                                      | Dama                       | Bir keçid icazə verir                                      |
+| :-------------------------- | :------------------------------------------------------------------------------ | :------------------------- | :--------------------------------------------------------- |
+| API açarının idarə edilməsi | `api_keys.scopes`                                                               | `hasManageScope`           | Həmin Daşıyıcı açarı üçün idarəetmə REST                   |
+| API açarı əlavəsi           | eyni massiv, bir dəqiq sətir                                                    | aşağıda göstərilən köməkçi | Yalnız bu qabiliyyət                                       |
+| MCP alət dairələri          | eyni massiv, başqa MCP `_meta` (yalnız HTTP/SSE ), başqa `OMNIROUTE_MCP_SCOPES` | `scopeMatches`             | Bu alət, icra işə salındıqdan sonra                        |
+| Giriş nişanı                | `oma_live_…`                                                                    | `scopeSatisfies`           | Metod və yolu həmin dərəcəni tələb edən idarəetmə marşrutu |
 
-Hər etimadnamənin yaradılması
-[İdarəetmə autentifikasiyası](../guides/MANAGEMENT-AUTH.md) bölməsində izah edilir.
+Hər bir etimadnamənin çıxarılması [İdarəetmə Doğrulamasında](../guides/MANAGEMENT-AUTH.md) əhatə olunur.
 
-#### API açarı əhatə dairələri
+#### API açarının əhatə dairəsi
 
-Bir `api_keys.scopes` massivi iki işi yerinə yetirir. Onlar fərqli funksiyalardan istifadə edir.
+Bir `api_keys.scopes` massivi iki işi qidalandırır. Onlar müxtəlif funksiyalardan istifadə edirlər.
 
-**İdarəetmə REST interfeysi.** `manage` və `admin`,
-`MANAGEMENT_API_KEY_SCOPES` (`src/shared/constants/managementScopes.ts`) üzvləridir.
-Həmin açar üçün idarəetmə marşrutlarına icazə verən funksiya `hasManageScope`-dur. `admin`
-həmin marşrutlarda idarəetmə imkanına malikdir. Buradakı `admin` sözü
-giriş tokeninin dərəcəsi deyil və MCP alət əhatə dairələrinə genişlənmir.
+**İdarəetmə REST.** `manage` və `admin` `MANAGEMENT_API_KEY_SCOPES` (`src/shared/constants/managementScopes.ts`) üzvləridir. `hasManageScope` bu açar üçün idarəetmə marşrutlarına icazə verən şeydir. `admin` həmin marşrutlarda idarəetmə qabiliyyətinə malikdir. Buradakı `admin` sözü giriş-token dərəcəsi deyil və MCP alətlərinin əhatə dairəsinə genişlənmir.
 
-**Əlavə sətirlər.** Hər biri dəqiq üzvlük yoxlamasıdır və hər biri
-`MANAGEMENT_API_KEY_SCOPES` xaricində qalır.
+**Əlavə sətirlər.** Hər biri dəqiq üzvlük testidir və hər biri `MANAGEMENT_API_KEY_SCOPES` xaricində qalır.
 
-| Əhatə dairəsi                  | Uğurlu yoxlamanın icazə verdiyi əməl                                                                                                                                                 |
-| :----------------------------- | :----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `mcp:connect`                  | Yalnız geri döngə olmayan `/api/mcp/` üçün LOCAL_ONLY istisnası (`hasMcpConnectOrManageScope`). `manage` və ya `admin` olan açar da bu istisna yoxlamasından keçir.                  |
-| `self:usage`                   | Bu açar üçün `GET /api/v1/me/status` (`src/app/api/v1/me/status/route.ts`). `POST /api/keys` yaradılma zamanı bu əhatə dairəsini əlavə edir (`normalizeSelfServiceScopesForCreate`). |
-| `self:account-quota`           | Həmin status məlumatındakı yuxarı axın hesab kvotaları (`src/lib/usage/apiKeySelfService.ts`). Status marşrutu yenə də `self:usage` tələb edir.                                      |
-| `policy:bypass-provider-quota` | Bu açarın inferensiya çağırışları provayder kvotası siyasətindən yan keçir (`src/sse/handlers/chat.ts` daxilində `hasProviderQuotaBypassScope`).                                     |
+| Əhatə dairəsi                  | Bir keçid icazə verir                                                                                                                                                          |
+| :----------------------------- | :----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `mcp:connect`                  | Geri dönməyən `/api/mcp/` LOCAL_ONLY yalnız kəsilir (`hasMcpConnectOrManageScope`). `manage` və ya `admin` olan açar hələ də həmin kəsməni keçir.                              |
+| `self:usage`                   | bu açar üçün `GET /api/v1/me/status` (`src/app/api/v1/me/status/route.ts`). `POST /api/keys` bu əhatə dairəsini yaratmaqda əlavə edir (`normalizeSelfServiceScopesForCreate`). |
+| `self:account-quota`           | Həmin status yükü daxilində yuxarı axın hesab kvotaları (`src/lib/usage/apiKeySelfService.ts`). Status marşrutu hələ də `self:usage` tələb edir.                               |
+| `policy:bypass-provider-quota` | Bu açarın çıxarış çağırışları provayder-kvota siyasətini (`hasProviderQuotaBypassScope` ilə `src/sse/handlers/chat.ts`) keçir.                                                 |
 
-#### Uyğunlaşdırma
+#### Uyğunluq
 
-Kataloq [MCP alət əhatə dairələri](#mcp-tool-scopes) bölməsindəki cədvəldir.
-`src/shared/constants/mcpScopes.ts` daxilindəki `MCP_SCOPE_LIST`-ə həmin kataloq kimi
-yanaşmayın: o, ilkin tipləndirilmiş alt çoxluqdur. Sonradan əlavə edilmiş alətlər onun yanında
-əlavə əhatə dairələri elan edir (`read:notion`, `read:skills`, `read:local-corpus` və
-cədvəlin qalan hissəsi).
+Kataloq [MCP alətlərinin əhatə dairəsi](#mcp-tool-scopes) altındakı cədvəldir. `src/shared/constants/mcpScopes.ts` -də `MCP_SCOPE_LIST` həmin kataloq kimi qəbul etməyin: bu, orijinal yazılmış alt dəstdir. Sonrakı alətlər onun yanında əlavə əhatə dairələri elan edir (`read:notion`, `read:skills`, `read:local-corpus`, və cədvəlin qalan hissəsi).
 
-`open-sse/mcp-server/scopeEnforcement.ts` daxilindəki `evaluateToolScopes`, tələb olunan
-hər bir əhatə dairəsi verilmiş əhatə dairələrindən biri ilə uyğun gəldikdə çağırışa icazə verir:
+`open-sse/mcp-server/scopeEnforcement.ts` -də `evaluateToolScopes` hər tələb olunan əhatə dairəsi verilmiş bəzi əhatə dairəsinə uyğun gələndə zəng etməyə imkan verir:
 
-- `*` tələb olunan bütün əhatə dairələrinə uyğun gəlir.
-- Sonu `*` ilə bitən verilmiş əhatə dairəsi, ulduzdan əvvəlki prefikslə başlayan
-  tələb olunan əhatə dairəsinə uyğun gəlir. `read:*`, `read:compression` ilə uyğun gəlir.
-- Digər bütün verilmiş əhatə dairələri yalnız eyni tələb olunan sətirlə uyğun gəlir.
+- `*` hər tələb olunan əhatə dairəsinə uyğun gəlir.
+- `*` ilə bitən verilmiş əhatə dairəsi ulduzdan əvvəl prefikslə başlayan tələb olunan əhatə dairəsinə uyğun gəlir. `read:*` `read:compression` uyğun gəlir.
+- Hər bir digər verilmiş əhatə dairəsi yalnız eyni tələb olunan sətirə uyğun gəlir.
 
-Əhatə dairələri `["manage"]` olan açar `read:compression` üçün `scopeMatches`
-yoxlamasından keçmir. Eyni çağırış üçün verilmiş yeganə sətirlər `admin`, `mcp:connect`,
-`read` və ya `write` olduqda da yoxlama uğursuz olur. Sonda yerləşən `*` istisna olmaqla,
-MCP alət əhatə dairələri arasında heç bir iyerarxiya yoxdur.
+Əhatə dairəsi `["manage"]` olan açar `read:compression` üçün `scopeMatches` uğursuz olur. Eyni çağırış `admin`, `mcp:connect`, `read` və `write` üçün uğursuz olur, o zaman bunlar yeganə verilmiş sətirlərdir. Arxadakı `*` dən kənar MCP alət dairələri arasında heç bir iyerarxiya yoxdur.
 
-`OMNIROUTE_MCP_ENFORCE_SCOPES=true` olmadıqca məcburi tətbiq deaktivdir (standart dəyər
-`false`). O deaktiv olduqda `evaluateToolScopes` çağırışa icazə verir və kataloqu
-ötürür. Aktiv olduqda HTTP, Bearer açarının `api_keys.scopes` dəyərini `authInfo` kimi
-istifadə edir ([Açar üzrə HTTP əhatə dairəsinin bağlanması](#per-key-http-scope-binding-7895)
-bölməsinə baxın). Heç bir açar əhatə dairəsi müəyyən edilmədikdə verilmiş çoxluq əvvəlcə
-MCP `_meta`, sonra isə `OMNIROUTE_MCP_SCOPES` dəyərinə keçir.
+`OMNIROUTE_MCP_ENFORCE_SCOPES=true` qlobal miqyasda icraya imkan verir (defolt `false`). HTTP/SSE açarın əhatə dairəsini `authInfo` dən həll etdikdə və açarda `manage` və ya `admin` olmadıqda, geri dönmə üzərindən edilən sorğular da daxil olmaqla, icra məcburidir. Qalan axınlarda qlobal bayraq `evaluateToolScopes` kataloqu yoxlayıb-yoxlamamasına nəzarət edir. HTTP/SSE Daşıyıcı açarının `api_keys.scopes` həmin bayraqdan asılı olmayaraq `authInfo` -ə bağlayır (bax: [Hər düymə HTTP əhatə dairəsi bağlaması](#per-key-http-scope-binding-7895) ). Heç bir əsas əhatə dairəsi həll edilmədikdə, verilən dəst MCP `_meta` -ə keçir (yalnız HTTP/SSE zəng edənlər üçün, HTTP auth kontekstində qeyd olunur; stdio zəng edənin `_meta` nəzərə alınmır, çünki müştəri ona nəzarət edir və o, hər zəng edənin şəxsiyyətini daşımır), sonra `OMNIROUTE_MCP_SCOPES`.
 
-#### Giriş tokeninin əhatə dairələri
+#### Access-token əhatə dairələri
 
-`oma_live_…` tokenləri (`src/lib/accessTokens/scopes.ts`) `read`, `write`
-və ya `admin` daşıyır. `scopeSatisfies` dərəcələndirmədir: `admin`, `write` və `read`
-səlahiyyətlərini, `write` isə `read` səlahiyyətini əhatə edir. Naməlum əhatə dairələri
-heç bir icazə vermir.
+`oma_live_…` tokenləri (`src/lib/accessTokens/scopes.ts`) `read`, `write` və ya `admin` daşıyır . `scopeSatisfies` rütbədir: `admin` `write` və `read`, `write` isə `read` əhatə edir. Naməlum əhatə dairələri heç nəyi əhatə etmir.
 
-`evaluateAccessTokenAuth` (`src/server/authz/accessTokenAuth.ts`) həmin dərəcəni
-`inferRequiredScope` (`src/server/authz/accessScopes.ts`) ilə müqayisə edir:
+`evaluateAccessTokenAuth` (`src/server/authz/accessTokenAuth.ts`) həmin dərəcəni `inferRequiredScope` (`src/server/authz/accessScopes.ts`) ilə müqayisə edir:
 
-- `GET`, `HEAD` və `OPTIONS` metodları `read` tələb edir.
-- Bütün digər metodlar `write` tələb edir.
-- `ADMIN_SCOPE_PREFIXES` daxilindəki yollar hər metod üçün `admin` tələb edir. `/api/mcp`
-  həmin siyahıdadır, buna görə də `write` giriş tokeni MCP HTTP səthini çağıra bilmir.
-- `ADMIN_MUTATION_PREFIXES` daxilindəki yollar yalnız dəyişiklik əməliyyatları üçün `admin` tələb edir.
-- `ADMIN_MUTATION_EXACT_PATHS` daxilindəki yollar (`/api/settings`,
-  `/api/settings/require-login`) yalnız dəyişiklik əməliyyatları və yalnız həmin
-  dəqiq yol üçün `admin` tələb edir — digər `/api/settings/*` alt marşrutları üçün
-  `write` tələbi qüvvədə qalır.
+- `GET`, `HEAD` və `OPTIONS` `read` tələb edir .
+- Hər bir digər üsul `write` tələb edir.
+- `ADMIN_SCOPE_PREFIXES` -dakı yollar hər bir metod üçün `admin` tələb edir. `/api/mcp` həmin siyahıdadır, ona görə də `write` giriş nişanı hələ də MCP HTTP səthini çağıra bilməz.
+- `ADMIN_MUTATION_PREFIXES` -da yollar yalnız mutasiyalar üçün `admin` tələb edir.
+- `ADMIN_MUTATION_EXACT_PATHS` (`/api/settings`, `/api/settings/require-login`) içərisindəki yollar yalnız mutasiyalar üçün `admin` tələb edir və yalnız həmin dəqiq yolda — digər `/api/settings/*` alt marşrutları `write` saxlayır.
 
-`PATCH /api/keys/{id}` mutasiya əməliyyatıdır və həmin admin siyahılarında yoxdur, buna görə də
-`read` tokeni 403 cavabı alır:
-`Access token scope 'read' is insufficient; 'write' required.`
-`write` və ya `admin` giriş tokeni bu marşrutun tələblərini ödəyir. İdarəetmə panelinin JWT-si,
-loopback CLI machine-id tokeni və `manage` və ya `admin` səlahiyyətinə malik API açarı
-digər şaxələrdən keçir və bu dərəcə ilə məhdudlaşdırılmır.
+`PATCH /api/keys/{id}` mutasiyadır və həmin admin siyahılarında yoxdur, ona görə də `read` tokeni 403 `Access token scope 'read' is insufficient; 'write' required.` alır A `write` və ya `admin` giriş nişanı həmin marşrutu təmin edir. İdarə paneli JWT, geri döngə CLI maşın identifikatoru nişanı və `manage` və ya `admin` ilə API açarı digər filialları götürür və bu dərəcə ilə daralmır.
 
-`/api/mcp` üçün `scopeSatisfies` yoxlamasından keçən giriş tokeni yalnız
-idarəetmə keçidini keçmiş olur. Alət çağırışları yenə də API açarı
-səlahiyyətlərinə qarşı `scopeMatches` yoxlamasını icra edir. Giriş tokeninin dərəcəsi `scopeMatches`
-üçün giriş parametrinə daxil deyil.
+`/api/mcp` üçün `scopeSatisfies` dan keçən giriş nişanı yalnız idarəetmə qapısını təmizlədi. Alət çağırışları hələ də API açarının əhatə dairəsinə qarşı `scopeMatches` işləyir. Giriş işarəsi dərəcəsi `scopeMatches` üçün giriş deyil.
 
-### MCP alətlərinin səlahiyyətləri
+### MCP alət dairələri
 
-Səlahiyyətlərin tətbiqi `open-sse/mcp-server/scopeEnforcement.ts` faylında mərkəzləşdirilib.
-Hər bir alət konkret səlahiyyətlər tələb edir:
+Əhatə dairəsinin tətbiqi `open-sse/mcp-server/scopeEnforcement.ts`-da mərkəzləşdirilmişdir. Hər bir alət xüsusi əhatə dairəsi tələb edir:
 
-| Əhatə dairəsi         | Alətlər                                                                                                                                                                       |
-| :-------------------- | :---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `read:health`         | `get_health`, `get_provider_metrics`, `simulate_route`, `explain_route`, `best_combo_for_task`, `db_health_check`                                                             |
-| `read:combos`         | `list_combos`, `get_combo_metrics`, `simulate_route`, `best_combo_for_task`, `test_combo`                                                                                     |
-| `write:combos`        | `switch_combo`, `set_routing_strategy`                                                                                                                                        |
-| `read:quota`          | `check_quota`                                                                                                                                                                 |
-| `read:usage`          | `cost_report`, `get_session_snapshot`, `explain_route`                                                                                                                        |
-| `read:models`         | `list_models_catalog`                                                                                                                                                         |
-| `execute:completions` | `route_request`, `test_combo`                                                                                                                                                 |
-| `execute:search`      | `web_search`, `x_search`, `web_fetch`                                                                                                                                         |
-| `write:budget`        | `set_budget_guard`                                                                                                                                                            |
-| `write:resilience`    | `set_resilience_profile`, `db_health_check`                                                                                                                                   |
-| `pricing:write`       | `sync_pricing`                                                                                                                                                                |
-| `read:cache`          | `cache_stats`                                                                                                                                                                 |
-| `write:cache`         | `cache_flush`                                                                                                                                                                 |
-| `read:compression`    | `compression_status`, `list_compression_combos`, `compression_combo_stats`                                                                                                    |
-| `write:compression`   | `compression_configure`, `set_compression_engine`                                                                                                                             |
-| `read:proxies`        | `oneproxy_fetch`, `oneproxy_rotate`, `oneproxy_stats`                                                                                                                         |
-| `read:notion`         | `notion_search`, `notion_get_page`, `notion_list_block_children`, `notion_query_database`, `notion_get_database`                                                              |
-| `write:notion`        | `notion_append_blocks`                                                                                                                                                        |
-| `read:memory`         | `memory_search`                                                                                                                                                               |
-| `write:memory`        | `memory_add`, `memory_clear`                                                                                                                                                  |
-| `read:skills`         | `skills_list`, `skills_executions`                                                                                                                                            |
-| `write:skills`        | `skills_enable`                                                                                                                                                               |
-| `execute:skills`      | `skills_execute`                                                                                                                                                              |
-| `read:catalog`        | `agent_skills_list`, `agent_skills_get`, `agent_skills_coverage`                                                                                                              |
-| `read:tools`          | `omniroute_tool_search`                                                                                                                                                       |
-| `read:radar`          | `omniroute_radar_catalog`                                                                                                                                                     |
-| `read:gamification`   | `gamification_profile`, `gamification_rank`, `gamification_leaderboard`, `gamification_badges`, `gamification_servers`, `gamification_anomalies`                              |
-| `write:gamification`  | `gamification_invite`, `gamification_transfer`                                                                                                                                |
-| `read:plugins`        | `plugin_list`, `plugin_executions`                                                                                                                                            |
-| `write:plugins`       | `plugin_scan`, `plugin_install`, `plugin_uninstall`, `plugin_activate`, `plugin_deactivate`, `plugin_configure`                                                               |
-| `read:obsidian`       | 13 oxuma aləti — `obsidian_list_vault`, `obsidian_read_note`, `obsidian_search_simple`, `obsidian_search_structured`, `obsidian_get_periodic_note`, `obsidian_sync_status`, … |
-| `write:obsidian`      | 9 yazma aləti — `obsidian_write_note`, `obsidian_append_note`, `obsidian_patch_note`, `obsidian_move_note`, `obsidian_delete_note`, `obsidian_sync_trigger`, …                |
-| `read:local-corpus`   | `local_corpus_search`, `local_corpus_read`, `local_corpus_status`                                                                                                             |
+| Əhatə dairəsi         | Alətlər                                                                                                                                                                     |
+| :-------------------- | :-------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `read:health`         | `get_health`, `get_provider_metrics`, `simulate_route`, `explain_route`, `best_combo_for_task`, `db_health_check`                                                           |
+| `read:combos`         | `list_combos`, `get_combo_metrics`, `simulate_route`, `best_combo_for_task`, `test_combo`                                                                                   |
+| `write:combos`        | `switch_combo`, `set_routing_strategy`                                                                                                                                      |
+| `read:quota`          | `check_quota`                                                                                                                                                               |
+| `read:usage`          | `cost_report`, `get_session_snapshot`, `explain_route`                                                                                                                      |
+| `read:models`         | `list_models_catalog`                                                                                                                                                       |
+| `execute:completions` | `route_request`, `test_combo`                                                                                                                                               |
+| `execute:search`      | `web_search`, `x_search`, `web_fetch`                                                                                                                                       |
+| `write:budget`        | `set_budget_guard`                                                                                                                                                          |
+| `write:resilience`    | `set_resilience_profile`, `db_health_check`                                                                                                                                 |
+| `pricing:write`       | `sync_pricing`                                                                                                                                                              |
+| `read:cache`          | `cache_stats`                                                                                                                                                               |
+| `write:cache`         | `cache_flush`                                                                                                                                                               |
+| `read:compression`    | `compression_status`, `list_compression_combos`, `compression_combo_stats`                                                                                                  |
+| `write:compression`   | `compression_configure`, `set_compression_engine`                                                                                                                           |
+| `read:proxies`        | `oneproxy_fetch`, `oneproxy_rotate`, `oneproxy_stats`                                                                                                                       |
+| `read:notion`         | `notion_search`, `notion_get_page`, `notion_list_block_children`, `notion_query_database`, `notion_get_database`                                                            |
+| `write:notion`        | `notion_append_blocks`                                                                                                                                                      |
+| `read:memory`         | `memory_search`                                                                                                                                                             |
+| `write:memory`        | `memory_add`, `memory_clear`                                                                                                                                                |
+| `read:skills`         | `skills_list`, `skills_executions`                                                                                                                                          |
+| `write:skills`        | `skills_enable`                                                                                                                                                             |
+| `execute:skills`      | `skills_execute`                                                                                                                                                            |
+| `read:catalog`        | `agent_skills_list`, `agent_skills_get`, `agent_skills_coverage`                                                                                                            |
+| `read:tools`          | `omniroute_tool_search`                                                                                                                                                     |
+| `read:radar`          | `omniroute_radar_catalog`                                                                                                                                                   |
+| `read:gamification`   | `gamification_profile`, `gamification_rank`, `gamification_leaderboard`, `gamification_badges`, `gamification_servers`, `gamification_anomalies`                            |
+| `write:gamification`  | `gamification_invite`, `gamification_transfer`                                                                                                                              |
+| `read:plugins`        | `plugin_list`, `plugin_executions`                                                                                                                                          |
+| `write:plugins`       | `plugin_scan`, `plugin_install`, `plugin_uninstall`, `plugin_activate`, `plugin_deactivate`, `plugin_configure`                                                             |
+| `read:obsidian`       | 13 oxu aləti — `obsidian_list_vault`, `obsidian_read_note`, `obsidian_search_simple`, `obsidian_search_structured`, `obsidian_get_periodic_note`, `obsidian_sync_status`, … |
+| `write:obsidian`      | 9 yazma alətləri — `obsidian_write_note`, `obsidian_append_note`, `obsidian_patch_note`, `obsidian_move_note`, `obsidian_delete_note`, `obsidian_sync_trigger`, …           |
+| `read:local-corpus`   | `local_corpus_search`, `local_corpus_read`, `local_corpus_status`                                                                                                           |
 
-Joker simvollu əhatə dairələri dəstəklənir: `read:*` bütün oxuma əhatə dairələrini, `*` isə tam girişi təmin edir.
+Wildcard əhatə dairələri dəstəklənir: `read:*` bütün oxuma sahələrini, `*` tam girişi təmin edir.
 
-### `mcp:connect` — dar marşrut imkanı (#7895)
+### `mcp:connect` — dar marşrut qabiliyyəti (#7895)
 
-Dövrəvi olmayan interfeysdən HTTP/SSE MCP nəqliyyatına (`/api/mcp/*`) çatmaq üçün
-`/api/mcp/` LOCAL_ONLY istisnası tələb olunur (bax: `docs/security/ROUTE_GUARD_TIERS.md`). Tarixən
-bu istisna yalnız tam `manage`/`admin` əhatə dairəsinə malik API açarını qəbul edirdi — bu isə
-yalnız MCP ilə əlaqə saxlamalı olan çağıran üçün həddindən artıq geniş idi. `src/shared/constants/managementScopes.ts` indi
-`MCP_CONNECT_SCOPE = "mcp:connect"` ixrac edir: yalnız
-`src/server/authz/policies/management.ts` daxilindəki `/api/mcp/` keçidinə icazə verən əlavə, dar əhatə dairəsi (`SELF_USAGE_SCOPE` ilə eyni presedentə əsaslanır) — bu,
-heç bir başqa idarəetmə marşrutuna giriş vermir
-və qəsdən `MANAGEMENT_API_KEY_SCOPES` xaricində saxlanılır. `manage`/`admin` əhatə dairəsinə malik açar
-istisnadan əvvəlki kimi keçməyə davam edir; `mcp:connect`, uzaqdan yalnız MCP istifadə edən çağıranlar üçün
-`hasMcpConnectOrManageScope()` vasitəsilə yoxlanılan daha aşağı imtiyazlı alternativdir.
+Xarici döngədən və ya etibarlı LAN dən HTTP/SSE MCP nəqlinə (`/api/mcp/*`) çatmaq üçün `/api/mcp/` LOCAL_ONLY kəsilməsi tələb olunur (bax `docs/security/ROUTE_GUARD_TIERS.md`). Tarixən bu kəsmə yalnız tam `manage`/`admin` -scope API açarı — qəbul etdi ki, zəng edən üçün yalnız MCP danışmaq lazımdır. `src/shared/constants/managementScopes.ts` indi `MCP_CONNECT_SCOPE = "mcp:connect"` ixrac edir: əlavə, dar əhatə dairəsi ( `SELF_USAGE_SCOPE` ilə eyni presedent), `src/server/authz/policies/management.ts` — də `/api/mcp/` bypassına ONLY icazə verir, başqa heç bir idarəetmə marşrutuna giriş vermir və qəsdən `MANAGEMENT_API_KEY_SCOPES` OUT -da saxlanılır. `manage`/`admin` düyməsi olan açar hələ də kəsilməni dəyişməz olaraq keçir; `mcp:connect` `hasMcpConnectOrManageScope()` vasitəsilə yoxlanılan yalnız uzaq MCP-dən gələn zəng edənlər üçün aşağı imtiyazlı alternativdir.
 
-### Hər açar üçün HTTP əhatə dairəsinin əlaqələndirilməsi (#7895)
+### Hər düymə üçün HTTP əhatə dairəsi bağlanması (#7895)
 
-HTTP/SSE üzərindən `open-sse/mcp-server/httpTransport.ts` indi çağıranın həqiqi
-`api_keys.scopes` dəyərini `resolveMcpCallerAuthInfo()` (`open-sse/mcp-server/httpAuthContext.ts`)
-vasitəsilə müəyyən edir və onu MCP SDK-nın `transport.handleRequest(req, { authInfo })` metoduna ötürür; beləliklə,
-hər alət çağırışına çatan `extra.authInfo.scopes` Bearer açarının öz əhatə dairələrini əks etdirir.
-`scopeEnforcement.ts` daxilindəki `resolveCallerScopeContext()` artıq `authInfo` mənbəyinə
-`_meta` və `OMNIROUTE_MCP_SCOPES` mühit ehtiyat variantından üstünlük verirdi — bu dəyişiklik yalnız HTTP üzərindən əvvəllər məlumat almayan həmin birinci,
-ən yüksək prioritetli mənbəni doldurur. Heç bir API açarı müəyyən edilmədikdə
-(başlıq yoxdur, açar etibarsızdır), `authInfo` `undefined` olaraq qalır və müəyyənləşdirmə dəyişmədən mövcud
-`meta`/mühit zəncirinə keçir. stdio hər çağıran üçün ayrıca identikliyə malik deyil (bax:
-`mcpCallerIdentity.ts`) və bu dəyişiklikdən təsirlənmir — o, `_meta`/mühit ehtiyat zəncirində qalır.
+HTTP/SSE üzərindən `open-sse/mcp-server/httpTransport.ts` indi zəng edənin real `api_keys.scopes` `resolveMcpCallerAuthInfo()` (`open-sse/mcp-server/httpAuthContext.ts`) vasitəsilə həll edir və onu MCP SDK-nin `transport.handleRequest(req, { authInfo })` a ötürür, beləliklə, hər alət çağırışına çatan `extra.authInfo.scopes` Daşıyıcı açarının öz əhatə dairəsini əks etdirir. `scopeEnforcement.ts`'s `resolveCallerScopeContext()` artıq `authInfo` `_meta` və `OMNIROUTE_MCP_SCOPES` env backback — üzərində prioritetləşdirib, bu, yalnız əvvəllər HTTP üzərindən qidalanmayan birinci, ən yüksək prioritet mənbəni doldurur. Heç API açarı həll edilmədikdə (başlıq yoxdur, etibarsız açar), `authInfo` `undefined` qalır və qətnamə dəyişməz olaraq mövcud `meta`/env zəncirinə düşür. stdio-nun hər zəng edən şəxsiyyəti yoxdur (bax `mcpCallerIdentity.ts`) və hər düymənin bağlanmasından təsirlənmir — o, `_meta` addımını atlayır (`_meta` yalnız HTTP auth kontekstində, #15159) və yalnız `OMNIROUTE_MCP_SCOPES` env açarından həll edir.
 
-**Dar əhatə dairəli HTTP/SSE çağıranları üçün tətbiqetmə
-`OMNIROUTE_MCP_ENFORCE_SCOPES` dəyərindən asılı olmayaraq məcburi aktivləşdirilir.** `OMNIROUTE_MCP_ENFORCE_SCOPES` üçün standart `false` dəyəri yalnız
-əhatə dairəsinin tətbiq ediləcəyi hər çağırana aid ayrıca identikliyin olmadığı yerli/stdio tək operatorlu iş axını üçün
-təhlükəsizdir. `open-sse/mcp-server/server.ts::withScopeEnforcement()` hər alət üzrə əhatə dairəsinin
-tətbiqini qeyd-şərtsiz aktivləşdirir (`scopeEnforcement.ts` daxilindəki `shouldForceScopeEnforcement()`),
-əgər `resolveCallerScopeContext()`
-`source === "authInfo"` müəyyən edibsə (yəni hər açara aid real HTTP Authorization başlığı, yalnız HTTP/SSE) VƏ həmin
-açar tam `manage`/`admin` əhatə dairəsinə malik deyilsə. Bu, YALNIZ
-dar `mcp:connect` keçid əhatə dairəsinə malik açarın — yuxarıda yalnız
-`/api/mcp/` LOCAL_ONLY istisnasına icazə verdiyi sənədləşdirilən — operator uzaqdan/dövrəvi olmayan MCP girişini
-aktivləşdirdikdən sonra sadəcə `OMNIROUTE_MCP_ENFORCE_SCOPES` standart olaraq
-`false` təqdim edildiyinə görə bütün MCP alətlərini çağıra bilməsi boşluğunu aradan qaldırır. HTTP üzərindən tam `manage`/`admin` açarı və bütün stdio/yerli çağıranlar
-mövcud `OMNIROUTE_MCP_ENFORCE_SCOPES` ilə şərtləndirilən davranışı dəyişmədən saxlayır.
+**`OMNIROUTE_MCP_ENFORCE_SCOPES` dan asılı olmayaraq dar miqyaslı HTTP/SSE zəng edənlər üçün icra məcbur edilir.** `resolveCallerScopeContext()` `source === "authInfo"` həll olunduqda (yəni hər açar üçün real HTTP Avtorizasiya başlığı, HTTP/SSE-only) AND bu düymə tam `manage`/`admin` əhatə dairəsini saxlamırsa, `open-sse/mcp-server/server.ts::withScopeEnforcement()` hər bir alət üzrə tətbiq dairəsini qeyd-şərtsiz işə salır ( `scopeEnforcement.ts` ilə `shouldForceScopeEnforcement()` ). Bu, yuxarıda sənədləşdirilmiş ONLY dar `mcp:connect` bypass əhatə dairəsi — nu saxlayan açarın `/api/mcp/` LOCAL_ONLY oyma — dan başqa heç nəyə icazə vermədiyi boşluğu bağlayır, əks halda operator remote/non-loopback MCP girişini aktivləşdirdikdən sonra hər bir MCP alətini işə sala bilər, çünki `OMNIROUTE_MCP_ENFORCE_SCOPES` defolt olaraq `false` göndərir. HTTP üzərindən `manage`/`admin` açarı, stdio zəng edənlər və hər bir açar `authInfo` olmadan HTTP axınları qlobal bayrağın davranışını saxlayır. Localhost dar əsas əhatə dairəsi olan HTTP zəng edəni məcburi yoxlamadan azad etmir.
 
 ---
 
-## Mühit Dəyişənləri
+## Ətraf Mühit Dəyişənləri
 
-| Dəyişən                                 | Standart dəyər                       | Məqsəd                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
-| :-------------------------------------- | :----------------------------------- | :--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `OMNIROUTE_BASE_URL`                    | `http://localhost:20128`             | MCP serverinin OmniRoute daxili API-lərinə müraciət edərkən istifadə etdiyi əsas URL                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
-| `OMNIROUTE_API_KEY`                     | (boş)                                | Daxili API çağırışlarına `Authorization: Bearer` kimi ötürülən API açarı                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
-| `OMNIROUTE_MCP_ENFORCE_SCOPES`          | `false` (yalnız `"true"` aktiv edir) | Aktiv olduqda çatışmayan əhatə dairələri alət çağırışlarını rədd edir və audit jurnalına `scope_denied:<reason>` yazır. Tam `manage`/`admin` əhatə dairəsi olmayan, hər açara aid Authorization başlığından müəyyən edilmiş istənilən HTTP/SSE çağırışçısı (`source === "authInfo"`) üçün bu bayraqdan asılı olmayaraq məcburi yoxlama HƏMÇİNİN aktiv edilir — məsələn, yalnız məhdud `mcp:connect` yan keçid əhatə dairəsinə malik açar üçün — buna görə də bu standart dəyər yalnız lokal/stdio tək operatorlu iş axını üçün təhlükəsizdir, uzaq qeyri-loopback giriş üçün isə heç vaxt təhlükəsiz deyil |
-| `OMNIROUTE_MCP_SCOPES`                  | (boş)                                | Standart olaraq "mövcud" hesab edilən əhatə dairələrinin vergüllə ayrılmış icazə siyahısı (çağırışçı öz əhatə dairələrini təqdim etmədikdə istifadə olunur)                                                                                                                                                                                                                                                                                                                                                                                                                                                |
-| `OMNIROUTE_MCP_COMPRESS_DESCRIPTIONS`   | (təyin edilməyib = aktivdir)         | `0/false/off/no` dəyərinə təyin edildikdə, qeydiyyat zamanı MCP təsvirlərinin sıxılmasını deaktiv edir                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
-| `OMNIROUTE_MCP_DESCRIPTION_COMPRESSION` | (təyin edilməyib = aktivdir)         | Yuxarıdakı eyni keçid üçün alternativ ləqəb                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
-| `OMNIROUTE_MCP_FETCH_TIMEOUT_MS`        | `10000`                              | Daxili idarəetmə oxumaları (sağlamlıq, dayanıqlılıq, kombinasiyalar, kvota, istifadə) üçün dayandırma vaxtı limiti                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
-| `OMNIROUTE_MCP_UPSTREAM_TIMEOUT_MS`     | `60000`                              | Provayderi gözləyən keçidlər (`route_request`, `web_search`, `web_fetch`) üçün dayandırma vaxtı limiti                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
-| `MCP_TOOL_DENY`                         | (təyin edilməyib = filtr yoxdur)     | `tools/list` siyahısından çıxarılacaq alət adlarının vergüllə ayrılmış siyahısı (alət sayının azaldılması — aşağıya baxın)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
-| `MCP_TOOL_ALLOW`                        | (təyin edilməyib = filtr yoxdur)     | Yalnız saxlanılacaq vergüllə ayrılmış alət adları (icazə siyahısı rejimi — aşağıya baxın)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
-| `DATA_DIR`                              | `~/.omniroute`                       | Ürək döyüntüsü faylı `${DATA_DIR}/runtime/mcp-heartbeat.json` ünvanına yazılır                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
+| Dəyişən                                 | Defolt                                    | Məqsəd                                                                                                                                                                                                                                                                       |
+| :-------------------------------------- | :---------------------------------------- | :--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `OMNIROUTE_BASE_URL`                    | `http://localhost:20128`                  | OmniRoute daxili APIs çağırarkən MCP serverinin istifadə etdiyi URL bazası                                                                                                                                                                                                   |
+| `OMNIROUTE_API_KEY`                     | (boş)                                     | API açarı `Authorization: Bearer` kimi daxili API zənglərinə yönləndirilir                                                                                                                                                                                                   |
+| `OMNIROUTE_MCP_ENFORCE_SCOPES`          | `false` (yalnız `"true"` bunu təmin edir) | Qlobal alət əhatə dairəsini yoxlamaq imkanı verir; inkarlar log `scope_denied:<reason>`. Yoxlamalar həmişə HTTP/SSE zəng edənlər üçün hər düymədə `authInfo` `manage`/`admin` olmayan, hətta geri dönmə üzərində də tətbiq edilir. Digər axınlar bu bayraqdan istifadə edir. |
+| `OMNIROUTE_MCP_SCOPES`                  | (boş)                                     | Defolt olaraq "mövcud" hesab edilən əhatə dairələrinin vergüllə ayrılmış icazə siyahısı (zəng edən öz əhatə dairəsini təqdim etmədikdə istifadə olunur)                                                                                                                      |
+| `OMNIROUTE_MCP_COMPRESS_DESCRIPTIONS`   | ( = açıqdır)                              | `0/false/off/no` olaraq təyin edildikdə, qeydiyyat zamanı MCP təsviri sıxılmasını deaktiv edir                                                                                                                                                                               |
+| `OMNIROUTE_MCP_DESCRIPTION_COMPRESSION` | ( = açıqdır)                              | Yuxarıdakı ilə eyni keçid üçün alternativ ləqəb                                                                                                                                                                                                                              |
+| `OMNIROUTE_MCP_FETCH_TIMEOUT_MS`        | `10000`                                   | Daxili idarəetmə oxunması üçün büdcəni dayandırın (sağlamlıq, möhkəmlik, kombinasiyalar, kvota, istifadə)                                                                                                                                                                    |
+| `OMNIROUTE_MCP_UPSTREAM_TIMEOUT_MS`     | `60000`                                   | Provayderi gözləyən hoplar üçün büdcəni dayandırın (`route_request`, `web_search`, `web_fetch`)                                                                                                                                                                              |
+| `MCP_TOOL_DENY`                         | ( = yoxdur)                               | `tools/list` -dan çıxarmaq üçün vergüllə ayrılmış alət adları (alət əsaslılığının azaldılması — aşağıya baxın)                                                                                                                                                               |
+| `MCP_TOOL_ALLOW`                        | ( = yoxdur)                               | Eksklüziv olaraq saxlanılacaq vergüllə ayrılmış alət adları (izin verilmiş siyahı rejimi — aşağıya baxın)                                                                                                                                                                    |
+| `DATA_DIR`                              | `~/.omniroute`                            | Heartbeat faylı `${DATA_DIR}/runtime/mcp-heartbeat.json`-ya yazılır                                                                                                                                                                                                          |
 
 ---
 

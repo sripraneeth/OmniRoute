@@ -10,6 +10,7 @@
  *   - SLAStrategy: prefers candidates that satisfy latency/error/cost SLOs
  *   - LKGPStrategy: tries last known good provider first
  *   - NadirStrategy: asks Nadir's decision API which model the prompt needs (nadirStrategy.ts)
+ *   - DecisionStrategy: asks the combo's configured decider which model fits (decisionStrategy.ts)
  */
 
 import type { ProviderCandidate, ScoredProvider, ScoringWeights } from "./scoring.ts";
@@ -19,6 +20,9 @@ import { clamp01 } from "../../utils/number.ts";
 import { rankBySpeed } from "./speedRanking.ts";
 import type { SpeedCandidate } from "./speedRanking.ts";
 import { NadirStrategyImpl, type NadirRoutingConfig } from "./nadirStrategy.ts";
+import { DecisionStrategyImpl } from "./decisionStrategy.ts";
+import type { DecisionRoutingContext } from "../decision/factory.ts";
+import type { RoutingHint } from "../manifestAdapter.ts";
 
 export interface SlaRoutingPolicy {
   targetP95Ms?: number;
@@ -37,10 +41,13 @@ export interface RoutingContext {
   sla?: SlaRoutingPolicy;
   weights?: ScoringWeights;
   explorationRate?: number;
+  manifestHint?: RoutingHint | null;
   /** Raw request `messages`, for request-aware strategies (`nadir`). Untouched by the others. */
   messages?: unknown;
   /** The combo's `config.nadir` block; see nadirStrategy.ts. */
   nadir?: NadirRoutingConfig;
+  /** The combo's decision block plus request seams; see decisionStrategy.ts. */
+  decision?: DecisionRoutingContext;
 }
 
 export interface RoutingDecision {
@@ -107,7 +114,8 @@ class RulesStrategyImpl implements RouterStrategy {
       eligible.length > 0 ? eligible : pool,
       context.taskType,
       context.weights,
-      getTaskFitness
+      getTaskFitness,
+      context.manifestHint
     );
     const best = ranked[0];
     if (!best) throw new Error("[RulesStrategy] No candidates to score");
@@ -135,7 +143,8 @@ class ScoreStrategyImpl implements RouterStrategy {
       eligible.length > 0 ? eligible : pool,
       context.taskType,
       context.weights,
-      getTaskFitness
+      getTaskFitness,
+      context.manifestHint
     );
     if (ranked.length === 0) throw new Error("[ScoreStrategy] No candidates to score");
 
@@ -400,6 +409,7 @@ strategyRegistry.set("sla-aware", slaStrategy);
 strategyRegistry.set("sla", slaStrategy); // alias
 strategyRegistry.set("lkgp", lkgpStrategy);
 strategyRegistry.set("nadir", new NadirStrategyImpl({ fallback: rulesStrategy }));
+strategyRegistry.set("decision", new DecisionStrategyImpl({ fallback: rulesStrategy }));
 
 export function getStrategy(name: string): RouterStrategy {
   const strategy = strategyRegistry.get(name);

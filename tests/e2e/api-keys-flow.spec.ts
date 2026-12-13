@@ -188,10 +188,14 @@ test.describe("API keys flow", () => {
     await expect.poll(() => state.revealCalls).toBe(1);
     await expect.poll(() => readClipboard(page)).toBe("sk-live-1002-demo-secret");
 
-    page.once("dialog", async (dialog) => {
-      await dialog.accept();
-    });
-    await keyRow.locator("button[title]").last().click({ force: true });
+    // #19066: the delete asks through the kit ConfirmModal, not the native confirm().
+    await keyRow
+      .getByRole("button", { name: "Delete key", exact: true })
+      .last()
+      .click({ force: true });
+    const deleteDialog = page.getByRole("alertdialog").filter({ hasText: /delete this api key/i });
+    await expect(deleteDialog).toBeVisible();
+    await deleteDialog.getByRole("button", { name: /^delete$/i }).click();
 
     await expect.poll(() => state.deleteCalls).toBe(1);
     await expect(page.getByText("Team Key")).toHaveCount(0);
@@ -276,11 +280,10 @@ test.describe("API keys flow", () => {
     const createDialog = page.getByRole("dialog", { name: /create api key/i });
     await expect(createDialog).toBeVisible({ timeout: UI_STABILITY_TIMEOUT_MS });
 
-    // Fill an invalid name (special characters) and submit
+    // KEA-9789: The name is validated as you type, and Create stays disabled for invalid names.
     const nameInput = createDialog.locator("input").first();
     await nameInput.fill("bad@name!");
     const createKeyButton = createDialog.getByRole("button", { name: /create api key/i });
-    await createKeyButton.click({ force: true });
 
     // The validation error must appear as an inline role="alert" message INSIDE the modal
     // (KEA-7886: the Input adapter renders it in the kit Field message slot).
@@ -291,6 +294,7 @@ test.describe("API keys flow", () => {
     // A covered element has box visibility but fails the check below because
     // pointer events and paint are blocked by the overlay div.
     await expect(inlineError).toBeInViewport();
+    await expect(createKeyButton).toBeDisabled();
 
     // No page-level error banner should appear behind the modal
     // KEA-7886: the page-level banner is the kit Alert (critical variant).

@@ -145,6 +145,7 @@ const ASM_KV_SERVER_MESSAGE = 4; // AgentServerMessage.kv_server_message
 // Cursor sends kv_server_message frames once the model stops generating
 // (it saves the assistant turn into a blob). For non-tool-calling chats
 // this functions as our end-of-response marker.
+const ASM_INTERACTION_QUERY = 7; // AgentServerMessage.interaction_query
 
 const ESM_ID = 1; // ExecServerMessage.id
 const ESM_EXEC_ID = 15; // ExecServerMessage.exec_id
@@ -167,6 +168,7 @@ const IU_TURN_ENDED = 14;
 const TDU_TEXT = 1; // TextDeltaUpdate.text
 
 const ACM_KV_CLIENT_MESSAGE = 3; // AgentClientMessage.kv_client_message
+const ACM_INTERACTION_RESPONSE = 6; // AgentClientMessage.interaction_response
 
 // CSS_ROOT_PROMPT and CSS_TURNS already declared above (lines 34-35)
 // CSS_TURNS_OLD = 2 is deprecated; CSS_TURNS = 8 is current.
@@ -382,9 +384,15 @@ function resolveGrokRequestedModel(
 
   const effortSplit = splitCursorEffortSuffix(id, prefix, "effort");
   if (effortSplit) {
+    const parameters = [...effortSplit.parameters, ...extraParams];
+    // Cursor may default Grok 4.7 to Fast. A standard effort alias must opt
+    // out explicitly; only an alias with the -fast suffix should enable it.
+    if (/^(?:cursor-)?grok-4\.7$/.test(effortSplit.modelId) && extraParams.length === 0) {
+      parameters.push({ id: "fast", value: "false" });
+    }
     return {
       modelId: effortSplit.modelId,
-      parameters: [...effortSplit.parameters, ...extraParams],
+      parameters,
     };
   }
   if (extraParams.length > 0) {
@@ -560,13 +568,35 @@ export function openAIToolsToMcpDefs(tools: OpenAITool[]): McpToolDefinition[] {
   });
 }
 
+/** Encode an AgentRun request with the model fields Cursor uses to select the speed tier. */
 export function encodeAgentRunRequest(input: AgentRunInput): Buffer {
   const conversationId = input.conversationId || crypto.randomUUID();
   const messageId = input.messageId || crypto.randomUUID();
-  const { modelId, parameters } = applyCursorReasoningEffort(
+  const { modelId, parameters: resolvedParameters } = applyCursorReasoningEffort(
     resolveRequestedModel(input.modelId, { liveCatalogIds: input.liveCatalogIds }),
     input.reasoningEffort
   );
+
+  // Cursor can classify synthetic Grok 4.7 aliases as Fast when the legacy
+  // ModelDetails envelope accompanies an effort variant. Restrict this wire
+  // format to Cursor's synthetic aliases; direct OpenAI requests for grok-4.7
+  // must retain the regular "effort" ModelParameter.
+  // Both 256K and 500K synthetic ids resolve to the canonical grok-4.7 model.
+  const isGrok47 = modelId === "grok-4.7";
+  const normalizedInputModelId = normalizeCursorModelId(input.modelId);
+  const isSyntheticGrokEffortAlias =
+    /^(?:cursor-)?grok-4\.7-(?:low|medium|high|xhigh|max)(?:-fast)?(?:-(?:256k|500k))?$/.test(
+      normalizedInputModelId
+    );
+  const useStandardGrok =
+    isGrok47 &&
+    isSyntheticGrokEffortAlias &&
+    resolvedParameters.some((parameter) => parameter.id === "effort");
+  const parameters = useStandardGrok
+    ? resolvedParameters.map((parameter) =>
+        parameter.id === "effort" ? { ...parameter, id: "reasoning_effort" } : parameter
+      )
+    : resolvedParameters;
 
   // UserMessage { text, message_id, selected_context, mode=1 }.
   // selected_context is normally an empty placeholder (required by the server
@@ -647,7 +677,7 @@ export function encodeAgentRunRequest(input: AgentRunInput): Buffer {
   const agentRunRequest = [
     conversationState,
     action,
-    modelDetails,
+    ...(useStandardGrok ? [] : [modelDetails]),
     mcpToolsBlock,
     encodeString(ARR_CONVERSATION_ID, conversationId),
     requestedModel,
@@ -1618,4 +1648,57 @@ function encodeProtobufValue(value: unknown): Buffer {
   }
   // Fallback: encode as null
   return Buffer.concat([encodeTag(VAL_NULL, WT_VARINT), encodeVarint(0)]);
+}
+
+const REASON_NOT_IMPLEMENTED = "not implemented by this client";
+
+export function decodeInteractionQuery(
+  payload: Buffer
+): { id: number; variantField: number } | null {
+  const fields = decodeFields(payload);
+  const queryField = findField(fields, ASM_INTERACTION_QUERY);
+  if (!queryField || queryField.wireType !== WT_LEN) return null;
+
+  const queryFields = decodeFields(queryField.bytes);
+  const idField = findField(queryFields, 1);
+  const id = idField && idField.wireType === WT_VARINT ? Number(idField.varint) : 0;
+
+  const variant = queryFields.find(
+    (f) => f.wireType === WT_LEN && f.fieldNumber >= 2 && f.fieldNumber <= 9
+  );
+  if (!variant) return null;
+
+  return { id, variantField: variant.fieldNumber };
+}
+
+export function encodeInteractionResponseFrame(
+  queryId: number,
+  variantField: number
+): Buffer | null {
+  let responseMsg: Buffer | null = null;
+
+  if (variantField === 2 || variantField === 5 || variantField === 6 || variantField === 9) {
+    // Approve set: webSearch (2), exaSearch (5), exaFetch (6), webFetch (9)
+    // approved = 1 (empty message)
+    responseMsg = encodeMessage(1, []);
+  } else if (variantField === 3) {
+    // askQuestion (3): result = 1 -> rejected = 3 -> reason = 1
+    responseMsg = encodeMessage(1, [encodeMessage(3, [encodeString(1, REASON_NOT_IMPLEMENTED)])]);
+  } else if (variantField === 4) {
+    // switchMode (4): rejected = 2 -> reason = 1
+    responseMsg = encodeMessage(2, [encodeString(1, REASON_NOT_IMPLEMENTED)]);
+  } else if (variantField === 7) {
+    // createPlan (7): result = 1 -> error = 2 -> error = 1
+    responseMsg = encodeMessage(1, [encodeMessage(2, [encodeString(1, REASON_NOT_IMPLEMENTED)])]);
+  } else {
+    // 8 (setupVm) or unknown: leave unanswered
+    return null;
+  }
+
+  const interactionResponse = encodeMessage(ACM_INTERACTION_RESPONSE, [
+    encodeUInt32Field(1, queryId),
+    encodeMessage(variantField, [responseMsg]),
+  ]);
+
+  return wrapConnectFrame(interactionResponse);
 }

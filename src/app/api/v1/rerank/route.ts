@@ -1,12 +1,13 @@
 import { handleRerank } from "@omniroute/open-sse/handlers/rerank.ts";
 import { recordModalCallCost } from "@/domain/costRules";
+import { MODAL_LEDGER_SERVICE_TIER } from "@/lib/db/costLedger";
 import { getRequestedModelEndpointMismatch } from "@/lib/providerModels/modelEndpointGuard";
 import {
   getProviderCredentialsWithQuotaPreflight,
   clearRecoveredProviderState,
 } from "@/sse/services/auth";
 import { withInjectionGuard } from "@/middleware/promptInjectionGuard";
-import { parseRerankModel, getRerankProvider } from "@omniroute/open-sse/config/rerankRegistry.ts";
+import { parseRerankModel } from "@omniroute/open-sse/config/rerankRegistry.ts";
 import { errorResponse } from "@omniroute/open-sse/utils/error.ts";
 import { HTTP_STATUS } from "@omniroute/open-sse/config/constants.ts";
 import { enforceApiKeyPolicy } from "@/shared/utils/apiKeyPolicy";
@@ -28,6 +29,7 @@ import {
   rateLimitedProviderResponse,
 } from "@/app/api/v1/_shared/rateLimit";
 import { saveCallLog } from "@/lib/usageDb";
+import { recordSpecialtyRequestUsage } from "@/lib/usage/specialtyRequestAccounting";
 import { attachOmniRouteMetaHeaders } from "@/domain/omnirouteResponseMeta";
 import { generateRequestId } from "@/shared/utils/requestId";
 import { CORS_HEADERS } from "@omniroute/open-sse/utils/cors.ts";
@@ -59,7 +61,7 @@ export async function OPTIONS() {
  * `RERANK_REMOTE_PROVIDER_NODES` opt-in and must pass the provider outbound URL policy
  * (see `_shared/rerankProviderNodes.ts`).
  */
-async function postHandler(request, context) {
+async function postHandler(request, _context) {
   let rawBody;
   try {
     rawBody = await request.json();
@@ -116,6 +118,8 @@ type RerankRequestMeta = {
   allowedConnections?: string[] | null;
   /** GHSA-3w2r: combo per-target model gate for the caller key (undefined = none). */
   isComboTargetAllowed?: (targetModelStr: string) => Promise<boolean>;
+  requestedModel?: string | null;
+  comboName?: string | null;
 };
 
 /**
@@ -130,6 +134,7 @@ export async function handleValidatedRerankRequestBody(
   meta: RerankRequestMeta = {}
 ): Promise<Response> {
   const modelStr = body.model;
+  const requestedModel = meta.requestedModel ?? modelStr;
 
   if (!modelStr.includes("/")) {
     try {
@@ -146,12 +151,17 @@ export async function handleValidatedRerankRequestBody(
         } catch {}
 
         return handleComboChat({
+          endpointCapability: "rerank",
           body: body as any,
           combo: combo as any,
           handleSingleModel: async (reqBody: any, targetModelStr: string) =>
             handleValidatedRerankRequestBody(
               { ...reqBody, model: targetModelStr } as ValidatedRerankBody,
-              meta
+              {
+                ...meta,
+                requestedModel,
+                comboName: meta.comboName || (typeof combo.name === "string" ? combo.name : null),
+              }
             ),
           isModelAvailable: meta.isComboTargetAllowed,
           log,
@@ -249,6 +259,8 @@ export async function handleValidatedRerankRequestBody(
       };
     }
 
+    const startTime = Date.now();
+    const connectionId = (credentials as { connectionId?: string } | null)?.connectionId;
     const response = await handleRerank({
       model: body.model,
       query: body.query,
@@ -258,10 +270,31 @@ export async function handleValidatedRerankRequestBody(
       credentials,
       resolvedProvider: runtimeProvider,
       resolvedModel: resolvedModelId,
-      connectionId: (credentials as { connectionId?: string } | null)?.connectionId || null,
+      connectionId: connectionId ?? null,
       apiKeyId: meta.apiKeyId || null,
       apiKeyName: meta.apiKeyName || null,
-      onPricedCall: (call) => recordModalCallCost(meta.apiKeyId, call),
+      onPricedCall: async ({ provider, model, costUsd, searchUnits }) => {
+        recordModalCallCost(meta.apiKeyId, {
+          provider,
+          model,
+          costUsd,
+          serviceTier: MODAL_LEDGER_SERVICE_TIER,
+        });
+        await recordSpecialtyRequestUsage({
+          endpoint: "/v1/rerank",
+          apiKeyId: meta.apiKeyId,
+          apiKeyName: meta.apiKeyName,
+          connectionId,
+          provider,
+          model,
+          startTime,
+          calculatedCostUsd: costUsd > 0 ? costUsd : null,
+          billingUnit: "search_unit",
+          billingQuantity: searchUnits > 0 ? searchUnits : null,
+        });
+      },
+      requestedModel,
+      comboName: meta.comboName || null,
     });
     if (response?.ok) {
       await clearRecoveredProviderState(credentials);
@@ -357,6 +390,8 @@ export async function handleValidatedRerankRequestBody(
             error: errorMessage,
             apiKeyId: meta.apiKeyId || undefined,
             apiKeyName: meta.apiKeyName || undefined,
+            requestedModel,
+            comboName: meta.comboName || undefined,
           }).catch(() => {});
           return errorResponse(res.status, errorMessage);
         }
@@ -369,6 +404,15 @@ export async function handleValidatedRerankRequestBody(
           return_documents: body.return_documents as boolean | undefined,
         });
         const latencyMs = Date.now() - startTime;
+        await recordSpecialtyRequestUsage({
+          endpoint: "/v1/rerank",
+          provider: prefix,
+          model: localModel,
+          apiKeyId: meta.apiKeyId,
+          apiKeyName: meta.apiKeyName,
+          connectionId: (credentials as { connectionId?: string } | null)?.connectionId,
+          startTime,
+        });
         saveCallLog({
           method: "POST",
           path: "/v1/rerank",
@@ -389,6 +433,8 @@ export async function handleValidatedRerankRequestBody(
           responseBody: data,
           apiKeyId: meta.apiKeyId || undefined,
           apiKeyName: meta.apiKeyName || undefined,
+          requestedModel,
+          comboName: meta.comboName || undefined,
         }).catch(() => {});
 
         const headers = new Headers({ ...CORS_HEADERS, "Content-Type": "application/json" });
@@ -416,6 +462,8 @@ export async function handleValidatedRerankRequestBody(
           error: err.message,
           apiKeyId: meta.apiKeyId || undefined,
           apiKeyName: meta.apiKeyName || undefined,
+          requestedModel,
+          comboName: meta.comboName || undefined,
         }).catch(() => {});
         return errorResponse(500, `Rerank request failed: ${err.message}`);
       }

@@ -12,7 +12,7 @@ import {
   TableRow,
 } from "@omniroute/ui-kit/table";
 import ProviderIcon from "@/shared/components/ProviderIcon";
-import { Badge, Button } from "@/shared/components";
+import { Badge, Button, Icon } from "@/shared/components";
 import CatalogTestBadge from "./CatalogTestBadge";
 import {
   ActionsHeading,
@@ -77,7 +77,6 @@ function SortableHeading({
   return (
     <SortableTableHead
       scope="col"
-      className="px-4"
       direction={active ? direction : undefined}
       defaultDirection="asc"
       onDirectionChange={() => onSort(field)}
@@ -110,6 +109,7 @@ function ModelCatalogTableHead({
   someOnPageSelected,
   onToggleSelectAll,
   showActions,
+  showVisibility,
 }: {
   labels: ModelCatalogLabels;
   sortField: CatalogSortField;
@@ -119,6 +119,7 @@ function ModelCatalogTableHead({
   someOnPageSelected: boolean;
   onToggleSelectAll?: () => void;
   showActions: boolean;
+  showVisibility: boolean;
 }) {
   const t = useTranslations("modelCatalog");
   return (
@@ -169,6 +170,7 @@ function ModelCatalogTableHead({
           onSort={onSort}
         />
         <PlainHeading>{labels.flags || t("flags")}</PlainHeading>
+        {showVisibility && <PlainHeading>{t("visibleColumn")}</PlainHeading>}
         <PlainHeading>{t("healthTest")}</PlainHeading>
         {showActions && <ActionsHeading />}
       </TableRow>
@@ -185,7 +187,7 @@ function ModelProviderCell({
 }) {
   const t = useTranslations("modelCatalog");
   return (
-    <TableCell className="h-auto px-4 py-3 align-top">
+    <TableCell className="align-top">
       <div className="flex items-center gap-1.5">
         <ModelIdentity
           name={model.provider}
@@ -205,7 +207,7 @@ function ModelProviderCell({
 
 function ModelTypeCell({ model }: { model: CatalogModelRow }) {
   return (
-    <TableCell className="h-auto px-4 py-3 align-top text-text-main">
+    <TableCell className="align-top text-text-main">
       {humanize(model.type)}
       {model.subtype && (
         <span className="mt-0.5 block text-xs text-text-muted">{humanize(model.subtype)}</span>
@@ -219,7 +221,7 @@ function ModelCapabilitiesCell({ capabilities }: { capabilities: string[] }) {
   const t = useTranslations("modelCatalog");
   const additionalCapabilities = capabilities.slice(3);
   return (
-    <TableCell className="h-auto max-w-xs whitespace-normal px-4 py-3 align-top">
+    <TableCell className="max-w-xs whitespace-normal align-top">
       {capabilities.length > 0 ? (
         <div className="flex flex-wrap gap-1.5">
           {capabilities.slice(0, 3).map((capability) => (
@@ -253,7 +255,7 @@ function ModelCapabilitiesCell({ capabilities }: { capabilities: string[] }) {
 function ModelFlagsCell({ model, labels }: { model: CatalogModelRow; labels: ModelCatalogLabels }) {
   const t = useTranslations("modelCatalog");
   return (
-    <TableCell className="h-auto px-4 py-3 align-top">
+    <TableCell className="align-top">
       <div className="flex flex-wrap gap-1.5">
         {model.custom === true && (
           <Badge size="sm" variant="info">
@@ -265,12 +267,56 @@ function ModelFlagsCell({ model, labels }: { model: CatalogModelRow; labels: Mod
             {labels.free || t("free")}
           </Badge>
         )}
-        {model.custom !== true && model.free !== true && (
+        {model.hidden === true && (
+          <Badge size="sm" variant="warning">
+            {t("hiddenBadge")}
+          </Badge>
+        )}
+        {model.custom !== true && model.free !== true && model.hidden !== true && (
           <span className="text-text-muted" title={t("noFlags")}>
             —
           </span>
         )}
       </div>
+    </TableCell>
+  );
+}
+
+/** Eye toggle: shows/hides the model in `/v1/models` via the provider-models store. */
+function ModelVisibilityCell({
+  model,
+  busy,
+  onToggle,
+}: {
+  model: CatalogModelRow;
+  busy: boolean;
+  onToggle: (model: CatalogModelRow) => void;
+}) {
+  const t = useTranslations("modelCatalog");
+  const hidden = model.hidden === true;
+  return (
+    <TableCell className="align-top">
+      <Button
+        type="button"
+        variant="ghost"
+        size="icon-sm"
+        role="switch"
+        aria-checked={!hidden}
+        aria-label={
+          hidden ? t("showModel", { name: model.name }) : t("hideModel", { name: model.name })
+        }
+        title={hidden ? t("showModel", { name: model.name }) : t("hideModel", { name: model.name })}
+        disabled={busy || !model.visibility}
+        onClick={() => onToggle(model)}
+        data-testid={`toggle-visibility-${model.id}`}
+        tone="muted"
+      >
+        <Icon
+          name={hidden ? "visibility_off" : "visibility"}
+          size={18}
+          className={hidden ? undefined : "text-primary"}
+        />
+      </Button>
     </TableCell>
   );
 }
@@ -283,8 +329,11 @@ function ModelCatalogTableRow({
   activeTestingKeys,
   providerHealthMap,
   onToggleSelect,
+  renderKeyAccess,
   onTestModel,
   bulkRunning,
+  onToggleVisibility,
+  visibilityBusy,
 }: {
   model: CatalogModelRow;
   labels: ModelCatalogLabels;
@@ -293,8 +342,11 @@ function ModelCatalogTableRow({
   activeTestingKeys: ReadonlySet<string>;
   providerHealthMap: Record<string, ProviderHealth>;
   onToggleSelect?: (id: string) => void;
+  renderKeyAccess?: (model: CatalogModelRow) => import("react").ReactNode;
   onTestModel?: (providerId: string, modelId: string) => void;
   bulkRunning: boolean;
+  onToggleVisibility?: (model: CatalogModelRow) => void;
+  visibilityBusy: boolean;
 }) {
   const t = useTranslations("modelCatalog");
   const common = useTranslations("common");
@@ -309,7 +361,10 @@ function ModelCatalogTableRow({
     output: common("output"),
   });
   return (
-    <TableRow data-state={isSelected ? "selected" : undefined} className="align-top">
+    <TableRow
+      data-state={isSelected ? "selected" : undefined}
+      className={`align-top ${model.hidden === true ? "opacity-60" : ""}`}
+    >
       {onToggleSelect && (
         <SelectRowCell
           checked={isSelected}
@@ -318,24 +373,28 @@ function ModelCatalogTableRow({
         />
       )}
       <ModelProviderCell model={model} providerHealth={providerHealthMap[model.providerId]} />
-      <TableCell className="h-auto max-w-sm whitespace-normal px-4 py-3 align-top">
+      <TableCell className="max-w-sm whitespace-normal align-top">
         <span className="block break-words font-medium text-text-main">{model.name}</span>
         <span className="mt-0.5 block break-all font-mono text-xs text-text-muted">{model.id}</span>
       </TableCell>
       <ModelTypeCell model={model} />
       <ModelCapabilitiesCell capabilities={capabilities} />
-      <TableCell className="h-auto px-4 py-3 align-top tabular-nums text-text-main">
+      <TableCell className="align-top tabular-nums text-text-main">
         {formatOptionalCount(model.context_length)}
       </TableCell>
-      <TableCell className="h-auto px-4 py-3 align-top tabular-nums text-text-main">
+      <TableCell className="align-top tabular-nums text-text-main">
         {formatOptionalCount(model.max_output_tokens)}
       </TableCell>
       <ModelFlagsCell model={model} labels={labels} />
-      <TableCell className="h-auto px-4 py-3 align-top">
+      {onToggleVisibility && (
+        <ModelVisibilityCell model={model} busy={visibilityBusy} onToggle={onToggleVisibility} />
+      )}
+      <TableCell className="align-top">
         <CatalogTestBadge result={result} loading={isTesting} />
       </TableCell>
       {onTestModel && (
-        <TableCell className="h-auto px-4 py-3 text-right align-top">
+        <TableCell align="end" className="whitespace-nowrap align-top">
+          {renderKeyAccess?.(model)}
           <Button
             variant="secondary"
             size="sm"
@@ -370,10 +429,13 @@ interface ModelCatalogTableProps {
   onToggleSelectAll?: () => void;
   testResults?: Record<string, CatalogTestResult>;
   activeTestingKeys?: ReadonlySet<string>;
+  renderKeyAccess?: (model: CatalogModelRow) => import("react").ReactNode;
   onTestModel?: (providerId: string, modelId: string) => void;
   providerHealthMap?: Record<string, "healthy" | "degraded" | "down">;
   /** A bulk run owns the runner; per-row tests wait until it ends. */
   bulkRunning?: boolean;
+  onToggleVisibility?: (model: CatalogModelRow) => void;
+  visibilityBusy?: boolean;
 }
 
 export default function ModelCatalogTable({
@@ -395,9 +457,12 @@ export default function ModelCatalogTable({
   onToggleSelectAll,
   testResults = {},
   activeTestingKeys = new Set<string>(),
+  renderKeyAccess,
   onTestModel,
   providerHealthMap = {},
   bulkRunning = false,
+  onToggleVisibility,
+  visibilityBusy = false,
 }: ModelCatalogTableProps) {
   const t = useTranslations("modelCatalog");
   const firstResult = startIndex + 1;
@@ -412,7 +477,8 @@ export default function ModelCatalogTable({
       <div role="region" aria-label={t("tableRegion")}>
         <Table
           scrollbarLabel={t("tableRegion")}
-          containerClassName="rounded-none border-0"
+          variant="plain"
+          density="comfortable"
           className="min-w-[1100px]"
         >
           <TableCaption className="sr-only">{t("tableCaption")}</TableCaption>
@@ -425,6 +491,7 @@ export default function ModelCatalogTable({
             someOnPageSelected={someOnPageSelected}
             onToggleSelectAll={onToggleSelectAll}
             showActions={Boolean(onTestModel)}
+            showVisibility={Boolean(onToggleVisibility)}
           />
           <TableBody>
             {rows.map((model) => (
@@ -437,8 +504,11 @@ export default function ModelCatalogTable({
                 activeTestingKeys={activeTestingKeys}
                 providerHealthMap={providerHealthMap}
                 onToggleSelect={onToggleSelect}
+                renderKeyAccess={renderKeyAccess}
                 onTestModel={onTestModel}
                 bulkRunning={bulkRunning}
+                onToggleVisibility={onToggleVisibility}
+                visibilityBusy={visibilityBusy}
               />
             ))}
           </TableBody>

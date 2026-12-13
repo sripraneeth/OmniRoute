@@ -4,6 +4,7 @@ import { useState } from "react";
 import Badge from "@/shared/components/Badge";
 import Button from "@/shared/components/Button";
 import Icon from "@/shared/components/Icon";
+import { Spinner } from "@/shared/components/Loading";
 import { WebhookDeliveriesPanel } from "./WebhookDeliveriesPanel";
 
 export type WebhookKind = "slack" | "telegram" | "discord" | "custom";
@@ -95,11 +96,7 @@ export function WebhookCard({
             title={t("testWebhook")}
             aria-label={t("testWebhook")}
           >
-            <Icon
-              name={isTesting ? "sync" : "send"}
-              size={18}
-              className={isTesting ? "animate-spin" : undefined}
-            />
+            {isTesting ? <Spinner decorative size="sm" /> : <Icon name="send" size={18} />}
           </Button>
           <Button
             variant="ghost"
@@ -121,10 +118,9 @@ export function WebhookCard({
             aria-label={t("edit")}
           />
           <Button
-            variant="ghost"
+            variant="destructive-ghost"
             size="icon"
             icon="delete"
-            className="text-error"
             onClick={() => onDelete(webhook)}
             title={t("delete")}
             aria-label={t("delete")}
@@ -150,7 +146,7 @@ export function WebhookCard({
               </Badge>
             ))}
           </div>
-          <p className="mb-2 text-xs font-medium uppercase tracking-wider text-text-muted">
+          <p className="ci-eyebrow mb-2" data-weight="medium">
             {t("deliveries.title")}
           </p>
           <WebhookDeliveriesPanel webhookId={webhook.id} t={t} />

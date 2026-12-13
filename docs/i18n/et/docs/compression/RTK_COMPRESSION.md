@@ -29,22 +29,22 @@ Vahemik:           1 - (1 - 0.60..0.90) * (1 - 0.46) = 78.4-94.6%
 
 ## Mida see tihendab
 
-Sisseehitatud kataloog sisaldab praegu 49 filtrit järgmistes kategooriates:
+Sisseehitatud kataloog sisaldab praegu 56 filtrit järgmistes kategooriates:
 
 | Kategooria | Näited                                                        |
 | ---------- | ------------------------------------------------------------- |
 | `git`      | `git status`, `git branch`, `git diff`, `git log`             |
-| `test`     | Vitest, Jest, Pytest, Playwright, Go testid, Cargo testid     |
+| `test`     | Vitest, Jest, Pytest, PHPUnit, Playwright, Go, Cargo testid   |
 | `build`    | TypeScript, ESLint, Biome, Prettier, Vite, Webpack, Turbo, Nx |
 | `package`  | `npm install`, `npm audit`, `pip`, `uv sync`, Poetry, Bundler |
-| `shell`    | `ls`, `find`, `grep`, üldised shell'i logid                   |
+| `shell`    | `ls`, `find`, `grep`, üldised shelli logid                    |
 | `docker`   | `docker ps`, Dockeri logid                                    |
 | `infra`    | Terraform, OpenTofu, `systemctl status`                       |
-| `generic`  | JSON-väljund, pinujäljed, üldine väljundi varuvariant         |
+| `generic`  | JSON-väljund, pinujäljed, üldine väljundi varufilter          |
 
-Failis `open-sse/services/compression/engines/rtk/commandDetector.ts` olev detektor klassifitseerib väljundi
-enne filtri valimist. Filtrid võivad sobituda ka käsu mustri või väljundi regulaaravaldise järgi, kui käsu
-klassist ei piisa.
+Detektor failis `open-sse/services/compression/engines/rtk/commandDetector.ts` klassifitseerib
+väljundi enne filtri valimist. Filtrid võivad sobida ka käsumustri või väljundi regulaaravaldise
+alusel, kui käsuklassist ei piisa.
 
 ## Filtrite lahendamine
 
@@ -133,22 +133,14 @@ Olulised väljad:
 Sisseehitatud filtrid peaksid sisaldama tekstisiseseid `tests[]` näidiseid. Ka kohandatud filtrid peaksid neid
 sisaldama, eriti kui neid jagatakse projektide vahel.
 
-## Ridade dubleerimise eemaldamine (kaks kihti)
+## Rea deduplikatsioon (kaks kihti)
 
-RTK koondab dubleerivad read kahel sõltumatul kihil:
+RTK ahendab dubleeritud read kahel sõltumatul kihil:
 
-1. **Filtripõhine `deduplicate` (valikuline, vaikimisi `false`).** Filter võib määrata `rules.deduplicate: true`,
-   et koondada järjestikused dubleerivad read _selle filtri sobitatud väljundis_ enne kärpimist.
-   See toimub faili `lineFilter.ts` sees. Pärandfiltrite puhul lubatakse see automaatselt, kui filter määratleb
-   `collapsePatterns`. Skeem: `deduplicate: z.boolean().default(false)` failis
-   `open-sse/services/compression/engines/rtk/filterSchema.ts`.
-2. **Kogu mootorit hõlmav `deduplicateThreshold` (vaikimisi `3`).** Pärast kõigi filtrite käivitamist koondab mootor
-   kogu tulemuses kõik vähemalt `deduplicateThreshold` identsest järjestikusest reast koosnevad jadad
-   (`deduplicateRepeatedLines`, rakendatakse failis `engines/rtk/index.ts`). Normaliseerimisel piiratakse väärtus
-   vahemikku 2–100.
+1. **Filtripõhine `deduplicate` (lubatud, vaikimisi `false`).** Filter võib seada `rules.deduplicate: true` ahendama järjestikuseid dubleerivaid ridu _selle filtri sobitatud väljundis_ enne kärpimist. See töötab `lineFilter.ts` sees. Pärandfiltrite puhul lubatakse see automaatselt, kui filter määratleb `collapsePatterns`. Skeem: `deduplicate: z.boolean().default(false)` in `open-sse/services/compression/engines/rtk/filterSchema.ts`.
+2. **Kogu mootorit hõlmav `deduplicateThreshold` (vaikimisi `3`).** Pärast kõigi filtrite töötamist ahendab mootor kõik `>= deduplicateThreshold` identsed järjestikused jooned kogu tulemuses (`deduplicateRepeatedLines`, rakendatud `engines/rtk/index.ts`). Väärtus on normaliseerimisel 2–100.
 
-Filtripõhine läbimine toimub esimesena (filtri sees) ja kogu mootorit hõlmav läbimine viimasena (ühendatud
-väljundil), seega toimivad need koos ilma topeltarvestuseta.
+Filtripõhine läbipääs jookseb esimesena (filtri sees), kogu mootorit hõlmav läbipääs viimasena (üle ühendatud väljundi), nii et need kaks koostatakse ilma topeltloendamiseta.
 
 ## Ridade rühmitamine (`enableGrouping`)
 
@@ -158,6 +150,67 @@ järjestikuste ridade jadad. `rtkConfig.groupingThreshold` (vaikimisi `3`) on mi
 rühmitamine käivitub. See on parameetri `deduplicateThreshold` struktuurne vaste: dubleerimise eemaldamine käsitleb
 täpseid kordusi, rühmitamine aga „sama kujuga, väikeste erinevustega” ridu. Mõlemad lipud kuuluvad `rtkConfig` JSON-i,
 mis talletatakse tabelis `key_value` (vt ülal jaotist Konfiguratsioon), mistõttu säilib seadistus ka pärast taaskäivitamist.
+
+## Struktuursed renderdajad (lubatud)
+
+Tööriista tulemuse saab filtrite lõikamise asemel vormingu järgi kokku võtta. See on vaikimisi välja lülitatud ja vajab kõike: funktsioonilippu `OMNIROUTE_RTK_STRUCTURAL_RENDERERS_ENABLED` (vt [Funktsioonilipud](../reference/FEATURE_FLAGS.md) ), `rtkConfig.enableRenderers: true`, `rtkConfig.applyToToolResults: true` ja päringut, mille tihenduspoliitika lubab RTK ( `safe` taotlus ei käita kunagi RTK, seega ei jõua see kunagi sellele teele). Kui ükskõik milline neist on välja lülitatud, on väljund baitidena identne pärandkonveieriga. Lippu loetakse üks kord päringu kohta tihendamise sisestuspunktis ja see liigub koos päringuga mäluvõtmele ja tihendustöötajale; seda ei saa seada `stepConfig`.
+
+Esimene formaat on ühtne `git diff` (`engines/rtk/renderers/gitDiff.ts`, `renderUnifiedDiff`). See säilitab iga faili päise, olulised metaandmed (loodud, kustutatud, ümbernimetatud, kopeeritud ja muudetud režiimiga failid), iga osa päise ja iga muudetud rea, lisab kogu sisendi põhjal arvutatud `# +N -M` arvu faili kohta ning jätab ära blobi ID-d ja muutmata konteksti. Ärasaatmine elab `engines/rtk/renderers/structural.ts`:
+
+- See töötab algses väljundis, enne mis tahes filtrit, dedup-i või kärpimist. Aktsepteeritud kokkuvõte läheb otse märgiarvestuse ja töötlemata väljundi säilitamise juurde.
+- Vorming pärineb korreleeritud shellikäsklusest (`git diff` / `git show`), kui see on olemas, muul juhul diff-signatuurist esimesel real. Shelliväliseid tööriistu, abiteksti ja koodiplokke ei suunata siin kunagi, välja arvatud üks erand: native `Grep` tööriist (vt allpool "Otsi vasteid", mis on valitud tööriista nime järgi); Vastuste kehas on ainult sobiv `local_shell_call_output`. Anthropic `tool_result` plokid, millel on tähis `is_error: true` või mis kannavad `cache_control` tagastatakse puutumatuna, nagu varemgi.
+- Tagatakse tuvastatud erinevus, mida ei saa tõepäraselt kokku võtta** muutmata** : kombineeritud (ühendatud) erinevused, konfliktimärgid, kahendlõigud (`Binary files … differ`, `GIT binary patch`), osad, mille deklareeritud ridade arv ei ühti, sõnaerinevuste väljund (`--word-diff`, `--color-words` või muudetud reaga känts), kärbitud lõigud või lõputekst. Sama kehtib ka siis, kui kokkuvõte ületab `maxLinesPerResult` / `maxCharsPerResult` (pärast `effectiveMaxLines` intensiivsuse skaleerimist, mis ei jää kunagi alla ühe rea, nii et `0` `maxLinesPerResult` on siin üherealine eelarve täpselt nagu pärandteel) või ei ole žetoonides väiksem.
+- Analüüsi ülempiir: sisestus üle 512 KiB, 8192 rea või 16 KiB (UTF-8 baiti) ühel real jätab parseri vahele ja kasutab pärandvara RTK; reegel `rtk:structural:over-budget` registreeritakse, et esinemissagedust saaks mõõta.
+- Projekt või globaalne filter, mis vastab käsule, mis tahes selgesõnaliselt lubatud filter või sobitatud filter on selgesõnaliselt keelatud, säilitab pärandtee. Lubatud `rtkConfig.renderers` loend on sobitatud vormingu nimega (`git-diff`, `shell-grep`, `git-status`, `docker-logs`, `json-output`, `aws`, testväljundi käivitaja nimi ja allolevad loendivormingud).
+
+### Failide loendid
+
+`engines/rtk/renderers/fileListing.ts` võtab kokku kataloogide ja failide loendid. Iga nime ja teed peetakse; välja jäetakse ainult veerud, mis ei kanna teeteavet. Lubatud nimed sulgudes.
+
+| Allikas (`rtkConfig.renderers` nimi)                   | Tunnustatud poolt                                                                                                                                                    | Kokkuvõte                                                                                                                                                                                                                                                                     |
+| ------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `ls -l` (`shell-ls`)                                   | korreleeritud käsk lühikese suvandite klastriga, mis sisaldab `l`                                                                                                    | `total` rida, seejärel `mode size name` iga kirje kohta (sümbolid säilitavad `name -> target`). Linkide arv ja kuupäevad langevad; identne owner/group igal real muutub üheks `owner:group` -reaks, vastasel juhul jääb see iga kirje kohta.                                  |
+| `find` (`shell-find`)                                  | korrelatsiooni käsk                                                                                                                                                  | Teed, mis on grupeeritud kataloogi alusel `dir/ (N)` pluss N taandega nime, esmakordse ilmumise järjekorras. Vähem kui 3 kirjega kataloog säilitab oma täielikud teed.                                                                                                        |
+| `tree` (`shell-tree`)                                  | korreleeritud käsk või (käsku pole) juurrida, 2. real olev konnektor ja jalus, mille arvud ühtivad                                                                   | Kaks tühikut taseme kohta märkide joonistamise asemel (Unicode, ASCII ja tühikuteta paigutus), `/` pärast kataloogi, millel on lapsed, jalus säilib sõna-sõnalt.                                                                                                              |
+| Algne `Glob` ja kataloogide loendid (`native-listing`) | tööriista nimi `glob`, `glob_file_search`, `ls`, `list`, `list_dir`, `list_directory`, `listfiles`, `list_files`, `find_files`, `file_search` või `dir` (igal juhul) | Üks tee rea kohta, soovi korral `Found N files` päise taga, mille arv peab ühtima. Rühmitatud nagu `find` puhul, kuid radade jooks lõpeb kataloogi muutumisel, kuna Glob-i tulemuse järjekord on tähendusrikas. `tool_result` / tööriista teate ümbrikut ei puudutata kunagi. |
+
+Nimekiri tagastatakse** muutmata** kui mõni rida pole klassifitseeritud: diagnostika (`find: …: Permission denied`, `ls: cannot open …`), kärpimismärkus, otsinguvastused (`path:12:text`), vale `Found N` või puu jaluse arv, segatud CRLF/LF lõpud (üksik CR võib olla osa nimest) või paigutust muutev valik (`ls -i`/`-R`,`--full-time` `find -exec` /`-printf`/`-print0` `-ls`, `tree -f`/`-F`/`-s`/`-J`). CRLF -loendeid loetakse ja tehakse kokkuvõte LF. `ls` ilma `-l`, toru millessegi muusse kui `head`/`tail`/`sort`/`uniq`/`cat` ja `find` või `ls` tulemus ilma korrelatsioonikäskudeta jääb pärandteele. Ilma žetoonide säästmiseta või RTK rea ja tähemärgipiiranguteta jäetakse alles ka originaal.
+
+### Otsi vasteid (`rg`, `grep`, `ag`, native `Grep`)
+
+`renderSearchMatches` (`renderers/searchMatches.ts`, vorming `shell-grep`) võtab kokku sisurežiimi otsinguväljundi, kus iga rida on `path:line:text` (`rg -n`, `grep -rn`). Faili kohta, esmanägemise järjekorras, säilitab see tee, vastete koguarvu, esimesed viis vastet sõna-sõnalt (kaasa arvatud rea number) ja `(+N omitted)` arvu; üherealine `N matches in M files` päis avab kokkuvõtte. Käsk tuvastatakse korrelatsiooniga shellist (`rg`, `grep`, `ag`) ja väljund peab samuti avanema nagu vasteloend, vastasel juhul jookseb pärandtee. `rg` ja `grep` puhul peab käsk küsima ka reanumbreid (`-n`, `--line-number`, `--vimgrep`; `-n` / `-N` / `--no-line-number` võidab viimane): ilma nendeta on numbriline eesliide faili sisu, mitte asukoht, nii et väljund tuleb tagasi muutumatuna.
+
+Algne `Grep` tööriist suunatakse selle tööriista nime järgi (tõstutundlik) läbi `NATIVE_TOOL_ROUTES` `structural.ts`, kuna RTK ei käivita kunagi kestafiltreid mitte-shell-tööriistadel. Sisurežiimi väljund võetakse kokku samal viisil; valikulist `Found N matches` päist ja `[Showing results with pagination = …]` -jalust säilitatakse sõna-sõnalt, nii et ümbrik jääb alles. `files_with_matches`, count ja "ei vasteid" väljundid ei avane nagu vastete loend ja jäävad pärandteele.
+
+Renderdaja kinnitab kogu loendi ja keeldub esimesel real, mis ei sobi: kontekstirida (`path-12-text`) või `--` eraldaja, `Binary file … matches` -teade, I/O viga, näiteks `rg: … No such file or directory`, tühi rida, mittenumbriline reaväli või mitmetähendusliku kooloniga tee ( Windows -draivi tee). Kirje, mis algab kehtiva ja lõpeb tundmatu reaga, tagastatakse seetõttu täielikult, mitte kunagi osalise loendusega.
+
+### Giti olek (`git status --porcelain`, `--short`)
+
+`renderGitStatus` (`renderers/gitStatus.ts`, vorming `git-status`) aktsepteerib ainult tekstilist v1 kujundit: valikuline `## branch` rida, seejärel `XY path` kirjed. See hoiab harujoont sõna-sõnalt ja jagab kirjed `staged`, `unstaged`, `unmerged`, `untracked` ja `ignored`, millest igaühel on oma kogusumma. Mõlemal teljel muudetud fail (`MM`) kuvatakse mõlema all koos kummagi telje tähega; ümbernimetamine ja kopeerimine säilitab mõlemad pooled (`R old.ts -> new.ts`). Lavastatud, lavastatud ja ühendamata kirjed on loetletud täielikult; jälgimata ja ignoreeritud failid on rühmitatud kataloogide kaupa, kus on kogusumma ja kolm esimest nime. Tsiteeritud teed (nimed koos tühikute või spetsiaalsete baitidega) loetletakse kirjutatud kujul, mitte kunagi ümber rühmitamata.
+
+Käsk peab seda vormingut küsima (`--porcelain`, `--porcelain=v1`, `-s`, `--short`); inimloetav `git status` jääb päranditeele. `-z` väljund (NUL eraldatud), portselanist v2, värvikoodid, tundmatud olekutähed, ümbernimetamine ilma mõlema küljeta, `##` rida pärast esimest või mõni hulkuv rida tagastatakse täielikult: `-z` ja v2 tuvastatakse ainult käsu põhjal, nii et need ei jõua kunagi kärbifiltrini.
+
+### Testi jooksja väljund (Vitest, Jest, pytest)
+
+`renderTestSummary` (`engines/rtk/renderers/testGreen.ts`) võtab kokku testi, mis tõestatavalt läbis. Vormingule annab nime korrelatsioonikäsk (`vitest`, `jest`, `pytest`, ka `npx`, `pnpm exec`, `yarn`, `python -m` ja `uv run` taga); paketi skript, näiteks `npm test` suunab ainult siis, kui väljund ise tuvastab jooksja. Ilma käsuta pole midagi arvata. `rtkConfig.renderers` lubatud loendi nimed on `test-vitest`, `test-jest` ja `test-pytest` ning aktsepteeritud kokkuvõte on märgistatud `rtk-render:test-summary`.
+
+- **Säilitatud:** jooksja enda kogusummad (Vitest `Test Files` / `Tests` / `Snapshots` / `Start at` / `Duration`; Jest `Test Suites` / `Tests` / `Snapshots` / `Time` / `Ran all test suites`; pytest `collected N items` ja viimane `N passed, M skipped in Xs` rida), üherealise edenemisnoodi taga koos väljajäetud ridade arvuga. Faili-, testi- ja edenemispunktide read jäetakse välja.
+- **Klassifikatsioon on range.** Väljundit loetakse ANSI -koodide eemaldamisega (kokkuvõte ei sisalda ühtegi) ja iga mittetühi rida peab olema üks, mille jooksja prindib mööduva jooksu jaoks. Jooksjate arvud peavad kokku leppima üksteisega (deklareeritud kogusummad võrduvad tulemustega) ja edenemisjoontega (pytesti punktid ja `PASSED` read lõpparvestuses, Vitest ja Jest failipõhised read faili ja komplekti loenduste suhtes) ning lõplik kokkuvõte peab olema olemas. `failed: 0` / `0 failed` on aktsepteeritud; nurjunud või nullist kõrgemad vigade arv ei ole. `renderTestGreen` (`hasFailureSignal`) rikkekaitsed jooksevad üle säilitatavate joonte.
+- **Kõik muu tagastatakse tervena** , mida pole pärandfiltritele üle antud: tõrge, hetktõmmise erinevuse või virna jälg, konsool või `stdout |` plokk, pytesti hoiatused, katvuse tabelid, puuduv või kärbitud kokkuvõte, paljusõnalised Jest-pealkirjad, xdist või jälgimisrežiimi väljund, terminali ümberjoonistamise koodid (kursori liikumine, segatud loenduse vorming, rida, mis ei lisa ega liida).
+- Ülaltoodud analüüsi ülemmäära ületav sisend kasutab endiselt pärandkäsku RTK (ülemmäära testkäsk salvestab `rtk:structural:over-budget`).
+
+**Korduvad logid** (`docker logs`, `docker compose logs`; `engines/rtk/renderers/repeatedLogs.ts`, vormingu nimi `docker-logs`). Vorming pärineb ainult korrelatsioonikäsust. Renderdaja ahendab baitidentsete, järjestikuste ja rutiinsete `>= 3` ridade (tasemed `TRACE`, `DEBUG`, `INFO`, `NOTICE` koos valikulise koostamisprefiksi ja ajatempliga) esimesele reale pluss `[N repetições omitidas]`, kus `N` on langenud ridade arv. See loendab käike sama abistajaga, mida kasutab päranddedublikaator (`identicalRunLength`), mille väljund on muutumatu. Kõik muu kopeeritakse sõna-sõnalt ja järjekorras: diagnostilised tasemed (`WARN`, `ERROR`, `FATAL`, ...) isegi kordumisel rutiinsed read, mis mainivad jagatud raskusastme sõnavarast ebaõnnestunud sõna või kannavad tulemust (`started`, `finished`, `listening`, ...), jätkuread, kirjete pinu ja tühjad kirjed (paljukoormused) jätkujooned. Kahte muu joonega eraldatud katkestust arvestatakse eraldi. Sisend, mis juba sisaldab väljajätmise markeri kujuga rida, on mitmetähenduslik ja tagastatakse muutmata kujul, nagu ka iga tekst, mille ahendamist ei toimu.
+
+### JSON (`json-output`, `aws`)
+
+`engines/rtk/renderers/jsonOutput.ts` (`renderJsonOutput`) tihendab ühe taandega JSON dokumendi. See kinnitab kogu teksti käsuga `JSON.parse` ja seejärel eemaldab lineaarse stringiteadliku kontrolliga ainult märkide vahel oleva tühimiku (tühik, tabeldusmärk, CR, LF), nii et väljund ei ole uuesti serialiseerimine: võtmete järjestus, dubleerivad võtmed, numbrilekseemid (`9007199254740993`, `1.50`, need tulid sisse ja string- escape-by- `1E+400`) ja stringide sees jäetakse tühik.
+
+- Marsruutimine: korrelatsioonikäsk peab olema `jq`, `cat <file>.json` või `aws` ilma `--output` lipu või `--output json` (muud `--output` jäävad pärandteele). Tekst peab algama tähega `{` või `[`. Kõne ilma käsuta ei suunata kunagi JSON-sse. Lubatud `rtkConfig.renderers` loend vastab `json-output` jaoks `jq`/`cat` ja `aws` jaoks `aws`, samu nimesid kasutab päranddetektor.
+- Tagatakse juba kompaktne JSON ehk dokument, mille eemaldamiseks pole tühikuid** muutmata** . Puudub diskreetimis- ega väljajätmisrežiim.
+- Tekst, mis ei ole täpselt üks kehtiv dokument (kärbitud, lõpukoma, mitu ühendatud dokumenti, lõpusõnad), tagastatakse muutmata kujul.
+- Tihendatud dokument, mis ei mahu `maxCharsPerResult` tagastatakse muutmata kujul, nagu iga muu vormingu puhul.
+- Sisend üle analüüsi ülemmäära (512 KiB, 8192 rida, 16 KiB ühel real) läheb pärandvarasse RTK ilma et parserit kutsutaks (`rtk:structural:over-budget`).
+- Kui struktuurne tee on sisse lülitatud, ei jõua JSON suunatud kõne enam pärand `structured-table` renderdajani: JSON objektide massiiv tihendatakse iga rea ja veeruga või jäetakse puutumata, selle asemel et tabelisse lõigata. Tabeli renderdaja on muutumatu ja teenindab endiselt kõiki teisi juhtumeid (lipp maha, eelarve ületamine, erinev käsk).
 
 ## Koodikommentaaride eemaldamine (`stripCodeComments` / `preserveDocstrings`)
 
@@ -351,21 +404,21 @@ node --import tsx/esm --test \
 
 ---
 
-## Intensiivsustasemed (v3.8.16+)
+## Intensiivsuse tasemed (v3.8.16+)
 
-RTK toetab **3 intensiivsustaset**, mis võimaldavad tasakaalustada **tihendamise agressiivsust** ja **ohutust**. Tase määratakse mootori konfiguratsioonis võtmega `config.intensity`.
+RTK toetab **3 intensiivsuse taset**, mis tasakaalustavad **tihendamise agressiivsuse** ja **turvalisuse** vahel. Tase seatakse mootori konfiguratsioonis `config.intensity` kaudu.
 
-### 3 taset
+### Kolm taset
 
-| Tase                   | Kärpimislävi          | Lubade kokkuhoid | Risk       | Sobib kõige paremini                   |
-| ---------------------- | --------------------- | ---------------- | ---------- | -------------------------------------- |
-| `minimal`              | 24 rida jaotise kohta | ~20-40%          | Väga madal | Kriitilise kontekstiga tootmiskeskkond |
-| `standard` (vaikimisi) | 24 rida jaotise kohta | ~50-70%          | Madal      | Igapäevased programmeerimisseansid     |
-| `aggressive`           | 16 rida jaotise kohta | ~70-90%          | Keskmine   | Pikad seansid, maksimaalne kokkuhoid   |
+| Tase                   | Kärpimise lävi           | Tokenite kokkuhoid | Risk       | Sobib kõige paremini                 |
+| ---------------------- | ------------------------ | ------------------ | ---------- | ------------------------------------ |
+| `minimal`              | 24 rida sektsiooni kohta | ~20-40%            | Väga madal | Kriitilise kontekstiga tootmine      |
+| `standard` (vaikimisi) | 24 rida sektsiooni kohta | ~50-70%            | Madal      | Igapäevased kodeerimisseansid        |
+| `aggressive`           | 16 rida sektsiooni kohta | ~70-90%            | Keskmine   | Pikad seansid, maksimaalne kokkuhoid |
 
 ### Kus kärpimine toimub
 
-Kärpimislävi mõjutab faili `lineFilter.ts`:
+Kärpimise lävi mõjutab faili `lineFilter.ts`:
 
 ```ts
 // Failist open-sse/services/compression/engines/rtk/index.ts:329-330
@@ -373,39 +426,39 @@ config.intensity === "aggressive" ? 16 : 24,
 config.intensity === "aggressive" ? 16 : 24,
 ```
 
-Iga jaotise **algus** ja **lõpp** säilitatakse; kärpimise rakendumisel eemaldatakse keskosa sisu.
+Iga sektsiooni **head**- ja **tail**-osa säilitatakse; keskmine sisu eemaldatakse, kui kärpimine rakendub.
 
-### Mis säilib ja mis eemaldatakse
+### Mis jääb alles ja mis eemaldatakse
 
-| Sisu                            | minimal         | standard        | aggressive      |
-| ------------------------------- | --------------- | --------------- | --------------- |
-| Vead / pinujäljed               | ✅ säilitatakse | ✅ säilitatakse | ✅ säilitatakse |
-| Testitõrked                     | ✅ säilitatakse | ✅ säilitatakse | ✅ säilitatakse |
-| Järguvead                       | ✅ säilitatakse | ✅ säilitatakse | ✅ säilitatakse |
-| Läbitud testid (paljusõnalised) | ✅ säilitatakse | 🟡 koondatakse  | 🟡 koondatakse  |
-| Tavapärane väljund (teabelogid) | 🟡 koondatakse  | 🟡 koondatakse  | ❌ eemaldatakse |
-| Edenemisribad                   | 🟡 koondatakse  | ❌ eemaldatakse | ❌ eemaldatakse |
-| Bänner / ASCII-graafika         | 🟡 koondatakse  | ❌ eemaldatakse | ❌ eemaldatakse |
+| Sisu                         | minimal       | standard      | aggressive    |
+| ---------------------------- | ------------- | ------------- | ------------- |
+| Vead / pinujäljed            | ✅ säilitatud | ✅ säilitatud | ✅ säilitatud |
+| Testide ebaõnnestumised      | ✅ säilitatud | ✅ säilitatud | ✅ säilitatud |
+| Ehitusvead                   | ✅ säilitatud | ✅ säilitatud | ✅ säilitatud |
+| Läbitud testid (detailsed)   | ✅ säilitatud | 🟡 koondatud  | 🟡 koondatud  |
+| Rutiinne väljund (infologid) | 🟡 koondatud  | 🟡 koondatud  | ❌ eemaldatud |
+| Edenemisribad                | 🟡 koondatud  | ❌ eemaldatud | ❌ eemaldatud |
+| Bänner / ASCII-graafika      | 🟡 koondatud  | ❌ eemaldatud | ❌ eemaldatud |
 
 ### Õige intensiivsuse valimine
 
 ```
-                  Kas konteksti kaotamine on katastroofiline?
+                  Kas konteksti kaotus on katastroofiline?
                   │
       ┌───────────┼───────────┐
       │           │           │
-     JAH         EI        POLE KINDEL
+     JAH         EI       POLE KINDEL
       │           │           │
       ▼           │           │
    minimal        │           │
       │           │           │
       │           ▼           ▼
-      │      Kui oluline on  Proovige esmalt taset `standard`
-      │      läbilaskevõime? (toimib 80% juhtudest)
+      │    Kui kriitiline     Proovi esmalt `standard`-it
+      │  on läbilaskevõime?   (sobib 80% juhtudest)
       │           │
       │      ┌────┴────┐
       │      │         │
-      │    MADAL      KÕRGE
+      │   MADAL      KÕRGE
       │      │         │
       │      ▼         ▼
       │   standard   aggressive
@@ -415,7 +468,7 @@ Iga jaotise **algus** ja **lõpp** säilitatakse; kärpimise rakendumisel eemald
 
 ### Intensiivsuse seadistamine
 
-**Kombinatsioonipõhiselt** (kombinatsiooni konfiguratsioonis):
+**Kombo kohta** (kombo konfiguratsioonis):
 
 ```json
 {
@@ -431,8 +484,8 @@ Iga jaotise **algus** ja **lõpp** säilitatakse; kärpimise rakendumisel eemald
 **Programmiliselt**:
 
 `rtkEngine` (`@omniroute/open-sse/services/compression/engines/rtk`) on
-`CompressionEngine` ja sellel puudub meetod `updateConfig`. Värskendage mootori konfiguratsiooni
-selle asemel registri abifunktsiooni kaudu:
+`CompressionEngine` ning sellel puudub `updateConfig` meetod. Uuenda mootori
+konfiguratsiooni selle asemel registri abifunktsiooni kaudu:
 
 ```ts
 import { updateEngineConfig } from "@omniroute/open-sse/services/compression/engines/registry";
@@ -442,14 +495,14 @@ updateEngineConfig("rtk", { intensity: "aggressive" });
 
 ### Mõju kontrollimine
 
-Kasutage **kontrollväravat** (vt allpool), et kinnitada filtri ohutust valitud intensiivsusel:
+Kasuta **Verify Gate**-i (vt allpool), et veenduda, et sinu filter on valitud intensiivsuse juures turvaline:
 
 ```ts
 import { runRtkFilterTests } from "omniroute/compression/engines/rtk/verify";
 
 const result = runRtkFilterTests({ intensity: "aggressive" });
 if (!result.passed) {
-  console.error("Filtrid ebaõnnestusid agressiivsel intensiivsusel");
+  console.error("Filters failed at aggressive intensity");
 }
 ```
 

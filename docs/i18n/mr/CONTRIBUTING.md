@@ -8,116 +8,108 @@ Thank you for your interest in contributing! This guide covers everything you ne
 
 ---
 
-## विकासासाठी सेटअप
+## विकास सेटअप
 
-### पूर्वआवश्यकता
+### पूर्वतयारी
 
 - **Node.js** `>=22.22.2 <23`, किंवा `>=24.0.0 <27` (शिफारस केलेले: 24 LTS)
-- **npm** 10+
+- **एनपीएम** 10 +
 
-> **npm v11+ वापरकर्ते (Node 24+):** `npm install` नंतर, नेटिव्ह मॉड्यूल्स इन्स्टॉल झाली आहेत याची खात्री करा:
-> `node -e "require('better-sqlite3')"`. ते `MODULE_NOT_FOUND` सह अयशस्वी झाल्यास,
-> `npm approve-scripts better-sqlite3 && npm install` चालवा. अधिक माहितीसाठी
-> [समस्यानिवारण](docs/guides/TROUBLESHOOTING.md#npm-v11-better-sqlite3-not-installed-cannot-find-module) पहा.
+> **नोड 24 सह Windows :** वर्तमान 24 LTS पॅच रिलीझ वापरा (किमान 24.20.0). जेव्हा `--test-force-exit` प्रक्रिया बंद करते तेव्हा यशस्वी चाचण्यांनंतर पूर्वीचे प्रकाशन रद्द होऊ शकते. नोडचे [Windows libuv फिक्स](https://github.com/nodejs/node/pull/61999) पत्ते या रनटाइम क्रॅश; चाचणी प्रतिपादन आणि धावपटू निर्गमन तपासणी सक्षम ठेवा.
 
-- **Git**
+- **गिट**
 
-### क्लोन आणि इन्स्टॉल करणे
+### क्लोन आणि स्थापित करा
 
 ```bash
-git clone https://github.com/diegosouzapw/OmniRoute.git
+git clone https://github.com/cheaper-inference/OmniRoute.git
 cd OmniRoute
-npm install
+npm ci --ignore-scripts
+npm run setup:dev
 ```
 
-### पर्यावरणीय चल
+स्थापनेसाठी त्याच्या स्वत: च्या अवलंबन वृक्षासह चेकआउट वापरा. CI च्या npm आवृत्तीशी जुळण्यासाठी, [config/ci/toolchain.json](config/ci/toolchain.json) मधील पिन वापरा.
+
+`setup:dev` लॉक केलेले Bun एक्झिक्युटेबल तयार करते, स्थापित मूळ रनटाइम सत्यापित करते, `.env` समक्रमित करते आणि हस्की हुक स्थापित करते. स्थानिक पातळीवर एकत्रीकरण संच चालवण्यापूर्वी OpenCode एक्झिक्युटेबल तयार करा.
 
 ```bash
-# टेम्प्लेटवरून तुमची .env फाइल तयार करा
-cp .env.example .env
-
-# आवश्यक गुपिते व्युत्पन्न करा
-echo "JWT_SECRET=$(openssl rand -base64 48)" >> .env
-echo "API_KEY_SECRET=$(openssl rand -hex 32)" >> .env
+node scripts/ci/prepare-install-scripts.mjs --profile opencode-integration
+npm run test:integration
 ```
 
-विकासासाठी महत्त्वाची चले:
+### पर्यावरण परिवर्तने
 
-| चल                     | विकासासाठी डीफॉल्ट       | वर्णन                   |
-| ---------------------- | ------------------------ | ----------------------- |
-| `PORT`                 | `20128`                  | सर्व्हर पोर्ट           |
-| `NEXT_PUBLIC_BASE_URL` | `http://localhost:20128` | फ्रंटएंडसाठी बेस URL    |
-| `JWT_SECRET`           | (वर व्युत्पन्न करा)      | JWT स्वाक्षरी गुपित     |
-| `INITIAL_PASSWORD`     | `CHANGEME`               | पहिल्या लॉगिनचा पासवर्ड |
-| `APP_LOG_LEVEL`        | `info`                   | लॉग तपशीलाची पातळी      |
+टेम्पलेटमधून `.env` तयार करण्यासाठी किंवा गहाळ नोंदी जोडण्यासाठी `npm run env:sync` चालवा. हे नवीन वातावरणासाठी मशीन ID मीठ तयार करते आणि विद्यमान मूल्ये जतन करते. सर्व्हर प्रथम प्रारंभावर JWT आणि API मुख्य रहस्ये प्रदान करतो.
+
+विकासासाठी प्रमुख चल:
+
+| चल                     | विकास डीफॉल्ट            | वर्णन                 |
+| ---------------------- | ------------------------ | --------------------- |
+| `PORT`                 | `20128`                  | सर्व्हर पोर्ट         |
+| `NEXT_PUBLIC_BASE_URL` | `http://localhost:20128` | फ्रंटएंडसाठी बेस URL  |
+| `JWT_SECRET`           | (स्टार्टअपवर व्युत्पन्न) | JWT स्वाक्षरी गुप्त   |
+| `INITIAL_PASSWORD`     | `CHANGEME`               | प्रथम लॉगिन पासवर्ड   |
+| `APP_LOG_LEVEL`        | `info`                   | लॉग व्हर्बोसिटी पातळी |
 
 ### डॅशबोर्ड सेटिंग्ज
 
-डॅशबोर्डमध्ये अशा वैशिष्ट्यांसाठी UI टॉगल्स दिली आहेत, जी पर्यावरणीय चलांद्वारेदेखील कॉन्फिगर करता येतात:
+डॅशबोर्ड अशा वैशिष्ट्यांसाठी UI टॉगल प्रदान करतो जे पर्यावरण व्हेरिएबल्सद्वारे देखील कॉन्फिगर केले जाऊ शकतात:
 
-| सेटिंगचे स्थान     | टॉगल               | वर्णन                          |
+| स्थान सेट करत आहे  | टॉगल करा           | वर्णन                          |
 | ------------------ | ------------------ | ------------------------------ |
 | सेटिंग्ज → प्रगत   | डीबग मोड           | डीबग विनंती लॉग सक्षम करा (UI) |
-| सेटिंग्ज → सामान्य | साइडबार दृश्यमानता | साइडबार विभाग दाखवा/लपवा       |
+| सेटिंग्ज → सामान्य | साइडबार दृश्यमानता | Show/hide साइडबार विभाग        |
 
-ही सेटिंग्ज डेटाबेसमध्ये संग्रहित केली जातात आणि रीस्टार्टनंतरही कायम राहतात; ती सेट केलेली असल्यास पर्यावरणीय चलांची डीफॉल्ट मूल्ये ओव्हरराइड करतात.
+या सेटिंग्ज डेटाबेसमध्ये संग्रहित केल्या जातात आणि रीस्टार्टमध्ये टिकून राहतात, सेट केल्यावर env var डीफॉल्ट ओव्हरराइड करतात.
 
-### स्थानिकरीत्या चालवणे
+### स्थानिक पातळीवर चालत आहे
 
 ```bash
-# विकास मोड (हॉट रिलोड)
+# Development mode (hot reload)
 npm run dev
 
-# उत्पादन बिल्ड
-npm run build    # next build → .build/next/ नंतर assembleStandalone → dist/
+# Production build
+npm run build    # next build → .build/next/ then assembleStandalone → dist/
 npm run start
 
-# योगदानकर्त्यांच्या बदलांसाठी जलद बॅकएंड/API-पुरते संकलन
+# Fast backend/API-only compile for contributor changes
 npm run build:contributor
 
-# रिलीज बिल्ड (स्वच्छ रीबिल्ड + HEAD सेंटिनेल — डिप्लॉयसाठी आवश्यक)
-npm run build:release   # rm -rf .build dist && build + dist/BUILD_SHA लिहिते
+# Release build (clean rebuild + HEAD sentinel — required for deploy)
+npm run build:release   # rm -rf .build dist && build + writes dist/BUILD_SHA
 
-# सर्वसाधारण पोर्ट कॉन्फिगरेशन
+# Common port configuration
 PORT=20128 NEXT_PUBLIC_BASE_URL=http://localhost:20128 npm run dev
 ```
 
-योगदानकर्ता बिल्ड केवळ संकलनाचे प्रमाणीकरण करते: ते स्वतंत्र
-वितरण असेंबल करत नाही किंवा पर्यायी नेटिव्ह पॅकेजिंग अॅसेट्स बिल्ड करत नाही. वितरित करता येणाऱ्या बंडलचे
-प्रमाणीकरण करायचे असल्यास नियमित उत्पादन बिल्ड वापरा.
+योगदानकर्ता बिल्ड केवळ संकलित प्रमाणीकरण करते: ते स्टँडअलोन वितरण एकत्र करत नाही किंवा पर्यायी मूळ पॅकेजिंग मालमत्ता तयार करत नाही. जेव्हा तुम्हाला शिप करण्यायोग्य बंडल प्रमाणित करण्याची आवश्यकता असेल तेव्हा नियमित उत्पादन बिल्ड वापरा.
 
-### बिल्ड आउटपुटची रचना
+### आउटपुट लेआउट तयार करा
 
-| निर्देशिका | सामग्री                                                                          | ट्रॅक केलेली |
-| ---------- | -------------------------------------------------------------------------------- | ------------ |
-| `src/`     | ॲप्लिकेशन स्रोत (TypeScript / TSX)                                               | होय          |
-| `.build/`  | मध्यवर्ती फाइल्स — `next build` आउटपुट (gitignored, `distDir = .build/next`)     | नाही         |
-| `dist/`    | वितरित करता येणारे बंडल — `assembleStandalone` द्वारे असेंबल केलेले (gitignored) | नाही         |
+| निर्देशिका | सामग्री                                                                | मागोवा घेतला |
+| ---------- | ---------------------------------------------------------------------- | ------------ |
+| `src/`     | अर्जाचा स्रोत (TypeScript / TSX)                                       | होय          |
+| `.build/`  | इंटरमीडिएट्स — `next build` आउटपुट (gitigned, `distDir = .build/next`) | नाही         |
+| `dist/`    | `assembleStandalone` द्वारे शिप करण्यायोग्य बंडल — (gitigned)          | नाही         |
 
-बिल्ड पाइपलाइन एकाच पासमध्ये चालते:
+बिल्ड पाइपलाइन एकच पास आहे:
 
 ```
 npm run build
-  └─ next build → .build/next/standalone  (Next.js आउटपुट)
-  └─ assembleStandalone()                 (standalone + static + public + नेटिव्ह अॅसेट्स कॉपी करते)
-       └─ आउटपुट: dist/                   (server.js, .next/static/, public/, node_modules/)
+  └─ next build → .build/next/standalone  (Next.js output)
+  └─ assembleStandalone()                 (copies standalone + static + public + native assets)
+       └─ output: dist/                   (server.js, .next/static/, public/, node_modules/)
 ```
 
-`npm run build:release` याव्यतिरिक्त सुरुवातीला दोन्ही निर्देशिका साफ करते आणि डिप्लॉय अखंडता सेंटिनेल म्हणून
-`dist/BUILD_SHA` (= `git rev-parse --short HEAD`) लिहिते.
+`npm run build:release` याव्यतिरिक्त प्रथम दोन्ही डिरेक्टरी साफ करते आणि `dist/BUILD_SHA` (= `git rev-parse --short HEAD`) ला डिप्लॉय इंटिग्रिटी सेंटिनेल म्हणून लिहिते.
 
-`npm run build:contributor` केवळ-बॅकएंड बिल्ड प्रोफाइल वापरते. बिल्ड करताना ते तात्पुरते
-डॅशबोर्ड UI फाइल्ससाठी स्टब्स वापरते, API रूट हँडलर्स कायम ठेवते आणि बिल्डनंतर मूळ फाइल्स
-पुनर्स्थापित करते. डॅशबोर्ड UI वर परिणाम करणाऱ्या बदलांसाठी किंवा संपूर्ण
-रिलीज प्रमाणीकरणासाठी `npm run build` वापरा; योगदानकर्ता प्रोफाइल हा रिलीज बिल्डचा पर्याय नाही.
+`npm run build:contributor` बॅकएंड-ओन्ली बिल्ड प्रोफाइल वापरते. ते तात्पुरते डॅशबोर्ड UI फाइल्स बांधताना स्टब करते, API रूट हँडलर ठेवते आणि बिल्ड केल्यानंतर मूळ फाइल्स रिस्टोअर करते. डॅशबोर्ड UI प्रभावित करणाऱ्या बदलांसाठी किंवा पूर्ण प्रकाशन प्रमाणीकरणासाठी `npm run build` वापरा; कंट्रिब्युटर प्रोफाईल रिलीझ बिल्डसाठी बदली नाही.
 
-> **VPS डिप्लॉय नोंद:** रिमोट इमेज निर्देशिका `/usr/lib/node_modules/omniroute/app/`
-> बदललेली नाही. डिप्लॉय कौशल्ये `dist/` मधील सामग्री त्यामध्ये rsync करतात.
-> केवळ रेपॉझिटरीमधील बिल्ड आउटपुट पाथ बदलला आहे (`app/` → `dist/`).
+> **VPS उपयोजित टीप:** रिमोट इमेज डिरेक्टरी `/usr/lib/node_modules/omniroute/app/` अपरिवर्तित आहे. उपयोजित कौशल्ये त्यात `dist/` ची सामग्री rsync करतात. फक्त इन-रेपो बिल्ड आउटपुट मार्ग हलविला (`app/` → `dist/`).
 
 डीफॉल्ट URLs:
 
-- **डॅशबोर्ड**: `http://localhost:20128/dashboard`
+- **डॅशबोर्ड** : `http://localhost:20128/dashboard`
 - **API**: `http://localhost:20128/v1`
 
 ---
@@ -166,87 +158,85 @@ Scopes (v3.8): `db`, `sse`, `oauth`, `dashboard`, `api`, `cli`, `docker`, `ci`, 
 
 ---
 
-## चाचण्या चालवणे
+## चालू चाचण्या
 
 ```bash
-# सर्व चाचण्या (unit + vitest + ecosystem + e2e)
+# All tests (unit + vitest + ecosystem + e2e)
 npm run test:all
 
-# एकच चाचणी फाइल (Node.js चे मूळ टेस्ट रनर — बहुतेक चाचण्या हे वापरतात)
+# Single test file (Node.js native test runner — most tests use this)
 node --import tsx/esm --test tests/unit/your-file.test.ts
 
-# केवळ तुमच्या बदलामुळे प्रभावित झालेल्या युनिट चाचण्या (CI गेटप्रमाणेच TIA निवडकर्ता, #8084)
-npm run test:scoped            # शेवटच्या कमिटमधील (किंवा वर्किंग ट्रीमधील) बदल
-npm run test:scoped:staged     # केवळ स्टेज केलेले बदल — प्री-कमिट रनसोबत उत्तम जुळते
-npm run test:scoped:full       # आधी इम्पोर्ट-ग्राफ मॅप पुन्हा तयार करा (फाइल्स जोडल्यानंतर/हलवल्यानंतर)
-# Exit 1 + "run the full suite" याचा अर्थ हब फाइल (tsconfig, package.json, …) किंवा एखादा
-# मॅप न केलेला स्रोत बदलला आहे — निवडकर्ता सुरक्षितपणे अयशस्वी होतो, तो कधीही गुपचूप वगळत नाही.
+# Only the unit tests impacted by your change (same TIA selector as the CI gate, #8084)
+npm run test:scoped            # changes in the last commit (or the working tree)
+npm run test:scoped:staged     # staged changes only — pairs well with a pre-commit run
+npm run test:scoped:full       # rebuild the import-graph map first (after adding/moving files)
+# Exit 1 + "run the full suite" means a hub file (tsconfig, package.json, …) or an
+# unmapped source changed — the selector fails safe, it never silently skips.
 
-# Vitest (MCP सर्व्हर, autoCombo, कॅशे)
+# Vitest (MCP server, autoCombo, cache)
 npm run test:vitest
 
-# E2E चाचण्या (Playwright आवश्यक)
+# E2E tests (requires Playwright)
 npm run test:e2e
 
-# प्रोटोकॉल क्लायंट्सच्या E2E चाचण्या (MCP ट्रान्सपोर्ट्स, A2A)
+# Protocol clients E2E (MCP transports, A2A)
 npm run test:protocols:e2e
 
-# इकोसिस्टम सुसंगतता चाचण्या
+# Ecosystem compatibility tests
 npm run test:ecosystem
 
-# कव्हरेज गेट: स्टेटमेंट्स/ओळी/फंक्शन्स/ब्रँचेससाठी 60%
+# Coverage gate: 60% statements/lines/functions/branches
 npm run test:coverage
 npm run coverage:report
 
-# लिंट + स्वरूप तपासणी
+# Lint + format check
 npm run lint
 npm run check
 
-# गेट केलेली वास्तविक-अपस्ट्रीम कॉम्बो स्मोक चाचणी (VPS प्रवेश + वास्तविक प्रदाता क्रेडिट्स आवश्यक)
-# वास्तविक प्रदात्यांना विनंत्या पाठवते — थोडा खर्च होतो. CI मध्ये कधीही चालत नाही. गेटशिवाय व्यवस्थितपणे वगळली जाते.
-# आवश्यक: ssh root@192.168.0.15 प्रवेश (VPS वरून केवळ-वाचनीय DB स्नॅपशॉट सोर्स करते).
+# Gated real-upstream combo smoke (requires VPS access + real provider credits)
+# Hits REAL providers — costs a little. NEVER runs in CI. Skips cleanly without the gate.
+# Needs: ssh root@192.168.0.15 access (sources a read-only DB snapshot from the VPS).
 RUN_COMBO_LIVE=1 npm run test:combo:live
 
-# Phase-3 VPS लाइव्ह स्मोक — साध्या Node ESM स्क्रिप्ट्स, लाइव्ह .15 सर्व्हरला थेट विनंत्या पाठवतात.
-# आवश्यक: ssh root@192.168.0.15 प्रवेश (SSH sqlite द्वारे कॉम्बो तयार केले/काढून टाकले जातात).
-# वास्तविक प्रदात्यांना विनंत्या पाठवते (कमी खर्च). केवळ __live_test__* कॉम्बो तयार करते/हटवते. CI मध्ये कधीही चालत नाही.
-# .15 वर REQUIRE_API_KEY=false असल्यामुळे API की आवश्यक नाही, पण सेट केले असल्यास COMBO_LIVE_BASE_URL / COMBO_LIVE_API_KEY वापरते.
-npm run test:combo:live:vps              # 7 HTTP परिस्थिती (priority/round-robin/weighted/cost/fusion/auto + health)
-npm run test:combo:live:vps:failover     # वास्तविक क्रॉस-प्रोव्हायडर फेलओव्हर परिस्थिती जोडते (एकूण 8)
+# Phase-3 VPS live smoke — plain Node ESM scripts, hit the live .15 server directly.
+# Requires: ssh root@192.168.0.15 access (combos created/torn down via SSH sqlite).
+# Hits REAL providers (small cost). Creates/deletes only __live_test__* combos. NEVER runs in CI.
+# REQUIRE_API_KEY=false on .15 so no API key needed, but honors COMBO_LIVE_BASE_URL / COMBO_LIVE_API_KEY if set.
+npm run test:combo:live:vps              # 7 HTTP scenarios (priority/round-robin/weighted/cost/fusion/auto + health)
+npm run test:combo:live:vps:failover     # adds a real cross-provider failover scenario (8 total)
 ```
 
-कव्हरेजविषयी नोंदी:
+कव्हरेज नोट्स:
 
-- `npm run test:coverage` मुख्य युनिट चाचणी संचाचे स्रोत कव्हरेज मोजते, `tests/**` वगळते आणि `open-sse/**` समाविष्ट करते
-- पुल रिक्वेस्ट्सनी स्टेटमेंट्स/ओळी/फंक्शन्स/ब्रँचेससाठी कव्हरेज गेट **60%+** राखले पाहिजे
-- एखाद्या PR ने `src/`, `open-sse/`, `electron/`, किंवा `bin/` मधील प्रॉडक्शन कोड बदलल्यास, त्याच PR मध्ये स्वयंचलित चाचण्या जोडल्या किंवा अद्ययावत केल्या पाहिजेत
-- `npm run coverage:report` नवीनतम कव्हरेज रनमधील प्रत्येक फाइलचा तपशीलवार अहवाल दर्शवते
-- `npm run test:coverage:legacy` ऐतिहासिक तुलनेसाठी जुने मेट्रिक जतन करते
-- टप्प्याटप्प्याने कव्हरेज सुधारण्याचा आराखडा पाहण्यासाठी `docs/ops/COVERAGE_PLAN.md` पहा
+- `npm run test:coverage` `c8` चालवण्यापूर्वी `coverage/` साफ करते. हे मुख्य युनिट चाचणी संचासाठी स्त्रोत कव्हरेज मोजते, `tests/**` वगळते आणि `open-sse/**` समाविष्ट करते.
+- पुल विनंत्यांनी कव्हरेज गेट येथे ठेवणे आवश्यक आहे** 60%+** statements/lines/functions/branches
+- जर PR `src/`, `open-sse/`, `electron/` किंवा `bin/` मध्ये उत्पादन कोड बदलला, तर त्याने त्याच PR मध्ये स्वयंचलित चाचण्या जोडणे किंवा अपडेट करणे आवश्यक आहे.
+- `npm run coverage:report` नवीनतम कव्हरेज रनमधून तपशीलवार फाइल-दर-फाइल अहवाल मुद्रित करते
+- `npm run test:coverage:legacy` ऐतिहासिक तुलनासाठी जुने मेट्रिक जतन करते
+- टप्प्याटप्प्याने कव्हरेज सुधारणा रोडमॅपसाठी `docs/ops/COVERAGE_PLAN.md` पहा
 
-### पुल रिक्वेस्टच्या आवश्यकता
+### पुल विनंती आवश्यकता
 
-PR उघडण्यापूर्वी, तुम्ही बदललेल्या भागासाठी केंद्रित लूप चालवण्यासाठी
-[Contribution Golden Path](docs/ops/CONTRIBUTION_GOLDEN_PATH.md) वापरा. संपूर्ण युनिट संच (4 CI शार्ड्स), Vitest, **60%+** कव्हरेज गेट आणि
-प्रॉडक्शन बिल्ड ही CI ची जबाबदारी आहे — ती स्थानिकरीत्या चालवल्याने PR
-तपासण्यांमधून आधीच मिळणार नाही अशी कोणतीही अतिरिक्त माहिती मिळत नाही आणि लहान मशीनवर त्यामुळे होस्ट पूर्ण क्षमतेने वापरला जाऊ शकतो (#8084):
+PR उघडण्यापूर्वी, तुम्ही काय बदलले आहे त्यासाठी फोकस केलेले लूप चालविण्यासाठी [योगदान गोल्डन पाथ](docs/ops/CONTRIBUTION_GOLDEN_PATH.md) वापरा. पूर्ण युनिट सूट (4 CI शार्ड्स), Vitest, द** 60%+** कव्हरेज गेट, आणि प्रोडक्शन बिल्ड ही CI ची जबाबदारी आहे — त्यांना स्थानिक पातळीवर चालवण्यामुळे कोणतेही सिग्नल जोडत नाहीत PR चेक तुम्हाला आधीच देणार नाहीत आणि छोट्या मशीनवर ते होस्टला संतृप्त करू शकतात (#8084):
 
 - तुमचा बदल कव्हर करणाऱ्या चाचणी फाइल्स चालवा: `node --import tsx/esm --test tests/unit/<file>.test.ts`
 - `npm run lint` चालवा
-- प्रॉडक्शन कोड बदलल्यावर त्याच PR मध्ये स्वयंचलित चाचण्या समाविष्ट करा किंवा अद्ययावत करा
-- प्रॉडक्शन कोड बदलल्यावर बदललेल्या किंवा जोडलेल्या चाचणी फाइल्स PR वर्णनात नमूद करा
-- CI मध्ये प्रकल्पाची सिक्रेट्स कॉन्फिगर केलेली असतील, तेव्हा PR वरील SonarQube निकाल तपासा
+- जेव्हा जेव्हा उत्पादन कोड बदलतो तेव्हा त्याच PR मध्ये स्वयंचलित चाचण्या समाविष्ट करा किंवा अपडेट करा
+- `node:test` फाइल्समध्ये, प्रत्येक उच्च-स्तरीय `await` (जसे की `await import(...)`) पहिल्या `test()` / `describe()` च्या आधी ठेवा: `--test-force-exit` अंतर्गत, त्यानंतर नोंदणी केलेल्या चाचण्या शांतपणे कधीही चालू शकत नाहीत (#18045; `npm run check:test-tla-order` द्वारे लागू केलेले)
+- उत्पादन कोड बदलल्यावर बदललेल्या किंवा जोडलेल्या चाचणी फाइल्स PR वर्णनामध्ये समाविष्ट करा
+- जेव्हा प्रकल्प रहस्ये CI मध्ये कॉन्फिगर केली जातात तेव्हा PR वर SonarQube परिणाम तपासा
 
-सध्याची चाचणी स्थिती: **122 युनिट चाचणी फाइल्स**, ज्यांत खालील बाबी समाविष्ट आहेत:
+सध्याची चाचणी स्थिती:** 122 युनिट चाचणी फाइल्स** आवरण:
 
-- प्रदाता ट्रान्सलेटर आणि स्वरूप रूपांतरण
-- रेट लिमिटिंग, सर्किट ब्रेकर आणि लवचिकता
-- सिमॅंटिक कॅशे, आयडेम्पोटन्सी आणि प्रगती ट्रॅकिंग
-- डेटाबेस ऑपरेशन्स आणि स्कीमा (21 DB मॉड्यूल्स)
+- प्रदाता अनुवादक आणि स्वरूप रूपांतरण
+- दर मर्यादा, सर्किट ब्रेकर आणि लवचिकता
+- सिमेंटिक कॅशे, इडम्पोटेन्सी, प्रगती ट्रॅकिंग
+- डेटाबेस ऑपरेशन्स आणि स्कीमा (21 DB मॉड्यूल)
 - OAuth प्रवाह आणि प्रमाणीकरण
 - API एंडपॉइंट प्रमाणीकरण (Zod v4)
-- MCP सर्व्हर टूल्स आणि स्कोपची अंमलबजावणी
-- Memory आणि Skills प्रणाली
+- MCP सर्व्हर साधने आणि व्याप्ती अंमलबजावणी
+- मेमरी आणि कौशल्य प्रणाली
 
 ---
 
@@ -286,72 +276,72 @@ PR उघडण्यापूर्वी, तुम्ही बदलले�
 
 ---
 
-## प्रकल्प संरचना
+## प्रकल्पाची रचना
 
 ```
 src/                        # TypeScript (.ts / .tsx)
 ├── app/                    # Next.js 16 App Router
-│   ├── (dashboard)/        # डॅशबोर्ड पृष्ठे (23 विभाग)
-│   ├── api/                # API मार्ग (51 निर्देशिका)
-│   └── login/              # प्रमाणीकरण पृष्ठे (.tsx)
-├── domain/                 # धोरण इंजिन (policyEngine, comboResolver, costRules, इत्यादी)
-├── lib/                    # मुख्य व्यवसाय तर्कशास्त्र (.ts)
-│   ├── a2a/                # Agent-to-Agent v0.3 प्रोटोकॉल सर्व्हर
-│   ├── acp/                # Agent Communication Protocol नोंदणी
-│   ├── compliance/         # अनुपालन धोरण इंजिन
-│   ├── db/                 # SQLite डोमेन मॉड्यूल्स + 130 स्थलांतरे
-│   ├── memory/             # कायमस्वरूपी संभाषणात्मक स्मृती
-│   ├── oauth/              # OAuth प्रदाते, सेवा आणि उपयुक्तता
-│   ├── skills/             # विस्तारक्षम कौशल्य फ्रेमवर्क
-│   ├── usage/              # वापराचा मागोवा आणि खर्चाची गणना
-│   └── localDb.ts          # केवळ पुनर्निर्यात स्तर — येथे कधीही तर्कशास्त्र जोडू नका
-├── middleware/              # विनंती मिडलवेअर (promptInjectionGuard)
-├── mitm/                   # MITM प्रॉक्सी (प्रमाणपत्र, DNS, लक्ष्य रूटिंग)
+│   ├── (dashboard)/        # Dashboard pages (23 sections)
+│   ├── api/                # API routes (51 directories)
+│   └── login/              # Auth pages (.tsx)
+├── domain/                 # Policy engine (policyEngine, comboResolver, costRules, etc.)
+├── lib/                    # Core business logic (.ts)
+│   ├── a2a/                # Agent-to-Agent v0.3 protocol server
+│   ├── acp/                # Agent Communication Protocol registry
+│   ├── compliance/         # Compliance policy engine
+│   ├── db/                 # SQLite domain modules + 130 migrations
+│   ├── memory/             # Persistent conversational memory
+│   ├── oauth/              # OAuth providers, services, and utilities
+│   ├── skills/             # Extensible skill framework
+│   ├── usage/              # Usage tracking and cost calculation
+│   └── localDb.ts          # Re-export layer only — never add logic here
+├── middleware/              # Request middleware (promptInjectionGuard)
+├── mitm/                   # MITM proxy (cert, DNS, target routing)
 ├── shared/
-│   ├── components/         # React घटक (.tsx)
-│   ├── constants/          # प्रदाता व्याख्या (329), MCP व्याप्ती, 20 रूटिंग धोरणे
-│   ├── utils/              # सर्किट ब्रेकर, सॅनिटायझर, प्रमाणीकरण सहाय्यके
-│   └── validation/         # Zod v4 स्कीमा
-└── sse/                    # SSE प्रॉक्सी पाइपलाइन
+│   ├── components/         # React components (.tsx)
+│   ├── constants/          # Provider definitions (329), MCP scopes, 22 routing strategies
+│   ├── utils/              # Circuit breaker, sanitizer, auth helpers
+│   └── validation/         # Zod v4 schemas
+└── sse/                    # SSE proxy pipeline
 
-open-sse/                   # @omniroute/open-sse कार्यक्षेत्र
-├── executors/              # 150 एक्झिक्युटर मॉड्यूल्स (एक्झिक्युटर वर्ग + प्रत्येक प्रदात्यासाठी सहाय्यके)
-├── handlers/               # 11 विनंती हँडलर्स (चॅट, प्रतिसाद, एम्बेडिंग्ज, प्रतिमा, इत्यादी)
-├── mcp-server/             # MCP सर्व्हर (110 अद्वितीय साधने, 3 ट्रान्सपोर्ट्स, 33 व्याप्ती)
-├── services/               # 178 उच्च-स्तरीय सेवा (combo, autoCombo, rateLimitManager, इत्यादी)
-├── translator/             # स्वरूप अनुवादक (OpenAI ↔ Claude ↔ Gemini ↔ Responses ↔ Ollama)
-├── transformer/            # Responses API ट्रान्सफॉर्मर
-└── utils/                  # 22 उपयुक्तता मॉड्यूल्स (स्ट्रीम, TLS, प्रॉक्सी, लॉगिंग)
+open-sse/                   # @omniroute/open-sse workspace
+├── executors/              # 150 executor modules (executor classes + per-provider helpers)
+├── handlers/               # 11 request handlers (chat, responses, embeddings, images, etc.)
+├── mcp-server/             # MCP server (110 unique tools, 3 transports, 33 scopes)
+├── services/               # 178 top-level services (combo, autoCombo, rateLimitManager, etc.)
+├── translator/             # Format translators (OpenAI ↔ Claude ↔ Gemini ↔ Responses ↔ Ollama)
+├── transformer/            # Responses API transformer
+└── utils/                  # 22 utility modules (stream, TLS, proxy, logging)
 
-electron/                   # Electron डेस्कटॉप ॲप (बहु-प्लॅटफॉर्म)
+electron/                   # Electron desktop app (cross-platform)
 
 tests/
-├── unit/                   # Node.js चाचणी रनर (1,574 चाचणी फाइल्स)
-├── integration/            # एकत्रीकरण चाचण्या
-├── e2e/                    # Playwright चाचण्या
-├── security/               # सुरक्षा चाचण्या
-├── translator/             # अनुवादक-विशिष्ट चाचण्या
-└── load/                   # भार चाचण्या
+├── unit/                   # Node.js test runner (1,574 test files)
+├── integration/            # Integration tests
+├── e2e/                    # Playwright tests
+├── security/               # Security tests
+├── translator/             # Translator-specific tests
+└── load/                   # Load tests
 
 docs/
-├── adr/                     # आर्किटेक्चर निर्णय नोंदी
-├── architecture/            # प्रणाली आर्किटेक्चर आणि लवचिकता
-├── comparison/              # OmniRoute विरुद्ध पर्याय
-├── compression/             # संक्षेपण मार्गदर्शिका आणि नियम
-├── dev/                     # विकास मार्गदर्शिका
-├── diagrams/                # आर्किटेक्चर आकृत्या
+├── adr/                     # Architecture Decision Records
+├── architecture/            # System architecture & resilience
+├── comparison/              # OmniRoute vs alternatives
+├── compression/             # Compression guides & rules
+├── dev/                     # Development guides
+├── diagrams/                # Architecture diagrams
 ├── frameworks/              # MCP, A2A, OpenCode, Memory, Skills
-├── guides/                  # वापरकर्ता मार्गदर्शिका, Docker, सेटअप, समस्यानिवारण
-├── i18n/                    # आंतरराष्ट्रीयीकृत README भाषांतरे
-├── marketing/               # विपणन साहित्य
-├── ops/                     # उपयोजन, प्रॉक्सी, व्याप्ती, प्रकाशने
-├── providers/               # प्रदाता-विशिष्ट दस्तऐवज
-├── reference/               # API संदर्भ, पर्यावरण चल, CLI साधने, विनामूल्य स्तर
-├── releases/                # प्रकाशन टिपणे
-├── routing/                 # स्वयं-कॉम्बो इंजिन, तर्क पुनरावृत्ती
-├── screenshots/             # डॅशबोर्ड स्क्रीनशॉट्स
-├── security/                # सुरक्षात्मक मर्यादा, अनुपालन, गुप्तता, टोकन्स
-└── specs/                   # डिझाइन तपशील
+├── guides/                  # User guide, Docker, setup, troubleshooting
+├── i18n/                    # Internationalized README translations
+├── marketing/               # Marketing materials
+├── ops/                     # Deployment, proxy, coverage, releases
+├── providers/               # Provider-specific docs
+├── reference/               # API reference, env vars, CLI tools, free tiers
+├── releases/                # Release notes
+├── routing/                 # Auto-combo engine, reasoning replay
+├── screenshots/             # Dashboard screenshots
+├── security/                # Guardrails, compliance, stealth, tokens
+└── specs/                   # Design specs
 ```
 
 ---
@@ -392,6 +382,32 @@ OAuth क्रेडेन्शियल्स `src/lib/oauth/constants/oauth.
 
 ---
 
+## 10 मिनिटांत विनामूल्य योजना निश्चित करा
+
+1. प्रदात्याचे अधिकृत पृष्ठ उघडा. बदल दर्शवणारे वाक्य किंवा JSON फील्ड कॉपी करा.
+2. `open-sse/config/freeModelCatalog.data.ts` मध्ये पंक्ती शोधा. आवश्यकतेनुसार `monthlyTokens`, `freeType` किंवा IDs अद्यतनित करा. `// evidence:` टिप्पणी URL, तारीख आणि कोटसह अद्यतनित करा. तुम्ही स्रोत तपासल्याच्या तारखेला `FREE_CATALOG_CURATED_AT` सेट करा.
+3. अद्याप विनामूल्य प्रवेश मंजूर करणाऱ्या एका पंक्तीसाठी, अद्यतनित प्रदाता आणि मॉडेल IDs आणि अधिकृत स्रोत URL सह मदतनीस चालवा.
+
+   ```bash
+   npm run quality:evidence-stub -- --provider '<id>' --model '<id>' --url '<url>' --source-type public-page
+   ```
+
+   `config/quality/free-catalog-evidence.json` मधील `evidence` ॲरेमध्ये JSON जोडा, त्या पंक्तीसाठी कोणतीही एंट्री बदलून. विनंती केल्यास प्रत्येक `TODO` स्त्रोत उतारा, सारांश, मर्यादा आणि तुमचे नाव किंवा GitHub हँडल भरा. जर उपस्थित असेल तर `debt` मधून पंक्तीची जुनी की काढून टाका. मॉडेल IDs साठी जुने रेकॉर्ड काढून टाका जे काढले गेले, पुनर्नामित केले गेले किंवा `discontinued` चिन्हांकित केले गेले.
+
+4. त्याच PR मध्ये, `scripts/quality/catalog-drift/manifest.json` मध्ये प्रदात्याचे प्रोब अपडेट करा. अपेक्षित वाक्प्रचार किंवा JSON प्रतिपादन, `excerpt.sha256_16`, आणि `backs` लागू आहे म्हणून अद्यतनित करा. प्रदात्याकडे काहीही नसल्यास एक प्रोब जोडा. पृष्ठावर सार्वजनिक GET वापरा किंवा प्रदात्याच्या स्वतःच्या डोमेनवर API. जर आजचा स्त्रोत कॅटलॉगला विरोध करत असेल आणि निराकरणासाठी प्रतीक्षा करावी लागेल, तर ते लपविण्यासाठी `backs` बदलू नका. अंकात आणि PR वर्णनात तसे सांगा. समस्या पूर्ण झाल्याप्रमाणे बंद झाल्यानंतरही प्रोबला तोच बदल आढळल्यास, डिटेक्टर टिप्पणी करतो की प्रोब अजूनही जुनी बेसलाइन पाहतो.
+5. दोन्ही चेक चालवा.
+
+   ```bash
+   npm run check:free-catalog-evidence
+   node --import tsx/esm --test tests/unit/catalog-drift-live-manifest.test.ts
+   ```
+
+6. PR उघडा आणि त्याच्या वर्णनात `Closes #<issue>` जोडा.
+
+[मोफत योजनेत बदल नोंदवा](https://github.com/cheaper-inference/OmniRoute/issues/new?template=free_tier_change.yml). जेव्हा समस्या लेखन सक्षम केले जाते, तेव्हा दैनिक शोधक `catalog-drift` समस्या उघडतो जे कोणीही उचलू शकते.
+
+---
+
 ## Pull Request तपासणी सूची
 
 - [ ] चाचण्या यशस्वी होतात (`npm test`)
@@ -421,10 +437,10 @@ VPS डिप्लॉयसाठी, `npm run build` ऐवजी `npm run bui
 
 ---
 
-## मदत मिळवणे
+## मदत मिळत आहे
 
-- **आर्किटेक्चर**: [`docs/architecture/ARCHITECTURE.md`](docs/architecture/ARCHITECTURE.md) पहा
-- **API संदर्भ**: [`docs/reference/API_REFERENCE.md`](docs/reference/API_REFERENCE.md) पहा
-- **सुरक्षा दस्तऐवज**: [`docs/security/CLI_TOKEN.md`](docs/security/CLI_TOKEN.md), [`docs/security/ROUTE_GUARD_TIERS.md`](docs/security/ROUTE_GUARD_TIERS.md), [`docs/security/ERROR_SANITIZATION.md`](docs/security/ERROR_SANITIZATION.md), [`docs/security/PUBLIC_CREDS.md`](docs/security/PUBLIC_CREDS.md)
-- **ऑपरेशन्स दस्तऐवज**: [`docs/ops/SQLITE_RUNTIME.md`](docs/ops/SQLITE_RUNTIME.md)
-- **समस्या**: [github.com/diegosouzapw/OmniRoute/issues](https://github.com/diegosouzapw/OmniRoute/issues)
+- **आर्किटेक्चर** : [`docs/architecture/ARCHITECTURE.md`](docs/architecture/ARCHITECTURE.md) पहा
+- **API संदर्भ** : [`docs/reference/API_REFERENCE.md`](docs/reference/API_REFERENCE.md) पहा
+- **सुरक्षा दस्तऐवज** : [`docs/security/CLI_TOKEN.md`](docs/security/CLI_TOKEN.md), [`docs/security/ROUTE_GUARD_TIERS.md`](docs/security/ROUTE_GUARD_TIERS.md), [`docs/security/ERROR_SANITIZATION.md`](docs/security/ERROR_SANITIZATION.md), [`docs/security/PUBLIC_CREDS.md`](docs/security/PUBLIC_CREDS.md)
+- **ऑप्स डॉक्स** : [`docs/ops/SQLITE_RUNTIME.md`](docs/ops/SQLITE_RUNTIME.md)
+- **मुद्दे** : [github.com/cheaper-inference/OmniRoute/issues](https://github.com/cheaper-inference/OmniRoute/issues)

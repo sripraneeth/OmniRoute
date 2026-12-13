@@ -35,9 +35,14 @@
  */
 import { randomUUID } from "crypto";
 import { BaseExecutor, type ExecuteInput } from "./base.ts";
+import { containsMediaKind } from "../utils/mediaParts.ts";
 import { isMissingBrowserExecutable } from "./browserExecutableCheck.ts";
 import { makeExecutorErrorResult as makeErrorResult } from "../utils/error.ts";
 import { connectObscuraBrowser } from "../services/obscura.ts";
+import {
+  importPlaywright,
+  resolveCloudflareChromiumOverride,
+} from "../utils/playwrightChromium.ts";
 import type { Browser, Page } from "playwright";
 
 export const PLAYGROUND_URL = "https://playground.ai.cloudflare.com/";
@@ -65,6 +70,8 @@ export interface CfChatFrame {
   error?: boolean;
   done?: boolean;
   body?: unknown;
+  seq?: number;
+  replay?: boolean;
 }
 
 /** Parse a raw WS frame. Returns null for non-JSON / unrelated frames. */
@@ -97,9 +104,24 @@ export class CfStreamParser {
   finishReason: string | null = null;
   error: { status: number; message: string } | null = null;
   private seenStart = false;
+  private maxSeq = -1;
 
   constructor(chatId: string) {
     this.chatId = chatId;
+  }
+
+  /**
+   * Cloudflare Agents resumable streams tag chunks with a per-stream `seq` and
+   * mark re-sent ones `replay: true`. Skip replayed chunks and any seq at or
+   * below the high-water mark (never dedupe by text: repeated tokens are legit).
+   */
+  private isReplayedChunk(msg: CfChatFrame, body: Record<string, unknown>): boolean {
+    if (msg.replay === true || body.replay === true) return true;
+    const seq = typeof msg.seq === "number" ? msg.seq : body.seq;
+    if (typeof seq !== "number" || !Number.isFinite(seq)) return false;
+    if (seq <= this.maxSeq) return true;
+    this.maxSeq = seq;
+    return false;
   }
 
   /** Returns the SSE-relevant event, or null when the frame is ignorable. */
@@ -126,6 +148,13 @@ export class CfStreamParser {
       return null;
     }
     if (!body || typeof body.type !== "string") return null;
+
+    if (
+      (body.type === "text-delta" || body.type === "reasoning-delta") &&
+      this.isReplayedChunk(msg, body)
+    ) {
+      return null;
+    }
 
     switch (body.type) {
       case "start":
@@ -379,8 +408,7 @@ export class PlaywrightCfTransport implements CfTransport {
       if (obscura) {
         this.browser = obscura.browser;
       } else {
-        const executablePath =
-          this.chromeExecutablePath ?? process.env.CLOUDFLARE_PLAYGROUND_CHROME_PATH;
+        const executablePath = resolveCloudflareChromiumOverride(this.chromeExecutablePath);
         this.browser = await playwright.chromium.launch({
           ...(executablePath ? { executablePath } : {}),
           headless: true,
@@ -461,16 +489,6 @@ export class PlaywrightCfTransport implements CfTransport {
   }
 }
 
-async function importPlaywright(): Promise<typeof import("playwright")> {
-  try {
-    return await import("playwright");
-  } catch {
-    throw new Error(
-      "Playwright is not available. Install it (npm i playwright && npx playwright install chromium) or set CLOUDFLARE_PLAYGROUND_CHROME_PATH to a Chrome binary."
-    );
-  }
-}
-
 // ── Executor ─────────────────────────────────────────────────────────────────
 
 function sseChunk(
@@ -502,6 +520,7 @@ export class CloudflarePlaygroundExecutor extends BaseExecutor {
     super("cloudflare-playground", { id: "cloudflare-playground", baseUrl: PLAYGROUND_URL });
   }
 
+  /** Execute Cloudflare text chat, rejecting media before opening its browser transport. */
   async execute(input: ExecuteInput) {
     const { body, signal, stream: wantStream } = input;
     const bodyObj = (body || {}) as Record<string, unknown>;
@@ -514,6 +533,21 @@ export class CloudflarePlaygroundExecutor extends BaseExecutor {
       );
     }
     const rawModel = (bodyObj.model as string) || DEFAULT_MODEL;
+    if (
+      ["audio", "video", "document", "file"].some((kind) =>
+        containsMediaKind(
+          [{ content: [bodyObj.messages, bodyObj.input, bodyObj.contents] }],
+          kind as "audio" | "video" | "document" | "file"
+        )
+      )
+    ) {
+      return makeErrorResult(
+        400,
+        "Cloudflare Playground accepts text-only chat. Audio, video and file inputs are not supported.",
+        body,
+        PLAYGROUND_URL
+      );
+    }
     const model = rawModel.startsWith(MODEL_PREFIX) ? rawModel : MODEL_PREFIX + rawModel;
     const temperature =
       typeof bodyObj.temperature === "number" ? bodyObj.temperature : DEFAULT_TEMPERATURE;

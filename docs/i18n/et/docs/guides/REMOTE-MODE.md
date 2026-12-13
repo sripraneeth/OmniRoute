@@ -44,37 +44,37 @@ sinu sülearvuti                          OmniRoute'i kaugserver (VPS)
 
 ---
 
-## Ühenduse loomine
+## Ühendamine
 
-### Haldusparooliga (algseadistus)
+### Haldusparooliga (bootstrap)
 
 ```bash
 omniroute connect 192.168.0.15
-# Haldusparool aadressile http://192.168.0.15:20128: ********
-# ✔ Ühendatud aadressiga http://192.168.0.15:20128 — kontekst '192.168.0.15' (õigustase: admin)
+# Management password for http://192.168.0.15:20128: ********
+# ✔ Connected to http://192.168.0.15:20128 — context '192.168.0.15' (scope: admin)
 ```
 
-Parooliga autentimine väljastab vaikimisi **admin**-tõendi (kuna sul on parool,
-on sul juba täielik kontroll). Piira õigustaset suvandiga `--scope`:
+Paroolivoog loob an** admin** vaikimisi token (teil on parool, nii et teil on juba täielik kontroll). Allakäik `--scope`:
 
 ```bash
 omniroute connect 192.168.0.15 --scope write
 ```
 
-Suvandid: `--port <p>` (kui hostil pole porti määratud), `--name <ctx>` (konteksti nimi),
-`--scope read|write|admin`. Täielikku URL-i kasutatakse muutmata kujul:
-`omniroute connect https://omni.example.com`.
+Valikud: `--port <p>` (kui hostil seda pole), `--name <ctx>` (konteksti nimi), `--scope read|write|admin`. Täisväärtust URL austatakse sellisel kujul, nagu see on: `omniroute connect https://omni.example.com`.
 
-### Eelnevalt loodud tõendiga
+Kui serveris on armatuurlaua kahefaktoriline autentimine lubatud (Settings → Security), keeldutakse ainult parooli andmisest: CLI küsib seejärel autentimisrakendusest koodi (või taastekoodi). Andke see mitteinteraktiivseks kasutamiseks ette `--totp <code>`.
 
-Loo juhtpaneelil (või käsuga `omniroute tokens create`) piiratud õigustega tõend ja
-kleebi see — parooli pole vaja:
+Paroolivoog järgib armatuurlaua sisselogimispoliitikat. Kui OIDC on ainus sisselogimistee või ainult pääsukoodiga sisselogimine on sisse lülitatud, keeldutakse `omniroute connect` koos `403` samamoodi nagu armatuurlaua parooli sisselogimine; ainult parooli režiimis töötab see ikkagi hostist endast. Kasutage selle asemel eelnevalt loodud märki (järgmine jaotis).
+
+### Eelgenereeritud märgiga
+
+Looge armatuurlaual (või `omniroute tokens create` abil) ulatusega token ja kleepige see — parooli pole vaja:
 
 ```bash
 omniroute connect 192.168.0.15 --key oma_live_xxxxxxxx
 ```
 
-CLI valideerib selle päringuga `GET /api/cli/whoami` ja salvestab aktiivse kontekstina.
+CLI kinnitab selle `GET /api/cli/whoami` kaudu ja salvestab selle aktiivse kontekstina.
 
 ---
 
@@ -195,50 +195,36 @@ porti, seega pole vaja tunnelida teist pakkujapõhist porti.
 
 ---
 
-## Codexi / Groki ühendamine kauginstallatsioonis (fikseeritud loopback-aadressiga pakkujad)
+## Codex / Grok ühendamine kauginstalli abil (fikseeritud silmuse pakkujad)
 
-Codex, xAI (`xai-oauth`) ja Grok CLI (`grok-cli`) registreerivad oma ülesvoolu OAuthi rakenduses **fikseeritud** loopback-aadressiga
-`redirect_uri`. OmniRoute ei saa seda muuta — pakkuja saadab brauseri alati tagasi samale püsikodeeritud aadressile:
+Codex, xAI (`xai-oauth`) ja Grok CLI (`grok-cli`) registreerivad a** fikseeritud** loopback `redirect_uri` nende ülesvoolu OAuth rakendusega. OmniRoute ei saa seda muuta — pakkuja saadab brauseri alati tagasi samale kõvakodeeritud aadressile:
 
-| Pakkuja     | Fikseeritud tagasikutseaadress, kuhu pakkuja ümber suunab |
-| ----------- | --------------------------------------------------------- |
-| `codex`     | `http://localhost:1455/auth/callback`                     |
-| `xai-oauth` | `http://127.0.0.1:56121/callback`                         |
-| `grok-cli`  | `http://127.0.0.1:56122/callback`                         |
+| Pakkuja     | Parandatud tagasihelistamine, kuhu teenusepakkuja ümber suunab |
+| ----------- | -------------------------------------------------------------- |
+| `codex`     | `http://localhost:1455/auth/callback`                          |
+| `xai-oauth` | `http://127.0.0.1:56121/callback`                              |
+| `grok-cli`  | `http://127.0.0.1:56122/callback`                              |
 
-`localhost` tähendab siin **masinat, milles brauser töötab**, samas kui OmniRoute'i PKCE
-tagasikutse server kuulab **serveri** loopback-aadressil. Kui avate juhtpaneeli LAN-aadressil,
-näiteks `http://192.168.0.15:20128`, ei saa need kaks omavahel ühendust: autoriseerimiskood
-edastatakse teie sülearvuti aadressile `localhost:1455`, kus miski ei kuula,
-ning pakkuja sisselogimine ebaõnnestub ilma veateadet kuvamata.
+`localhost` seal tähendab** brauserit töötav masin** , samas kui OmniRoutePKCE tagasihelistamisserver kuulab** serveri oma** loopback. Avage armatuurlaud LAN -aadressil (nt `http://192.168.0.15:20128` ja need kaks ei kohtu kunagi: autoriseerimiskood saadetakse teie sülearvuti `localhost:1455`, kus midagi ei kuula ja teenusepakkuja ebaõnnestub sisselogimisel, ilma et tekiks viga.
 
-Juhtpaneel tuvastab selle enne hüpikakna avamist ja kuvab tunnelikäsu,
-selle asemel et lasta sisselogimisel vaikimisi ebaõnnestuda (#8046).
+Armatuurlaud tuvastab selle enne hüpikakna avamist ja näitab tunneli käsku selle asemel, et lasta sisselogimisel vaikselt nurjuda (#8046).
 
-### Lahendus — edastage **mõlemad** pordid
+### Parandage — edasi** mõlemad** sadamad
 
 ```bash
-# BROWSERIT käitavas masinas:
+# On the machine running the BROWSER:
 ssh -L 20128:127.0.0.1:20128 -L 1455:127.0.0.1:1455 <user>@192.168.0.15
-# seejärel avage http://localhost:20128 ja ühendage Codex sealt
+# then browse to http://localhost:20128 and connect Codex from there
 ```
 
-Vaja on kahte pordiedastust ning ainult ühe edastamine ebaõnnestub endiselt:
+Vaja on kahte edastamist ja ainult ühe edastamine ebaõnnestub:
 
-- **`20128`** (juhtpaneeli port) muudab lähtekoha tegelikuks localhost'iks, mis
-  paneb OmniRoute'i üldse PKCE tagasikutse serverit käivitama — LAN-lähtekoht ei
-  jõua kunagi selle haruni.
-- **`1455`** (pakkuja fikseeritud tagasikutse port) on koht, kuhu brauser tagasi
-  saadetakse; see peab tunneli kaudu jõudma serveri loopback-aadressile.
+- **`20128`** (armatuurlaua port) muudab lähtekoha tõeliseks kohalikuks hostiks, mistõttu OmniRoute käivitab üldse PKCE tagasihelistamisserveri — a LAN päritolu ei jõua kunagi sellesse haru.
+- **`1455`** (teenusepakkuja fikseeritud tagasihelistamisport) on see, kuhu brauser tagasi saadetakse; see peab läbima serveri loopbacki.
 
-xAI või Grok CLI ühendamisel asendage `1455` pordiga `56121`/`56122` ning `20128`
-oma tegeliku juhtpaneeli pordiga. Hoidke tunnel avatuna, kuni ühenduse olekuks
-kuvatakse aktiivne.
+Vahetage `1455` `56121`/`56122` vastu, kui ühendate xAI või Grok CLI, ja `20128` oma tegeliku armatuurlaua pordi vastu. Hoidke tunnel avatuna, kuni ühendus kuvatakse aktiivsena.
 
-> **SSH-juurdepääs puudub?** Codex ja Grok CLI aktsepteerivad ka kleebitud pääsmikku — ühendamisdialoogi
-> vahekaarti **Kleebi API-võti** / **Impordi auth.json**. See meetod ei kasuta loopback-tagasikutset,
-> seega töötab see mis tahes lähtekohast. Codex aktsepteerib lisaks paljast juurdepääsupääsmikku
-> või `~/.codex/auth.json` seansiandmeid.
+> **Kas SSH pole juurdepääsu?** Codex ja Grok CLI aktsepteerivad ka kleebitud märgi — the** Kleepige API võti** /** Importige auth.json** ühendamise dialoogi vahekaart. Sellel teel pole tagasihelistamist, seega töötab see mis tahes päritolust. Codex aktsepteerib lisaks palja juurdepääsu luba või `~/.codex/auth.json` seansi blobi. Läbipaistmatu Codex isiklik juurdepääsuluba (`at-...`) läheb sisse** Juurdepääsuluba** sakk. Kontot kontrollitakse enne märgi salvestamist. Tokenil on piiratud kasutusiga ja seda tuleks pöörata, isegi kui väljastaja ei paku aegumist. Kohaliku ühenduse kustutamine ei tühista ülesvoolu luba. Tühista see https://chatgpt.com/admin/access-tokens. is See on ühilduvus usaldusväärse privaatse juurutamise ametliku mandaadiga, mitte kinnitusega. Spetsiaalsel juurdepääsulubade lehel kirjeldatakse praegu ettevõtte ja ettevõtte tööruume; üldised Codex autentimisdokumendid kirjeldavad endiselt Enterprise'i.
 
 ---
 
@@ -440,12 +426,12 @@ omniroute contexts remove 192-168-0-15 --yes   # eemalda kohalik kontekst (isegi
 
 ## API lõpp-punktid (viide)
 
-| Meetod | Marsruut              | Autentimine      | Ulatus                         |
-| ------ | --------------------- | ---------------- | ------------------------------ |
-| POST   | `/api/cli/connect`    | haldusparool     | — (avalik, parooliga kaitstud) |
-| GET    | `/api/cli/whoami`     | juurdepääsutoken | lugemine                       |
-| GET    | `/api/cli/tokens`     | juurdepääsutoken | admin                          |
-| POST   | `/api/cli/tokens`     | juurdepääsutoken | admin                          |
-| DELETE | `/api/cli/tokens/:id` | juurdepääsutoken | admin                          |
+| Meetod | Marsruut              | Autentimine              | Ulatus                         |
+| ------ | --------------------- | ------------------------ | ------------------------------ |
+| POST   | `/api/cli/connect`    | parool; 2FA, kui lubatud | — (avalik, parooliga kaitstud) |
+| GET    | `/api/cli/whoami`     | juurdepääsutoken         | read                           |
+| GET    | `/api/cli/tokens`     | juurdepääsutoken         | admin                          |
+| POST   | `/api/cli/tokens`     | juurdepääsutoken         | admin                          |
+| DELETE | `/api/cli/tokens/:id` | juurdepääsutoken         | admin                          |
 
-Täielikud skeemid leiad failist [openapi.yaml](../openapi.yaml).
+Täielikud skeemid leiate failist [openapi.yaml](../openapi.yaml).

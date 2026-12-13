@@ -1,18 +1,23 @@
 "use client";
 
+import { classifyHttpLog, isHttpLogError, parseUpstreamHttp } from "@/shared/utils/upstreamHttp";
+import { requestGroupMetadata } from "./requestLoggerGroups";
 import Icon from "@/shared/components/Icon";
 
 import {
   useState,
   useEffect,
   useCallback,
+  useId,
   useMemo,
   useRef,
   forwardRef,
   useImperativeHandle,
 } from "react";
+import { z } from "zod";
 import { useRouter } from "next/navigation";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
+import { useDisplayTimeZone } from "@/shared/hooks/useDisplayTimeZone";
 import {
   Table,
   TableBody,
@@ -29,22 +34,27 @@ import Badge from "./Badge";
 import Button from "./Button";
 import ColumnToggle from "./ColumnToggle";
 import EmptyState from "./EmptyState";
+import RequestLogLoadError from "./RequestLogLoadError";
 import Input from "./Input";
 import Select from "./Select";
 import RequestLoggerDetail from "./RequestLoggerDetail";
+import RequestLogTokens from "./RequestLogTokens";
+import RequestLogTotals from "./RequestLogTotals";
+import RequestLogThroughput from "./RequestLogThroughput";
 import { copyToClipboard } from "@/shared/utils/clipboard";
-import { PROVIDER_COLORS, getProtocolColor } from "@/shared/constants/colors";
+import { PROVIDER_COLORS, getProtocolColor, neutralBadge } from "@/shared/constants/colors";
 import {
-  formatTime,
+  formatLogTimestamp,
+  formatLogTimestampTitle,
   formatDuration,
   maskAccount,
   stableAccountSuffix,
   formatApiKeyLabel,
-  formatCachePercentage,
 } from "@/shared/utils/formatting";
 import { getProviderDisplayLabel } from "@/shared/utils/providerDisplayLabel";
-import { mergeLogFilterOptions } from "@/shared/utils/logFilterOptions";
-import { buildLogTpsTitle, computeLogTps } from "@/shared/utils/logTps";
+import { getLogAccountOptions, mergeLogFilterOptions } from "@/shared/utils/logFilterOptions";
+import type { CallLogTotals } from "@/lib/usage/callLogQuery";
+import { computeLogTps } from "@/shared/utils/logTps";
 import useEmailPrivacyStore from "@/store/emailPrivacyStore";
 import {
   computeLogsSignature,
@@ -65,6 +75,20 @@ import {
 // Reduced from 300 → 50 to avoid browser freeze and network saturation.
 const PAGE_SIZE = 50;
 
+const relatedLogsSchema = z.array(
+  z
+    .object({
+      id: z.string().min(1),
+      correlationId: z.string().min(1),
+      timestamp: z.string(),
+      status: z.number(),
+      active: z.boolean().optional(),
+      completed: z.boolean().optional(),
+      detailState: z.string().nullable().optional(),
+    })
+    .passthrough()
+);
+
 // Column sort toggle mapping: clicking a column header toggles asc/desc.
 const COLUMN_SORT_MAP = {
   status: { desc: "status_desc", asc: "status_asc" },
@@ -81,13 +105,13 @@ function getLogTotalTokens(log) {
 
 // #13130: generation-time TPS (duration - TTFT, reasoning-aware); see logTps.ts.
 function getLogTps(log): number {
-  return computeLogTps(log?.tokens?.out, log?.tokens?.reasoning, log?.duration, log?.ttft);
-}
-
-function formatTps(tps: number): string {
-  if (tps <= 0) return "—";
-  if (tps >= 100) return Math.round(tps).toLocaleString();
-  return tps.toFixed(1);
+  return computeLogTps(
+    log?.tokens?.out,
+    log?.tokens?.reasoning,
+    log?.duration,
+    log?.ttft,
+    log?.generationMs
+  );
 }
 
 function getCacheSourceMeta(cacheSource: unknown) {
@@ -119,8 +143,10 @@ const RequestLoggerV2 = forwardRef<RequestLoggerV2Handle, RequestLoggerV2Initial
   (props, ref) => {
     const { initialSelectedId, initialCorrelationId } = props;
     const t = useTranslations("requestLogger");
-    const tCache = useTranslations("cache");
+    const tEvidence = useTranslations("common.usageEvidence");
     const tCommon = useTranslations("common");
+    const locale = useLocale();
+    const timeZone = useDisplayTimeZone();
     const { emailsVisible } = useEmailPrivacyStore();
 
     // Get translated status filters
@@ -158,7 +184,13 @@ const RequestLoggerV2 = forwardRef<RequestLoggerV2Handle, RequestLoggerV2Initial
     );
 
     const [logs, setLogs] = useState([]);
+    const [logTotals, setLogTotals] = useState<{
+      query: string;
+      signature: string;
+      totals: CallLogTotals;
+    } | null>(null);
     const [loading, setLoading] = useState(true);
+    const [loadError, setLoadError] = useState(false);
     const [recording, setRecording] = useState(true);
     const [search, setSearch] = useState("");
     const [activeFilter, setActiveFilter] = useState("all");
@@ -168,6 +200,8 @@ const RequestLoggerV2 = forwardRef<RequestLoggerV2Handle, RequestLoggerV2Initial
     const [selectedApiKey, setSelectedApiKey] = useState("");
     const [sortBy, setSortBy] = useState("newest");
     const [selectedLog, setSelectedLog] = useState(null);
+    const rowKeysHintId = useId();
+    const [relatedRows, setRelatedRows] = useState<typeof logs>([]);
     const [correlationIdFilter, setCorrelationIdFilter] = useState(
       () => initialCorrelationId ?? ""
     );
@@ -192,6 +226,7 @@ const RequestLoggerV2 = forwardRef<RequestLoggerV2Handle, RequestLoggerV2Initial
     const intervalRef = useRef(null);
     const refreshIntervalSecRef = useRef(DEFAULT_REFRESH_INTERVAL_SEC);
     const detailRequestRef = useRef("");
+    const listRequestRef = useRef(0);
     const hasLoadedRef = useRef(false);
     const logsSignatureRef = useRef("");
     // The kit Table's container (the table element's parent) is the scroll viewport; it only exists
@@ -259,52 +294,71 @@ const RequestLoggerV2 = forwardRef<RequestLoggerV2Handle, RequestLoggerV2Initial
       []
     );
 
+    const selectProvider = (provider: string) => {
+      setSelectedProvider(provider);
+      setSelectedAccount("");
+    };
+    const filterQuery = useMemo(() => {
+      const params = new URLSearchParams();
+      if (search) params.set("search", search);
+      if (activeFilter === "error" || activeFilter === "ok") params.set("status", activeFilter);
+      if (activeFilter === "combo") params.set("combo", "1");
+      if (selectedModel) params.set("model", selectedModel);
+      if (selectedProvider) params.set("provider", selectedProvider);
+      if (selectedAccount.startsWith("id:")) params.set("connectionId", selectedAccount.slice(3));
+      if (selectedAccount.startsWith("name:")) params.set("account", selectedAccount.slice(5));
+      if (selectedApiKey) params.set("apiKey", selectedApiKey);
+      if (correlationIdFilter) params.set("correlationId", correlationIdFilter);
+      return params.toString();
+    }, [
+      search,
+      activeFilter,
+      selectedModel,
+      selectedAccount,
+      selectedProvider,
+      selectedApiKey,
+      correlationIdFilter,
+    ]);
+
     const fetchLogs = useCallback(
       async (showLoading = false) => {
+        const requestId = ++listRequestRef.current;
         if (showLoading) setLoading(true);
         try {
-          const params = new URLSearchParams();
-          if (search) params.set("search", search);
-          if (activeFilter === "error") params.set("status", "error");
-          if (activeFilter === "ok") params.set("status", "ok");
-          if (activeFilter === "combo") params.set("combo", "1");
-          if (selectedModel) params.set("model", selectedModel);
-          if (selectedProvider) params.set("provider", selectedProvider);
-          if (selectedAccount) params.set("account", selectedAccount);
-          if (selectedApiKey) params.set("apiKey", selectedApiKey);
-          if (correlationIdFilter) params.set("correlationId", correlationIdFilter);
+          const params = new URLSearchParams(filterQuery);
           params.set("limit", String(limit));
+          params.set("includeTotals", "1");
 
           const res = await fetch(`/api/usage/call-logs?${params}`);
-          if (res.ok) {
-            const data = await res.json();
-            // If the server returned a full window, more rows may exist beyond it.
-            setHasMore(Array.isArray(data) && data.length >= limit);
-            // Skip re-render if data hasn't changed (#1369 GPU perf). The signature
-            // captures id + status + duration + tokens_out so in-progress updates
-            // still re-render while identical snapshots are skipped.
-            const sig = computeLogsSignature(data);
-            if (sig !== logsSignatureRef.current) {
-              logsSignatureRef.current = sig;
-              setLogs(data);
-            }
+          if (!res.ok) throw new Error("Unable to load usage logs");
+          const data = await res.json();
+          if (requestId !== listRequestRef.current) return;
+          const rows = Array.isArray(data) ? data : data?.rows;
+          if (!Array.isArray(rows)) throw new Error("Invalid call log response");
+          setLoadError(false);
+          setLogTotals((previous) => {
+            if (!data.totals) return null;
+            const signature = JSON.stringify([filterQuery, data.totals]);
+            return previous?.signature === signature
+              ? previous
+              : { query: filterQuery, signature, totals: data.totals };
+          });
+          setHasMore(rows.length >= limit);
+          const sig = computeLogsSignature(rows);
+          if (sig !== logsSignatureRef.current) {
+            logsSignatureRef.current = sig;
+            setLogs(rows);
           }
         } catch (error) {
+          if (requestId !== listRequestRef.current) return;
+          setLoadError(true);
+          setLogTotals(null);
           console.error("Failed to fetch call logs:", error);
         } finally {
-          if (showLoading) setLoading(false);
+          if (requestId === listRequestRef.current) setLoading(false);
         }
       },
-      [
-        search,
-        activeFilter,
-        selectedModel,
-        selectedAccount,
-        selectedProvider,
-        selectedApiKey,
-        correlationIdFilter,
-        limit,
-      ]
+      [filterQuery, limit]
     );
 
     useEffect(() => {
@@ -457,28 +511,15 @@ const RequestLoggerV2 = forwardRef<RequestLoggerV2Handle, RequestLoggerV2Initial
       return () => observer.disconnect();
     }, [hasMore, loading, loadMore, scrollContainer]);
 
-    const filteredLogs = useMemo(() => {
-      let arr = logs;
-
-      // Status filter
-      if (activeFilter === "error") {
-        arr = arr.filter((l) => l.status >= 400);
-      } else if (activeFilter === "ok") {
-        arr = arr.filter((l) => l.status >= 200 && l.status < 300);
-      } else if (activeFilter === "combo") {
-        arr = arr.filter((l) => l.comboName);
-      }
-
-      return arr;
-    }, [logs, activeFilter]);
+    const correlationGroups = useMemo(() => requestGroupMetadata(logs), [logs]);
 
     // Grouped view: deduplicate by correlationId, keeping only the latest per group.
     // Rows without a correlationId are always shown.
     const dedupedLogs = useMemo(() => {
-      if (!groupedView) return filteredLogs;
-      const byCid = new Map<string, (typeof filteredLogs)[0]>();
-      const noCid: typeof filteredLogs = [];
-      for (const log of filteredLogs) {
+      if (!groupedView) return logs;
+      const byCid = new Map<string, (typeof logs)[0]>();
+      const noCid: typeof logs = [];
+      for (const log of logs) {
         const cid = log.correlationId;
         if (!cid) {
           noCid.push(log);
@@ -487,13 +528,16 @@ const RequestLoggerV2 = forwardRef<RequestLoggerV2Handle, RequestLoggerV2Initial
         const existing = byCid.get(cid);
         if (
           !existing ||
-          new Date(log.timestamp).getTime() > new Date(existing.timestamp).getTime()
+          new Date(log.timestamp).getTime() > new Date(existing.timestamp).getTime() ||
+          (log.timestamp === existing.timestamp &&
+            existing.requestType === "upstream_http_attempt" &&
+            log.requestType !== "upstream_http_attempt")
         ) {
           byCid.set(cid, log);
         }
       }
       return [...noCid, ...byCid.values()];
-    }, [filteredLogs, groupedView]);
+    }, [logs, groupedView]);
 
     const sortedLogs = useMemo(() => {
       const arr = [...dedupedLogs];
@@ -534,30 +578,23 @@ const RequestLoggerV2 = forwardRef<RequestLoggerV2Handle, RequestLoggerV2Initial
     // Group by correlationId: mark retries as children so they render indented
     // under the first request in each group. Compute group health:
     //   "healed"  — at least one failure followed by a success
-    //   "failed"  — all attempts failed
+    //   "failed"  — latest logical outcome failed
     //   null      — single request or all succeeded
     const groupedLogs = useMemo(() => {
-      const cidGroups = new Map();
-      for (const log of sortedLogs) {
-        const cid = log.correlationId;
-        if (cid) {
-          if (!cidGroups.has(cid)) cidGroups.set(cid, []);
-          cidGroups.get(cid).push(log);
-        }
-      }
+      const seen = new Set<string>();
       return sortedLogs.map((log) => {
         const cid = log.correlationId;
-        if (!cid) return { ...log, isRetry: false, groupSize: 1, groupStatus: null };
-        const group = cidGroups.get(cid);
-        if (!group || group.length <= 1)
-          return { ...log, isRetry: false, groupSize: 1, groupStatus: null };
-        const isFirst = group[0].id === log.id;
-        const hasFailure = group.some((g) => g.status >= 400 || g.active);
-        const hasSuccess = group.some((g) => g.status >= 200 && g.status < 300);
-        const groupStatus = hasFailure && hasSuccess ? "healed" : hasFailure ? "failed" : null;
-        return { ...log, isRetry: !isFirst, groupSize: group.length, groupStatus };
+        const metadata = correlationGroups.get(cid);
+        const isRetry = Boolean(cid && seen.has(cid));
+        if (cid) seen.add(cid);
+        return {
+          ...log,
+          isRetry,
+          groupSize: metadata?.groupSize ?? 1,
+          groupStatus: metadata?.groupStatus ?? null,
+        };
       });
-    }, [sortedLogs]);
+    }, [sortedLogs, correlationGroups]);
 
     // Fetch log detail from the persisted call-log endpoint. If a deep-linked
     // request is still being finalized, keep the modal open and poll this same
@@ -567,13 +604,14 @@ const RequestLoggerV2 = forwardRef<RequestLoggerV2Handle, RequestLoggerV2Initial
     const closeDetail = useCallback(() => {
       detailRequestRef.current = "";
       setSelectedLog(null);
+      setRelatedRows([]);
       setDetailData(null);
       try {
         // remove id param when closing detail
         const url = new URL(globalThis.location.href);
         url.searchParams.delete("id");
         router.replace(url.pathname + url.search, { scroll: false });
-      } catch (e) {
+      } catch {
         // ignore navigation errors
       }
     }, [router]);
@@ -597,7 +635,7 @@ const RequestLoggerV2 = forwardRef<RequestLoggerV2Handle, RequestLoggerV2Initial
           const url = new URL(globalThis.location.href);
           url.searchParams.set("id", logEntry.id);
           router.replace(url.pathname + url.search, { scroll: false });
-        } catch (e) {
+        } catch {
           // ignore navigation errors
         }
         setDetailLoading(true);
@@ -731,35 +769,61 @@ const RequestLoggerV2 = forwardRef<RequestLoggerV2Handle, RequestLoggerV2Initial
       };
     }, [selectedLog?.id, detailData?.detailState, selectedLog?.active, fetchLogs]);
 
+    useEffect(() => {
+      const cid = selectedLog?.correlationId;
+      if (!cid) return;
+      setRelatedRows((prev) =>
+        prev.some((row) => row.correlationId === cid)
+          ? prev
+          : logs.filter((row) => row.correlationId === cid)
+      );
+    }, [selectedLog?.correlationId, logs]);
+
     // Poll for related logs (same correlationId) while the detail modal is open.
     // This ensures newly completed retries appear without closing the modal.
     useEffect(() => {
       const cid = selectedLog?.correlationId;
       if (!selectedLog?.id || !cid) return;
+
       let cancelled = false;
+      let inFlight = false;
       const interval = setInterval(async () => {
-        if (document.visibilityState !== "visible") return;
+        if (document.visibilityState !== "visible" || inFlight) return;
+        const requestToken = detailRequestRef.current;
+        const isCurrent = () => !cancelled && detailRequestRef.current === requestToken;
+        inFlight = true;
         try {
           const res = await fetch(`/api/usage/call-logs?correlationId=${encodeURIComponent(cid)}`, {
             cache: "no-store",
           });
-          if (cancelled || !res.ok) return;
-          const cidLogs = await res.json();
-          if (!Array.isArray(cidLogs) || cidLogs.length === 0) return;
-          setLogs((prev) => {
-            const ids = new Set(cidLogs.map((l: any) => l.id));
+          if (!isCurrent() || !res.ok) return;
+          const snapshot = relatedLogsSchema.safeParse(await res.json());
+          if (!isCurrent() || !snapshot.success) return;
+          // The API matches correlation substrings; reconcile only this exact request.
+          const cidLogs = snapshot.data.filter((log) => log.correlationId === cid);
+          const byId = new Map(cidLogs.map((log) => [log.id, log]));
+          setRelatedRows((prev) => {
+            if (!isCurrent()) return prev;
             let changed = false;
-            const merged = prev.map((l: any) => {
-              const updated = cidLogs.find((c: any) => c.id === l.id);
+            const merged = prev.flatMap((log) => {
+              if (log.correlationId !== cid) return [log];
+              const updated = byId.get(log.id);
               if (updated) {
                 changed = true;
-                return { ...l, ...updated };
+                return [updated];
               }
-              return l;
+              // All live previews are included, but persisted rows are paginated.
+              if (log.active || log.completed || log.detailState === "in-memory") {
+                changed = true;
+                return [];
+              }
+              return [log];
             });
-            for (const cl of cidLogs) {
-              if (!merged.some((m: any) => m.id === cl.id)) {
-                merged.push(cl);
+            const ids = new Set(prev.map((log) => log.id));
+            for (const log of cidLogs) {
+              if (!ids.has(log.id)) {
+                merged.push(log);
+                ids.add(log.id);
                 changed = true;
               }
             }
@@ -767,6 +831,8 @@ const RequestLoggerV2 = forwardRef<RequestLoggerV2Handle, RequestLoggerV2Initial
           });
         } catch {
           /* poll failed — non-critical */
+        } finally {
+          inFlight = false;
         }
       }, 3000);
       return () => {
@@ -870,7 +936,10 @@ const RequestLoggerV2 = forwardRef<RequestLoggerV2Handle, RequestLoggerV2Initial
       () => mergeLogFilterOptions(serverFilterOptions, serverFilterOptions?.configuredKeys, logs),
       [serverFilterOptions, logs]
     );
-    const uniqueAccounts = filterOptions.accounts;
+    const accountOptions = useMemo(
+      () => getLogAccountOptions(serverFilterOptions, logs, selectedProvider),
+      [serverFilterOptions, logs, selectedProvider]
+    );
     const uniqueModels = filterOptions.models;
     const uniqueProviders = filterOptions.providers;
     // Quick-filter chips stay on the loaded rows: one chip per provider ever logged
@@ -889,14 +958,14 @@ const RequestLoggerV2 = forwardRef<RequestLoggerV2Handle, RequestLoggerV2Initial
     // Stats (memoized to avoid re-computation on every render)
     const { totalCount, okCount, errorCount, comboCount, apiKeyCount, runningCount } = useMemo(
       () => ({
-        totalCount: filteredLogs.length,
-        okCount: filteredLogs.filter((l) => l.status >= 200 && l.status < 300).length,
-        errorCount: filteredLogs.filter((l) => l.status >= 400).length,
+        totalCount: logs.length,
+        okCount: logs.filter((l) => l.status >= 200 && l.status < 300).length,
+        errorCount: logs.filter(isHttpLogError).length,
         comboCount: logs.filter((l) => l.comboName).length,
         apiKeyCount: uniqueApiKeys.length,
-        runningCount: filteredLogs.filter((l) => l.active === true).length,
+        runningCount: logs.filter((l) => l.active === true).length,
       }),
-      [filteredLogs, logs, uniqueApiKeys]
+      [logs, uniqueApiKeys]
     );
 
     const sortDirection = (column: string): "asc" | "desc" | undefined => {
@@ -992,7 +1061,7 @@ const RequestLoggerV2 = forwardRef<RequestLoggerV2Handle, RequestLoggerV2Initial
               </Badge>
             )}
             {comboCount > 0 && (
-              <Badge size="sm" className="border-chart-3/30 bg-chart-3/10 text-chart-3">
+              <Badge size="sm" className="border-chart-3/30 bg-chart-3/10 text-chart-3-ink">
                 {comboCount} {t("combo")}
               </Badge>
             )}
@@ -1037,7 +1106,7 @@ const RequestLoggerV2 = forwardRef<RequestLoggerV2Handle, RequestLoggerV2Initial
             >
               <Icon name="add" size={14} />
             </Button>
-            <span className="text-[10px] text-text-muted">s</span>
+            <span className="text-3xs text-text-muted">s</span>
 
             {/* Refresh */}
             <Button
@@ -1086,7 +1155,7 @@ const RequestLoggerV2 = forwardRef<RequestLoggerV2Handle, RequestLoggerV2Initial
                 variant="outline"
                 aria-pressed={groupedView}
                 onClick={() => setGroupedView((v) => !v)}
-                className={cn(groupedView && "border-chart-3/30 bg-chart-3/15 text-chart-3")}
+                className={cn(groupedView && "border-chart-3/30 bg-chart-3/15 text-chart-3-ink")}
                 title={groupedView ? t("group.showAllRows") : t("group.showLatestPerCorrelation")}
               >
                 <Icon name={groupedView ? "unfold_less" : "unfold_more"} size={16} />
@@ -1097,7 +1166,7 @@ const RequestLoggerV2 = forwardRef<RequestLoggerV2Handle, RequestLoggerV2Initial
               <Select
                 className="w-auto"
                 value={selectedProvider}
-                onChange={(e) => setSelectedProvider(e.target.value)}
+                onChange={(e) => selectProvider(e.target.value)}
                 aria-label={t("columns.provider")}
                 selectClassName="min-w-[140px]"
               >
@@ -1138,9 +1207,10 @@ const RequestLoggerV2 = forwardRef<RequestLoggerV2Handle, RequestLoggerV2Initial
                 selectClassName="min-w-[140px]"
               >
                 <option value="">{t("allAccounts")}</option>
-                {uniqueAccounts.map((a) => (
-                  <option key={a} value={a}>
-                    {emailsVisible ? a : `${maskAccount(a, false)} · #${stableAccountSuffix(a)}`}
+                {accountOptions.map(({ value, id, name }) => (
+                  <option key={value} value={value}>
+                    {maskAccount(name, emailsVisible)}
+                    {(id || !emailsVisible) && ` · #${stableAccountSuffix(id || name)}`}
                   </option>
                 ))}
               </Select>
@@ -1183,7 +1253,12 @@ const RequestLoggerV2 = forwardRef<RequestLoggerV2Handle, RequestLoggerV2Initial
               </Select>
 
               {/* Column visibility — kit DropdownMenu checkbox items via the adapter. */}
-              <ColumnToggle columns={columns} visible={visibleColumns} onToggle={toggleColumn} />
+              <ColumnToggle
+                columns={columns}
+                visible={visibleColumns}
+                onToggle={toggleColumn}
+                size="default"
+              />
             </>
           }
         >
@@ -1209,7 +1284,7 @@ const RequestLoggerV2 = forwardRef<RequestLoggerV2Handle, RequestLoggerV2Initial
                       : f.key === "ok"
                         ? "bg-success/20 text-success border-success/40"
                         : f.key === "combo"
-                          ? "bg-chart-3/20 text-chart-3 border-chart-3/40"
+                          ? "bg-chart-3/20 text-chart-3-ink border-chart-3/40"
                           : "bg-primary text-accent-foreground border-primary"
                     : "text-text-muted"
                 )}
@@ -1227,12 +1302,8 @@ const RequestLoggerV2 = forwardRef<RequestLoggerV2Handle, RequestLoggerV2Initial
             {/* Dynamic Provider Quick Filters (from data) */}
             {loadedProviders.map((p) => {
               const compatLabel = getProviderDisplayLabel(p, providerNodes);
-              // Provider identity colours (brand palette in constants/colors), not status tones.
-              const pc = PROVIDER_COLORS[p] || {
-                bg: "#374151",
-                text: "#fff",
-                label: compatLabel || p.toUpperCase(),
-              };
+              // Provider identity tones (kit chart tokens in constants/colors), not status tones.
+              const pc = PROVIDER_COLORS[p] || neutralBadge(compatLabel || p.toUpperCase());
               const displayLabel = compatLabel || pc.label;
               const isActive = selectedProvider === p;
               return (
@@ -1241,16 +1312,18 @@ const RequestLoggerV2 = forwardRef<RequestLoggerV2Handle, RequestLoggerV2Initial
                   variant="ghost"
                   size="sm"
                   aria-pressed={isActive}
-                  onClick={() => setSelectedProvider(isActive ? "" : p)}
+                  onClick={() => selectProvider(isActive ? "" : p)}
                   className={cn(
-                    "h-7 min-h-7 rounded-full border px-3 text-xs font-bold uppercase",
+                    "h-7 min-h-7 rounded-full border px-3 text-xs uppercase",
                     isActive
                       ? "border-border-strong ring-1 ring-border-strong"
-                      : "border-transparent opacity-70 hover:opacity-100"
+                      : "border-transparent hover:bg-bg-subtle"
                   )}
+                  // Active: tint + ink + hue border; inactive: the ink alone (AA on the page).
                   style={{
-                    backgroundColor: isActive ? pc.bg : `${pc.bg}33`,
-                    color: isActive ? pc.text : pc.bg,
+                    backgroundColor: isActive ? pc.bg : undefined,
+                    borderColor: isActive ? pc.border : undefined,
+                    color: pc.text,
                   }}
                 >
                   {displayLabel}
@@ -1259,9 +1332,25 @@ const RequestLoggerV2 = forwardRef<RequestLoggerV2Handle, RequestLoggerV2Initial
             })}
           </div>
 
+          {/* A failed refresh keeps the rows already shown, under the alert. */}
+          {loadError && logs.length > 0 && (
+            <RequestLogLoadError
+              className="px-4 pt-4"
+              message={tEvidence("loadError")}
+              retryLabel={tCommon("retry")}
+              onRetry={() => fetchLogs(true)}
+            />
+          )}
           {/* Table */}
           {loading && logs.length === 0 ? (
             <TableLoadingState label={t("loadingLogs")} className="min-h-[460px]" />
+          ) : loadError && logs.length === 0 ? (
+            <RequestLogLoadError
+              className="min-h-[460px] p-4"
+              message={tEvidence("loadError")}
+              retryLabel={tCommon("retry")}
+              onRetry={() => fetchLogs(true)}
+            />
           ) : logs.length === 0 ? (
             <EmptyState icon="receipt_long" title={t("noLogs")} className="min-h-[460px]" />
           ) : sortedLogs.length === 0 ? (
@@ -1270,6 +1359,11 @@ const RequestLoggerV2 = forwardRef<RequestLoggerV2Handle, RequestLoggerV2Initial
             <Table
               ref={tableRef}
               scrollbarLabel={t("tableLabel")}
+              scrollLabel={t("tableLabel")}
+              // One tab stop for the rows; the arrow keys move between them (the hint below says
+              // so). The "load more" row has no onActivate, so its button stays a normal stop.
+              rowFocus="roving"
+              aria-describedby={rowKeysHintId}
               // The table container is the scroll viewport: infinite scroll, the sticky header
               // and the user's resize all act on it (opaque bg-surface, #4233).
               containerClassName="min-h-[460px] resize-y overflow-auto rounded-none border-0 bg-surface"
@@ -1327,13 +1421,13 @@ const RequestLoggerV2 = forwardRef<RequestLoggerV2Handle, RequestLoggerV2Initial
                   const protocolKey = isActive ? null : log.sourceFormat || log.provider;
                   const protocol = protocolKey ? getProtocolColor(protocolKey, log.provider) : null;
                   const compatLabel = getProviderDisplayLabel(log.provider, providerNodes);
-                  const providerColor = PROVIDER_COLORS[log.provider] || {
-                    bg: "#374151",
-                    text: "#fff",
-                    label: compatLabel || (log.provider || "-").toUpperCase(),
-                  };
+                  const providerColor =
+                    PROVIDER_COLORS[log.provider] ||
+                    neutralBadge(compatLabel || (log.provider || "-").toUpperCase());
                   const providerLabel = log.providerDisplay || compatLabel || providerColor.label;
-                  const isError = !isActive && log.status >= 400;
+                  const isError = isHttpLogError(log);
+                  const httpKind = classifyHttpLog(log);
+                  const upstreamHttp = parseUpstreamHttp(log.upstreamHttp);
                   const cacheSourceMeta = getCacheSourceMeta(log.cacheSource);
                   const isSemanticCache = cacheSourceMeta?.key === "semantic";
                   const accountLabel = maskAccount(log.account, emailsVisible);
@@ -1342,7 +1436,8 @@ const RequestLoggerV2 = forwardRef<RequestLoggerV2Handle, RequestLoggerV2Initial
                   return (
                     <TableRow
                       key={log.id}
-                      onClick={() => openDetail(log)}
+                      onActivate={() => openDetail(log)}
+                      selected={selectedLog?.id === log.id}
                       data-cid={log.correlationId || undefined}
                       onMouseEnter={() => log.correlationId && setHoveredCid(log.correlationId)}
                       onMouseLeave={() => setHoveredCid(null)}
@@ -1367,16 +1462,38 @@ const RequestLoggerV2 = forwardRef<RequestLoggerV2Handle, RequestLoggerV2Initial
                             <span className="inline-flex items-center gap-1">
                               <Badge
                                 size="sm"
-                                variant={httpStatusTone(log.status)}
-                                className="min-w-[36px] justify-center font-bold"
+                                variant={
+                                  httpKind === "transport_error"
+                                    ? "error"
+                                    : httpStatusTone(log.status)
+                                }
+                                className="min-w-[36px] justify-center font-semibold"
                               >
-                                {log.status || "..."}
+                                {httpKind === "transport_error"
+                                  ? t("transportError")
+                                  : httpKind === "no_response"
+                                    ? t("noHttpResponse")
+                                    : log.status || "..."}
                               </Badge>
-                              {log.groupStatus === "healed" &&
+                              {upstreamHttp?.send?.status &&
+                                upstreamHttp?.send?.status !== log.status && (
+                                  <span className="text-3xs text-text-muted">
+                                    {t("upstreamStatus", {
+                                      status: upstreamHttp?.send?.status,
+                                    })}
+                                  </span>
+                                )}
+                              {upstreamHttp?.role === "logical" && upstreamHttp.omitted > 0 && (
+                                <span className="text-3xs text-text-muted">
+                                  {t("omittedHttpAttempts", { count: upstreamHttp.omitted })}
+                                </span>
+                              )}
+                              {!isActive &&
+                                log.groupStatus === "healed" &&
                                 !log.isRetry &&
                                 log.status >= 400 && (
                                   <span
-                                    className="text-[11px] text-success"
+                                    className="text-2xs text-success"
                                     title={t("status.recoveredByRetry")}
                                   >
                                     ✓
@@ -1386,7 +1503,7 @@ const RequestLoggerV2 = forwardRef<RequestLoggerV2Handle, RequestLoggerV2Initial
                                 <Button
                                   variant="ghost"
                                   size="icon-sm"
-                                  className="ml-0.5 size-5 min-h-5 text-[11px] text-warning"
+                                  className="ml-0.5 size-5 min-h-5 text-2xs text-warning"
                                   title={t("status.goToParent")}
                                   aria-label={t("status.goToParent")}
                                   onClick={(e) => {
@@ -1407,13 +1524,13 @@ const RequestLoggerV2 = forwardRef<RequestLoggerV2Handle, RequestLoggerV2Initial
                       {visibleColumns.cacheSource && (
                         <TableCell className="px-3 py-2">
                           {isActive ? (
-                            <span className="text-[10px] text-text-muted">—</span>
+                            <span className="text-3xs text-text-muted">—</span>
                           ) : (
                             <>
                               <Badge
                                 size="sm"
                                 variant={cacheSourceMeta.variant}
-                                className="text-[9px] font-bold uppercase"
+                                className="text-3xs font-semibold uppercase"
                                 title={
                                   isSemanticCache ? t("semanticCacheHit") : t("upstreamResponse")
                                 }
@@ -1434,28 +1551,28 @@ const RequestLoggerV2 = forwardRef<RequestLoggerV2Handle, RequestLoggerV2Initial
                         </TableCell>
                       )}
                       {visibleColumns.model && (
-                        <TableCell className="px-3 py-2 font-mono text-[11px] font-medium text-primary">
+                        <TableCell className="px-3 py-2 font-mono text-2xs text-primary">
                           <div className="flex items-center gap-1.5">
                             <span>{log.model}</span>
-                            {log.groupStatus === "healed" && !log.isRetry && (
+                            {!isActive && log.groupStatus === "healed" && !log.isRetry && (
                               <span
-                                className="inline-flex items-center gap-0.5 rounded border border-success/25 bg-success/15 px-1 py-0 text-[8px] font-bold text-success"
-                                title={t("status.healedTitle", { count: log.groupSize - 1 })}
+                                className="inline-flex items-center gap-0.5 rounded border border-success/25 bg-success/15 px-1 py-0 text-3xs font-semibold text-success"
+                                title={t("status.recoveredAttemptsTitle", { count: log.groupSize })}
                               >
                                 {t("status.healed")}
                               </span>
                             )}
-                            {log.groupStatus === "failed" && !log.isRetry && (
+                            {!isActive && log.groupStatus === "failed" && !log.isRetry && (
                               <span
-                                className="inline-flex items-center gap-0.5 rounded border border-error/25 bg-error/15 px-1 py-0 text-[8px] font-bold text-error"
-                                title={t("status.failedTitle", { count: log.groupSize })}
+                                className="inline-flex items-center gap-0.5 rounded border border-error/25 bg-error/15 px-1 py-0 text-3xs font-semibold text-error"
+                                title={t("status.latestOutcomeFailed")}
                               >
                                 {t("status.failed")}
                               </span>
                             )}
                             {log.modelPinned && (
                               <span
-                                className="inline-flex items-center gap-0.5 rounded border border-chart-3/25 bg-chart-3/15 px-1 py-0 text-[8px] font-bold text-chart-3"
+                                className="inline-flex items-center gap-0.5 rounded border border-chart-3/25 bg-chart-3/15 px-1 py-0 text-3xs font-semibold text-chart-3-ink"
                                 title={t("status.pinnedTitle")}
                               >
                                 {t("status.pinned")}
@@ -1464,7 +1581,7 @@ const RequestLoggerV2 = forwardRef<RequestLoggerV2Handle, RequestLoggerV2Initial
                           </div>
                           {log.correlationId && !log.isRetry && log.groupSize > 1 && (
                             <div
-                              className="max-w-[120px] truncate text-[9px] font-normal text-text-muted"
+                              className="max-w-[120px] truncate text-3xs font-normal text-text-muted"
                               title={log.correlationId}
                             >
                               {log.correlationId.slice(0, 12)}… · {log.groupSize} {t("attempts")}
@@ -1472,7 +1589,7 @@ const RequestLoggerV2 = forwardRef<RequestLoggerV2Handle, RequestLoggerV2Initial
                           )}
                           {log.correlationId && !log.isRetry && log.groupSize <= 1 && (
                             <div
-                              className="max-w-[120px] truncate text-[9px] font-normal text-text-muted"
+                              className="max-w-[120px] truncate text-3xs font-normal text-text-muted"
                               title={log.correlationId}
                             >
                               {log.correlationId.slice(0, 12)}…
@@ -1480,7 +1597,7 @@ const RequestLoggerV2 = forwardRef<RequestLoggerV2Handle, RequestLoggerV2Initial
                           )}
                           {log.correlationId && log.isRetry && (
                             <div
-                              className="max-w-[120px] truncate text-[9px] font-normal text-warning/70"
+                              className="max-w-[120px] truncate text-3xs font-normal text-warning/70"
                               title={log.correlationId}
                             >
                               {log.correlationId.slice(0, 12)}…
@@ -1489,7 +1606,7 @@ const RequestLoggerV2 = forwardRef<RequestLoggerV2Handle, RequestLoggerV2Initial
                         </TableCell>
                       )}
                       {visibleColumns.requestedModel && (
-                        <TableCell className="px-3 py-2 font-mono text-[11px]">
+                        <TableCell className="px-3 py-2 font-mono text-2xs">
                           {log.requestedModel ? (
                             <span
                               className={
@@ -1509,15 +1626,15 @@ const RequestLoggerV2 = forwardRef<RequestLoggerV2Handle, RequestLoggerV2Initial
                               {log.requestedModel}
                             </span>
                           ) : (
-                            <span className="text-[10px] text-text-muted">—</span>
+                            <span className="text-3xs text-text-muted">—</span>
                           )}
                         </TableCell>
                       )}
                       {visibleColumns.provider && (
                         <TableCell className="px-3 py-2">
-                          {/* Provider identity colours (brand palette), not a status tone. */}
+                          {/* Provider identity tone (kit chart token), not a status tone. */}
                           <span
-                            className="inline-block rounded px-2 py-0.5 text-[9px] font-bold uppercase"
+                            className="inline-block rounded px-2 py-0.5 text-3xs font-semibold uppercase"
                             style={{
                               backgroundColor: providerColor.bg,
                               color: providerColor.text,
@@ -1530,10 +1647,10 @@ const RequestLoggerV2 = forwardRef<RequestLoggerV2Handle, RequestLoggerV2Initial
                       {visibleColumns.protocol && (
                         <TableCell className="px-3 py-2">
                           {isActive ? (
-                            <span className="text-[10px] text-text-muted">—</span>
+                            <span className="text-3xs text-text-muted">—</span>
                           ) : (
                             <span
-                              className="inline-block rounded px-2 py-0.5 text-[9px] font-bold uppercase"
+                              className="inline-block rounded px-2 py-0.5 text-3xs font-semibold uppercase"
                               style={
                                 protocol
                                   ? { backgroundColor: protocol.bg, color: protocol.text }
@@ -1559,7 +1676,7 @@ const RequestLoggerV2 = forwardRef<RequestLoggerV2Handle, RequestLoggerV2Initial
                           title={log.apiKeyName || log.apiKeyId || t("noApiKey")}
                         >
                           {isActive ? (
-                            <span className="text-[10px] text-text-muted">—</span>
+                            <span className="text-3xs text-text-muted">—</span>
                           ) : (
                             formatApiKeyLabel(log.apiKeyName, log.apiKeyId)
                           )}
@@ -1568,89 +1685,31 @@ const RequestLoggerV2 = forwardRef<RequestLoggerV2Handle, RequestLoggerV2Initial
                       {visibleColumns.combo && (
                         <TableCell className="px-3 py-2">
                           {isActive ? (
-                            <span className="text-[10px] text-text-muted">—</span>
+                            <span className="text-3xs text-text-muted">—</span>
                           ) : log.comboName ? (
-                            <span className="inline-block rounded-full border border-chart-3/40 bg-chart-3/20 px-2 py-0.5 text-[9px] font-bold text-chart-3">
+                            <span className="inline-block rounded-full border border-chart-3/40 bg-chart-3/20 px-2 py-0.5 text-3xs font-semibold text-chart-3-ink">
                               {log.comboName}
                             </span>
                           ) : (
-                            <span className="text-[10px] text-text-muted">—</span>
+                            <span className="text-3xs text-text-muted">—</span>
                           )}
                         </TableCell>
                       )}
                       {visibleColumns.tokens && (
                         <TableCell className="whitespace-nowrap px-3 py-2 text-right">
                           {isActive ? (
-                            <span className="text-[10px] text-text-muted">—</span>
+                            <span className="text-3xs text-text-muted">—</span>
                           ) : (
-                            <>
-                              <span className="text-text-muted">TI:</span>{" "}
-                              <span className="text-primary">
-                                {log.tokens?.in?.toLocaleString() || 0}
-                              </span>
-                              <span className="mx-1 text-border">|</span>
-                              <span className="text-text-muted">TO:</span>{" "}
-                              <span className="text-success">
-                                {log.tokens?.out?.toLocaleString() || 0}
-                              </span>
-                              {log.tokens?.cacheRead != null && log.tokens.cacheRead > 0 && (
-                                <>
-                                  <span className="mx-1 text-border">|</span>
-                                  <span className="text-text-muted">CR:</span>{" "}
-                                  <span className="text-info" title={tCache("cachedTokensCol")}>
-                                    {log.tokens.cacheRead.toLocaleString()} (
-                                    {formatCachePercentage(log.tokens.in, log.tokens.cacheRead)}%)
-                                  </span>
-                                </>
-                              )}
-                              {log.tokens?.cacheWrite != null && log.tokens.cacheWrite > 0 && (
-                                <>
-                                  <span className="mx-1 text-border">|</span>
-                                  <span className="text-text-muted">CW:</span>{" "}
-                                  <span className="text-warning" title={tCache("cacheCreation")}>
-                                    {log.tokens.cacheWrite.toLocaleString()}
-                                  </span>
-                                </>
-                              )}
-                              {log.tokens?.compressed != null && log.tokens.compressed > 0 && (
-                                <>
-                                  <span className="mx-1 text-border">|</span>
-                                  <span
-                                    className="font-semibold text-chart-3"
-                                    title={`${log.tokens.compressed.toLocaleString()} tokens compressed`}
-                                  >
-                                    ↓{log.tokens.compressed.toLocaleString()}
-                                  </span>
-                                </>
-                              )}
-                            </>
+                            <RequestLogTokens log={log} />
                           )}
                         </TableCell>
                       )}
                       {visibleColumns.tps && (
                         <TableCell className="whitespace-nowrap px-3 py-2 text-right font-mono">
                           {isActive ? (
-                            <span className="text-[10px] text-text-muted">—</span>
+                            <span className="text-3xs text-text-muted">—</span>
                           ) : (
-                            (() => {
-                              const tps = getLogTps(log);
-                              const color =
-                                tps <= 0
-                                  ? "text-text-muted"
-                                  : tps >= 80
-                                    ? "text-success"
-                                    : tps >= 30
-                                      ? "text-info"
-                                      : "text-warning";
-                              return (
-                                <span
-                                  className={color}
-                                  title={buildLogTpsTitle(log, tps, formatDuration)}
-                                >
-                                  {formatTps(tps)}
-                                </span>
-                              );
-                            })()
+                            <RequestLogThroughput log={log} />
                           )}
                         </TableCell>
                       )}
@@ -1672,12 +1731,15 @@ const RequestLoggerV2 = forwardRef<RequestLoggerV2Handle, RequestLoggerV2Initial
                         </TableCell>
                       )}
                       {visibleColumns.time && (
-                        <TableCell className="px-3 py-2 text-right text-text-muted">
-                          {formatTime(log.timestamp)}
+                        <TableCell
+                          className="px-3 py-2 text-right text-text-muted"
+                          title={formatLogTimestampTitle(log.timestamp, locale, timeZone)}
+                        >
+                          {formatLogTimestamp(log.timestamp, new Date(), locale, timeZone)}
                         </TableCell>
                       )}
                       {visibleColumns.conversation && (
-                        <TableCell className="px-3 py-2 font-mono text-[10px] text-text-muted">
+                        <TableCell className="px-3 py-2 font-mono text-3xs text-text-muted">
                           {log.sessionTag ? (
                             <span title={log.sessionTag}>{log.sessionTag.slice(0, 12)}…</span>
                           ) : (
@@ -1702,8 +1764,14 @@ const RequestLoggerV2 = forwardRef<RequestLoggerV2Handle, RequestLoggerV2Initial
               )}
             </Table>
           )}
+          {logTotals?.query === filterQuery && <RequestLogTotals totals={logTotals.totals} />}
         </DataTableShell>
-        <div className="text-[10px] text-text-muted italic">
+        {sortedLogs.length > 0 && (
+          <p id={rowKeysHintId} className="text-xs text-text-muted">
+            {tCommon("tableRowKeysHint")}
+          </p>
+        )}
+        <div className="text-3xs text-text-muted italic">
           {t("callLogsInfo", {
             dataDir: "{DATA_DIR}/call_logs/",
             retentionDays: "CALL_LOG_RETENTION_DAYS",
@@ -1725,7 +1793,7 @@ const RequestLoggerV2 = forwardRef<RequestLoggerV2Handle, RequestLoggerV2Initial
             onNext={handleNext}
             relatedLogs={
               selectedLog.correlationId
-                ? groupedLogs.filter((l) => l.correlationId === selectedLog.correlationId)
+                ? relatedRows.filter((l) => l.correlationId === selectedLog.correlationId)
                 : []
             }
             onSelectRelated={(r) => {

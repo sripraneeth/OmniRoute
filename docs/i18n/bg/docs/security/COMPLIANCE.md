@@ -4,62 +4,79 @@
 
 ---
 
-> **Източник на достоверна информация:** `src/lib/compliance/`, `src/app/api/compliance/`
-> **Последна актуализация:** 2026-06-28 — v3.8.40
+> **Източник на истината:** `src/lib/compliance/`, `src/app/api/compliance/`
 
-OmniRoute записва административни действия, събития за удостоверяване, промени в жизнения цикъл на идентификационните данни за доставчици и извиквания на MCP инструменти в таблици за одит, базирани на SQLite. Тази страница описва какво се регистрира, къде се съхранява, колко дълго се пази, как API ключовете могат да изключат регистрирането и как да се правят заявки към данните.
+OmniRoute записва административни действия, събития за удостоверяване, промени в жизнения цикъл на идентификационните данни на доставчика и извиквания на инструмента MCP към таблици за одит, поддържани от SQLite. Тази страница обхваща какво се регистрира, къде живее, колко дълго се запазва, как API ключовете могат да се откажат и как да заявите данните.
 
-Реализацията се намира в `src/lib/compliance/index.ts` (T-43 — „Контроли за съответствие“) и `src/lib/compliance/providerAudit.ts`. Операциите за запис на одитни данни никога не предизвикват изключения: при всяка грешка извикването се игнорира без известяване, така че одитното регистриране да не може да наруши основния поток на заявката.
+Внедряването съществува в `src/lib/compliance/index.ts` (T-43 — „Контрол за съответствие“) и `src/lib/compliance/providerAudit.ts`. Одитните записи никога не се изхвърлят: при всяка грешка повикването се поглъща безшумно, така че регистрирането на одит не може да прекъсне основния поток на заявки.
 
 ## Какво се регистрира
 
-### Административни одитни събития (`audit_log`)
+### Събития от административния одит (`audit_log`)
 
-Всяко извикване на `logAuditEvent({ action, actor, target, details, ... })` създава един ред. Низовете за действия следват шаблон `domain.verb` (или `domain.verb.outcome`). Потвърдените в кодовото дърво типове действия включват:
+Всяко извикване на `logAuditEvent({ action, actor, target, details, ... })` създава
+един ред. Низовете за действия следват шаблона `domain.verb` (или
+`domain.verb.outcome`). Потвърдените типове действия в дървото на изходния код включват:
 
-| Действие                             | Източник                                |
-| ------------------------------------ | --------------------------------------- |
-| `auth.login.success`                 | `src/app/api/auth/login/route.ts`       |
-| `auth.login.failed`                  | `src/app/api/auth/login/route.ts`       |
-| `auth.login.locked`                  | `src/app/api/auth/login/route.ts`       |
-| `auth.login.error`                   | `src/app/api/auth/login/route.ts`       |
-| `auth.login.misconfigured`           | `src/app/api/auth/login/route.ts`       |
-| `auth.login.setup_required`          | `src/app/api/auth/login/route.ts`       |
-| `auth.logout.success`                | `src/app/api/auth/logout/route.ts`      |
-| `provider.credentials.created`       | `src/app/api/providers/route.ts`        |
-| `provider.credentials.updated`       | `src/app/api/providers/[id]/route.ts`   |
-| `provider.credentials.revoked`       | `src/app/api/providers/[id]/route.ts`   |
-| `provider.credentials.batch_revoked` | `src/app/api/providers/route.ts`        |
-| `sync.token.created`                 | `src/app/api/sync/tokens/route.ts`      |
-| `sync.token.revoked`                 | `src/app/api/sync/tokens/[id]/route.ts` |
-| `compliance.cleanup`                 | `src/lib/compliance/index.ts`           |
+| Действие                             | Източник                                 |
+| ------------------------------------ | ---------------------------------------- |
+| `auth.login.success`                 | `src/app/api/auth/login/route.ts`        |
+| `auth.login.failed`                  | `src/app/api/auth/login/route.ts`        |
+| `auth.login.locked`                  | `src/app/api/auth/login/route.ts`        |
+| `auth.login.error`                   | `src/app/api/auth/login/route.ts`        |
+| `auth.login.misconfigured`           | `src/app/api/auth/login/route.ts`        |
+| `auth.login.setup_required`          | `src/app/api/auth/login/route.ts`        |
+| `auth.logout.success`                | `src/app/api/auth/logout/route.ts`       |
+| `provider.credentials.created`       | `src/app/api/providers/route.ts`         |
+| `provider.credentials.updated`       | `src/app/api/providers/[id]/route.ts`    |
+| `provider.credentials.revoked`       | `src/app/api/providers/[id]/route.ts`    |
+| `provider.credentials.batch_revoked` | `src/app/api/providers/route.ts`         |
+| `sync.token.created`                 | `src/app/api/sync/tokens/route.ts`       |
+| `sync.token.revoked`                 | `src/app/api/sync/tokens/[id]/route.ts`  |
+| `compliance.cleanup`                 | `src/lib/compliance/index.ts`            |
+| `api_key.auth.touch`                 | `src/server/authz/policies/clientApi.ts` |
 
-Всеки запис съдържа `action`, `actor` (по подразбиране `"system"`), `target`, `details`/`metadata` (JSON), `ip_address`, `resource_type`, `status`, `request_id` и `timestamp`. Чувствителните ключове (`apiKey`, `accessToken`, `refreshToken`, `password`, всичко, съответстващо на `*token`/`*secret`/`*apikey` и т.н.) се редактират рекурсивно до `"[redacted]"`, преди редът да бъде записан.
+Всеки запис съдържа `action`, `actor` (по подразбиране `"system"`), `target`,
+`details`/`metadata` (JSON), `ip_address`, `resource_type`, `status`,
+`request_id` и `timestamp`. Чувствителните ключове (`apiKey`, `accessToken`,
+`refreshToken`, `password`, всичко, което съвпада с `*token`/`*secret`/`*apikey`,
+и т.н.) се редактират рекурсивно до `"[redacted]"`, преди редът да бъде записан.
+
+Редовете за `api_key.auth.touch` регистрират успешни четения на метаданни и
+откриване на API ключове (GET/HEAD), които никога не достигат до дневника на
+заявките: кой ключ, кога и нормализираният път; записите се обединяват и са
+ограничени до 1 000 реда. Ключовете с `noLog` и ключът на средата се пропускат.
+IP адресът и user-agent-ът на извикващия се добавят само когато функционалният
+флаг `API_KEY_AUDIT_CLIENT_DETAILS_ENABLED` е включен (по подразбиране е
+изключен).
 
 ### Извиквания на MCP инструменти (`mcp_tool_audit`)
 
-Всяко извикване на MCP инструмент записва ред чрез `open-sse/mcp-server/audit.ts`. Схема (от `src/lib/db/migrations/002_mcp_a2a_tables.sql`):
+Всяко извикване на MCP инструмент записва ред чрез
+`open-sse/mcp-server/audit.ts`. Схема (от
+`src/lib/db/migrations/002_mcp_a2a_tables.sql`):
 
-| Колона           | Бележки                                         |
-| ---------------- | ----------------------------------------------- |
-| `id`             | автоматично увеличаване                         |
-| `tool_name`      | идентификатор на MCP инструмент                 |
-| `input_hash`     | sha256 на входа (не се съхранява полезен товар) |
-| `output_summary` | кратко, съкратено обобщение                     |
-| `duration_ms`    | изминало реално време                           |
-| `api_key_id`     | извикваща страна (може да е null)               |
-| `success`        | `1` / `0`                                       |
-| `error_code`     | краен код на грешка при неуспех                 |
-| `created_at`     | ISO времеви печат                               |
+| Колона           | Бележки                                           |
+| ---------------- | ------------------------------------------------- |
+| `id`             | автоматично увеличаване                           |
+| `tool_name`      | идентификатор на MCP инструмента                  |
+| `input_hash`     | sha256 на входа (полезният товар не се съхранява) |
+| `output_summary` | кратко, съкратено обобщение                       |
+| `duration_ms`    | изминало време                                    |
+| `api_key_id`     | извикващ (може да е null)                         |
+| `success`        | `1` / `0`                                         |
+| `error_code`     | краен код на грешката при неуспех                 |
+| `created_at`     | времеви печат в ISO формат                        |
 
-### Регистри на заявки / използване
+### Дневници на заявките / използването
 
-Това са оперативни телеметрични данни (не строго административен одит), но използват същия процес за съхранение:
+Това са оперативни телеметрични данни (не са строго административен одит), но
+използват същия процес за съхранение:
 
-- `usage_history` — обобщена информация за използването за всяка заявка
-- `call_logs` — пълен регистър за всяка заявка (ограничен до максимален брой редове, вижте по-долу)
-- `proxy_logs` — регистър на прокси трафика (ограничен до максимален брой редове)
-- `request_detail_logs` — наследен подробен регистър на заявките (все още се прочиства, ако съществува)
+- `usage_history` — обобщение на използването за всяка заявка
+- `call_logs` — пълен дневник за всяка заявка (подлежи на ограничение на броя редове, вижте по-долу)
+- `proxy_logs` — дневник на прокси трафика (подлежи на ограничение на броя редове)
+- `request_detail_logs` — наследен подробен дневник на заявките (все още се изчистват, ако съществуват)
 
 ## Схема за съхранение
 
@@ -112,32 +129,33 @@ CREATE TABLE IF NOT EXISTS audit_log (
 Стойностите по подразбиране са дефинирани в `src/lib/logEnv.ts`
 (`DEFAULT_APP_LOG_RETENTION_DAYS = 7`, `DEFAULT_CALL_LOG_RETENTION_DAYS = 7`).
 
-## Отказ от регистриране чрез `noLog` (за всеки API ключ)
+## `noLog` Opt-Out (на API ключ)
 
-API ключовете могат да бъдат маркирани така, че трафикът от последващите им
-извиквания да не се регистрира. Флагът се съхранява в таблицата `api_keys`
-(`no_log INTEGER DEFAULT 0`) и се дублира в набор в паметта за бързи проверки.
+API ключовете могат да бъдат маркирани, така че техният трафик на повикване надолу по веригата да не се регистрира. Флагът живее в таблицата `api_keys` (`no_log INTEGER DEFAULT 0`) и се отразява в набор в паметта за търсене по горещи пътища.
 
 ```bash
-# Създаване на ключ без регистриране (изисква се удостоверяване за управление)
+# Create a no-log key (management auth required)
 curl -X POST http://localhost:20128/api/keys \
   -H "Cookie: auth_token=..." \
   -H "Content-Type: application/json" \
   -d '{"name": "Privacy key", "noLog": true}'
 ```
 
-Помощни функции (`src/lib/compliance/index.ts`):
+Помощници (`src/lib/compliance/index.ts`):
 
-- `setNoLog(apiKeyId, true|false)` — включва или изключва записа в паметта
-- `isNoLog(apiKeyId)` — проверява се по пътя на заявката; при липса на резултат
-  се използва кеширано за 30 s прочитане от `api_keys.no_log`
-- `NO_LOG_API_KEY_IDS` (променлива на средата, стойности, разделени със запетаи)
-  — предварително се зарежда в набора в паметта при стартиране; полезно е,
-  когато не можете директно да промените колоната
+- `setNoLog(apiKeyId, true|false)` — превключва записа в паметта
+- `isNoLog(apiKeyId)` — е проверено на пътя на заявката; се връща към 30 s кеширано четене от `api_keys.no_log`
+- `NO_LOG_API_KEY_IDS` (env, разделени със запетая) — предварително зареден в набора в паметта при зареждане; полезно, когато не можете да превключвате колоната директно
 
-Административните одитни събития (влизане, промени на доставчици, извиквания
-на MCP инструменти и т.н.) **не** се влияят от `noLog` — отказът се отнася
-само за регистрирането на трафика от отделните заявки.
+Събитията за административен одит (влизане, промени в доставчика, извиквания на инструмента MCP и др.) са** не** засегнати от `noLog` — само регистриране на трафик на заявка е изключено.
+
+### Отказ на заявка (`x-omniroute-no-log`)
+
+Клиентът може да избере една заявка за извод от постоянството на полезния товар, без да създава специален ключ. Изпратете `x-omniroute-no-log: true` при заявката (`1` и `yes` също се приемат, без значение от главни и малки букви). Прилага се за всеки маршрут на чат-семейство, който минава през манипулатора на чат: Завършвания на чат, отговори, съобщения, завършвания и съвместимия с Gemini път. Редът с регистъра на повикванията все още се записва със своето клеймо за време, модел, доставчик, състояние, продължителност и брой токени, но `request_body`, `response_body`, обобщенията на заявките и артефактите на конвейера са пропуснати.
+
+Заглавката е ORed с ключов флаг: ключ без регистрация остава без регистрация независимо от заглавката и заглавката не може да активира повторно регистриране за ключ без регистрация. Заглавката се премахва, преди заявката да бъде препратена нагоре.
+
+Това заглавие прави** не** деактивирайте извличането на паметта или семантичния кеш. Изпратете `x-omniroute-no-memory: true` и `x-omniroute-no-cache: true` заедно с него, когато заявката не трябва да съдържа съдържание и в тези подсистеми.
 
 ## REST API
 

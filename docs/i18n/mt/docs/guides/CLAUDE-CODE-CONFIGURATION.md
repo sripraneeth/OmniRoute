@@ -25,26 +25,78 @@ omniroute launch --profile glm52  # Claude Code juża glm/glm-5.2 permezz ta’ 
 
 ---
 
-## Kif Claude Code jikkonnettja ma’ gateway
+## Kif Claude Code jgħaqqad ma' gateway
 
-Claude Code jikkomunika mal-**Anthropic Messages API** u jiġi dirett lejn endpoint
-personalizzat permezz ta’ varjabbli tal-ambjent (m’għandux flag `--base-url`):
+Claude Code titkellem il**Anthropic Messaġġi API** u huwa indikat lejn endpoint personalizzat b'varjabbli ambjentali (m'għandu l-ebda bandiera `--base-url` ):
 
-| Varjabbli                                    | Għan                                                                                                    |
-| -------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
-| `ANTHROPIC_BASE_URL`                         | URL ewlieni tal-gateway (Claude Code jżid `/v1/messages`). **Mingħajr is-suffiss `/v1`.**               |
-| `ANTHROPIC_AUTH_TOKEN`                       | Jintbagħat bħala `Authorization: Bearer …` — uża t-token ta’ aċċess / API key ta’ OmniRoute             |
-| `ANTHROPIC_API_KEY`                          | Alternattiva: jintbagħat bħala `x-api-key`. Jekk it-tnejn huma ssettjati, jirbaħ `ANTHROPIC_AUTH_TOKEN` |
-| `ANTHROPIC_MODEL`                            | Jimponi mudell speċifiku (jieħu preċedenza fuq il-valur predefinit tas-selettur `/model`)               |
-| `CLAUDE_CODE_ENABLE_GATEWAY_MODEL_DISCOVERY` | `1` → is-selettur nattiv `/model` jelenka mudelli `claude*`/`anthropic*` minn `/v1/models`              |
-| `CLAUDE_CODE_MAX_OUTPUT_TOKENS`              | Jillimita t-tokens tal-output għal kull tweġiba (eż. `65536`)                                           |
-| `CLAUDE_CODE_AUTO_COMPACT_WINDOW`            | Limitu ta’ tokens għall-kompattazzjoni awtomatika                                                       |
+| Varjabbli                                    | Għan                                                                                                |
+| -------------------------------------------- | --------------------------------------------------------------------------------------------------- |
+| `ANTHROPIC_BASE_URL`                         | Gateway root URL ( Kodiċi Claude jehmeż `/v1/messages`).** L-ebda suffiss `/v1`.**                  |
+| `ANTHROPIC_AUTH_TOKEN`                       | Mibgħut bħala `Authorization: Bearer …` — uża t-token tal-aċċess OmniRoute tiegħek / iċ-ċavetta API |
+| `ANTHROPIC_API_KEY`                          | Alternattiva: mibgħuta bħala `x-api-key`. Jekk it-tnejn sett, `ANTHROPIC_AUTH_TOKEN` jirba[         |
+| `ANTHROPIC_MODEL`                            | Forza mudell speċifiku (jgħelbu l-default tal-picker `/model` )                                     |
+| `CLAUDE_CODE_ENABLE_GATEWAY_MODEL_DISCOVERY` | `1` → il-picker nattiv `/model` jelenka mudelli `claude*`/`anthropic*` minn `/v1/models`            |
+| `CLAUDE_CODE_MAX_OUTPUT_TOKENS`              | Limitu tokens tal-output għal kull rispons (eż. `65536`)                                            |
+| `CLAUDE_CODE_AUTO_COMPACT_WINDOW`            | Limitu ta' token għall-kompattazzjoni awtomatika                                                    |
 
-> Il-varjabbli tal-ambjent jinqraw **darba biss waqt l-istartjar** — erġa’ ibda Claude Code wara li tibdilhom.
+> Env vars jinqraw** darba fl-istartjar** — restart Claude Code wara li tbiddelhom.
 
-`omniroute launch` jissettjahom kollha għalik: isolvi l-URL ewlieni + it-token
-mill-kuntest attiv (għalhekk `omniroute connect <vps>` u mbagħad `omniroute launch`
-jaħdmu direttament), jiċċekkja s-saħħa tas-server, u jeżegwixxi `claude`.
+Għal kredenzjali li ddur minflok string fissa, issettja `apiKeyHelper` `~/.claude/settings.json` għal kmand li jistampa l-kredenzjali attwali għal stdout. Claude Code jdaħħal fil-caches l-output tiegħu għal ħames minuti awtomatikament (`CLAUDE_CODE_API_KEY_HELPER_TTL_MS` jegħleb dak) u jibgħat il-valur kemm `Authorization: Bearer` kif ukoll `x-api-key`. L-iskript irid jistampa l-kredenzjali u xejn aktar — banner maġenbu jfalli l-helper fuq v2.1.227 +.
+
+Hekk jaħdem Entra ID SSO : `scripts/cli/omniroute-sso.mjs token` jistampa token ta' aċċess Entra ta' ħajja qasira li OmniRoute jivverifika minflok ċavetta API. Ara [`docs/security/ENTRA_SSO.md`](../security/ENTRA_SSO.md).
+
+`omniroute launch` jistabbilixxi dawn kollha għalik: issolvi t-token bażi URL + mill-kuntest attiv (hekk `omniroute connect <vps>` allura `omniroute launch` jaħdem biss), jiċċekkja s-saħħa tas-server, u execs `claude`.
+
+---
+
+## Attribuzzjoni tal-użu: sessjonijiet u proġetti
+
+OmniRoute jiġbor fih it-talbiet ta' kull ċavetta API** sessjonijiet tal-aġenti** u rekords li** proġett** kull sessjoni maħduma fuq (tabella `agent_sessions` ), għalhekk l-użu u l-ispiża jistgħu jiġu rrappurtati għal kull membru tat-tim, għal kull proġett u għal kull sessjoni.
+
+Dak li huwa rreġistrat mingħajr l-ebda setup tal-klijent:
+
+| Qasam    | Sors                                                                                                                                                                       |
+| -------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Sessjoni | `x-claude-code-session-id` header (l-istess valur bħal `metadata.user_id.session_id`), stabbli għal kull sessjoni                                                          |
+| Proġett  | Il-kodiċi `Primary working directory:` line Claude jibgħat fil-messaġġ ambjentali tiegħu; folders worktree taħt `.claude/worktrees/` jirrisolvu għall-isem tar-repożitorju |
+| Fergħa   | `Current branch:` mill-istatus git Claude Code jibgħat mal-ewwel messaġġ                                                                                                   |
+| Klijent  | `user-agent` (`claude-cli/<version>`)                                                                                                                                      |
+
+Codex (`<environment_context><cwd>`) u OpenCode (`x-opencode-session`) huma rikonoxxuti bl-istess mod. Ċwievet bi** no-log** ppermettiet iżżomm biss l-id tas-sessjoni u l-oqsma tal-proġett fornuti mill-header; xejn moqri mill-pront (mogħdija, fergħa) huwa maħżun.
+
+### Isem il-proġett b'mod espliċitu (rakkomandat)
+
+Id-direttorju tax-xogħol huwa differenti bejn il-magni, u għalhekk l-istess repożitorju jista 'jippreżenta taħt mogħdijiet differenti. Ibgħat il-proġett b'mod espliċitu minflok: Claude Code iżid kwalunkwe headers elenkati `ANTHROPIC_CUSTOM_HEADERS` għal kull talba tal-mudell, u OmniRoute jaqra tnejn minnhom:
+
+| Header                     | Valur                                                            |
+| -------------------------- | ---------------------------------------------------------------- |
+| `x-omniroute-project`      | Isem tal-proġett, eż `omniroute`                                 |
+| `x-omniroute-project-repo` | Remote normalizzat, eż. `github.com/cheaper-inference/OmniRoute` |
+
+It-tnejn jinqraw biss għall-attribuzzjoni; huma qatt ma jintbagħtu lill-fornitur upstream.
+
+`ANTHROPIC_CUSTOM_HEADERS` jinqara darba fl-istartjar, u l-fajls tas-settings jaħżnu valuri letterali, għalhekk ikkalkulaha meta tniedi Claude Code. Żid dan ma `~/.zshrc` jew `~/.bashrc` u kompli ibda `claude` mill-folder tal-proġett:
+
+```bash
+claude() {
+  local common name repo
+  if common=$(git rev-parse --path-format=absolute --git-common-dir 2>/dev/null); then
+    case $common in
+      */.git) name=$(basename "$(dirname "$common")") ;;  # repository name, also in worktrees
+      *) name=$(basename "$common" .git) ;;                # bare repository (/srv/foo.git)
+    esac
+    repo=$(git remote get-url origin 2>/dev/null \
+      | sed -E 's#^[a-zA-Z][a-zA-Z0-9+.-]*://([^@/]*@)?##; s#^[^@/]+@([^:]+):#\1/#; s|[?#].*$||; s#\.git$##')
+  else
+    name=$(basename "$PWD")                                # not a git repository: folder name
+  fi
+  ANTHROPIC_CUSTOM_HEADERS="${ANTHROPIC_CUSTOM_HEADERS:+${ANTHROPIC_CUSTOM_HEADERS}
+}x-omniroute-project: ${name}${repo:+
+x-omniroute-project-repo: ${repo}}" command claude "$@"
+}
+```
+
+L-espressjoni `sed` tneħħi kwalunkwe kredenzjali, sekwenza ta' mistoqsijiet u framment inkorporati fil URL remot , u l-intestaturi diġà `ANTHROPIC_CUSTOM_HEADERS` jinżammu. L-estensjonijiet IDE iniedu l-Kodiċi Claude mingħajr il-qoxra tiegħek, għalhekk is-sessjonijiet tagħhom jaqgħu lura fid-direttorju tax-xogħol.
 
 ---
 
@@ -233,30 +285,22 @@ meħtieġa ebda flags addizzjonali. Issostitwixxi dan għal kull eżekuzzjoni pe
 
 ---
 
-## Soluzzjoni tal-problemi
+## Issolvi l-problemi
 
-**Claude Code jinjora l-gateway** — ikkonferma li `ANTHROPIC_BASE_URL` **ma fihx
-`/v1`** u erġa’ ibda `claude` (l-env jinqara darba biss waqt l-istartjar). `omniroute launch`
-jieħu ħsieb dan għalik.
+**Claude Code jinjora l-gateway** — jikkonferma `ANTHROPIC_BASE_URL` għandu** ebda `/v1`** u jerġa 'jibda `claude` (env jinqara darba fl-istartjar). `omniroute launch` jimmaniġġja dan għalik.
 
-**Is-selettur ta’ `/model` huwa vojt / il-mudelli tal-gateway huma neqsin** — jeħtieġ Claude Code
-v2.1.219+ u `CLAUDE_CODE_ENABLE_GATEWAY_MODEL_DISCOVERY=1`. Huma biss l-IDs tal-mudelli `claude*` /
-`anthropic*` li jidhru fis-selettur; ġiegħel l-użu ta’ kwalunkwe mudell ieħor permezz ta’
-`ANTHROPIC_MODEL=<id>` (dan huwa dak li jagħmlu l-profili).
+**`/model` picker huwa vojt / nieqes mudelli ta' gateway** — jeħtieġ Claude Kodiċi v2.1.219 + u `CLAUDE_CODE_ENABLE_GATEWAY_MODEL_DISCOVERY=1`. Biss `claude*` / `anthropic*` mudell IDs jidhru fil-picker; seħħ kwalunkwe mudell ieħor `ANTHROPIC_MODEL=<id>` (dan huwa dak li jagħmlu l-profili).
 
-**`400 Ambiguous model 'claude-…'`** — Claude Code dejjem jibgħat IDs tal-mudelli **mingħajr prefiss**
-(eż. `claude-opus-4-8`), għalhekk meta kemm il-fornituri Claude Code (`cc/…`) kif ukoll
-Claude (`claude/…`) ikunu konnessi, l-ID mingħajr prefiss jaqbel ma’ żewġ rotot u
-OmniRoute jirrifjuta li jaqta’. Irranġah b’wieħed minn dawn il-modi: iffissa ID bi prefiss permezz ta’
-`ANTHROPIC_MODEL=cc/claude-opus-4-8`, jew attiva **Ippreferi Claude Code għall-mudelli
-Claude mingħajr prefiss** — it-toggle fuq il-paġna tal-fornitur Claude, jew
-`OMNIROUTE_PREFER_CLAUDE_CODE_FOR_UNPREFIXED_CLAUDE_MODELS=true` (mitfi b’mod awtomatiku;
-ara [Ambjent](../reference/ENVIRONMENT.md)) — li jidderieġi l-IDs `claude-*`
-mingħajr prefiss lejn Claude Code minflok. Il-prefissi espliċiti tal-fornituri dejjem jieħdu preċedenza.
+**`400 Ambiguous model 'claude-…'`** — Claude Kodiċi dejjem jibgħat** bla prefiss** mudell IDs (eż. `claude-opus-4-8`), allura meta kemm il-fornituri tal-Kodiċi Claude (`cc/…`) kif ukoll Claude (`claude/…`) huma konnessi l-bare id jaqbel ma’ żewġ rotot u OmniRoute jirrifjuta li raden. Waħħalha jew il-mod: pin id prefissat `ANTHROPIC_MODEL=cc/claude-opus-4-8`, jew abilita** Ippreferi l-Kodiċi Claude għal mudelli Claude mingħajr prefiss** — it-toggle fuq il-paġna tal-fornitur Claude, jew `OMNIROUTE_PREFER_CLAUDE_CODE_FOR_UNPREFIXED_CLAUDE_MODELS=true` (default off; ara [Ambjent](../reference/ENVIRONMENT.md) ) — li jmur `claude-*` IDs vojt għal Claude Code minflok. Il-prefissi espliċiti tal-fornitur dejjem jirbħu.
 
-**Żbalji ta’ awtentikazzjoni** — il-profil ma fih ebda token. Uża `omniroute launch --profile`
-(jinjettah) jew esporta `ANTHROPIC_AUTH_TOKEN`.
+**"modalità awtomatika... din is-sessjoni mhix eliġibbli" (talbiet ta' klassifikatur ikfatturati)** — fil-modalità awtomatika Claude Code jitlob lis-server biex jirrevedi l-azzjonijiet ġewwa t-talbiet tal-mudell tiegħu stess ( [Anthropic docs](https://code.claude.com/docs/en/auto-mode-classifier-billing) ). Li jeħtieġ il-valur `anthropic-beta` `dangerous-tool-use-2026-09-03` u l-qasam tal-ġisem `safeguards` biex jilħqu Anthropic bħala par, u `safeguard_results` flimkien mal-għodda upstream użu IDs biex jiġu lura mhux mibdula. OmniRoute jagħmel dan meta t-talba tiġi mgħoddija lill-fornitur `claude` nattiv jew lil node `anthropic-compatible-*`, streamed jew le (gwardja tar-rigressjoni: `tests/integration/claude-auto-mode-classifier-e2e.test.ts`). Miri oħra ma jistgħux jirritornaw ir-reviżjoni, għalhekk il-Kodiċi Claude jaqa' lura għat-talbiet tal-klassifikatur tiegħu stess u juri l-avviż:
 
-**Il-profili ma jiżolawx** — kull profil huwa `CLAUDE_CONFIG_DIR` distint;
-ivverifika li `echo $CLAUDE_CONFIG_DIR` ġewwa s-sessjoni jindika lejn
-`~/.claude/profiles/<name>`.
+- mudell fuq fornitur mhux Antropiku, jew kombinazzjoni li tinżel fuq waħda;
+- a relay node (`anthropic-compatible-cc-*`) kompatibbli ma Claude-Code , li jibni mill-ġdid il-korp tat-talba u ma jġorrx `safeguards`;
+- OmniRoute antik li qabel il-betas permessi, jew verżjoni tal-Kodiċi Claude taħt dik li l-paġna Anthropic telenka għal sessjonijiet tal-gateway.
+
+Mexxi `/status` fi Claude Kodiċi: the** Server tal-modalità awtomatika** ringiela taqra `Enabled` waqt li r-reviżjoni tas-server tkun attiva. Jekk dawk it-talbiet jiġux fatturati jiġi deċiż minn Anthropic, mhux minn OmniRoute.
+
+**Żbalji ta' awtorizzazzjoni** — il-profil ma jkollux token. Uża `omniroute launch --profile` (jinjettah) jew esporta `ANTHROPIC_AUTH_TOKEN`.
+
+**Il-profili ma jiżolawx** — kull profil huwa `CLAUDE_CONFIG_DIR` distint ; ivverifika `echo $CLAUDE_CONFIG_DIR` ġewwa l-punti tas-sessjoni `~/.claude/profiles/<name>`.

@@ -2,15 +2,11 @@
 
 import { useState, useEffect, useRef, useMemo } from "react";
 import { useTranslations } from "next-intl";
-import { JsonView } from "@/shared/components/jsonView";
+import JsonTree from "@/shared/components/JsonTree";
 import { ChatBubble } from "@/app/(dashboard)/dashboard/tools/traffic-inspector/components/chat/ChatBubble";
 import { buildRequestTurns, buildResponseTurns } from "@/mitm/inspector/conversationNormalizer";
 import type { InterceptedRequest, NormalizedTurn } from "@/mitm/inspector/types";
-import { useTheme } from "@/shared/hooks/useTheme";
-import {
-  useTimestampTitles,
-  timestampMarkerCustomizeNode,
-} from "@/shared/hooks/useTimestampTitles";
+import { useTimestampTitles } from "@/shared/hooks/useTimestampTitles";
 import { JsonTreeExpandControls } from "@/shared/components/JsonTreeExpandControls";
 import { useJsonTreeExpandLevel } from "@/store/jsonTreeExpandStore";
 import { cn } from "@/shared/utils/cn";
@@ -58,8 +54,31 @@ export function isBodySizeLimitOmission(value) {
   return isSizeLimitOmissionMarker(value);
 }
 
+// A "copied" flag that resets itself after a short delay. The reset timer is cleared on unmount:
+// left running, it fired after the component (and, in tests, jsdom) was gone (#19329).
+// PayloadSection, StreamSection and the panel's "copy all" share it.
+export function useTransientFlag(resetMs = 2000) {
+  const [active, setActive] = useState(false);
+  const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(
+    () => () => {
+      if (timerRef.current !== null) clearTimeout(timerRef.current);
+    },
+    []
+  );
+  const trigger = () => {
+    setActive(true);
+    if (timerRef.current !== null) clearTimeout(timerRef.current);
+    timerRef.current = setTimeout(() => {
+      timerRef.current = null;
+      setActive(false);
+    }, resetMs);
+  };
+  return [active, trigger] as const;
+}
+
 // ─── Payload Code Block ─────────────────────────────────────────────────────
-// Renders parsed payloads as a collapsible JSON tree (react18-json-view) so
+// Renders parsed payloads as a collapsible JSON tree (the kit JsonTree) so
 // deeply nested request/response bodies (tool args, message arrays) can be
 // collapsed instead of scrolled through as one raw text dump. Falls back to
 // the plain <pre> dump for anything that isn't valid JSON (e.g. a captured
@@ -79,10 +98,9 @@ export function PayloadSection({
   defaultOpen = true,
 }) {
   const t = useTranslations("requestLogger.detail");
-  const { isDark } = useTheme();
   const resolvedSectionId = sectionId || title;
   const expandLevel = useJsonTreeExpandLevel(resolvedSectionId);
-  const [copied, setCopied] = useState(false);
+  const [copied, flashCopied] = useTransientFlag();
   const [open, setOpen] = useState(defaultOpen);
   const treeContainerRef = useRef(null);
 
@@ -98,10 +116,7 @@ export function PayloadSection({
 
   const handleCopy = async () => {
     const success = await onCopy();
-    if (success !== false) {
-      setCopied(true);
-      setTimeout(() => setCopied(false), 2000);
-    }
+    if (success !== false) flashCopied();
   };
 
   useTimestampTitles(treeContainerRef, open && parsedJson !== null);
@@ -110,9 +125,7 @@ export function PayloadSection({
     <div>
       <div className="flex items-center justify-between mb-2">
         <div className="flex items-center gap-3">
-          <h3 className="text-[11px] text-text-muted uppercase tracking-wider font-bold">
-            {title}
-          </h3>
+          <h3 className="text-2xs text-text-muted uppercase">{title}</h3>
           {collapsible && (
             <Button
               variant="ghost"
@@ -153,12 +166,11 @@ export function PayloadSection({
           ref={treeContainerRef}
           className="max-h-150 overflow-auto rounded-xl border border-border bg-surface-2 p-4 font-mono text-xs"
         >
-          <JsonView
-            src={parsedJson}
-            dark={isDark}
-            collapsed={expandLevel}
-            customizeNode={timestampMarkerCustomizeNode}
-            displaySize
+          <JsonTree
+            value={parsedJson}
+            expandDepth={expandLevel}
+            showControls={false}
+            aria-label={title}
           />
         </div>
       )}
@@ -197,6 +209,26 @@ function asInterceptedResponseBody(responseBody: unknown): InterceptedRequest {
     status: 0,
     detectedKind: "llm",
   };
+}
+
+// The request's own turns, plus its response or the partial text captured so far.
+function getConversationTurns(detail): NormalizedTurn[] {
+  const requestBody = detail?.requestBody ?? detail?.pipelinePayloads?.clientRequest ?? null;
+  const requestTurns = buildRequestTurns(requestBody) ?? [];
+  const responseBody = detail?.responseBody ?? null;
+  const responseTurns: NormalizedTurn[] =
+    responseBody != null
+      ? buildResponseTurns(asInterceptedResponseBody(responseBody))
+      : detail?.partialAssistantText
+        ? [{ role: "assistant", blocks: [{ type: "text", text: detail.partialAssistantText }] }]
+        : [];
+  return [...requestTurns, ...responseTurns];
+}
+
+/** Whether the Conversation tab has anything to show. An active request counts even with no turn
+ * yet: the section polls while it is mounted, and that poll is what brings the first text in. */
+export function hasConversationTurns(detail) {
+  return Boolean(detail?.active) || getConversationTurns(detail).length > 0;
 }
 
 export function ConversationContextSection({ log, detail }) {
@@ -273,24 +305,7 @@ export function ConversationContextSection({ log, detail }) {
     });
   };
 
-  const requestBody =
-    liveDetail?.requestBody ?? liveDetail?.pipelinePayloads?.clientRequest ?? null;
-  const requestTurns = buildRequestTurns(requestBody) ?? [];
-
-  const responseBody = liveDetail?.responseBody ?? null;
-  const responseTurns: NormalizedTurn[] =
-    responseBody != null
-      ? buildResponseTurns(asInterceptedResponseBody(responseBody))
-      : liveDetail?.partialAssistantText
-        ? [
-            {
-              role: "assistant",
-              blocks: [{ type: "text", text: liveDetail.partialAssistantText }],
-            },
-          ]
-        : [];
-
-  const allTurns: NormalizedTurn[] = [...requestTurns, ...responseTurns];
+  const allTurns = getConversationTurns(liveDetail);
 
   // Follow new content as it streams in — same idea as StreamSection's
   // autoscroll effect, tied to the same liveRefresh toggle.
@@ -299,15 +314,17 @@ export function ConversationContextSection({ log, detail }) {
     scrollToBottom();
   }, [allTurns.length, liveDetail?.partialAssistantText, liveRefresh, open]);
 
-  if (allTurns.length === 0) return null;
+  if (allTurns.length === 0) {
+    return liveDetail?.active ? (
+      <p className="p-8 text-center text-sm text-text-muted">{t("loadingDetails")}</p>
+    ) : null;
+  }
 
   return (
     <div>
       <div className="flex items-center justify-between gap-3 mb-2">
         <div className="flex items-center gap-3">
-          <h3 className="text-[11px] text-text-muted uppercase tracking-wider font-bold">
-            {t("conversationContext")}
-          </h3>
+          <h3 className="text-2xs text-text-muted uppercase">{t("conversationContext")}</h3>
           <Button
             variant="ghost"
             size="icon-sm"
@@ -329,7 +346,7 @@ export function ConversationContextSection({ log, detail }) {
             // the parent entry if the user is already on this page.
             <a
               href={`/dashboard/logs?id=${encodeURIComponent(liveDetail.parentLogId)}`}
-              className="flex items-center gap-1 text-[11px] text-text-muted hover:text-primary transition-colors"
+              className="flex items-center gap-1 text-2xs text-text-muted hover:text-primary transition-colors"
               title={t("continuesFrom", { id: liveDetail.parentLogId })}
             >
               <Icon name="reply" size={14} />
@@ -344,7 +361,7 @@ export function ConversationContextSection({ log, detail }) {
             // /api/conversations/[id]/tree both key on.
             <a
               href={`/dashboard/conversations?tree=${encodeURIComponent(liveDetail.sessionTag)}`}
-              className="flex items-center gap-1 text-[11px] text-text-muted hover:text-primary transition-colors"
+              className="flex items-center gap-1 text-2xs text-text-muted hover:text-primary transition-colors"
               title={t("openConversation", { id: liveDetail.sessionTag })}
             >
               <Icon name="forum" size={14} />

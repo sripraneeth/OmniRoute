@@ -11,6 +11,8 @@ import { Skeleton } from "@/shared/components/Loading";
 import Select from "@/shared/components/Select";
 import Icon from "@/shared/components/Icon";
 import useEmailPrivacyStore from "@/store/emailPrivacyStore";
+import { useNotificationStore } from "@/store/notificationStore";
+import { useConfirmDialog } from "@/shared/hooks/useConfirmDialog";
 import { maskEmailLikeValue } from "@/shared/utils/maskEmail";
 import type { QuotaPool } from "@/lib/quota/dimensions";
 
@@ -22,6 +24,7 @@ import QuotaConceptCard from "./components/QuotaConceptCard";
 import QuotaEndpointsCard from "./components/QuotaEndpointsCard";
 import PoolCard from "./components/PoolCard";
 import PoolWizard from "./components/PoolWizard";
+import Card from "@/shared/components/Card";
 
 // ────────────────────────────────────────────────────────────────────────────
 // Local types (display layer only)
@@ -79,12 +82,12 @@ function StatCard({
           ? "text-success"
           : "text-text-main";
   return (
-    <div className="rounded-lg border border-border bg-bg-subtle px-4 py-3">
-      <div className="text-[10px] uppercase tracking-wide text-text-muted font-semibold">
+    <Card.Section>
+      <div className="ci-eyebrow" data-size="3xs" data-weight="medium">
         {label}
       </div>
-      <div className={`text-2xl font-bold tabular-nums leading-tight ${color}`}>{value}</div>
-    </div>
+      <div className={`text-2xl font-semibold tabular-nums leading-tight ${color}`}>{value}</div>
+    </Card.Section>
   );
 }
 
@@ -127,6 +130,11 @@ function PoolCardWithUsage({
   );
 }
 
+// Hoisted so the page component's complexity budget stays flat.
+function showsMemberBreakdown(pool: QuotaPool | null): boolean {
+  return pool?.memberBreakdown === true;
+}
+
 // ────────────────────────────────────────────────────────────────────────────
 // Main component
 // ────────────────────────────────────────────────────────────────────────────
@@ -134,6 +142,8 @@ function PoolCardWithUsage({
 export default function QuotaSharePageClient() {
   const t = useTranslations("quotaShare");
   const { pools, loading, mutate } = usePools();
+  const notifyError = useNotificationStore((s) => s.error);
+  const { requestConfirm, confirmDialog } = useConfirmDialog();
   const emailsVisible = useEmailPrivacyStore((s) => s.emailsVisible);
 
   // LS → DB migration hook (B22) — runs once, idempotent
@@ -274,7 +284,7 @@ export default function QuotaSharePageClient() {
   // pools (HTTP 409) and protects the seed "group-demo"; surface both to the user.
   const handleDeleteGroup = useCallback(async () => {
     if (selectedGroupId === "all" || selectedGroupId === "group-demo") return;
-    if (!confirm(t("deleteGroupConfirm"))) return;
+    if (!(await requestConfirm(t("deleteGroupConfirm")))) return;
     try {
       const res = await fetch(`/api/quota/groups/${selectedGroupId}`, { method: "DELETE" });
       if (res.ok) {
@@ -282,12 +292,12 @@ export default function QuotaSharePageClient() {
         await fetchGroups();
         await mutate();
       } else if (res.status === 409) {
-        alert(t("deleteGroupHasPools"));
+        notifyError(t("deleteGroupHasPools"));
       }
     } catch {
       // fail open
     }
-  }, [selectedGroupId, fetchGroups, mutate, t]);
+  }, [selectedGroupId, fetchGroups, mutate, t, requestConfirm, notifyError]);
 
   // ── Derived ──────────────────────────────────────────────────────────────
 
@@ -392,7 +402,7 @@ export default function QuotaSharePageClient() {
    */
   const handleRemovePool = useCallback(
     async (id: string) => {
-      if (!confirm(t("removeConfirm"))) return;
+      if (!(await requestConfirm(t("removeConfirm")))) return;
       setRemoveError(null);
       try {
         const res = await fetch(`/api/quota/pools/${id}`, { method: "DELETE" });
@@ -411,7 +421,7 @@ export default function QuotaSharePageClient() {
       }
       await mutate();
     },
-    [mutate, t]
+    [mutate, t, requestConfirm]
   );
 
   // ── Render ────────────────────────────────────────────────────────────────
@@ -432,12 +442,8 @@ export default function QuotaSharePageClient() {
       {/* Header */}
       <PageHeader
         compact
-        title={
-          <span className="flex items-center gap-2">
-            <Icon name="pie_chart" size={24} className="text-primary" />
-            {t("title")}
-          </span>
-        }
+        icon={<Icon name="pie_chart" />}
+        title={t("title")}
         description={t("description")}
         actions={
           <Button variant="primary" size="sm" icon="add" onClick={() => setCreateOpen(true)}>
@@ -450,7 +456,7 @@ export default function QuotaSharePageClient() {
       <Alert
         variant="warning"
         icon={<Icon name="science" size={16} />}
-        className="[&>.ci-alert__dismiss]:hidden"
+        dismissible={false}
         description={
           <span>
             <span className="font-semibold">{t("betaTitle")}</span> — {t("betaText")}
@@ -470,7 +476,7 @@ export default function QuotaSharePageClient() {
       />
 
       {/* Group bar */}
-      <div className="flex flex-wrap items-center gap-2 rounded-lg border border-border bg-bg-subtle px-3 py-2">
+      <Card.Section className="flex flex-wrap items-center gap-2">
         <Select
           compact
           label={t("groupLabel")}
@@ -502,7 +508,8 @@ export default function QuotaSharePageClient() {
               }}
               placeholder={t("groupNamePrompt")}
               autoFocus
-              inputClassName="h-8 min-h-8 w-36"
+              size="xs"
+              inputClassName="w-36"
             />
             <Button
               variant="secondary"
@@ -541,16 +548,15 @@ export default function QuotaSharePageClient() {
         )}
         {selectedGroupId !== "all" && selectedGroupId !== "group-demo" && (
           <Button
-            variant="ghost"
+            variant="destructive-ghost"
             size="sm"
             icon="delete"
             onClick={() => void handleDeleteGroup()}
-            className="hover:text-error"
           >
             {t("deleteGroup")}
           </Button>
         )}
-      </div>
+      </Card.Section>
 
       {/* Concept card */}
       <QuotaConceptCard />
@@ -596,18 +602,16 @@ export default function QuotaSharePageClient() {
       ) : (
         <>
           {groupsToRender.length === 0 ? (
-            <div className="rounded-xl border border-dashed border-border bg-surface py-10 text-center">
-              <p className="text-sm text-text-muted">{t("emptyDescription")}</p>
-              <Button
-                variant="primary"
-                size="sm"
-                className="mt-3"
-                icon="add"
-                onClick={() => setCreateOpen(true)}
-              >
-                {t("newPool")}
-              </Button>
-            </div>
+            <EmptyState
+              layout="inline"
+              border="dashed"
+              title={t("emptyDescription")}
+              actions={
+                <Button variant="primary" size="sm" icon="add" onClick={() => setCreateOpen(true)}>
+                  {t("newPool")}
+                </Button>
+              }
+            />
           ) : (
             groupsToRender.map((g) => {
               const groupPools = pools.filter(
@@ -619,21 +623,24 @@ export default function QuotaSharePageClient() {
                   <div className="flex items-center gap-2">
                     <Icon name="folder" size={16} className="text-text-muted" />
                     <span className="text-sm font-semibold text-text-main">{g.name}</span>
-                    <span className="text-[11px] text-text-muted">({groupPools.length})</span>
+                    <span className="text-2xs text-text-muted">({groupPools.length})</span>
                   </div>
                   {groupPools.length === 0 ? (
-                    <div className="rounded-xl border border-dashed border-border bg-surface py-6 text-center">
-                      <p className="text-sm text-text-muted">{t("emptyDescription")}</p>
-                      <Button
-                        variant="primary"
-                        size="sm"
-                        className="mt-3"
-                        icon="add"
-                        onClick={() => setCreateOpen(true)}
-                      >
-                        {t("newPool")}
-                      </Button>
-                    </div>
+                    <EmptyState
+                      layout="inline"
+                      border="dashed"
+                      title={t("emptyDescription")}
+                      actions={
+                        <Button
+                          variant="primary"
+                          size="sm"
+                          icon="add"
+                          onClick={() => setCreateOpen(true)}
+                        >
+                          {t("newPool")}
+                        </Button>
+                      }
+                    />
                   ) : (
                     <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3">
                       {groupPools.map((pool) => (
@@ -667,9 +674,9 @@ export default function QuotaSharePageClient() {
               <div className="flex items-center gap-2">
                 <Icon name="folder_off" size={16} className="text-warning" />
                 <span className="text-sm font-semibold text-text-main">{t("ungroupedTitle")}</span>
-                <span className="text-[11px] text-text-muted">({orphanPools.length})</span>
+                <span className="text-2xs text-text-muted">({orphanPools.length})</span>
               </div>
-              <p className="text-[11px] text-warning">{t("ungroupedHint")}</p>
+              <p className="text-xs text-warning">{t("ungroupedHint")}</p>
               <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3">
                 {orphanPools.map((pool) => (
                   <PoolCardWithUsage
@@ -718,6 +725,7 @@ export default function QuotaSharePageClient() {
         }}
         editPool={editing ?? undefined}
         editPoolExclusive={editingExclusive}
+        editPoolMemberBreakdown={showsMemberBreakdown(editing)}
         connections={connections}
         apiKeys={apiKeys}
         plans={plans}
@@ -732,6 +740,7 @@ export default function QuotaSharePageClient() {
         groups={groups}
         selectedGroupId={selectedGroupId}
       />
+      {confirmDialog}
     </div>
   );
 }

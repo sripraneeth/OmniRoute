@@ -1,9 +1,15 @@
 "use client";
 
-import { Button, Card, Input } from "@/shared/components";
+import { Button, Card, Input, Select } from "@/shared/components";
 import type { ProviderDisplayMode } from "../providerPageStorage";
+import {
+  parseProviderConnectionStatus,
+  type ProviderConnectionStatusFilter,
+} from "../providerPageUtils";
 import { CategoryDot } from "./CategoryDot";
 import ProviderDisplayModeControl from "./ProviderDisplayModeControl";
+import ProviderBulkModelSync, { type ProviderBulkModelSyncProps } from "./ProviderBulkModelSync";
+import NewModelsButton from "./NewModelsButton";
 
 type ProviderMessageTranslator = ((key: string, values?: Record<string, unknown>) => string) & {
   has?: (key: string) => boolean;
@@ -34,8 +40,10 @@ export interface ProviderSummaryStats {
 interface ProviderSummaryCardProps {
   activeCategory: string | null;
   activeServiceKind: string | null;
+  connectionStatus: ProviderConnectionStatusFilter;
+  onConnectionStatusChange(status: ProviderConnectionStatusFilter): void;
   onServiceKindChange(kind: string | null): void;
-  disabledConfigured: boolean;
+  catalogSync: ProviderBulkModelSyncProps;
   displayMode: ProviderDisplayMode;
   modelSearchQuery: string;
   onBatchTest(mode: string): void;
@@ -43,6 +51,7 @@ interface ProviderSummaryCardProps {
   onDisplayModeChange(mode: ProviderDisplayMode): void;
   onNewProvider(): void;
   onImportFromFile(): void;
+  onImportOAuthExport?(): void;
   searchQuery: string;
   setModelSearchQuery(value: string): void;
   setSearchQuery(value: string): void;
@@ -89,8 +98,10 @@ const SERVICE_KIND_CHIPS: Array<{ key: string; icon: string; labelKey: string; f
 export default function ProviderSummaryCard({
   activeCategory,
   activeServiceKind,
+  connectionStatus,
+  onConnectionStatusChange,
   onServiceKindChange,
-  disabledConfigured,
+  catalogSync,
   displayMode,
   modelSearchQuery,
   onBatchTest,
@@ -98,6 +109,7 @@ export default function ProviderSummaryCard({
   onDisplayModeChange,
   onNewProvider,
   onImportFromFile,
+  onImportOAuthExport,
   searchQuery,
   setModelSearchQuery,
   setSearchQuery,
@@ -108,69 +120,59 @@ export default function ProviderSummaryCard({
   testingMode,
 }: ProviderSummaryCardProps) {
   const categories = [
-    { key: null, color: null, label: t("providerSummaryAll"), stat: summaryStats.all },
-    { key: "oauth", color: "bg-blue-500", label: t("oauthLabel"), stat: summaryStats.oauth },
+    { key: null, label: t("providerSummaryAll"), stat: summaryStats.all },
+    { key: "oauth", label: t("oauthLabel"), stat: summaryStats.oauth },
     {
       key: "ide",
-      color: "bg-cyan-500",
       label: providerText(t, "categoryIde", "IDE"),
       stat: summaryStats.ide,
     },
     {
       key: "free",
-      color: "bg-green-500",
       label: t("freeTier"),
       stat: summaryStats.free,
       title: t("freeAggregated"),
     },
-    { key: "no-auth", color: "bg-stone-500", label: t("noAuthLabel"), stat: summaryStats.noauth },
+    { key: "no-auth", label: t("noAuthLabel"), stat: summaryStats.noauth },
     {
       key: "upstream-proxy",
-      color: "bg-indigo-500",
       label: t("upstreamProxyLabel"),
       stat: summaryStats.upstreamproxy,
     },
-    { key: "apikey", color: "bg-amber-500", label: t("apiKeyLabel"), stat: summaryStats.apikey },
+    { key: "apikey", label: t("apiKeyLabel"), stat: summaryStats.apikey },
     {
       key: "compatible",
-      color: "bg-orange-500",
       label: t("compatibleLabel"),
       stat: summaryStats.compatible,
     },
     {
       key: "webcookie",
-      color: "bg-purple-500",
       label: providerText(t, "categoryWebCookie", "Web Cookie"),
       stat: summaryStats.webcookie,
     },
     {
       key: "search",
-      color: "bg-teal-500",
       label: providerText(t, "categorySearch", "Search"),
       stat: summaryStats.search,
     },
     {
       key: "webfetch",
-      color: "bg-orange-500",
       label: t("webFetch"),
       stat: summaryStats.webfetch,
       title: t("webFetchTooltip"),
     },
     {
       key: "audio",
-      color: "bg-rose-500",
       label: providerText(t, "categoryAudio", "Audio"),
       stat: summaryStats.audio,
     },
     {
       key: "local",
-      color: "bg-emerald-500",
       label: providerText(t, "categoryLocal", "Local"),
       stat: summaryStats.local,
     },
     {
       key: "cloudagent",
-      color: "bg-violet-500",
       label: providerText(t, "categoryCloudAgent", "Cloud Agent"),
       stat: summaryStats.cloudagent,
     },
@@ -193,9 +195,10 @@ export default function ProviderSummaryCard({
               <Button
                 variant="ghost"
                 size="icon-sm"
+                tone="muted"
                 icon="close"
                 onClick={() => setSearchQuery("")}
-                className="absolute right-1 top-1/2 -translate-y-1/2 text-text-muted"
+                className="absolute right-1 top-1/2 -translate-y-1/2"
                 aria-label={tc("clear")}
               />
             )}
@@ -213,15 +216,30 @@ export default function ProviderSummaryCard({
               <Button
                 variant="ghost"
                 size="icon-sm"
+                tone="muted"
                 icon="close"
                 onClick={() => setModelSearchQuery("")}
-                className="absolute right-1 top-1/2 -translate-y-1/2 text-text-muted"
+                className="absolute right-1 top-1/2 -translate-y-1/2"
                 aria-label={tc("clear")}
               />
             )}
           </div>
+          <Select
+            className="w-full sm:w-auto"
+            aria-label={t("connectionStatusFilter")}
+            value={connectionStatus}
+            onChange={(event) =>
+              onConnectionStatusChange(parseProviderConnectionStatus(event.target.value))
+            }
+            nativeSize="sm"
+          >
+            <option value="all">{t("connectionStatusAll")}</option>
+            <option value="active">{tc("active")}</option>
+            <option value="inactive">{tc("inactive")}</option>
+            <option value="no-connection">{t("noConnections")}</option>
+          </Select>
           <ProviderDisplayModeControl
-            disabledConfigured={disabledConfigured}
+            disabledConfigured={catalogSync.connections.length === 0}
             mode={displayMode}
             onChange={onDisplayModeChange}
             t={t}
@@ -232,6 +250,13 @@ export default function ProviderSummaryCard({
           <Button size="sm" variant="secondary" icon="upload_file" onClick={onImportFromFile}>
             {providerText(t, "importFromFile", "Import from file")}
           </Button>
+          <NewModelsButton />
+          <ProviderBulkModelSync {...catalogSync} />
+          {onImportOAuthExport && (
+            <Button size="sm" variant="secondary" icon="key_vertical" onClick={onImportOAuthExport}>
+              {providerText(t, "importOAuthExport", "Import OAuth export")}
+            </Button>
+          )}
           <Button
             size="sm"
             variant="outline"
@@ -264,11 +289,11 @@ export default function ProviderSummaryCard({
                 className="gap-1.5"
                 title={cat.title || cat.label}
               >
-                {cat.color && <CategoryDot color={cat.color} label={cat.label} />}
+                {cat.key && <CategoryDot category={cat.key} label={cat.label} />}
                 <span>{cat.label}</span>
                 {/* Full-opacity muted ink: the old opacity-70 "/total" fell to 3.28:1 on the kit
                     button (axe color-contrast, F4). */}
-                <span className="text-[11px] text-text-muted">
+                <span className="text-2xs text-text-muted">
                   {cat.stat.configured}
                   <span>/{cat.stat.total}</span>
                 </span>
@@ -278,7 +303,7 @@ export default function ProviderSummaryCard({
         </div>
 
         <div className="border-t border-border pt-3 flex flex-wrap items-center gap-2 [&>button]:grow [&>button]:justify-center sm:[&>button]:grow-0">
-          <span className="text-[11px] font-medium uppercase tracking-wide text-text-muted mr-1">
+          <span className="ci-eyebrow mr-1" data-size="2xs" data-weight="medium">
             {providerText(t, "filterByMedia", "Media")}
           </span>
           {SERVICE_KIND_CHIPS.map((chip) => {
@@ -301,8 +326,9 @@ export default function ProviderSummaryCard({
             <Button
               size="sm"
               variant="ghost"
+              tone="muted"
               onClick={() => onServiceKindChange(null)}
-              className="text-text-muted underline-offset-2 hover:underline"
+              className="underline-offset-2 hover:underline"
             >
               {providerText(t, "clearMediaFilter", "Clear")}
             </Button>

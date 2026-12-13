@@ -6,312 +6,275 @@
 
 ## جائزہ
 
-تمام OmniRoute مینجمنٹ API روٹس کو تحفظ کے تین درجات میں سے کسی ایک میں درجہ بند کیا جاتا ہے۔ درجہ بندی جامد ہے، `src/server/authz/routeGuard.ts` میں متعین کی گئی ہے، اور کسی بھی دوسرے auth برانچ کے چلنے سے پہلے اس کا جائزہ لیا جاتا ہے۔
+تمام OmniRoute مینجمنٹ API روٹس کو تحفظ کی تین میں سے ایک سطح میں درجہ بند کیا گیا ہے۔ درجہ بندی جامد ہے، `src/server/authz/routeGuard.ts` میں متعین ہے، اور کسی بھی دوسرے auth برانچ کے چلنے سے پہلے اس کا جائزہ لیا جاتا ہے۔
 
-## درجات
+## سطحیں
 
-### درجہ 1 — LOCAL_ONLY
+### سطح 1 — LOCAL_ONLY
 
-**نافذ کردہ بذریعہ:** `isLocalOnlyPath(path)` → لوپ بیک ہوسٹ کی جانچ  
-**بائی پاس:** بطور ڈیفالٹ کوئی نہیں۔ `LOCAL_ONLY_MANAGE_SCOPE_BYPASS_PREFIXES` میں موجود راستوں کے لیے ایک محدود استثنا، جب درخواست میں `manage` اسکوپ والی درست API کلید موجود ہو (دیکھیے [Manage-scope استثنا](#manage-scope-carve-out))۔
+**نافذ کاری:** `isLocalOnlyPath(path)` → لوپ بیک ہوسٹ چیک  
+**بائی پاس:** بطور ڈیفالٹ کوئی نہیں۔ ان راستوں کے لیے محدود استثنا موجود ہے جو `LOCAL_ONLY_MANAGE_SCOPE_BYPASS_PREFIXES` میں شامل ہیں، بشرطیکہ درخواست میں `manage` اسکوپ کے ساتھ ایک درست API key موجود ہو (دیکھیں [Manage-scope carve-out](#manage-scope-carve-out))۔
 
-یہ روٹس چائلڈ پروسیسز شروع کرتے ہیں یا رن ٹائم کوڈ چلاتے ہیں۔ انہیں غیر لوپ بیک ٹریفک کے لیے قابلِ رسائی بنانے سے ایسا حملہ آور، جس نے ایک درست JWT حاصل کر لیا ہو (مثلاً Cloudflared/Ngrok ٹنل کے ذریعے)، پروسیسز شروع کر سکتا ہے — یہ ایک معروف CVE زمرہ ہے ([GHSA-fhh6-4qxv-rpqj](https://github.com/advisories/GHSA-fhh6-4qxv-rpqj))۔
+یہ روٹس چائلڈ پراسیس شروع کرتے ہیں یا رن ٹائم کوڈ چلاتے ہیں۔ انہیں نان-لوپ بیک ٹریفک کے سامنے ظاہر کرنے سے ایسے حملہ آور کو، جس نے ایک درست JWT حاصل کر لیا ہو (مثلاً Cloudflared/Ngrok ٹنل کے ذریعے)، پراسیس شروع کرنے کی اجازت مل سکتی ہے — یہ ایک معروف CVE کلاس ہے ([GHSA-fhh6-4qxv-rpqj](https://github.com/advisories/GHSA-fhh6-4qxv-rpqj))۔
 
-**GHSA-fhh6-4qxv-rpqj کیا ہے (حملے کا زمرہ):** ایک مینجمنٹ/ایجنٹ سرور ایسا اینڈ پوائنٹ ظاہر کرتا ہے جو ایک سب پروسیس (`npm install`، `node`، براؤزر، پراکسی، `git`، `tar`، …) شروع کرتا ہے۔ اگر وہ اینڈ پوائنٹ ہوسٹ کے باہر سے قابلِ رسائی ہو — کیونکہ آپریٹر نے OmniRoute کو nginx/Cloudflare/Tailscale ٹنل کے پیچھے رکھا اور JWT افشا ہو گیا، یا توثیق غلط ترتیب دی گئی — تو حملہ آور "API کال کرنے" کو "ہوسٹ پر کمانڈ چلانے" (ریموٹ کوڈ ایگزیکیوشن) میں بدل دیتا ہے۔ OmniRoute ہر پروسیس شروع کرنے کے قابل روٹ پر **کسی بھی توثیقی جانچ سے پہلے، بلا شرط لوپ بیک ہوسٹ کی جانچ نافذ کر کے** اسے روکتا ہے: ٹنل کے ذریعے افشا شدہ ٹوکن بھی پروسیس شروع کرنے والے روٹ تک نہیں پہنچ سکتا۔
+**GHSA-fhh6-4qxv-rpqj کیا ہے (حملے کی قسم):** ایک مینجمنٹ/ایجنٹ سرور ایسا اینڈ پوائنٹ ظاہر کرتا ہے جو ایک ذیلی پراسیس (`npm install`، `node`، ایک براؤزر، ایک پراکسی، `git`، `tar`، …) شروع کرتا ہے۔ اگر یہ اینڈ پوائنٹ ہوسٹ سے باہر قابل رسائی ہو — کیونکہ آپریٹر نے OmniRoute کو nginx/Cloudflare/Tailscale ٹنل کے پیچھے رکھا ہو اور JWT لیک ہو گیا ہو، یا auth غلط طور پر تشکیل دیا گیا ہو — تو حملہ آور "API کال کریں" کو "ہوسٹ پر کمانڈ چلائیں" میں تبدیل کر دیتا ہے (ریموٹ کوڈ ایگزیکیوشن)۔ OmniRoute ہر ایسے روٹ پر، جو پراسیس شروع کر سکتا ہو، کسی بھی auth چیک سے پہلے غیر مشروط طور پر **لوپ بیک ہوسٹ چیک** نافذ کر کے اس مسئلے کو روکتا ہے: ٹنل کے ذریعے لیک ہونے والا ٹوکن بھی spawn تک رسائی حاصل نہیں کر سکتا۔
 
-**مکمل LOCAL_ONLY مجموعہ۔** مستند ماخذ `src/server/authz/routeGuard.ts` میں `LOCAL_ONLY_API_PREFIXES` / `LOCAL_ONLY_API_PATTERNS` ہیں؛ ذیل کا جدول موجودہ حالت کی عکاسی کرتا ہے۔ `check-route-guard-membership` گیٹ پروسیس شروع کرنے کے قابل سابقوں کے تحت موجود ہر `route.ts` کو شمار کرتا ہے اور اگر ان میں سے کسی کو بھی صرف مقامی کے طور پر درجہ بند نہ کیا گیا ہو تو CI ناکام ہو جاتا ہے۔
+**مکمل LOCAL_ONLY سیٹ۔** مستند ماخذ `src/server/authz/routeGuard.ts` میں موجود `LOCAL_ONLY_API_PREFIXES` / `LOCAL_ONLY_API_PATTERNS` ہیں؛ ذیل کی جدول موجودہ حالت کی عکاسی کرتی ہے۔ `check-route-guard-membership` گیٹ spawn-capable prefixes کے تحت موجود ہر `route.ts` کو شمار کرتا ہے اور اگر ان میں سے کسی کی درجہ بندی local-only نہ ہو تو CI کو ناکام کر دیتا ہے۔
 
-| سابقہ / پیٹرن                                                                                            | یہ صرف مقامی کیوں ہے                                                                                          |
-| -------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
-| `/api/mcp/`                                                                                              | MCP سرور — stdio برجز + SSE ہینڈلرز شروع کرتا ہے                                                              |
-| `/api/cli-tools/runtime/`                                                                                | CLI ٹول رن ٹائم — کسی بھی پلگ اِن کوڈ کو چلاتا ہے                                                             |
-| `/api/cli-tools/{omp,letta,grok-build,forge,jcode,qwen}-settings`                                        | ہر ٹول کے لیے سیٹنگز لکھنے والے، جو ہوسٹ پر ٹول بائنریز/کنفیگ میں تبدیلی کر سکتے ہیں                          |
-| `/api/cli-tools/{claude,cline,codewhale,codex,crush,deepseek-tui,droid,kilo,openclaw,pi,smelt}-settings` | اوپر موجود چھ ہم مرتبہ اینڈ پوائنٹس کی طرح وہی `getCliRuntimeStatus()` عمل شروع کرتا ہے (GHSA-35fw-cv32-2373) |
-| `/api/cli-tools/{all-statuses,status,detect}`                                                            | CLI انوینٹری پروبز — ہر ٹول کے لیے `command -v` / `--version` عمل شروع کرتے ہیں (GHSA-35fw-cv32-2373)         |
-| `/api/cli-tools/antigravity-mitm`                                                                        | Antigravity MITM پراکسی کنٹرول (سسٹم پراکسی کو شروع/پوائنٹ کرتا ہے)                                           |
-| `/api/modality-bridge/video/`                                                                            | سخت قابلِ اعتماد لوپ بیک Video Bridge رن ٹائم پروب اور داخلی ایکسٹریکشن برج                                   |
-| `/api/services/`                                                                                         | ایمبیڈڈ سروسز (9Router / CLIProxy / Bifrost / Mux / Dario) — `npm install` + عمل شروع کرنا                    |
-| `/dashboard/providers/services/`                                                                         | ایمبیڈڈ سروس UIs کے لیے ریورس پراکسی                                                                          |
-| `/api/tunnels/cloudflared`                                                                               | cloudflared بائنری انسٹال/شروع کرتا ہے                                                                        |
-| `/api/tunnels/tailscale/{install,enable,disable,login,start-daemon}`                                     | ہوسٹ پر tailscaled انسٹال/کنٹرول کرتا ہے                                                                      |
-| `/api/copilot/`                                                                                          | غیر توثیق شدہ LLM ڈرائیور — بطور ڈیفالٹ صرف CLI کے لیے                                                        |
-| `/api/tools/agent-bridge/`                                                                               | AgentBridge — MITM سرور شروع کرتا ہے + DNS میں ترامیم کرتا ہے                                                 |
-| `/api/tools/traffic-inspector/`                                                                          | Traffic Inspector — http-proxy لسنر + سسٹم پراکسی                                                             |
-| `/api/settings/mitm`                                                                                     | MITM انٹرسیپشن فعال کرتا ہے (سسٹم کی سطح کی پراکسی حالت)                                                      |
-| `/api/issue-agent/`                                                                                      | اِشو ایجنٹ — ریپو کے خلاف مقامی ٹولنگ شروع کرتا ہے                                                            |
-| `/api/plugins/`, `/api/plugins`                                                                          | پلگ اِنز — `worker_threads` + `child_process` کے ذریعے لوڈ/چلاتا ہے                                           |
-| `/api/middleware/`                                                                                       | صارف مڈل ویئر — آپریٹر کوڈ کو اسی پروسیس میں لوڈ/چلاتا ہے                                                     |
-| `/api/system/version`                                                                                    | خودکار اپ ڈیٹ (صرف POST؛ GET/HEAD/OPTIONS مستثنیٰ ہیں) — `git checkout` + `npm install` شروع کرتا ہے          |
-| `/api/db-backups/exportAll`                                                                              | ایکسپورٹ آرکائیو کے لیے `tar` شروع کرتا ہے                                                                    |
-| `/api/local/`                                                                                            | ایک کلک مقامی لانچرز (فی الحال Redis) — podman/docker شروع کرتا ہے                                            |
-| `/api/headroom/start`, `/api/headroom/stop`                                                              | Headroom پراکسی لائف سائیکل — python CLI شروع کرتا ہے / PID کو سگنلز بھیجتا ہے                                |
-| `/api/jobs`, `/api/jobs/`                                                                                | جاب رنر کنٹرول — شیڈول شدہ ہوسٹ سائیڈ کام چلاتا ہے                                                            |
-| `/api/oauth/cursor/auto-import`                                                                          | اسناد درآمد کرنے سے پہلے `execFile("which", ["cursor"])`                                                      |
-| `/api/oauth/kiro/auto-import`                                                                            | ہوسٹ سے Kiro CLI کی اسنادی فائلیں پڑھتا ہے                                                                    |
-| `/api/skills/collect/`                                                                                   | اسکل کلیکشن — مقامی ٹولنگ کا پتہ لگاتا/انسٹال کرتا ہے                                                         |
-| `/api/skills/install`, `/api/skills/executions`                                                          | اسکل ہینڈلر رجسٹریشن + عمل درآمد — سینڈ باکس کنٹینر اسپان تک رسائی (GHSA-jx89)                                |
-| `/api/discovery/`                                                                                        | مقامی نیٹ ورک/پرووائیڈر کی دریافت کے پروبز                                                                    |
-| `/api/vnc-session` (`VNC_ROUTE_PREFIX`)                                                                  | تعاملی لاگ اِنز کے لیے ہیڈ فُل براؤزر + VNC سیشن اسپان کرتا ہے                                                |
-| `/api/acp/agents`                                                                                        | ACP — مقامی CLI ایجنٹ بائنریز دریافت اور اسپان کرتا ہے                                                        |
-| `/api/resilience/connections`                                                                            | فی اکاؤنٹ ریزیلیئنس JSON (کول ڈاؤن، بریکر، لاک آؤٹ)۔ ڈیش بورڈ HTML صرف مقامی رسائی تک محدود نہیں ہے۔          |
-| `/api/providers/cursor/agent-availability`                                                               | ڈیش بورڈ انسٹالیشن ترغیب کی جانچ — `cursor-agent status --format json` اسپان کرتا ہے                          |
-| `/api/providers/{id}/login` (ریجیکس)                                                                     | ویب کوکی لاگ اِن کے لیے ہیڈ فُل Playwright Chromium شروع کرتا ہے                                              |
-| `/api/providers/volcengine-plan/connect` (ریجیکس)                                                        | دستی ہیڈ فُل فلو + سیشن پر مبنی فون/SMS خودکار لاگ اِن (Playwright اسپان کرتا ہے)                             |
-| `/api/providers/{id}/refresh-cursor` (ریجیکس)                                                            | دستی Cursor سیشن کی تجدید — `cursor-agent` کو متحرک کرتا ہے                                                   |
-| `/api/providers/{id}/chatgpt-web-codex-doctor` (ریجیکس)                                                  | مقامی Codex CLI انسٹالیشن کی تشخیص کرتا ہے (بائنری اسپان کرتا ہے)                                             |
+| Prefix / pattern                                                                                         | مقامی تک محدود ہونے کی وجہ                                                                            |
+| -------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
+| `/api/mcp/`                                                                                              | MCP سرور — stdio برجیز + SSE ہینڈلرز شروع کرتا ہے                                                     |
+| `/api/cli-tools/runtime/`                                                                                | CLI ٹول رن ٹائم — من مانا پلگ اِن کوڈ چلاتا ہے                                                        |
+| `/api/cli-tools/{omp,letta,grok-build,forge,jcode,qwen}-settings`                                        | فی ٹول سیٹنگز رائٹرز، جو میزبان پر موجود ٹول بائنریز/کنفیگ کو تبدیل کر سکتے ہیں                       |
+| `/api/cli-tools/{claude,cline,codewhale,codex,crush,deepseek-tui,droid,kilo,openclaw,pi,smelt}-settings` | اوپر دیے گئے چھ ہم خیال ٹولز جیسا ہی `getCliRuntimeStatus()` اسپان کرتا ہے (GHSA-35fw-cv32-2373)      |
+| `/api/cli-tools/{all-statuses,status,detect}`                                                            | CLI انوینٹری پروبز — فی ٹول `command -v` / `--version` اسپان کرتے ہیں (GHSA-35fw-cv32-2373)           |
+| `/api/cli-tools/antigravity-mitm`                                                                        | Antigravity MITM پراکسی کنٹرول (سسٹم پراکسی کو اسپان/پوائنٹ کرتا ہے)                                  |
+| `/api/modality-bridge/video/`                                                                            | سخت قابلِ اعتماد لوپ بیک Video Bridge رن ٹائم پروب اور اندرونی استخراجی برج                           |
+| `/api/services/`                                                                                         | ایمبیڈڈ سروسز (9Router / CLIProxy / Bifrost / Mux / Dario) — `npm install` + اسپان                    |
+| `/dashboard/providers/services/`                                                                         | ایمبیڈڈ سروس UI کے لیے ریورس پراکسی                                                                   |
+| `/api/tunnels/cloudflared`                                                                               | cloudflared بائنری انسٹال/اسپان کرتا ہے                                                               |
+| `/api/tunnels/tailscale/{install,enable,disable,login,start-daemon}`                                     | میزبان پر tailscaled انسٹال/کنٹرول کرتا ہے                                                            |
+| `/api/copilot/`                                                                                          | غیر مصدقہ LLM ڈرائیور — بطور ڈیفالٹ صرف CLI                                                           |
+| `/api/tools/agent-bridge/`                                                                               | AgentBridge — MITM سرور + DNS ترامیم اسپان کرتا ہے                                                    |
+| `/api/tools/traffic-inspector/`                                                                          | Traffic Inspector — http-proxy لسنر + سسٹم پراکسی                                                     |
+| `/api/settings/mitm`                                                                                     | MITM انٹرسیپشن فعال کرتا ہے (سسٹم سطح کی پراکسی حالت)                                                 |
+| `/api/issue-agent/`                                                                                      | Issue agent — ریپو کے خلاف مقامی ٹولنگ اسپان کرتا ہے                                                  |
+| `/api/plugins/`, `/api/plugins`                                                                          | پلگ اِنز — `worker_threads` + `child_process` کے ذریعے لوڈ/ایگزیکیوٹ ہوتے ہیں                         |
+| `/api/middleware/`                                                                                       | صارف مڈل ویئر — آپریٹر کوڈ کو اسی پراسیس میں لوڈ/ایگزیکیوٹ کرتا ہے                                    |
+| `/api/system/version`                                                                                    | خودکار اپ ڈیٹ (صرف POST؛ GET/HEAD/OPTIONS مستثنیٰ ہیں) — `git checkout` + `npm install` اسپان کرتا ہے |
+| `/api/db-backups/exportAll`                                                                              | ایکسپورٹ آرکائیو کے لیے `tar` اسپان کرتا ہے                                                           |
+| `/api/local/`                                                                                            | ایک کلک والے مقامی لانچرز (آج Redis) — podman/docker اسپان کرتے ہیں                                   |
+| `/api/headroom/start`, `/api/headroom/stop`                                                              | Headroom پراکسی لائف سائیکل — python CLI اسپان کرتا ہے / PID کو سگنلز بھیجتا ہے                       |
+| `/api/jobs`, `/api/jobs/`                                                                                | جاب رنر کنٹرول — میزبان کی جانب سے شیڈول کردہ کام چلاتا ہے                                            |
+| `/api/oauth/cursor/auto-import`                                                                          | اسناد درآمد کرنے سے پہلے `execFile("which", ["cursor"])` چلاتا ہے                                     |
+| `/api/oauth/kiro/auto-import`                                                                            | میزبان سے Kiro CLI اسناد کی فائلیں پڑھتا ہے                                                           |
+| `/api/skills/collect/`                                                                                   | اسکل کلیکشن — مقامی ٹولنگ کا پتا لگاتا/انسٹال کرتا ہے                                                 |
+| `/api/skills/install`, `/api/skills/executions`                                                          | اسکل ہینڈلر کی رجسٹریشن + اجرا — سینڈ باکس کنٹینر کے اسپان تک رسائی (GHSA-jx89)                       |
+| `/api/discovery/`                                                                                        | مقامی نیٹ ورک/فراہم کنندہ کی دریافت کے پروبز                                                          |
+| `/api/vnc-session` (`VNC_ROUTE_PREFIX`)                                                                  | انٹرایکٹو لاگ اِنز کے لیے headful براؤزر + VNC سیشن شروع کرتا ہے                                      |
+| `/api/acp/agents`                                                                                        | ACP — مقامی CLI ایجنٹ بائنریز دریافت اور شروع کرتا ہے                                                 |
+| `/api/resilience/connections`                                                                            | فی اکاؤنٹ resilience JSON (cooldown، breaker، lockout)۔ ڈیش بورڈ HTML صرف مقامی نہیں ہے۔              |
+| `/api/providers/cursor/agent-availability`                                                               | ڈیش بورڈ انسٹالیشن-یاددہانی کی جانچ — `cursor-agent status --format json` شروع کرتی ہے                |
+| `/api/providers/{id}/login` (regex)                                                                      | ویب-کوکی لاگ اِن کے لیے headful Playwright Chromium شروع کرتا ہے                                      |
+| `/api/providers/volcengine-plan/connect` (regex)                                                         | دستی headful فلو + سیشن پر مبنی فون/SMS خودکار لاگ اِن (Playwright شروع کرتا ہے)                      |
+| `/api/providers/{id}/refresh-cursor` (regex)                                                             | دستی Cursor سیشن کی تجدید — `cursor-agent` کو متوجہ کرتا ہے                                           |
+| `/api/providers/{id}/chatgpt-web-codex-doctor` (regex)                                                   | مقامی Codex CLI انسٹالیشن کی تشخیص کرتا ہے (بائنری شروع کرتا ہے)                                      |
 
 **خلاف ورزی پر جواب:** `403 LOCAL_ONLY`
 
-#### مینیج اسکوپ کی محدود استثنا
+#### مینیج-اسکوپ استثنا
 
-LOCAL_ONLY پاتھس کے ایک ذیلی مجموعے تک نان لوپ بیک سے بھی رسائی حاصل کی جا سکتی ہے، بشرطیکہ
-درخواست میں `Authorization: Bearer <api-key>` موجود ہو جس کے
-میٹا ڈیٹا میں `manage` اسکوپ (یا `admin`) شامل ہو۔ یہ استثنا
-`LOCAL_ONLY_MANAGE_SCOPE_BYPASS_PREFIXES` کے ذریعے ہر پاتھ کے لیے واضح طور پر گیٹ کیا جاتا ہے، تاکہ
-کسی بھی نئے LOCAL_ONLY پاتھ کے لیے ڈیفالٹ سخت لوپ بیک ہی رہے۔ غیر تصدیق شدہ
-درخواستیں اور نان مینیج کلیدوں والی درخواستیں اب بھی
-`403 LOCAL_ONLY` کے ساتھ مسترد کر دی جاتی ہیں۔
+LOCAL_ONLY پاتھز کا ایک ذیلی مجموعہ غیر-loopback سے بھی قابلِ رسائی ہو سکتا ہے، لیکن صرف اس صورت میں جب درخواست میں `Authorization: Bearer <api-key>` موجود ہو، جس کے میٹا ڈیٹا میں `manage` اسکوپ (یا `admin`) شامل ہو۔ اس استثنا کو `LOCAL_ONLY_MANAGE_SCOPE_BYPASS_PREFIXES` کے ذریعے ہر پاتھ کے لیے واضح طور پر فعال کیا جاتا ہے، تاکہ کسی بھی نئے LOCAL_ONLY پاتھ کے لیے ڈیفالٹ سخت loopback پابندی برقرار رہے۔ غیر تصدیق شدہ درخواستیں اور non-manage keys والی درخواستیں اب بھی `403 LOCAL_ONLY` کے ساتھ مسترد کی جاتی ہیں۔
 
-فی الحال بائی پاس کے قابل واحد پریفکس `/api/mcp/` ہے۔ `/api/cli-tools/runtime/` اور
-`/api/services/` کو دانستہ طور پر خارج رکھا گیا ہے کیونکہ وہ من مانی
-ذیلی پراسیسز (`npm install`، `node`) اسپان کر سکتے ہیں، اور یہ عین وہی CVE زمرہ ہے جسے روکنے کے لیے
-LOCAL_ONLY درجہ موجود ہے۔
+ڈیفالٹ طور پر bypass کیے جا سکنے والے prefixes `/api/mcp/` اور `/api/resilience/connections` ہیں۔ دوسرا صرف پڑھنے کے لیے JSON ہے جو کچھ شروع نہیں کرتا؛ اسے فہرست میں اس لیے شامل کیا گیا ہے کہ Resilience > Connections کسی remote dashboard (managed instance، tunnel، reverse proxy) پر مستند ڈیش بورڈ سیشن یا `manage` key کے لیے لوڈ ہو سکے، جبکہ گمنام remote caller کو اب بھی `403 LOCAL_ONLY` ملے — `requireLogin=false` ہونے پر بھی۔ جو انسٹالیشن اپنی فہرست محفوظ کر چکی ہو، وہی فہرست برقرار رکھتی ہے۔ `/api/cli-tools/runtime/` اور `/api/services/` کو دانستہ طور پر خارج رکھا گیا ہے کیونکہ یہ من مانے subprocesses (`npm install`، `node`) شروع کر سکتے ہیں؛ LOCAL_ONLY tier کا مقصد عین اسی CVE class کو روکنا ہے۔
 
-**#7895 — `mcp:connect` محدود اسکوپ:** `/api/mcp/` کا استثنا ایسی
-Bearer کلید کو بھی قبول کرتا ہے جس میں محدود `mcp:connect` اسکوپ موجود ہو
-(`src/shared/constants/managementScopes.ts::MCP_CONNECT_SCOPE`)، جسے
-`src/server/authz/policies/management.ts` میں `hasMcpConnectOrManageScope()` کے ذریعے جانچا جاتا ہے۔
-یہ صرف `/api/mcp/` تک محدود ہے — `mcp:connect` کسی دوسرے
-مینجمنٹ روٹ پر کوئی اجازت نہیں دیتا (بشمول ہر دوسرے LOCAL_ONLY بائی پاس پریفکس کے، اگر کبھی کوئی
-شامل کیا جائے)، اور اسے دانستہ طور پر
-`MANAGEMENT_API_KEY_SCOPES` سے خارج رکھا گیا ہے۔ `manage`/`admin` رکھنے والی کلید اب بھی
-پہلے کی طرح اس استثنا سے گزر جاتی ہے؛ `mcp:connect` ایسے ریموٹ، صرف MCP کالرز کے لیے
-کم مراعات والا متبادل ہے جنہیں وسیع مینجمنٹ رسائی کی ضرورت نہیں ہونی چاہیے۔
+#### پڑھنے کے طریقوں کی مستثنیات
 
-| درخواست                                            | پاتھ                       | نتیجہ           |
-| -------------------------------------------------- | -------------------------- | --------------- |
-| نان لوپ بیک، کوئی Bearer نہیں                      | `/api/mcp/*`               | 403 LOCAL_ONLY  |
-| نان لوپ بیک، `manage` اسکوپ والا Bearer            | `/api/mcp/*`               | اجازت           |
-| نان لوپ بیک، `mcp:connect` اسکوپ والا Bearer       | `/api/mcp/*`               | اجازت           |
-| نان لوپ بیک، `manage`/`mcp:connect` کے بغیر Bearer | `/api/mcp/*`               | 403 LOCAL_ONLY  |
-| نان لوپ بیک، `mcp:connect` اسکوپ والا Bearer       | `/api/cli-tools/runtime/*` | 403 LOCAL_ONLY  |
-| نان لوپ بیک، `manage` اسکوپ والا Bearer            | `/api/cli-tools/runtime/*` | 403 LOCAL_ONLY  |
-| لوپ بیک، کوئی بھی/کوئی Bearer نہیں                 | کوئی بھی LOCAL_ONLY        | اجازت (گیٹ پاس) |
+چند LOCAL_ONLY پاتھز صرف `GET`/`HEAD`/`OPTIONS` کے لیے، exact path کے ذریعے (`LOCAL_ONLY_API_GET_EXEMPTIONS`)، مستثنیٰ ہیں: پڑھنے کا عمل کچھ شروع نہیں کرتا، جبکہ write methods ایسا کرتے ہیں۔ `GET /api/skills/executions` ان میں سے ایک ہے — یہ محفوظ شدہ execution rows (دو SQLite reads) کی فہرست دیتا ہے، تاکہ Skills > Executions کسی remote dashboard پر لوڈ ہو سکے، جبکہ `POST /api/skills/executions`، جو skill چلاتا ہے اور sandbox container spawn تک پہنچتا ہے، loopback-only رہتا ہے۔ مستثنیٰ read، MANAGEMENT tier میں چلا جاتا ہے۔
 
-#### آپریٹر رہنمائی اور آڈٹنگ
+**#7895 — `mcp:connect` کا محدود اسکوپ:** `/api/mcp/` کا استثنا ALSO اس Bearer key کو قبول کرتا ہے جس میں محدود `mcp:connect` scope موجود ہو (`src/shared/constants/managementScopes.ts::MCP_CONNECT_SCOPE`)، جس کی جانچ `src/server/authz/policies/management.ts` میں `hasMcpConnectOrManageScope()` کے ذریعے کی جاتی ہے۔ یہ صرف `/api/mcp/` تک محدود ہے — `mcp:connect` کسی دوسرے management route پر کوئی اجازت نہیں دیتا (بشمول ہر دوسرے LOCAL_ONLY bypass prefix کے، اگر کبھی کوئی شامل کیا جائے)، اور اسے دانستہ طور پر `MANAGEMENT_API_KEY_SCOPES` سے خارج رکھا گیا ہے۔ `manage`/`admin` رکھنے والی key اب بھی پہلے کی طرح اس استثنا سے گزر جاتی ہے؛ `mcp:connect` remote MCP-only callers کے لیے کم مراعات والا متبادل ہے، جنہیں وسیع management رسائی کی ضرورت نہیں ہونی چاہیے۔
 
-اگر آپ OmniRoute کو کسی ریورس پراکسی یا ٹنل (nginx، Caddy، Cloudflare
-Tunnel، Tailscale، Ngrok) کے پیچھے چلاتے ہیں، تب بھی لوپ بیک چیک اوپر دیے گئے اسپان کی صلاحیت رکھنے والے
-روٹس کو محفوظ رکھتا ہے — جس درخواست کا کلائنٹ ایڈریس نان لوپ بیک ہو، اسے
-**تصدیق چلنے سے پہلے** `403 LOCAL_ONLY` کے ساتھ مسترد کر دیا جاتا ہے، لہٰذا لیک شدہ JWT کسی اسپان تک نہیں پہنچ سکتا۔ آپریٹر کی دو
-ذمہ داریاں بدستور باقی رہتی ہیں:
+| درخواست                                             | پاتھ                       | نتیجہ                       |
+| --------------------------------------------------- | -------------------------- | --------------------------- |
+| Non-loopback، کوئی Bearer نہیں                      | `/api/mcp/*`               | 403 LOCAL_ONLY              |
+| Non-loopback، `manage` scope والا Bearer            | `/api/mcp/*`               | اجازت                       |
+| Non-loopback، `mcp:connect` scope والا Bearer       | `/api/mcp/*`               | اجازت                       |
+| Non-loopback، `manage`/`mcp:connect` کے بغیر Bearer | `/api/mcp/*`               | 403 LOCAL_ONLY              |
+| Non-loopback، `mcp:connect` scope والا Bearer       | `/api/cli-tools/runtime/*` | 403 LOCAL_ONLY              |
+| Non-loopback، `manage` scope والا Bearer            | `/api/cli-tools/runtime/*` | 403 LOCAL_ONLY              |
+| Loopback، کوئی بھی/کوئی Bearer نہیں                 | کوئی بھی LOCAL_ONLY        | اجازت (gate پاس ہو جاتا ہے) |
 
-- **کلائنٹ IP کو loopback ظاہر کر کے 403 کو "ٹھیک" نہ کریں۔** `X-Forwarded-For: 127.0.0.1`
-  سیٹ کرنا، یا ایسا proxy جو ماخذ پتے کو loopback میں دوبارہ لکھتا ہو، عین اسی RCE
-  زمرے کو دوبارہ کھول دیتا ہے جسے یہ tier بند کرتا ہے۔ dashboard/API کو proxy کے
-  ذریعے ظاہر کریں — spawn-capable routes کو کبھی نہیں۔
-- **manage-scope bypass کو کم سے کم رکھیں۔** صرف `/api/mcp/` کو bypass کیا جا سکتا ہے،
-  اور وہ بھی صرف `manage`-scoped API key کے ساتھ۔ `SPAWN_CAPABLE_PREFIXES` کو کبھی
-  bypass فہرست میں شامل نہیں کیا جا سکتا — zod schema انہیں مسترد کر دیتا ہے اور
-  `isLocalOnlyBypassableByManageScope` runtime پر انہیں روک دیتا ہے (defence-in-depth)،
-  اور dashboard میں "cannot be made bypassable" سے یہی مراد ہے۔ یہی deny-list چند ایسی
-  LOCAL_ONLY routes کو بھی شامل رکھتی ہے جو spawn نہیں کرتیں، لیکن پھر بھی کبھی remotely
-  reachable نہیں ہونی چاہییں — `/api/oauth/kiro/auto-import` (host-local Kiro
-  credential files پڑھتی ہے)، `/api/discovery/` اور `/api/issue-agent/`۔ runtime
-  snapshot loader ذخیرہ شدہ settings row سے بھی ایسی entries ہٹا دیتا ہے، اور legacy
-  JSON import (`/api/settings/import-json`) کبھی bypass keys نہیں لکھتا۔
-  ہر `LOCAL_ONLY_API_PREFIXES` entry کو یا تو deny-list میں ہونا چاہیے یا bypass کے اہل
-  ہونے کے لیے اس کا جائزہ لیا جانا چاہیے
-  (`tests/unit/authz/local-only-bypass-spawn-denylist.test.ts`)۔ `/api/providers/` کے
-  تحت dynamic-segment اور static-path spawn-capable routes (مثلاً `/login`،
-  `/refresh-cursor`) کو
-  `src/shared/constants/spawnCapablePrefixes.ts` میں regex پر مبنی
-  `SPAWN_CAPABLE_PATTERNS` / `SPAWN_CAPABLE_PATTERN_ANCESTORS` ساتھی cover کرتا ہے،
-  flat `SPAWN_CAPABLE_PREFIXES` array نہیں — انہیں پکڑنے کے لیے flat array کو پورا
-  `/api/providers/` prefix شامل کرنا پڑتا، جس سے routes کا وہ درخت غیر ضروری طور پر
-  وسیع ہو جاتا جسے remote dashboards جائز طور پر provider CRUD کے لیے استعمال کرتے ہیں۔
+#### آپریٹر کی رہنمائی اور آڈٹنگ
 
-**رسائی کی آڈٹنگ** — اس بات کی تصدیق کے لیے کہ off-host سے کوئی چیز ان routes تک نہیں پہنچ رہی:
+اگر آپ OmniRoute کو reverse proxy یا tunnel (nginx، Caddy، Cloudflare
+Tunnel، Tailscale، Ngrok) کے پیچھے چلاتے ہیں، تو loopback چیک اب بھی اوپر دیے گئے spawn-capable
+routes کی حفاظت کرتا ہے — ایسی درخواست جس کا client address non-loopback ہو، اسے auth چلنے **سے پہلے** ہی
+`403 LOCAL_ONLY` کے ساتھ مسترد کر دیا جاتا ہے، لہٰذا لیک شدہ JWT کسی spawn تک نہیں پہنچ سکتا۔ آپریٹر کی دو
+ذمہ داریاں بدستور برقرار رہتی ہیں:
 
-- `/dashboard/settings/security` پر **Authorization Inventory** کھولیں: یہ live LOCAL_ONLY
-  prefix فہرست، bypass کیے جا سکنے والے prefixes، اور compile-time spawn-capable
-  ("cannot be made bypassable") set دکھاتا ہے۔
-- اوپر دیے گئے prefixes کو non-loopback client address کے ساتھ ملا کر اپنے
-  reverse-proxy / access logs میں grep کریں۔ ایسی کوئی بھی hit جس نے
-  `403 LOCAL_ONLY` کے بجائے `200` واپس کیا ہو، اس کا مطلب ہے کہ proxy اصل client IP
-  چھپا رہا ہے — proxy کو درست کریں۔
-- OmniRoute کے logs میں ان paths میں سے کسی ایک کے لیے `403 LOCAL_ONLY` guard کے حسبِ
-  منشا کام کرنے کی علامت ہے، دبانے کے لیے کوئی error نہیں۔
+- **لوپ بیک کے طور پر کلائنٹ IP جعل سازی کرکے 403 کو "درست" نہ کریں۔** `X-Forwarded-For: 127.0.0.1` سیٹ کرنا، یا ایسا پراکسی استعمال کرنا جو ماخذ ایڈریس کو لوپ بیک میں تبدیل کر دے، عین اسی RCE کلاس کو دوبارہ کھول دیتا ہے جسے یہ ٹئیر بند کرتا ہے۔ ڈیش بورڈ/API کو پراکسی کے ذریعے ایکسپوز کریں — spawn-capable روٹس کو کبھی نہیں۔
+- **manage-scope بائی پاس کو کم سے کم رکھیں۔** پہلے سے طے شدہ طور پر صرف `/api/mcp/` اور صرف پڑھنے کے لیے دستیاب `/api/resilience/connections` کو بائی پاس کیا جا سکتا ہے، اور وہ بھی صرف `manage`-scoped API key یا تصدیق شدہ ڈیش بورڈ سیشن کے ساتھ۔ `SPAWN_CAPABLE_PREFIXES` کو کبھی بھی بائی پاس فہرست میں شامل نہیں کیا جا سکتا — zod schema انہیں مسترد کرتا ہے اور `isLocalOnlyBypassableByManageScope` رن ٹائم پر انہیں مسترد کرتا ہے (defence-in-depth)، یہی وہ چیز ہے جسے ڈیش بورڈ "cannot be made bypassable" کہتا ہے۔ اسی deny-list میں چند ایسے LOCAL_ONLY روٹس بھی شامل ہیں جو spawn نہیں کرتے، لیکن پھر بھی انہیں کبھی دور سے قابلِ رسائی نہیں ہونا چاہیے — `/api/oauth/kiro/auto-import` (host-local Kiro credential files پڑھتا ہے)، `/api/discovery/` اور `/api/issue-agent/`۔ رن ٹائم snapshot loader ذخیرہ شدہ settings row سے بھی ایسی entries نکال دیتا ہے، اور legacy JSON import (`/api/settings/import-json`) بائی پاس keys کبھی نہیں لکھتا۔ `LOCAL_ONLY_API_PREFIXES` کی ہر entry یا تو deny-list میں ہونی چاہیے یا bypass-eligible کے طور پر review ہونی چاہیے (`tests/unit/authz/local-only-bypass-spawn-denylist.test.ts`)۔ `/api/providers/` کے تحت dynamic-segment اور static-path spawn-capable روٹس (مثلاً `/login`، `/refresh-cursor`) کو flat `SPAWN_CAPABLE_PREFIXES` array کے بجائے `src/shared/constants/spawnCapablePrefixes.ts` میں موجود regex-based `SPAWN_CAPABLE_PATTERNS` / `SPAWN_CAPABLE_PATTERN_ANCESTORS` companion کور کرتا ہے — flat array کو ان روٹس کو پکڑنے کے لیے پورے `/api/providers/` prefix کا احاطہ کرنا پڑتا، جس سے وہ route tree ضرورت سے زیادہ وسیع طور پر remote dashboards کے لیے غیر دستیاب ہو جاتا جو provider CRUD کے لیے اسے جائز طور پر استعمال کرتے ہیں۔
 
-#### Call-site probe gate کے ساتھ remotely reachable routes
+**رسائی کا آڈٹ** — یہ تصدیق کرنے کے لیے کہ host سے باہر سے کوئی ان روٹس تک رسائی حاصل نہیں کر رہا:
 
-کچھ routes کو remote dashboard سے reachable رہنا ضروری ہے، لیکن وہ local callers کے لیے
-host-side probe (`which <binary>`، `<binary> --version`، `tailscale status --json`) چلاتی ہیں۔
-وہ `GET` کے لیے LOCAL_ONLY نہیں ہیں؛ اس کے بجائے handler
-`getRequestPeerLocality()` (`src/shared/utils/apiAuth.ts`) کے ذریعے trusted peer verdict
-پڑھتا ہے اور probe صرف `loopback` / `lan` callers کے لیے چلاتا ہے۔ `remote` caller کو
-non-spawning ذرائع (persisted state، settings، fs checks) سے تیار کردہ اسی ساخت کا response
-ملتا ہے، جس پر `probed: false` نشان ہوتا ہے۔
+- `/dashboard/settings/security` پر **Authorization Inventory** کھولیں: یہ live LOCAL_ONLY prefix list، کون سے prefixes bypassable ہیں، اور compile-time spawn-capable ("cannot be made bypassable") set پیش کرتا ہے۔
+- اپنے reverse-proxy / access logs میں اوپر دیے گئے prefixes کو non-loopback client address کے ساتھ تلاش کریں۔ ایسی کوئی بھی hit جس نے `200` کے بجائے `403 LOCAL_ONLY` واپس کیا ہو، اس کا مطلب ہے کہ پراکسی اصل client IP چھپا رہا ہے — پراکسی درست کریں۔
+- ان میں سے کسی path کے لیے OmniRoute کے logs میں `403 LOCAL_ONLY` کا آنا guard کے حسبِ منشا کام کرنے کی علامت ہے، نہ کہ ایسی خرابی جسے دبایا جائے۔
 
-| Route                                                            | Remote callers کے لیے چھوڑا جانے والا probe                         |
+#### call-site probe gate کے ساتھ remote-reachable روٹس
+
+کچھ روٹس remote dashboard سے قابلِ رسائی رہنے چاہییں، لیکن مقامی callers کے لیے host-side probe (`which <binary>`, `<binary> --version`, `tailscale status --json`) چلاتے ہیں۔ یہ `GET` کے لیے LOCAL_ONLY نہیں ہیں؛ اس کے بجائے handler `getRequestPeerLocality()` (`src/shared/utils/apiAuth.ts`) کے ذریعے trusted peer verdict پڑھتا ہے اور probe صرف `loopback` / `lan` callers کے لیے چلاتا ہے۔ `remote` caller کو وہی response shape ملتا ہے جو non-spawning sources (persisted state، settings، fs checks) سے بنائی گئی ہو، اور اس پر `probed: false` کا flag لگا ہوتا ہے۔
+
+| Route                                                            | Probe skipped for remote callers                                    |
 | ---------------------------------------------------------------- | ------------------------------------------------------------------- |
-| `POST /api/providers/{id}/test`, `/api/providers/test-batch`     | CLI runtime probe (`allowLocalRuntimeProbe`) اور CLI-fallback spawn |
-| `GET /api/headroom/status`                                       | `which headroom` اور python کے `--version` probes                   |
-| `GET /api/tunnels/tailscale`, `GET /api/tunnels/tailscale/check` | `which tailscale`، `tailscale status/funnel --json`، `which brew`   |
-| `GET /api/tunnels/cloudflared` (LOCAL_ONLY سے GET-exempt)        | `which cloudflared` PATH lookup                                     |
+| `POST /api/providers/{id}/test`, `/api/providers/test-batch`     | CLI runtime probe (`allowLocalRuntimeProbe`) and CLI-fallback spawn |
+| `GET /api/headroom/status`                                       | `which headroom` and the python `--version` probes                  |
+| `GET /api/tunnels/tailscale`, `GET /api/tunnels/tailscale/check` | `which tailscale`, `tailscale status/funnel --json`, `which brew`   |
+| `GET /api/tunnels/cloudflared` (GET-exempt from LOCAL_ONLY)      | `which cloudflared` PATH lookup                                     |
 
-host کو probe کرنے والی نئی read route اسی pattern کی پیروی کرتی ہے، یا اسے مکمل طور پر
-LOCAL_ONLY قرار دیا جاتا ہے۔
+ایک نیا read route جو host کو probe کرتا ہو، اسی pattern کی پیروی کرتا ہے، یا اسے صریحاً LOCAL_ONLY قرار دیا جاتا ہے۔
 
-### Tier 2 — ALWAYS_PROTECTED
+### ٹئیر 2 — ALWAYS_PROTECTED
 
-**نافذ کردہ بذریعہ:** `isAlwaysProtectedPath(path)` → `requireLogin=false` bypass کو چھوڑنا  
-**Bypass:** `requireLogin=false` ہونے پر کوئی نہیں؛ JWT ہمیشہ درکار ہے
+**نافذ کاری:** `isAlwaysProtectedPath(path)` → `requireLogin=false` bypass چھوڑ دیں  
+**بائی پاس:** جب `requireLogin=false` ہو تو کوئی نہیں؛ JWT ہمیشہ درکار ہے
 
-یہ routes تباہ کن یا ناقابلِ واپسی ہیں۔ "no-password" install میں انہیں اجازت دینے کا مطلب
-یہ ہوگا کہ اسی LAN پر موجود کوئی بھی شخص database مٹا سکتا ہے یا server process ختم کر سکتا ہے۔
+یہ روٹس تباہ کن یا ناقابلِ واپسی ہیں۔ "no-password" انسٹالیشن میں انہیں اجازت دینے کا مطلب یہ ہوگا کہ اسی LAN پر موجود کوئی بھی شخص database صاف کر سکتا ہے یا server process ختم کر سکتا ہے۔
 
-| Path                                      | وجہ                                                      |
-| ----------------------------------------- | -------------------------------------------------------- |
-| `/api/shutdown`                           | server process ختم کرتا ہے                               |
-| `/api/settings/database`                  | database export، import، اور wipe                        |
-| `/api/db-backups`                         | مکمل database backup archive تک رسائی                    |
-| `/api/settings/export-json`               | مکمل settings blob export کرتا ہے (راز سمیت)             |
-| `/api/settings/import-json`               | مکمل settings blob بدل دیتا ہے                           |
-| `/api/providers/health-autopilot/actions` | autopilot remediation actions چلاتا ہے                   |
-| `/api/settings/obsidian`                  | کسی بھی vault root کے لیے reusable WebDAV creds بناتا ہے |
-| `/api/relay/tokens`                       | Mints, lists, edits and revokes relay tokens             |
+| راستہ                                     | وجہ                                                                    |
+| ----------------------------------------- | ---------------------------------------------------------------------- |
+| `/api/shutdown`                           | سرور کے عمل کو ختم کرتا ہے                                             |
+| `/api/settings/database`                  | ڈیٹابیس برآمد، درآمد، اور مٹانا                                        |
+| `/api/db-backups`                         | مکمل ڈیٹابیس بیک اپ آرکائیو تک رسائی                                   |
+| `/api/settings/export-json`               | مکمل ترتیبات بلاب برآمد کرتا ہے (راز سمیت)                             |
+| `/api/settings/import-json`               | مکمل ترتیبات بلاب کو بدل دیتا ہے                                       |
+| `/api/providers/health-autopilot/actions` | آٹو پائلٹ اصلاحی کارروائیاں انجام دیتا ہے                              |
+| `/api/settings/obsidian`                  | کسی بھی والٹ روٹ کے لیے قابلِ دوبارہ استعمال WebDAV اسناد جاری کرتا ہے |
+| `/api/relay/tokens`                       | ریلے ٹوکن جاری، فہرست، ترمیم اور منسوخ کرتا ہے                         |
+| `/api/agent-skills/generate`              | میزبان پر اسکل فولڈرز لکھتا اور صاف کرتا ہے                            |
+| `/api/skills/marketplace/install`         | ہر کلید کے لیے عالمی اسکل انسٹال کرتا ہے                               |
+| `/api/skills/skillssh/install`            | ہر کلید کے لیے عالمی اسکل انسٹال کرتا ہے                               |
+| `/api/cli-tools/apply`                    | آپریٹر کی میزبان CLI ترتیب کو دوبارہ لکھتا ہے                          |
+| `/api/cli-tools/guide-settings`           | گائیڈ سے چلنے والی CLI ترتیب کی فائلیں لکھتا ہے                        |
+| `/api/cli-tools/hermes-agent-settings`    | Hermes ایجنٹ کی ترتیب لکھتا ہے                                         |
+| `/api/cli-tools/backups`                  | CLI ترتیب کے بیک اپ بحال اور حذف کرتا ہے                               |
+| `/api/log-export`                         | کال لاگز کو ترتیب دی گئی منزل پر بھیجتا ہے                             |
+| `/api/restart`                            | سرور کے عمل کو دوبارہ شروع کرتا ہے                                     |
 
-**خلاف ورزی پر response:** `401 Authentication required`
+**خلاف ورزی پر جواب:** `401 Authentication required`
 
-`/api/settings/obsidian` اپنے `/webdav` child کو بھی شامل کرتا ہے: `POST`، WebDAV file service کو —
-جو Next.js سے پہلے custom Node layer کے ذریعے، اس pipeline سے باہر serve ہوتی ہے — caller کے
-منتخب کردہ root کی طرف متوجہ کرتا ہے اور نئے بنائے گئے Basic credentials واپس دکھاتا ہے،
-`DELETE` انہیں rotate کرتا ہے، اور parent `POST`، Obsidian REST API token محفوظ کرتا ہے۔
-GHSA-62vw نے صرف `GET` password reveal کو mask کیا تھا؛ issuance اب بھی fail-open tier پر تھی
-(GHSA-7pq4-8pvv-rx7r)۔ `enableObsidianVaultSync()` مزید یہ بھی مسترد کرتا ہے کہ vault خود data
-directory ہو، اس کے اندر واقع ہو، یا اسے اپنے اندر رکھتا ہو۔
+`/api/settings/obsidian` اپنی `/webdav` ذیلی راہ کو بھی شامل کرتا ہے: `POST` WebDAV فائل سروس —
+جو Next.js سے پہلے حسبِ ضرورت Node پرت کے ذریعے فراہم کی جاتی ہے اور اس پائپ لائن سے باہر ہے —
+کو کال کرنے والے کے منتخب کردہ روٹ کی طرف نشاندہی کرتا ہے اور نئی جاری کردہ Basic اسناد واپس کرتا ہے،
+`DELETE` انہیں تبدیل کرتا ہے، جبکہ والدین `POST` Obsidian REST API ٹوکن محفوظ کرتا ہے۔ GHSA-62vw
+نے صرف `GET` کے ذریعے پاس ورڈ کے انکشاف کو چھپایا تھا؛ اجرا اب بھی fail-open درجے پر تھا
+(GHSA-7pq4-8pvv-rx7r)۔ `enableObsidianVaultSync()` مزید ایسے والٹ سے انکار کرتا ہے جو ڈیٹا
+ڈائریکٹری ہو، اس کے اندر واقع ہو، یا اسے اپنے اندر شامل کرتا ہو۔
 
-#### Credential exports صرف operators کے لیے ہیں
+#### اسناد کی برآمد اور بحالی صرف آپریٹرز کے لیے ہے
 
-اوپر والا درجہ صرف یہ طے کرتا ہے کہ آیا _کوئی_ اسناد درکار ہیں۔ ذخیرہ شدہ اسناد ڈاؤن لوڈ کرنے والے روٹس ہینڈلر میں ایک دوسری جانچ شامل کرتے ہیں: `GET /api/settings/export-json` (ڈی کرپٹ شدہ پرووائیڈر کنکشنز اور خام API کلیدیں)، `GET /api/db-backups/export` (SQLite فائل) اور `GET /api/db-backups/exportAll` (مکمل آرکائیو) `requireOperatorCredential()` کو کال کرتے ہیں (`src/lib/api/operatorCredential.ts`)۔ یہ ڈیش بورڈ سیشن، مقامی CLI سبجیکٹ، یا لاگ اِن غیر فعال رکھنے والی انسٹینس کو قبول کرتا ہے، اور کسی بھی اسکوپ کی API کلیدوں (بشمول `manage` اور `admin`) اور `oma_` رسائی ٹوکنز کو `403` جواب دیتا ہے۔ سنک ٹوکن کا اجرا (`POST /api/sync/tokens`) اسی ہیلپر کے ساتھ قابلِ اعتماد لوپ بیک اندرونی سروس ٹوکن بھی استعمال کرتا ہے۔
+اوپر دیا گیا درجہ صرف یہ طے کرتا ہے کہ _کسی اسناد_ کی ضرورت ہے یا نہیں۔ محفوظ شدہ اسناد
+ڈاؤن لوڈ کرنے والی راہیں ہینڈلر میں ایک دوسری جانچ شامل کرتی ہیں: `GET /api/settings/export-json`
+(ڈی کرپٹ شدہ فراہم کنندہ کنکشنز اور خام API keys)، `GET /api/db-backups/export` (SQLite فائل)
+اور `GET /api/db-backups/exportAll` (مکمل آرکائیو) `requireOperatorCredential()`
+(`src/lib/api/operatorCredential.ts`) کو کال کرتی ہیں۔ یہ ڈیش بورڈ سیشن، مقامی CLI subject، یا
+ایسے instance کو قبول کرتا ہے جس میں لاگ اِن غیر فعال ہو، اور کسی بھی scope کی API keys
+(بشمول `manage` اور `admin`) اور `oma_` access tokens کے لیے `403` واپس کرتا ہے۔ تباہ کن
+متبادل بھی یہی حد برقرار رکھتے ہیں: `POST /api/db-backups/import` (اپ لوڈ شدہ `.sqlite`،
+`dryRun=true` سمیت)، `POST /api/db-backups` (محفوظ شدہ بیک اپ کو id کے ذریعے بحال کرنا) اور
+`POST /api/settings/import-json` (قدیم JSON بحالی) فعال ڈیٹابیس یا مکمل settings/connections/API-key
+مجموعے کو بدل دیتے ہیں، اس لیے مشینی credential انہیں بھی متحرک نہیں کر سکتا۔ بحالی کے مقامات
+کو تباہ کرنا بھی یہی حد برقرار رکھتا ہے: `DELETE /api/db-backups` (صفائی — تازہ ترین N رکھنا /
+D دنوں سے پرانے حذف کرنا) اور `PATCH /api/db-backups` (برقرار رکھنے کی ترتیبات)، کیونکہ محفوظ
+شدہ retention بالکل وہی ہے جسے `cleanupDbBackups()` ہر خودکار بیک اپ کے بعد لاگو کرتا ہے
+(`src/lib/db/backup.ts`)، لہٰذا ایسا مشینی credential جو `keepLatest: 1` محفوظ کر سکے اگلے
+snapshot پر سب کچھ صاف کر دے گا۔ بیک اپس کی فہرست بنانا اور انہیں تخلیق کرنا
+(`GET`/`PUT /api/db-backups`) عام management auth برقرار رکھتے ہیں۔ Sync token کا اجرا
+(`POST /api/sync/tokens`) اسی helper کے ساتھ trusted loopback internal-service token بھی استعمال کرتا ہے۔
 
-#### Credential exports and restores are operator-only
+### نئی تنصیب کا bootstrap صرف loopback تک محدود ہے — حقیقی peer کے ذریعے، `Host` سے نہیں
 
-The tier above only decides whether _some_ credential is required. The routes that download
-stored credentials add a second check in the handler: `GET /api/settings/export-json` (decrypted
-provider connections and raw API keys), `GET /api/db-backups/export` (the SQLite file) and
-`GET /api/db-backups/exportAll` (the full archive) call `requireOperatorCredential()`
-(`src/lib/api/operatorCredential.ts`). It accepts a dashboard session, the local CLI subject, or
-an instance with login disabled, and answers `403` to API keys of any scope (including `manage`
-and `admin`) and to `oma_` access tokens. The destructive counterparts hold the same boundary:
-`POST /api/db-backups/import` (uploaded `.sqlite`, `dryRun=true` included), `POST /api/db-backups`
-(restore a stored backup by id) and `POST /api/settings/import-json` (legacy JSON restore)
-replace the live database or the whole settings/connections/API-key set, so a machine credential
-cannot trigger them either. Listing, creating, retention and cleanup of backups
-(`GET`/`PUT`/`PATCH`/`DELETE /api/db-backups`) keep ordinary management auth. Sync token
-issuance (`POST /api/sync/tokens`) uses the same helper, plus the trusted loopback
-internal-service token.
+جب کوئی management password ترتیب نہ دیا گیا ہو (اور `INITIAL_PASSWORD` بھی نہ ہو)، تو
+`src/shared/utils/apiAuth.ts` میں `isAuthRequired()` گمنام bootstrap کو **صرف loopback peers**
+کے لیے کھلا رکھتا ہے۔ Loopback کا فیصلہ قابلِ اعتماد peer signals سے، اس ترتیب میں کیا جاتا ہے:
+token-stamped حقیقی TCP peer (`PEER_IP_HEADER` + `VIA_PROXY_HEADER`، جسے policy دیکھتی ہے)،
+pipeline کا اپنا `AUTHZ_HEADER_PEER_LOCALITY` verdict (جسے route handlers دیکھتے ہیں، اور صرف
+اس وقت قابلِ اعتماد ہے جب `OMNIROUTE_PEER_STAMP_TOKEN` سیٹ ہو)، یا براہِ راست callers کے لیے
+حقیقی socket peer۔ `Host` / `nextUrl.hostname` سے کبھی رجوع نہیں کیا جاتا، اور پہلے پاس ورڈ
+لکھنے کی کارروائی (`POST /api/settings/require-login`) بھی اسی پابندی کے تحت ہے، ہر network
+peer کے لیے کھلی نہیں (GHSA-7pq4-8pvv-rx7r)۔ `managementPolicy` اپنا `peerContext` verdict
+واضح طور پر آگے منتقل کرتا ہے، اس لیے ORIGINAL (pre-strip) request کے headers کبھی اس کا
+فیصلہ نہیں کرتے۔
 
-### تازہ انسٹالیشن کا بوٹسٹریپ صرف لوپ بیک تک محدود ہے — حقیقی پیئر کے ذریعے، نہ کہ `Host`
+### درجہ 3 — MANAGEMENT (پہلے سے طے شدہ)
 
-جب کوئی مینجمنٹ پاس ورڈ کنفیگر نہ ہو (اور `INITIAL_PASSWORD` بھی نہ ہو)، تو `src/shared/utils/apiAuth.ts` میں `isAuthRequired()` گمنام بوٹسٹریپ کو **صرف لوپ بیک پیئرز کے لیے** کھلا رکھتا ہے۔ لوپ بیک کا تعین قابلِ اعتماد پیئر سگنلز سے اس ترتیب میں کیا جاتا ہے: ٹوکن سے مہر شدہ حقیقی TCP پیئر (`PEER_IP_HEADER` + `VIA_PROXY_HEADER`، جسے پالیسی دیکھتی ہے)، پائپ لائن کا اپنا `AUTHZ_HEADER_PEER_LOCALITY` فیصلہ (جسے روٹ ہینڈلرز دیکھتے ہیں، اور جو صرف `OMNIROUTE_PEER_STAMP_TOKEN` سیٹ ہونے کے دوران قابلِ اعتماد ہوتا ہے)، یا براہِ راست کالرز کے لیے حقیقی ساکٹ پیئر۔ `Host` / `nextUrl.hostname` سے کبھی رجوع نہیں کیا جاتا، اور پہلے پاس ورڈ کا اندراج (`POST /api/settings/require-login`) بھی اسی پابندی کے تحت ہے، بجائے اس کے کہ ہر نیٹ ورک پیئر کے لیے کھلا ہو (GHSA-7pq4-8pvv-rx7r)۔ `managementPolicy` اپنے `peerContext` فیصلے کو واضح طور پر آگے منتقل کرتی ہے، اس لیے ORIGINAL (اسٹرپ کیے جانے سے پہلے کی) درخواست کے ہیڈرز کبھی اس کا فیصلہ نہیں کرتے۔
+دیگر تمام management routes۔ Auth درکار ہے، جب تک `requireLogin=false` ترتیب نہ دی گئی ہو۔
+CLI tokens ان routes کی تصدیق کر سکتے ہیں (loopback + درست HMAC)۔
 
-### درجہ 3 — MANAGEMENT (ڈیفالٹ)
-
-دیگر تمام مینجمنٹ روٹس۔ توثیق درکار ہے، الا یہ کہ `requireLogin=false` کنفیگر کیا گیا ہو۔ CLI ٹوکنز ان روٹس کی توثیق کر سکتے ہیں (لوپ بیک + درست HMAC)۔
-
-## جانچ کی ترتیب
+## جائزے کی ترتیب
 
 ```
 managementPolicy.evaluate(ctx)
   1. isLocalOnlyPath(path)?
-     → loopback                                  → اگلے مرحلے پر جائیں
-     → non-loopback، manage-scope Bearer
-        اور isLocalOnlyBypassableByManageScope   → اجازت دیں (management_key)
-     → بصورتِ دیگر                                → مسترد کریں 403 LOCAL_ONLY
+     → loopback                                  → fall through
+     → non-loopback, manage-scope Bearer
+        AND isLocalOnlyBypassableByManageScope   → allow (management_key)
+     → otherwise                                  → reject 403 LOCAL_ONLY
   2. isInternalModelSyncRequest(ctx)?
-     → اجازت دیں (system)
+     → allow (system)
   3. hasValidCliToken(headers)?
-     → اجازت دیں (cli) [loopback + timingSafeEqual HMAC جانچ]
-  4. isAlwaysProtectedPath(path) یا requireLogin=true؟
+     → allow (cli) [loopback + timingSafeEqual HMAC check]
+  4. isAlwaysProtectedPath(path) or requireLogin=true?
      → isDashboardSessionAuthenticated?
-        → اجازت دیں (dashboard_session)
-     → کسی non-bypassable راستے پر manage-scope Bearer؟
-        → اجازت دیں (management_key)
-     → مسترد کریں 401/403
-  5. requireLogin=false؟
-     → اجازت دیں (anonymous)
+        → allow (dashboard_session)
+     → manage-scope Bearer on a non-bypassable path?
+        → allow (management_key)
+     → reject 401/403
+  5. requireLogin=false?
+     → allow (anonymous)
 ```
 
-مرحلہ 1 کی manage-scope شاخ واحد توثیق شدہ راستہ ہے جو کسی
-LOCAL_ONLY روٹ کو پورا کر سکتا ہے؛ auth-backend کی ناکامی کی صورت میں 503 واپس آتا ہے (403 نہیں)، تاکہ
-میعاد ختم شدہ DB خاموشی سے "انکار" میں تبدیل نہ ہو جائے۔
+مرحلہ 1 کی manage-scope شاخ واحد ایسا توثیق شدہ راستہ ہے جو
+LOCAL_ONLY روٹ کو پورا کر سکتا ہے؛ auth-backend کی ناکامی کی صورت 503 واپس آتا ہے
+(403 نہیں)، تاکہ میعاد ختم شدہ DB خاموشی سے "deny" میں تبدیل نہ ہو جائے۔
 
 ## نیا spawn-capable روٹ شامل کرنا
 
-1. راستے کا prefix، `src/server/authz/routeGuard.ts` میں
-   `LOCAL_ONLY_API_PREFIXES` میں شامل کریں
+1. `src/server/authz/routeGuard.ts` میں `LOCAL_ONLY_API_PREFIXES` کے اندر پاتھ پری فکس شامل کریں
 2. `tests/unit/authz/routeGuard.test.ts` میں ایک ٹیسٹ شامل کریں جو یہ تصدیق کرے کہ
-   نئے prefix کے لیے `isLocalOnlyPath()` true واپس کرتا ہے
-3. **یہ مرحلہ کبھی مت چھوڑیں** — `CLAUDE.md` میں سخت اصول #15 دیکھیں
+   `isLocalOnlyPath()` نئے پری فکس کے لیے true واپس کرتا ہے
+3. **اس مرحلے کو کبھی نظرانداز نہ کریں** — `CLAUDE.md` میں Hard Rule #15 دیکھیں
 4. فیصلہ کریں: کیا یہ روٹ `LOCAL_ONLY_MANAGE_SCOPE_BYPASS_PREFIXES` میں بھی شامل ہونا چاہیے؟
-   طے شدہ جواب **نہیں** ہے۔ صرف اسی صورت میں شامل کریں جب روٹ کو
-   manage-scope رکھنے والے کے سامنے ظاہر کرنا محفوظ ہو (یعنی یہ صارف کے زیرِ اختیار کسی بھی صوابدیدی کوڈ کو spawn **نہیں** کرتا)۔
+   طے شدہ جواب **نہیں** ہے۔ صرف اسی وقت opt-in کریں جب روٹ کو manage-scope حامل کے سامنے ظاہر کرنا محفوظ ہو (یعنی یہ من مانی صارف کے زیرِ کنٹرول کوڈ کو spawn نہ کرتا ہو)۔
 
-## manage-scope کے ذریعے bypass ہونے کے قابل راستہ شامل کرنا
+## manage-scope-bypassable پاتھ شامل کرنا
 
-1. تصدیق کریں کہ روٹ صارف کے فراہم کردہ کوڈ یا کمانڈز کو execute نہیں کرتا۔ اگر ایسا
-   کرتا ہے تو رک جائیں — یہ استثنا اس مقصد کے لیے درست ذریعہ نہیں ہے۔
-2. prefix کو `src/server/authz/routeGuard.ts` میں
-   `LOCAL_ONLY_MANAGE_SCOPE_BYPASS_PREFIXES` کے آخر میں شامل کریں
-3. `tests/unit/authz/management-policy.test.ts` میں درخواست کی چاروں
-   صورتوں کے لیے coverage شامل کریں: کوئی Bearer نہیں (403)، manage Bearer (اجازت)، non-manage Bearer
-   (403)، اور فی-prefix regression کہ `/api/cli-tools/runtime/*`، manage Bearer کے باوجود
-   strict-loopback ہی رہے۔
+1. تصدیق کریں کہ روٹ صارف کی فراہم کردہ code یا commands کو execute نہیں کرتا۔ اگر کرتا ہے تو رک جائیں — یہ carve-out اس مقصد کے لیے درست ذریعہ نہیں ہے۔
+2. `src/server/authz/routeGuard.ts` میں پری فکس کو `LOCAL_ONLY_MANAGE_SCOPE_BYPASS_PREFIXES` کے آخر میں شامل کریں
+3. `tests/unit/authz/management-policy.test.ts` میں تمام چار request shapes کے لیے coverage شامل کریں: Bearer کے بغیر (403)، manage Bearer (allow)، non-manage Bearer (403)، اور فی پری فکس regression کہ `/api/cli-tools/runtime/*` manage Bearer کے باوجود strict-loopback رہے۔
 
 ## فائلیں
 
-| فائل                                         | مقصد                           |
-| -------------------------------------------- | ------------------------------ |
-| `src/server/authz/routeGuard.ts`             | مستقل اقدار اور معاون فنکشنز   |
-| `src/server/authz/policies/management.ts`    | جانچ کی منطق                   |
-| `tests/unit/authz/routeGuard.test.ts`        | tier معاونین کے لیے unit tests |
-| `tests/unit/authz/management-policy.test.ts` | evaluate() کے لیے unit tests   |
+| فائل                                         | مقصد                         |
+| -------------------------------------------- | ---------------------------- |
+| `src/server/authz/routeGuard.ts`             | مستقلات اور helper functions |
+| `src/server/authz/policies/management.ts`    | جائزے کی منطق                |
+| `tests/unit/authz/routeGuard.test.ts`        | tier helpers کے unit tests   |
+| `tests/unit/authz/management-policy.test.ts` | evaluate() کے unit tests     |
 
-## OpenAPI میں سیکیورٹی Tiers کی دستاویز بندی
+## OpenAPI میں سیکیورٹی ٹائیرز کی دستاویز بندی
 
-`docs/openapi.yaml` میں نیا روٹ شامل کرتے وقت، اگر روٹ کی درجہ بندی `routeGuard.ts`
-کے ذریعے کی گئی ہے تو متعلقہ vendor extension لاگو کریں:
+`docs/openapi.yaml` میں نیا روٹ شامل کرتے وقت، اگر روٹ کی درجہ بندی
+`routeGuard.ts` کے ذریعے کی گئی ہو تو متعلقہ vendor extension لاگو کریں:
 
-| routeGuard.ts کی درجہ بندی       | YAML annotation                | نفاذ                                          |
-| -------------------------------- | ------------------------------ | --------------------------------------------- |
-| `LOCAL_ONLY_API_PREFIXES`        | `x-loopback-only: true`        | non-loopback سے غیر مشروط طور پر مسدود        |
-| `ALWAYS_PROTECTED_API_PATHS`     | `x-always-protected: true`     | `requireLogin=false` کے باوجود توثیق درکار    |
-| اندرونی admin/debug روٹ          | `x-internal: true`             | بطورِ طے شدہ /dashboard/api-endpoints سے مخفی |
-| کوئی نہیں (عوامی / معیاری توثیق) | (کسی annotation کی ضرورت نہیں) | معیاری `requireLogin` کے زیرِ اختیار رسائی    |
+| routeGuard.ts کی درجہ بندی    | YAML annotation                | نفاذ                                            |
+| ----------------------------- | ------------------------------ | ----------------------------------------------- |
+| `LOCAL_ONLY_API_PREFIXES`     | `x-loopback-only: true`        | non-loopback سے ہر صورت میں روکا گیا            |
+| `ALWAYS_PROTECTED_API_PATHS`  | `x-always-protected: true`     | `requireLogin=false` ہونے پر بھی auth درکار     |
+| Internal admin/debug route    | `x-internal: true`             | بطورِ طے شدہ /dashboard/api-endpoints سے پوشیدہ |
+| None (public / standard auth) | (کسی annotation کی ضرورت نہیں) | معمول کی `requireLogin`-کنٹرول شدہ رسائی        |
 
 ### توثیق
 
-دو scripts، YAML annotations اور `routeGuard.ts` کے درمیان مطابقت نافذ کرتی ہیں:
+دو scripts YAML annotations اور `routeGuard.ts` کے درمیان consistency نافذ کرتی ہیں:
 
 - `scripts/check/check-openapi-coverage.mjs` — coverage < 99% ہونے پر ناکام ہوتی ہے
-- `scripts/check/check-openapi-security-tiers.mjs` — اگر `x-loopback-only` یا
-  `x-always-protected` annotations، compile-time مستقل اقدار سے مختلف ہوں تو ناکام ہوتی ہے
+- `scripts/check/check-openapi-security-tiers.mjs` — `x-loopback-only` یا
+  `x-always-protected` annotations کے compile-time constants سے مختلف ہونے پر ناکام ہوتی ہے
 
-دونوں scripts، pre-commit hook اور CI میں چلتی ہیں۔
+دونوں scripts pre-commit hook اور CI میں چلتی ہیں۔
 
 ### False Positive کا اصول
 
-اگر `x-always-protected` یا `x-loopback-only` کسی ایسے روٹ پر درج ہو جو
-`routeGuard.ts` کی مستقل قدر میں **نہیں** ہے، تو coverage script ناکام ہو جاتی ہے۔ درست حل ہمیشہ YAML کو
-`routeGuard.ts` کے اصل نفاذ کے مطابق بنانا ہے — نہ کہ نفاذ کی منطق بھی شامل کیے بغیر
-روٹس کو `routeGuard.ts` میں شامل کرنا۔
+اگر کسی ایسے روٹ پر `x-always-protected` یا `x-loopback-only` annotate کیا گیا ہو جو
+`routeGuard.ts` constant میں موجود نہیں ہے، تو coverage script ناکام ہو جاتی ہے۔ درست حل ہمیشہ
+YAML کو اس چیز کے مطابق align کرنا ہے جسے `routeGuard.ts` حقیقتاً نافذ کرتا ہے — نہ کہ
+routes کو `routeGuard.ts` میں شامل کرنا، جب تک enforcement logic بھی نافذ نہ کی جائے۔
 
 ---
 
-## مزید دیکھیے
+## مزید ملاحظات
 
 - `docs/security/CLI_TOKEN.md` — CLI مشین-ID ٹوکن
-- `docs/architecture/AUTHZ_GUIDE.md` — اجازت دہی کی مکمل پائپ لائن
-- `docs/frameworks/MCP-SERVER.md` — MCP سرور ٹرانسپورٹس اور دائرۂ کار
+- `docs/architecture/AUTHZ_GUIDE.md` — مکمل اجازت دینے کی پائپ لائن
+- `docs/frameworks/MCP-SERVER.md` — MCP سرور ٹرانسپورٹس اور اسکوپس

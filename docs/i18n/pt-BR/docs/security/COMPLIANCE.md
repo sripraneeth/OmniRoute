@@ -5,61 +5,72 @@
 ---
 
 > **Fonte da verdade:** `src/lib/compliance/`, `src/app/api/compliance/`
-> **Última atualização:** 2026-06-28 — v3.8.40
 
-O OmniRoute registra ações administrativas, eventos de autenticação, alterações no ciclo de vida das credenciais de provedores e invocações de ferramentas MCP em tabelas de auditoria com persistência no SQLite. Esta página aborda o que é registrado, onde os registros são armazenados, por quanto tempo são mantidos, como as chaves de API podem optar por não participar e como consultar os dados.
+OmniRoute registra ações administrativas, eventos de autenticação, alterações no ciclo de vida de credenciais do provedor e invocações da ferramenta MCP para tabelas de auditoria apoiadas por SQLite. Esta página aborda o que é registrado, onde fica, por quanto tempo é retido, como as chaves API podem ser excluídas e como consultar os dados.
 
-A implementação está em `src/lib/compliance/index.ts` (T-43 — "Controles de conformidade") e `src/lib/compliance/providerAudit.ts`. As gravações de auditoria nunca lançam exceções: em caso de falha, a chamada é silenciosamente ignorada para que o registro de auditoria não interrompa o fluxo principal da solicitação.
+A implementação reside em `src/lib/compliance/index.ts` (T-43 — "Controles de conformidade") e `src/lib/compliance/providerAudit.ts`. As gravações de auditoria nunca são lançadas: em qualquer falha, a chamada é engolida silenciosamente, de modo que o log de auditoria não pode interromper o fluxo de solicitação principal.
 
 ## O que é registrado
 
 ### Eventos de auditoria administrativa (`audit_log`)
 
-Cada chamada a `logAuditEvent({ action, actor, target, details, ... })` gera uma linha. As strings de ação seguem um padrão `domain.verb` (ou `domain.verb.outcome`). Os tipos de ação confirmados no código-fonte incluem:
+Cada chamada a `logAuditEvent({ action, actor, target, details, ... })` produz
+uma linha. As strings de ação seguem um padrão
+`domain.verb` (ou `domain.verb.outcome`). Os tipos de ação confirmados no código incluem:
 
-| Ação                                 | Origem                                  |
-| ------------------------------------ | --------------------------------------- |
-| `auth.login.success`                 | `src/app/api/auth/login/route.ts`       |
-| `auth.login.failed`                  | `src/app/api/auth/login/route.ts`       |
-| `auth.login.locked`                  | `src/app/api/auth/login/route.ts`       |
-| `auth.login.error`                   | `src/app/api/auth/login/route.ts`       |
-| `auth.login.misconfigured`           | `src/app/api/auth/login/route.ts`       |
-| `auth.login.setup_required`          | `src/app/api/auth/login/route.ts`       |
-| `auth.logout.success`                | `src/app/api/auth/logout/route.ts`      |
-| `provider.credentials.created`       | `src/app/api/providers/route.ts`        |
-| `provider.credentials.updated`       | `src/app/api/providers/[id]/route.ts`   |
-| `provider.credentials.revoked`       | `src/app/api/providers/[id]/route.ts`   |
-| `provider.credentials.batch_revoked` | `src/app/api/providers/route.ts`        |
-| `sync.token.created`                 | `src/app/api/sync/tokens/route.ts`      |
-| `sync.token.revoked`                 | `src/app/api/sync/tokens/[id]/route.ts` |
-| `compliance.cleanup`                 | `src/lib/compliance/index.ts`           |
+| Ação                                 | Origem                                   |
+| ------------------------------------ | ---------------------------------------- |
+| `auth.login.success`                 | `src/app/api/auth/login/route.ts`        |
+| `auth.login.failed`                  | `src/app/api/auth/login/route.ts`        |
+| `auth.login.locked`                  | `src/app/api/auth/login/route.ts`        |
+| `auth.login.error`                   | `src/app/api/auth/login/route.ts`        |
+| `auth.login.misconfigured`           | `src/app/api/auth/login/route.ts`        |
+| `auth.login.setup_required`          | `src/app/api/auth/login/route.ts`        |
+| `auth.logout.success`                | `src/app/api/auth/logout/route.ts`       |
+| `provider.credentials.created`       | `src/app/api/providers/route.ts`         |
+| `provider.credentials.updated`       | `src/app/api/providers/[id]/route.ts`    |
+| `provider.credentials.revoked`       | `src/app/api/providers/[id]/route.ts`    |
+| `provider.credentials.batch_revoked` | `src/app/api/providers/route.ts`         |
+| `sync.token.created`                 | `src/app/api/sync/tokens/route.ts`       |
+| `sync.token.revoked`                 | `src/app/api/sync/tokens/[id]/route.ts`  |
+| `compliance.cleanup`                 | `src/lib/compliance/index.ts`            |
+| `api_key.auth.touch`                 | `src/server/authz/policies/clientApi.ts` |
 
-Cada entrada captura `action`, `actor` (o padrão é `"system"`), `target`, `details`/`metadata` (JSON), `ip_address`, `resource_type`, `status`, `request_id` e `timestamp`. Chaves confidenciais (`apiKey`, `accessToken`, `refreshToken`, `password`, qualquer chave que corresponda a `*token`/`*secret`/`*apikey` etc.) são recursivamente ocultadas como `"[redacted]"` antes de a linha ser gravada.
+Cada entrada registra `action`, `actor` (com padrão `"system"`), `target`,
+`details`/`metadata` (JSON), `ip_address`, `resource_type`, `status`,
+`request_id` e `timestamp`. Chaves sensíveis (`apiKey`, `accessToken`,
+`refreshToken`, `password`, qualquer correspondência com `*token`/`*secret`/`*apikey`,
+etc.) são redigidas recursivamente para `"[redacted]"` antes que a linha seja gravada.
+
+As linhas `api_key.auth.touch` registram metadados de chaves de API bem-sucedidas e leituras de descoberta (GET/HEAD) que nunca chegam ao log de solicitações: qual chave, quando e o caminho normalizado, agrupados e limitados a 1.000 linhas. Chaves com `noLog` e a chave do ambiente são ignoradas. O endereço IP e o agente do usuário do chamador são adicionados somente quando o sinalizador de recurso `API_KEY_AUDIT_CLIENT_DETAILS_ENABLED` está ativado (desativado por padrão).
 
 ### Chamadas de ferramentas MCP (`mcp_tool_audit`)
 
-Cada invocação de ferramenta MCP grava uma linha por meio de `open-sse/mcp-server/audit.ts`. Esquema (de `src/lib/db/migrations/002_mcp_a2a_tables.sql`):
+Cada invocação de ferramenta MCP grava uma linha por meio de
+`open-sse/mcp-server/audit.ts`. Esquema (de
+`src/lib/db/migrations/002_mcp_a2a_tables.sql`):
 
-| Coluna           | Observações                                         |
-| ---------------- | --------------------------------------------------- |
-| `id`             | incremento automático                               |
-| `tool_name`      | identificador da ferramenta MCP                     |
-| `input_hash`     | sha256 da entrada (nenhuma carga útil é armazenada) |
-| `output_summary` | resumo curto e truncado                             |
-| `duration_ms`    | tempo decorrido                                     |
-| `api_key_id`     | chamador (pode ser nulo)                            |
-| `success`        | `1` / `0`                                           |
-| `error_code`     | código de erro final em caso de falha               |
-| `created_at`     | carimbo de data/hora ISO                            |
+| Coluna           | Observações                                   |
+| ---------------- | --------------------------------------------- |
+| `id`             | autoincremento                                |
+| `tool_name`      | identificador da ferramenta MCP               |
+| `input_hash`     | sha256 da entrada (nenhum payload armazenado) |
+| `output_summary` | resumo curto e truncado                       |
+| `duration_ms`    | tempo de execução                             |
+| `api_key_id`     | chamador (pode ser nulo)                      |
+| `success`        | `1` / `0`                                     |
+| `error_code`     | código de erro terminal em caso de falha      |
+| `created_at`     | carimbo de data/hora ISO                      |
 
-### Logs de solicitações/uso
+### Logs de solicitações / uso
 
-Estes são dados operacionais de telemetria (não estritamente de auditoria administrativa), mas compartilham o mesmo pipeline de retenção:
+Estes são dados operacionais de telemetria (não são estritamente auditoria administrativa), mas compartilham o mesmo
+pipeline de retenção:
 
 - `usage_history` — consolidação do uso por solicitação
-- `call_logs` — log completo por solicitação (sujeito ao limite de linhas; veja abaixo)
+- `call_logs` — log completo por solicitação (sujeito ao limite de linhas, veja abaixo)
 - `proxy_logs` — log de tráfego do proxy (sujeito ao limite de linhas)
-- `request_detail_logs` — log detalhado legado de solicitações (ainda é removido durante a limpeza, se estiver presente)
+- `request_detail_logs` — log detalhado legado de solicitações (ainda é limpo se estiver presente)
 
 ## Esquema de armazenamento
 
@@ -110,31 +121,33 @@ o legado `request_detail_logs` e os artefatos locais de solicitações em
 Os valores padrão são definidos em `src/lib/logEnv.ts`
 (`DEFAULT_APP_LOG_RETENTION_DAYS = 7`, `DEFAULT_CALL_LOG_RETENTION_DAYS = 7`).
 
-## Desativação de `noLog` (por chave de API)
+## Desativação `noLog` (por chave API )
 
-As chaves de API podem ser sinalizadas para que o tráfego de chamadas downstream não seja
-registrado. O sinalizador fica na tabela `api_keys` (`no_log INTEGER DEFAULT 0`) e é
-espelhado em um conjunto na memória para consultas no caminho crítico.
+As chaves API podem ser sinalizadas para que o tráfego de chamadas downstream não seja registrado. O sinalizador fica na tabela `api_keys` (`no_log INTEGER DEFAULT 0`) e é espelhado em um conjunto na memória para pesquisas de hot path.
 
 ```bash
-# Cria uma chave sem registro (autenticação de gerenciamento obrigatória)
+# Create a no-log key (management auth required)
 curl -X POST http://localhost:20128/api/keys \
   -H "Cookie: auth_token=..." \
   -H "Content-Type: application/json" \
   -d '{"name": "Privacy key", "noLog": true}'
 ```
 
-Funções auxiliares (`src/lib/compliance/index.ts`):
+Ajudantes (`src/lib/compliance/index.ts`):
 
-- `setNoLog(apiKeyId, true|false)` — ativa ou desativa a entrada na memória
-- `isNoLog(apiKeyId)` — verificada no caminho da solicitação; como alternativa, usa uma leitura
-  de `api_keys.no_log` armazenada em cache por 30 s
-- `NO_LOG_API_KEY_IDS` (variável de ambiente, separada por vírgulas) — pré-carregada no conjunto
-  em memória durante a inicialização; útil quando não é possível alterar a coluna diretamente
+- `setNoLog(apiKeyId, true|false)` — alterna a entrada na memória
+- `isNoLog(apiKeyId)` — verificado no caminho da solicitação; volta para uma leitura em cache de 30 s do `api_keys.no_log`
+- `NO_LOG_API_KEY_IDS` (env, separado por vírgula) — pré-carregado no conjunto de memória na inicialização; útil quando você não pode alternar a coluna diretamente
 
-Eventos de auditoria administrativa (login, alterações de provedores, chamadas de ferramentas MCP etc.)
-**não** são afetados por `noLog` — apenas o registro de tráfego por solicitação é
-desativado.
+Eventos de auditoria administrativa (login, alterações de provedor, chamadas de ferramenta MCP, etc.) são** não** afetado pelo `noLog` — somente o registro de tráfego por solicitação é desativado.
+
+### Desativação por solicitação (`x-omniroute-no-log`)
+
+Um cliente pode optar por uma única solicitação de inferência fora da persistência de carga útil sem criar uma chave dedicada. Envie `x-omniroute-no-log: true` na solicitação (`1` e `yes` também são aceitos, sem distinção entre maiúsculas e minúsculas). Aplica-se a todas as rotas da família de bate-papo que passam pelo manipulador de bate-papo: conclusões de bate-papo, respostas, mensagens, conclusões e o caminho compatível com Gemini. A linha do log de chamadas ainda é gravada com seu carimbo de data/hora, modelo, provedor, status, duração e contagens de token, mas `request_body`, `response_body`, resumos de solicitação e artefatos de pipeline são omitidos.
+
+O cabeçalho é ORed com o sinalizador de chave: uma chave sem registro permanece sem registro, independentemente do cabeçalho, e o cabeçalho não pode reativar o registro em log para uma chave sem registro. O cabeçalho é removido antes que a solicitação seja encaminhada para o upstream.
+
+Este cabeçalho faz** não** desabilitar a extração de memória ou o cache semântico. Envie `x-omniroute-no-memory: true` e `x-omniroute-no-cache: true` junto quando a solicitação também não deve persistir o conteúdo nesses subsistemas.
 
 ## API REST
 

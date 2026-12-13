@@ -27,24 +27,24 @@ Secīgi:           1 - (1 - 0.80) * (1 - 0.46) = ietaupīti 89.2%
 Diapazons:        1 - (1 - 0.60..0.90) * (1 - 0.46) = ietaupīti 78.4-94.6%
 ```
 
-## Ko tas saspiež
+## Ko Tas Saspiež
 
-Iebūvētajā katalogā pašlaik ir iekļauti 49 filtri šādās kategorijās:
+Iebūvētais katalogs pašlaik ietver 56 filtrus šādās kategorijās:
 
-| Kategorija | Piemēri                                                       |
-| ---------- | ------------------------------------------------------------- |
-| `git`      | `git status`, `git branch`, `git diff`, `git log`             |
-| `test`     | Vitest, Jest, Pytest, Playwright, Go testi, Cargo testi       |
-| `build`    | TypeScript, ESLint, Biome, Prettier, Vite, Webpack, Turbo, Nx |
-| `package`  | `npm install`, `npm audit`, `pip`, `uv sync`, Poetry, Bundler |
-| `shell`    | `ls`, `find`, `grep`, vispārīgi čaulas žurnāli                |
-| `docker`   | `docker ps`, Docker žurnāli                                   |
-| `infra`    | Terraform, OpenTofu, `systemctl status`                       |
-| `generic`  | JSON izvade, steka izsekojumi, vispārīga izvades atkāpe       |
+| Kategorija | Piemēri                                                           |
+| ---------- | ----------------------------------------------------------------- |
+| `git`      | `git status`, `git branch`, `git diff`, `git log`                 |
+| `test`     | Vitest, Jest, Pytest, PHPUnit, Playwright, Go, Cargo testi        |
+| `build`    | TypeScript, ESLint, Biome, Prettier, Vite, Webpack, Turbo, Nx     |
+| `package`  | `npm install`, `npm audit`, `pip`, `uv sync`, Poetry, Bundler     |
+| `shell`    | `ls`, `find`, `grep`, vispārīgi čaulas žurnāli                    |
+| `docker`   | `docker ps`, Docker žurnāli                                       |
+| `infra`    | Terraform, OpenTofu, `systemctl status`                           |
+| `generic`  | JSON izvade, steka trasējumi, vispārīgs izvades rezerves variants |
 
 Detektors failā `open-sse/services/compression/engines/rtk/commandDetector.ts` klasificē izvadi
-pirms filtra izvēles. Filtri var arī nodrošināt atbilstību pēc komandas parauga vai izvades regulārās izteiksmes, ja ar komandas
-klasi nepietiek.
+pirms filtru izvēles. Filtri var tikt saskaņoti arī pēc komandas šablona vai izvades regulārās
+izteiksmes, ja komandas klase vien nepietiek.
 
 ## Filtru noteikšana
 
@@ -158,6 +158,67 @@ rindu virknes. `rtkConfig.groupingThreshold` (noklusējums `3`) ir minimālais v
 grupēšanu. Tas ir `deduplicateThreshold` strukturālais ekvivalents: dublikātu noņemšana apstrādā precīzus atkārtojumus,
 savukārt grupēšana apstrādā „vienādas formas rindas ar nelielām atšķirībām”. Abi karodziņi ir daļa no `rtkConfig` JSON,
 kas tiek saglabāts tabulā `key_value` (skatiet iepriekš sadaļu Konfigurācija), tāpēc iestatījums saglabājas pēc restartēšanas.
+
+## Strukturālie renderētāji (izvēlēties)
+
+Rīka rezultātu var apkopot pēc tā formāta, nevis izgriezt ar filtriem. Tas pēc noklusējuma ir izslēgts, un tam ir nepieciešams viss: līdzekļa karodziņš `OMNIROUTE_RTK_STRUCTURAL_RENDERERS_ENABLED` (skatiet [funkciju karodziņi](../reference/FEATURE_FLAGS.md) ), `rtkConfig.enableRenderers: true`, `rtkConfig.applyToToolResults: true` un pieprasījums, kura saspiešanas politika pieļauj RTK ( `safe` pieprasījums nekad neizpilda RTK, tāpēc tas nekad nesasniedz šo ceļu). Ja kāds no tiem ir izslēgts, izvade ir baitiem identiska mantotajam konveijeram. Karogs tiek nolasīts vienu reizi pieprasījumā saspiešanas ieejas punktā un kopā ar pieprasījumu tiek nosūtīts uz iegaumēšanas atslēgu un saspiešanas darbiniekam; to nevar iestatīt no `stepConfig`.
+
+Pirmais formāts ir vienots `git diff` (`engines/rtk/renderers/gitDiff.ts`, `renderUnifiedDiff`). Tas saglabā katru faila galveni, nozīmīgos metadatus (izveidotos, dzēstos, pārdēvētos, kopētos un režīmā mainītos failus), katru daļu galveni un katru mainīto rindiņu, pievieno `# +N -M` skaitu katram failam, kas aprēķināts no visas ievades, un atmet blob ID un nemainīto kontekstu. Nosūtīšanas dzīvo `engines/rtk/renderers/structural.ts`:
+
+- Tas darbojas sākotnējā izvadē pirms jebkāda filtra, dedup vai saīsināšanas. Pieņemtais kopsavilkums attiecas tieši uz marķieru uzskaiti un neapstrādātas produkcijas saglabāšanu.
+- Formāts nāk no korelētās čaulas komandas (`git diff` / `git show`), ja tāda ir, pretējā gadījumā no diff paraksta pirmajā rindā. Neapvalka rīki, palīgteksta un koda bloki šeit nekad netiek maršrutēti, ar vienu izņēmumu: vietējais `Grep` rīks (skatiet tālāk "Meklēšanas atbilstības"), kas atlasīts pēc rīka nosaukuma; atbilžu pamattekstā ir tikai piemērots `local_shell_call_output`. Anthropic `tool_result` bloki ar atzīmi `is_error: true` vai ar `cache_control` tiek atgriezti neskarti, tāpat kā iepriekš.
+- Tiek atgriezta atpazīta atšķirība, kuru nevar precīzi apkopot** nemainīgs** : kombinētās (apvienotās) atšķirības, konfliktu marķieri, bināras sadaļas (`Binary files … differ`, `GIT binary patch`), gabalos, kuru deklarēto rindu skaits nesakrīt, vārdu atšķirības izvade (`--word-diff`, `--color-words` vai gabals bez izmaiņām), saīsinātas sadaļas vai beigu teksts. Tas pats attiecas uz gadījumiem, kad kopsavilkums pārsniedz `maxLinesPerResult` / `maxCharsPerResult` (pēc `effectiveMaxLines` intensitātes mērogošanas, kas nekad nav zemāks par vienu rindiņu, tāpēc `0` `maxLinesPerResult` šeit ir vienas rindiņas budžets tieši tāpat kā mantotajā ceļā) vai marķieros nav mazāks.
+- Analīzes griesti: ievade vairāk nekā 512 KiB, 8192 rindiņas vai 16 KiB (UTF-8 baiti) vienā rindā izlaiž parsētāju un izmanto mantoto RTK; noteikums `rtk:structural:over-budget` ir reģistrēts, lai varētu izmērīt sastopamību.
+- Projekts vai globālais filtrs, kas atbilst komandai, jebkurš skaidri iespējots filtrs vai atbilstošs filtrs ir skaidri atspējots, saglabā mantoto ceļu. `rtkConfig.renderers` atļaušanas saraksts tiek saskaņots ar formāta nosaukumu (`git-diff`, `shell-grep`, `git-status`, `docker-logs`, `json-output`, `aws`, testa izvades palaidēja nosaukums un tālāk norādītie saraksta formāti).
+
+### Failu saraksti
+
+`engines/rtk/renderers/fileListing.ts` apkopo direktoriju un failu sarakstus. Katrs vārds un ceļš tiek saglabāts; tiek atmestas tikai kolonnas, kurās nav ceļa informācijas. Atļauto sarakstu vārdi iekavās.
+
+| Avots (`rtkConfig.renderers` nosaukums)                    | Atpazina                                                                                                                                                                   | Kopsavilkums                                                                                                                                                                                                                                                        |
+| ---------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `ls -l` (`shell-ls`)                                       | korelēta komanda ar īsu opciju kopu, kas satur `l`                                                                                                                         | `total` līnija, pēc tam `mode size name` katram ierakstam (simsaites saglabā `name -> target`). Saišu skaits un datumi tiek atmesti; identisks owner/group katrā rindā kļūst par vienu `owner:group` rindiņu, pretējā gadījumā tas paliek vienā ierakstā.           |
+| `find` (`shell-find`)                                      | korelētā komanda                                                                                                                                                           | Ceļi, kas sagrupēti pēc direktorija kā `dir/ (N)` plus N atkāpes nosaukumi pirmajā parādīšanās secībā. Direktorija, kurā ir mazāk nekā 3 ieraksti, saglabā pilnus ceļus.                                                                                            |
+| `tree` (`shell-tree`)                                      | korelēta komanda vai (bez komandas) saknes līnija, savienotājs 2. rindā un kājene, kuras skaits sakrīt                                                                     | Divas atstarpes katrā līmenī tā vietā, lai zīmētu rakstzīmes (Unikoda, ASCII un bezatstarpes izkārtojumi), `/` pēc direktorija, kurā ir bērni, kājene tiek saglabāta burtiski.                                                                                      |
+| Vietējie `Glob` un direktoriju saraksti (`native-listing`) | rīka nosaukums `glob`, `glob_file_search`, `ls`, `list`, `list_dir`, `list_directory`, `listfiles`, `list_files`, `find_files`, `file_search` vai `dir` (jebkurā gadījumā) | Viens ceļš katrā rindā, pēc izvēles aiz `Found N files` galvenes, kuras skaitam ir jāsakrīt. Grupēts kā `find`, bet ceļu virkne beidzas, mainoties direktorijam, jo Glob rezultāta secībai ir nozīme. `tool_result` /rīka ziņojuma aploksne nekad netiek aizskarta. |
+
+Tiek atgriezts saraksts** nemainīgs** ja neviena rindiņa nav klasificēta: diagnostika (`find: …: Permission denied`, `ls: cannot open …`), saīsināšanas piezīme, meklēšanas atbilstības (`path:12:text`), nepareizs `Found N` vai koka kājenes skaits, jauktas CRLF/LF galotnes (vientuļš CR var būt daļa no nosaukuma) vai opcija, kas maina izkārtojumu (`ls -i`/`-R`,`-J` `find -exec` /`--full-time`/`-printf` z `-ls`, `tree -f`/`-print0`/`-F`/`-s`). CRLF saraksti tiek lasīti un apkopoti ar LF. `ls` bez `-l`, ievade jebko, izņemot `head`/`tail`/`sort`/`uniq`/`cat`, un `find` vai `ls` rezultāts bez korelētas komandas paliek mantotajā ceļā. Bez žetonu ietaupījumiem vai virs RTK līnijas un rakstzīmju skaita ierobežojuma tiek saglabāts arī oriģināls.
+
+### Meklēt atbilstības (`rg`, `grep`, `ag`, vietējā `Grep`)
+
+`renderSearchMatches` (`renderers/searchMatches.ts`, formāts `shell-grep`) apkopo satura režīma meklēšanas izvadi, kur katra rinda ir `path:line:text` (`rg -n`, `grep -rn`). Katram failam pirmoreiz redzētā secībā tiek saglabāts ceļš, kopējais atbilstības skaits, pirmās piecas atbilstības burtiski (ieskaitot rindas numuru) un `(+N omitted)` skaits; vienas rindiņas `N matches in M files` galvene atver kopsavilkumu. Komanda tiek atpazīta no korelētā čaulas izsaukuma (`rg`, `grep`, `ag`), un arī izvadei ir jāatveras kā atbilstības sarakstam, pretējā gadījumā tiek palaists mantotais ceļš. `rg` un `grep` komandai ir jāprasa arī rindu numuri (`-n`, `--line-number`, `--vimgrep`; uzvar pēdējais no `-n` / `-N` / `--no-line-number` ): bez tiem ciparu prefikss ir faila saturs, nevis vieta, tāpēc izvade tiek atgriezta nemainīga.
+
+Vietējais `Grep` rīks tiek maršrutēts pēc tā rīka nosaukuma (nejutīgs pret reģistru) caur `NATIVE_TOOL_ROUTES` `structural.ts`, jo RTK nekad nedarbina čaulas filtrus rīkos, kas nav čaulas rīki. Satura režīma izvade tiek apkopota tādā pašā veidā; izvēles `Found N matches` galvene un `[Showing results with pagination = …]` kājene tiek saglabāta burtiski, tāpēc aploksne saglabājas. `files_with_matches`, count un "nav atbilstības" izejas netiek atvērtas kā atbilstības saraksts un paliek mantotā ceļā.
+
+Renderētājs apstiprina visu sarakstu un noraida pirmo rindu, kas neatbilst: konteksta rindiņa (`path-12-text`) vai `--` atdalītājs, `Binary file … matches` paziņojums, I/O kļūda, piemēram, `rg: … No such file or directory`, tukša rindiņa, neciparu rindas lauks vai ceļš ar neskaidru kolu ( Windows diska ceļš). Tādējādi saraksts, kas sākas derīgs un beidzas ar nezināmu rindiņu, tiek atgriezts pilnībā, nekad ar daļēju skaitu.
+
+### Git statuss (`git status --porcelain`, `--short`)
+
+`renderGitStatus` (`renderers/gitStatus.ts`, formāts `git-status`) pieņem tikai teksta v1 formu: neobligātu `## branch` rindiņu, pēc tam `XY path` ierakstus. Tas saglabā atzarojuma līniju burtiski un sadala ierakstus `staged`, `unstaged`, `unmerged`, `untracked` un `ignored`, katrs ar savu kopējo summu. Fails, kas mainīts uz abām asīm (`MM`), parādās zem abām ar katras ass burtu; pārdēvē un kopē saglabā abas puses (`R old.ts -> new.ts`). Iestudētie, neiestudētie un neapvienotie ieraksti ir uzskaitīti pilnībā; neizsekotie un ignorētie faili tiek grupēti pēc direktorija ar kopējo summu un to pirmajiem trīs nosaukumiem. Citētie ceļi (nosaukumi ar atstarpēm vai īpašiem baitiem) tiek uzskaitīti kā rakstīti, nekad netiek pārgrupēti.
+
+Komandai ir jāprasa šis formāts (`--porcelain`, `--porcelain=v1`, `-s`, `--short`); cilvēkiem lasāmais `git status` paliek uz mantojuma ceļa. `-z` izvade (NUL atdalīta), porcelāna v2, krāsu kodi, nezināmi statusa burti, pārdēvēšana bez abām pusēm, `##` rinda pēc pirmās vai jebkuras izkliedētas rindas tiek atgriezta pilnībā: `-z` un v2 tiek atpazīti tikai no komandas, tāpēc tie nekad nesasniedz saīsināšanas filtru.
+
+### Testa skrējēja izvade (Vitest, Jest, pytest)
+
+`renderTestSummary` (`engines/rtk/renderers/testGreen.ts`) apkopo testa braucienu, kas, iespējams, ir izturēts. Formātu nosauc korelētā komanda (`vitest`, `jest`, `pytest`, arī aiz `npx`, `pnpm exec`, `yarn`, `python -m` un `uv run`); pakotnes skripts, piemēram, `npm test`, maršrutē tikai tad, kad pati izvade identificē skrējēju. Bez komandas nekas nav uzminēts. `rtkConfig.renderers` atļaušanas saraksta nosaukumi ir `test-vitest`, `test-jest` un `test-pytest`, un pieņemtais kopsavilkums ir atzīmēts `rtk-render:test-summary`.
+
+- **Uzglabāts:** paša skrējēja kopsummas (Vitest `Test Files` / `Tests` / `Snapshots` / `Start at` / `Duration`; Jest `Test Suites` / `Tests` / `Snapshots` / `Time` / `Ran all test suites`; pytest `collected N items` un pēdējā `N passed, M skipped in Xs` rinda), aiz vienas rindiņas piezīmes ar izlaisto rindu skaitu. Failu, testu un progresa punktu rindas tiek atmestas.
+- **Klasifikācija ir stingra.** Izvade tiek nolasīta ar noņemtiem ANSI kodiem (kopsavilkumā nav neviena), un katrai rindai, kas nav tukša, ir jābūt rindiņai, kas tiek izdrukāta garām skrējienam. Skrējēju skaitījumiem ir jāsakrīt savā starpā (deklarētās kopsummas ir vienādas ar rezultātiem) un progresa līnijām (pytest punkti un `PASSED` līnijas pret galīgo skaitu, Vitest un Jest rindām pret failu un komplektu skaitu), un jābūt gala kopsavilkumam. `failed: 0` / `0 failed` ir pieņemts; neizdevās vai kļūdu skaits virs nulles nav. `renderTestGreen` (`hasFailureSignal`) atteices aizsargi šķērso saglabātās līnijas.
+- **Viss pārējais tiek atgriezts vesels** , kas nav nodots mantotajiem filtriem: kļūme, momentuzņēmuma diferenciācijas vai steka izsekošana, konsole vai `stdout |` bloks, pytest brīdinājumi, pārklājuma tabulas, trūkstošs vai saīsināts kopsavilkums, detalizēti Jest virsraksti, xdist vai skatīšanās režīma izvade, termināļa pārzīmēšanas kodi (kursora kustība, jaukta skaitīšanas forma, kas nepievieno vai nepievieno rindiņu).
+- Ievade, kas pārsniedz iepriekš minētos analīzes griestus, joprojām izmanto mantoto RTK (pārbaudes komanda virs griestiem ieraksta `rtk:structural:over-budget`).
+
+**Atkārtoti žurnāli** (`docker logs`, `docker compose logs`; `engines/rtk/renderers/repeatedLogs.ts`, formāta nosaukums `docker-logs`). Formāts nāk tikai no korelētās komandas. Renderētājs sakļauj `>= 3` rindiņas, kas ir baitiem identiskas, secīgas un rutīnas (līmeņi `TRACE`, `DEBUG`, `INFO`, `NOTICE` ar neobligātu rakstīšanas prefiksu un laikspiedolu), pirmajā rindā plus `[N repetições omitidas]`, kur `N` ir izmesto rindu skaits. Tas uzskaita darbības ar to pašu palīgu, ko izmanto mantotais dedublikators (`identicalRunLength`), kura izvade nemainās. Viss pārējais tiek kopēts burtiski un kārtībā: diagnostikas līmeņi (`WARN`, `ERROR`, `FATAL`, ...) pat atkārtojot, rutīnas rindas, kurās ir minēts kļūmes vārds no koplietojamā smaguma pakāpes vārdnīcas vai ir rezultāts (`started`, `finished`, `listening`, ...), turpinājuma rindas, ierakstu slodžu skursteņi un tukši kadri. turpinājuma līnijas. Divus sērijus, kas atdalīti ar jebkuru citu līniju, uzskaita atsevišķi. Ievade, kurā jau ir rindiņa, kas veidota kā izlaiduma marķieris, ir neskaidra un tiek atgriezta nemainīga, tāpat kā jebkurš teksts, kurā nav sakļauts.
+
+### JSON (`json-output`, `aws`)
+
+`engines/rtk/renderers/jsonOutput.ts` (`renderJsonOutput`) compacts one indented JSON document. It validates the whole text with `JSON.parse` and then removes only the whitespace between tokens (space, tab, CR, LF) with a linear string-aware scan, so the output is not a re-serialisation: key order, duplicate keys, number lexemes (`9007199254740993`, `1.50`, `1E+400`) and string escapes come out byte-for-byte as they went in, and whitespace inside strings is kept.
+
+- Maršrutēšana: korelētajai komandai ir jābūt `jq`, `cat <file>.json` vai `aws` bez `--output` karoga vai `--output json` (jebkura cita `--output` paliek mantotajā ceļā). Tekstam jāsākas ar `{` vai `[`. Zvans bez komandas nekad netiek novirzīts uz JSON. `rtkConfig.renderers` atļaušanas saraksts atbilst `json-output` `jq`/`cat` un `aws` `aws`, tos pašus nosaukumus izmanto mantotais detektors.
+- Tiek atgriezts jau kompaktais JSON jeb dokuments bez atstarpes, ko noņemt** nemainīgs** . Nav izlases vai izlaiduma režīma.
+- Teksts, kas nav tieši viens derīgs dokuments (saīsināts, beigu komats, vairāki sasaistīti dokumenti, beigu vārdi), tiek atgriezts nemainīts.
+- Sablīvēts dokuments, kas neatbilst `maxCharsPerResult` tiek atgriezts nemainīts, tāpat kā jebkurš cits formāts.
+- Ievade pāri analīzes griestiem (512 KiB, 8192 rindiņas, 16 KiB vienā rindā) tiek pārsūtīta uz mantoto RTK neizsaucot parsētāju (`rtk:structural:over-budget`).
+- Ja strukturālais ceļš ir ieslēgts, uz JSON novirzīts izsaukums vairs nesasniedz mantoto `structured-table` renderētāju: JSON objektu masīvs tiek saspiests ar katru rindu un kolonnu vai tiek saglabāts neskarts, nevis tiek izgriezts tabulā. Tabulas renderētājs nav mainīts un joprojām tiek izmantots visos citos gadījumos (izslēgts karodziņš, ievadīts pārāk liels budžets, cita komanda).
 
 ## Koda komentāru noņemšana (`stripCodeComments` / `preserveDocstrings`)
 
@@ -352,15 +413,15 @@ node --import tsx/esm --test \
 
 ## Intensitātes līmeņi (v3.8.16+)
 
-RTK atbalsta **3 intensitātes līmeņus**, kas nodrošina kompromisu starp **saspiešanas agresivitāti** un **drošību**. Līmenis tiek iestatīts, izmantojot `config.intensity` dzinēja konfigurācijā.
+RTK atbalsta **3 intensitātes līmeņus**, kas līdzsvaro **kompresijas agresivitāti** un **drošību**. Līmenis tiek iestatīts ar `config.intensity` dzinēja konfigurācijā.
 
 ### 3 līmeņi
 
-| Līmenis                  | Saīsināšanas slieksnis | Pilnvarvienību ietaupījums | Risks     | Vispiemērotākais                          |
-| ------------------------ | ---------------------- | -------------------------- | --------- | ----------------------------------------- |
-| `minimal`                | 24 rindas katrā sadaļā | ~20-40%                    | Ļoti zems | Produkcijai ar kritiski svarīgu kontekstu |
-| `standard` (noklusējums) | 24 rindas katrā sadaļā | ~50-70%                    | Zems      | Ikdienas programmēšanas sesijām           |
-| `aggressive`             | 16 rindas katrā sadaļā | ~70-90%                    | Vidējs    | Ilgām sesijām, maksimālam ietaupījumam    |
+| Līmenis                  | Saīsināšanas slieksnis | Tokenu ietaupījums | Risks     | Vislabāk piemērots               |
+| ------------------------ | ---------------------- | ------------------ | --------- | -------------------------------- |
+| `minimal`                | 24 rindas sadaļā       | ~20-40%            | Ļoti zems | Produkcija ar kritisku kontekstu |
+| `standard` (noklusējums) | 24 rindas sadaļā       | ~50-70%            | Zems      | Ikdienas kodēšanas sesijas       |
+| `aggressive`             | 16 rindas sadaļā       | ~70-90%            | Vidējs    | Garas sesijas, maks. ietaupījums |
 
 ### Kur notiek saīsināšana
 
@@ -372,40 +433,40 @@ config.intensity === "aggressive" ? 16 : 24,
 config.intensity === "aggressive" ? 16 : 24,
 ```
 
-Tiek saglabāts gan katras sadaļas **sākums**, gan **beigas**; kad tiek aktivizēta saīsināšana, vidusdaļas saturs tiek atmests.
+Tiek saglabātas gan katras sadaļas **sākums**, gan **beigas**; vidējā daļa tiek atmesta, kad iestājas saīsināšana.
 
-### Kas tiek saglabāts un kas tiek nogriezts
+### Kas paliek un kas tiek izgriezts
 
-| Saturs                                   | minimal       | standard      | aggressive    |
-| ---------------------------------------- | ------------- | ------------- | ------------- |
-| Kļūdas / steka trasējumi                 | ✅ saglabāti  | ✅ saglabāti  | ✅ saglabāti  |
-| Testu kļūmes                             | ✅ saglabātas | ✅ saglabātas | ✅ saglabātas |
-| Būvējuma kļūdas                          | ✅ saglabātas | ✅ saglabātas | ✅ saglabātas |
-| Veiksmīgi testi (detalizēti)             | ✅ saglabāti  | 🟡 sakļauti   | 🟡 sakļauti   |
-| Ikdienišķa izvade (informācijas žurnāli) | 🟡 sakļauta   | 🟡 sakļauta   | ❌ atmesta    |
-| Progresa joslas                          | 🟡 sakļautas  | ❌ atmestas   | ❌ atmestas   |
-| Reklāmkarogs / ASCII māksla              | 🟡 sakļauti   | ❌ atmesti    | ❌ atmesti    |
+| Saturs                        | minimal       | standard      | aggressive    |
+| ----------------------------- | ------------- | ------------- | ------------- |
+| Kļūdas / steka trasējumi      | ✅ saglabāti  | ✅ saglabāti  | ✅ saglabāti  |
+| Testu neveiksmes              | ✅ saglabātas | ✅ saglabātas | ✅ saglabātas |
+| Būvēšanas kļūdas              | ✅ saglabātas | ✅ saglabātas | ✅ saglabātas |
+| Veiksmīgie testi (detalizēti) | ✅ saglabāti  | 🟡 sakļauti   | 🟡 sakļauti   |
+| Rutīnas izvade (info žurnāli) | 🟡 sakļauta   | 🟡 sakļauta   | ❌ atmesta    |
+| Progresa joslas               | 🟡 sakļautas  | ❌ atmestas   | ❌ atmestas   |
+| Baneris / ASCII māksla        | 🟡 sakļauts   | ❌ atmests    | ❌ atmests    |
 
-### Piemērotās intensitātes izvēle
+### Pareizās intensitātes izvēle
 
 ```
-                  Vai konteksta zaudēšana būtu katastrofāla?
+              Vai konteksta zudums būtu katastrofāls?
                   │
-      ┌───────────┼───────────┐
-      │           │           │
-     JĀ          NĒ        NAV SKAIDRS
-      │           │           │
-      ▼           │           │
-   minimal        │           │
-      │           │           │
-      │           ▼           ▼
-      │      Cik kritiski    Vispirms izmēģiniet `standard`
-      │      svarīga ir      (darbojas 80% gadījumu)
-      │      caurlaidspēja?
+      ┌───────────┼────────────┐
+      │           │            │
+     JĀ          NĒ       NAV SKAIDRS
+      │           │            │
+      ▼           │            │
+   minimal        │            │
+      │           │            │
+      │           ▼            ▼
+      │      Cik kritiska    Vispirms izmēģiniet
+      │      ir caurlaid-    `standard`
+      │      spēja?          (der 80% gadījumu)
       │           │
       │      ┌────┴────┐
       │      │         │
-      │     ZEMA      AUGSTA
+      │    ZEMA      AUGSTA
       │      │         │
       │      ▼         ▼
       │   standard   aggressive
@@ -415,7 +476,7 @@ Tiek saglabāts gan katras sadaļas **sākums**, gan **beigas**; kad tiek aktivi
 
 ### Intensitātes konfigurēšana
 
-**Katrai kombinācijai** (kombinācijas konfigurācijā):
+**Katram combo** (combo konfigurācijā):
 
 ```json
 {
@@ -431,8 +492,8 @@ Tiek saglabāts gan katras sadaļas **sākums**, gan **beigas**; kad tiek aktivi
 **Programmatiski**:
 
 `rtkEngine` (`@omniroute/open-sse/services/compression/engines/rtk`) ir
-`CompressionEngine`, un tam nav `updateConfig` metodes. Tā vietā atjauniniet dzinēja konfigurāciju,
-izmantojot reģistra palīgfunkciju:
+`CompressionEngine`, un tam nav `updateConfig` metodes. Tā vietā atjauniniet
+dzinēja konfigurāciju, izmantojot reģistra palīgfunkciju:
 
 ```ts
 import { updateEngineConfig } from "@omniroute/open-sse/services/compression/engines/registry";
@@ -440,16 +501,16 @@ import { updateEngineConfig } from "@omniroute/open-sse/services/compression/eng
 updateEngineConfig("rtk", { intensity: "aggressive" });
 ```
 
-### Ietekmes pārbaude
+### Efekta pārbaude
 
-Izmantojiet **verifikācijas vārteju** (skatiet tālāk), lai apstiprinātu, ka filtrs ir drošs izvēlētajā intensitātē:
+Izmantojiet **Verify Gate** (skatīt tālāk), lai pārliecinātos, ka filtrs ir drošs pie jūsu izvēlētās intensitātes:
 
 ```ts
 import { runRtkFilterTests } from "omniroute/compression/engines/rtk/verify";
 
 const result = runRtkFilterTests({ intensity: "aggressive" });
 if (!result.passed) {
-  console.error("Filtri neizturēja pārbaudi agresīvajā intensitātē");
+  console.error("Filters failed at aggressive intensity");
 }
 ```
 

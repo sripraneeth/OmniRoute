@@ -25,20 +25,22 @@ Caveman の入力: 46% 削減
 
 ## 圧縮対象
 
-組み込みカタログには現在、以下のカテゴリーにわたる 49 個のフィルターが含まれています。
+組み込みカタログには現在、以下のカテゴリにわたる 56 個のフィルターが同梱されています:
 
-| カテゴリー | 例                                                            |
-| ---------- | ------------------------------------------------------------- |
-| `git`      | `git status`、`git branch`、`git diff`、`git log`             |
-| `test`     | Vitest、Jest、Pytest、Playwright、Go テスト、Cargo テスト     |
-| `build`    | TypeScript、ESLint、Biome、Prettier、Vite、Webpack、Turbo、Nx |
-| `package`  | `npm install`、`npm audit`、`pip`、`uv sync`、Poetry、Bundler |
-| `shell`    | `ls`、`find`、`grep`、汎用シェルログ                          |
-| `docker`   | `docker ps`、Docker ログ                                      |
-| `infra`    | Terraform、OpenTofu、`systemctl status`                       |
-| `generic`  | JSON 出力、スタックトレース、汎用出力フォールバック           |
+| カテゴリ  | 例                                                            |
+| --------- | ------------------------------------------------------------- |
+| `git`     | `git status`、`git branch`、`git diff`、`git log`             |
+| `test`    | Vitest、Jest、Pytest、PHPUnit、Playwright、Go、Cargo のテスト |
+| `build`   | TypeScript、ESLint、Biome、Prettier、Vite、Webpack、Turbo、Nx |
+| `package` | `npm install`、`npm audit`、`pip`、`uv sync`、Poetry、Bundler |
+| `shell`   | `ls`、`find`、`grep`、汎用シェルログ                          |
+| `docker`  | `docker ps`、Docker ログ                                      |
+| `infra`   | Terraform、OpenTofu、`systemctl status`                       |
+| `generic` | JSON 出力、スタックトレース、汎用出力フォールバック           |
 
-`open-sse/services/compression/engines/rtk/commandDetector.ts` の検出器は、フィルターを選択する前に出力を分類します。コマンドクラスだけでは不十分な場合、フィルターはコマンドパターンまたは出力の正規表現によって照合することもできます。
+`open-sse/services/compression/engines/rtk/commandDetector.ts` 内のディテクターは、
+フィルター選択の前に出力を分類します。コマンドクラスだけでは不十分な場合、
+フィルターはコマンドパターンや出力正規表現によってマッチさせることもできます。
 
 ## フィルターの解決
 
@@ -144,6 +146,67 @@ RTK は、独立した2つのレイヤーで重複行をまとめます。
 これは `deduplicateThreshold` と構造的に対をなす機能です。重複排除は完全に同一の繰り返しを処理し、
 グループ化は「わずかな違いがあるだけで同じ形」の繰り返しを処理します。どちらのフラグも `key_value` テーブルに永続化される
 `rtkConfig` JSON の一部であるため（上記の「設定」を参照）、設定は再起動後も保持されます。
+
+## 構造レンダラー (オプトイン)
+
+ツールの結果は、フィルターで切り取るのではなく、その形式で要約することができます。これはデフォルトではオフであり、機能フラグ`OMNIROUTE_RTK_STRUCTURAL_RENDERERS_ENABLED` ([機能フラグを](../reference/FEATURE_FLAGS.md)参照)、 `rtkConfig.enableRenderers: true`、 `rtkConfig.applyToToolResults: true` 、およびRTKを許可する圧縮ポリシーを持つリクエスト ( `safe`リクエストはRTK実行しないため、このパスに到達することはありません) のすべてが必要です。いずれかをオフにすると、出力は従来のパイプラインとバイト同一になります。フラグは、圧縮エントリ ポイントでリクエストごとに 1 回読み取られ、リクエストとともにメモ化キーと圧縮ワーカーに送信されます。 `stepConfig`からは設定できません。
+
+最初の形式は、統合`git diff` (`engines/rtk/renderers/gitDiff.ts`、 `renderUnifiedDiff`) です。すべてのファイル ヘッダー、重要なメタデータ (作成、削除、名前変更、コピー、およびモード変更されたファイル)、すべてのハンク ヘッダー、およびすべての変更された行を保持し、入力全体から計算されたファイルごとの`# +N -M`カウントを追加し、BLOB ID と未変更のコンテキストを削除します。ディスパッチは`engines/rtk/renderers/structural.ts`に住んでいます:
+
+- フィルター、重複排除、または切り捨ての前に、元の出力に対して実行されます。承認された概要は、トークン アカウンティングと生の出力の保持に直接進みます。
+- 形式は、相関シェル コマンド (`git diff` / `git show`) がある場合はそのコマンドから取得され、それ以外の場合は最初の行の差分署名から取得されます。非シェル ツール、アシスタント テキスト、およびコード ブロックは、ツール名によって選択されるネイティブ`Grep`ツール (下記の「一致の検索」を参照) を除き、ここにはルーティングされません。応答本文では、適格な`local_shell_call_output`のみが含まれます。 `is_error: true`とマークされたブロック、または`cache_control`を含むAnthropic `tool_result`ブロックは、以前と同様にそのまま返されます。
+- 忠実に要約できない認識された diff が返される**変わらない**: 結合 (マージ) 差分、競合マーカー、バイナリ セクション (`Binary files … differ`、 `GIT binary patch`)、宣言された行数が一致しないハンク、単語の差分出力 (`--word-diff`、 `--color-words`、または行が変更されていないハンク)、切り捨てられたセクションまたは末尾のテキスト。同じことが、サマリーが`maxLinesPerResult` / `maxCharsPerResult`超える場合 ( `effectiveMaxLines`の強度スケーリング後、1 行を下回ることはありません。そのため、ここでは`0`の`maxLinesPerResult`はレガシー パスとまったく同様に 1 行のバジェットです)、またはトークンが小さくない場合にも当てはまります。
+- 分析上限: 1 行に 512 KiB、8,192 行、または 16 KiB (UTF-8バイト) を超える入力は、パーサーをスキップし、従来のRTKを使用します。ルール`rtk:structural:over-budget`が記録されるので、発生率を測定できます。
+- コマンドに一致するプロジェクトまたはグローバル フィルタ、明示的に有効になっているフィルタ、または明示的に無効になっている一致したフィルタは、レガシー パスを保持します。 `rtkConfig.renderers`ホワイトリストは、形式名 (`git-diff`、 `shell-grep`、 `git-status`、 `docker-logs`、 `json-output`、 `aws`、テスト出力のランナー名、および以下のリスト形式) と照合されます。
+
+### ファイルリスト
+
+`engines/rtk/renderers/fileListing.ts`ディレクトリとファイルのリストを要約します。すべての名前とパスは保持されます。パス情報を持たない列のみが削除されます。括弧内のホワイトリスト名。
+
+| ソース (`rtkConfig.renderers`名)                             | 認定者                                                                                                                                                                      | まとめ                                                                                                                                                                                                                                                                                            |
+| ------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `ls -l` (`shell-ls`)                                         | `l`を含む短いオプションクラスターを使用した相関コマンド                                                                                                                     | `total`行、次にエントリごとの`mode size name` (シンボリックリンクは`name -> target`を保持します)。リンク数と日付は削除されます。すべての行の同一のowner/group 1 つの`owner:group`行になります。それ以外の場合は、エントリごとに残ります。                                                         |
+| `find` (`shell-find`)                                        | 相関コマンド                                                                                                                                                                | パスはディレクトリごとに`dir/ (N)`と N のインデントされた名前でグループ化され、最初の出現順に表示されます。エントリが 3 つ未満のディレクトリはフル パスを保持します。                                                                                                                             |
+| `tree` (`shell-tree`)                                        | 相関コマンド、または (コマンドなし) ルート行、行 2 のコネクタ、およびカウントが一致するフッター                                                                             | 文字を描画する代わりにレベルごとに 2 つのスペース (Unicode、 ASCII 、および非改行スペース レイアウト)、子を持つディレクトリの後に`/` 、フッターはそのまま保持されます。                                                                                                                           |
+| ネイティブ`Glob`およびディレクトリ リスト (`native-listing`) | ツール名`glob`、 `glob_file_search`、 `ls`、 `list`、 `list_dir`、 `list_directory`、 `listfiles`、 `list_files`、 `find_files`、 `file_search`または`dir` (いずれの場合も) | 1 行に 1 つのパス。オプションでカウントが一致する必要がある`Found N files`ヘッダーの後ろにあります。 `find`と同様にグループ化されますが、Glob 結果の順序に意味があるため、ディレクトリが変更されるとパスの実行が終了します。 `tool_result` / ツール メッセージ エンベロープには決して触れません。 |
+
+リストが返されます**変わらない**いずれかの行が分類されていない場合: 診断 (`find: …: Permission denied`、 `ls: cannot open …`)、切り捨てメモ、検索一致 (`path:12:text`)、間違った`Found N`またはツリー フッター数、混合CRLF/LF末尾 (単独のCR名前の一部である場合があります)、またはレイアウトを変更するオプション (`ls -i`/`-R`/`--full-time`、 `find -exec` /`-printf`/`-ls` `-print0` `tree -f`/`-F`/`-s`/`-J`）。 CRLFリストは、 LFを使用して読み取られ、要約されます。 `-l`のない`ls` 、 `head`/`tail`/`sort`/`uniq`/`cat`以外へのパイプ、および相関コマンドのない`find`または`ls`の結果はレガシー パス上に残ります。トークンを保存しない場合、またはRTK行および文字制限を超えない場合、オリジナルも同様に保持されます。
+
+### 検索一致 (`rg`、 `grep`、 `ag`、ネイティブ`Grep`)
+
+`renderSearchMatches` (`renderers/searchMatches.ts`、 format `shell-grep`) は、コンテンツ モードの検索出力を要約したもので、すべての行が`path:line:text` (`rg -n`、 `grep -rn`) です。ファイルごとに、最初に見つかった順に、パス、一致の合計数、最初の 5 つの一致がそのまま (行番号を含む)、および`(+N omitted)`カウントを保持します。 1 行の`N matches in M files`ヘッダーによって概要が開きます。コマンドは相関シェル呼び出し (`rg`、 `grep`、 `ag`) から認識され、出力も一致リストのように開く必要があり、そうでない場合は従来のパスが実行されます。 `rg`および`grep`の場合、コマンドは行番号 (`-n`、 `--line-number`、 `--vimgrep`; `-n` / `-N` / `--no-line-number`の最後のものが優先されます) も要求する必要があります。これらがないと、数値プレフィックスは場所ではなくファイルの内容となるため、出力は変更されずに返されます。
+
+RTK非シェル ツールでシェル フィルターを実行しないため、ネイティブ`Grep`ツールはツール名 (大文字と小文字を区別しない) によって`structural.ts`の`NATIVE_TOOL_ROUTES`経由でルーティングされます。コンテンツモードの出力も同じ方法で要約されます。オプションの`Found N matches`ヘッダーと`[Showing results with pagination = …]`フッターはそのまま保持されるため、エンベロープは存続します。 `files_with_matches`、 count 、および「一致なし」の出力は、一致リストのように開かず、従来のパスに残ります。
+
+レンダラーはリスト全体を検証し、適合しない最初の行、つまりコンテキスト行 (`path-12-text`) または`--`区切り文字、 `Binary file … matches`通知、 `rg: … No such file or directory`などのI/Oエラー、空白行、数値以外の行フィールド、またはあいまいなコロンを含むパス ( Windowsドライブ パス) を拒否します。したがって、有効で始まり不明な行で終わるリストは、部分的なカウントではなく完全に返されます。
+
+### Git ステータス (`git status --porcelain`、 `--short`)
+
+`renderGitStatus` (`renderers/gitStatus.ts`、フォーマット`git-status`) は、テキストの v1 形状 (オプションの`## branch`行、次に`XY path`エントリー) のみを受け入れます。分岐行をそのまま保持し、エントリを`staged`、 `unstaged`、 `unmerged`、 `untracked`および`ignored`に分割し、それぞれの合計を示します。両方の軸で変更されたファイル (`MM`) は、それぞれの軸の文字とともに両方の下に表示されます。名前を変更してコピーすると、両側が保持されます (`R old.ts -> new.ts`)。ステージングされたエントリ、ステージングされていないエントリ、およびマージされていないエントリが完全にリストされています。追跡されないファイルと無視されたファイルは、合計名と最初の 3 つの名前とともにディレクトリごとにグループ化されます。引用符で囲まれたパス (スペースまたは特殊バイトを含む名前) は、書き込まれたとおりにリストされ、再グループ化されることはありません。
+
+コマンドはこの形式 (`--porcelain`、 `--porcelain=v1`、 `-s`、 `--short`) を要求する必要があります。人間が判読できる`git status`従来のパスに残ります。 `-z`出力 (NUL分離)、磁器 v2、カラー コード、不明なステータス文字、両側を含まない名前変更、最初の行の後の`##`行または任意の迷走行が完全に返されます: `-z`と v2 はコマンドのみから認識されるため、切り捨てフィルターに到達することはありません。
+
+### テスト ランナーの出力 (Vitest、 Jest、pytest)
+
+`renderTestSummary` (`engines/rtk/renderers/testGreen.ts`) は、成功したと思われるテスト実行を要約します。この形式は、相関コマンド (`vitest`、 `jest`、 `pytest`、また`npx`、 `pnpm exec`、 `yarn`、 `python -m` 、 `uv run`の背後にある) によって名前が付けられます。 `npm test`などのパッケージ スクリプトは、出力自体がランナーを識別する場合にのみルーティングします。コマンドがなければ何も推測されません。 `rtkConfig.renderers`ホワイトリスト名は`test-vitest`、 `test-jest`および`test-pytest`で、承認されたサマリーには`rtk-render:test-summary`タグが付けられます。
+
+- **保たれた：**ランナー自身の合計 (Vitest `Test Files` / `Tests` / `Snapshots` / `Start at` / `Duration`; Jest `Test Suites` / `Tests` / `Snapshots` / `Time` / `Ran all test suites`; pytest `collected N items`と最後の`N passed, M skipped in Xs`行)、省略された進捗行の数を示す 1 行のメモの後ろにあります。パスしたファイルごと、テストごと、および進行状況のドット行は削除されます。
+- **分類は厳密です。**出力は、 ANSIコードが削除されて読み取られます (概要には何も含まれていません)。空白以外のすべての行は、ランナーが通過ラン用に出力する行でなければなりません。ランナーのカウントは相互に一致し (宣言された合計が結果と等しい)、進行状況のライン (最終カウントに対する pytest のドットと`PASSED`行、ファイルおよびスイートのカウントに対するVitestおよび Jest のファイルごとの行) と一致する必要があり、最終的なサマリーが存在する必要があります。 `failed: 0` / `0 failed`は受け入れられます。失敗またはゼロを超えるエラー数は含まれません。 `renderTestGreen` (`hasFailureSignal`) の障害ガードは、保持されている行上で実行されます。
+- **それ以外のものはすべて返品されます**レガシー フィルターに渡されないもの: 失敗、スナップショット diff またはスタック トレース、コンソールまたは`stdout |`ブロック、pytest 警告、カバレッジ テーブル、欠落または切り捨てられた概要、冗長な Jest 見出し、xdist またはウォッチ モード出力、ターミナル再描画コード (カーソル移動、行の消去)、混合ランナー形式、または合計されないカウント。
+- 上記の分析上限を超える入力では、従来のRTKが引き続き使用されます (上限レコード`rtk:structural:over-budget`を超えるテスト コマンド)。
+
+**Repeated logs** (`docker logs`, `docker compose logs`; `engines/rtk/renderers/repeatedLogs.ts`, format name `docker-logs`). The format comes from the correlated command only. The renderer collapses a run of `>= 3` lines that are byte-identical, consecutive and routine (levels `TRACE`, `DEBUG`, `INFO`, `NOTICE`, with an optional compose prefix and timestamp) into the first line plus `[N repetições omitidas]`, where `N` is the number of lines dropped. It counts runs with the same helper the legacy deduplicator uses (`identicalRunLength`), whose output is unchanged. Everything else is copied verbatim and in order: diagnostic levels (`WARN`, `ERROR`, `FATAL`, ...) even when repeated, routine lines that mention a failure word from the shared severity vocabulary or carry a result (`started`, `finished`, `listening`, ...), continuation lines (stack frames, payloads, blank lines) and a routine record that owns continuation lines. Two bursts separated by any other line are counted separately. An input that already contains a line shaped like the omission marker is ambiguous and is returned unchanged, as is any text with no run to collapse.
+
+### JSON (`json-output`, `aws`)
+
+`engines/rtk/renderers/jsonOutput.ts` (`renderJsonOutput`) は、1 つのインデントされたJSONドキュメントを圧縮します。 `JSON.parse`でテキスト全体を検証し、リニア文字列対応スキャンでトークン間の空白 (スペース、タブ、 CR、 LF) のみを削除するため、出力は再シリアル化されません。キーの順序、重複キー、数値語彙素 (`9007199254740993`、 `1.50`、 `1E+400`) と文字列エスケープは入力されたとおりにバイトごとに出力され、文字列内の空白は再シリアル化されません。保管されています。
+
+- ルーティング: 相関コマンドは、 `--output`フラグまたは`--output json`のない`jq`、 `cat <file>.json`、または`aws`である必要があります (他の`--output`レガシー パス上に残ります)。テキストは`{`または`[`で始まる必要があります。コマンドのないコールはJSONにルーティングされません。 `rtkConfig.renderers`ホワイトリストは、 `jq`/`cat`の場合は`json-output` 、 `aws`の場合は`aws`と一致します。これは、従来の検出器が使用する名前と同じです。
+- すでに圧縮されたJSON、または削除する空白がないドキュメントが返されます。**変わらない**。サンプリングまたは省略モードはありません。
+- 正確に 1 つの有効なドキュメントではないテキスト (切り捨てられた、末尾のカンマ、複数の連結されたドキュメント、末尾の単語) は変更されずに返されます。
+- `maxCharsPerResult`に適合しない圧縮されたドキュメントは、他の形式と同様に変更されずに返されます。
+- 分析上限 (512 KiB、8,192 行、1 行に 16 KiB ) を超える入力は、パーサー (`rtk:structural:over-budget`) が呼び出されることなく、レガシーRTKに送られます。
+- 構造パスがオンになっていると、 JSONにルーティングされた呼び出しは従来の`structured-table`レンダラに到達しなくなります。オブジェクトのJSON配列は、テーブルに切り取られるのではなく、行と列ごとに圧縮されるか、そのままの状態で保持されます。テーブル レンダラーは変更されておらず、他のすべてのケース (フラグオフ、予算超過入力、別のコマンド) に引き続き対応します。
 
 ## コードコメントの除去（`stripCodeComments` / `preserveDocstrings`）
 
@@ -334,17 +397,17 @@ node --import tsx/esm --test \
 
 ---
 
-## 強度レベル（v3.8.16+）
+## 強度レベル (v3.8.16+)
 
-RTK は、**圧縮の積極性**と**安全性**のバランスが異なる **3 つの強度レベル**をサポートしています。レベルは、エンジン設定の `config.intensity` で設定します。
+RTK は **3 つの強度レベル**をサポートしており、**圧縮の積極性**と**安全性**の間でトレードオフを選択できます。レベルはエンジン設定の `config.intensity` で設定します。
 
 ### 3 つのレベル
 
-| レベル                   | 切り詰めしきい値       | トークン削減率 | リスク   | 最適な用途                         |
-| ------------------------ | ---------------------- | -------------- | -------- | ---------------------------------- |
-| `minimal`                | セクションごとに 24 行 | ~20-40%        | 非常に低 | 重要なコンテキストを扱う本番環境   |
-| `standard`（デフォルト） | セクションごとに 24 行 | ~50-70%        | 低       | 日常的なコーディングセッション     |
-| `aggressive`             | セクションごとに 16 行 | ~70-90%        | 中       | 長時間のセッション、削減量の最大化 |
+| レベル                   | 切り詰めしきい値       | トークン削減率 | リスク     | 最適な用途                       |
+| ------------------------ | ---------------------- | -------------- | ---------- | -------------------------------- |
+| `minimal`                | セクションあたり 24 行 | ~20-40%        | 非常に低い | 重要なコンテキストを含む本番環境 |
+| `standard`（デフォルト） | セクションあたり 24 行 | ~50-70%        | 低い       | 日常的なコーディングセッション   |
+| `aggressive`             | セクションあたり 16 行 | ~70-90%        | 中程度     | 長時間セッション、最大限の削減   |
 
 ### 切り詰めが行われる場所
 
@@ -356,39 +419,39 @@ config.intensity === "aggressive" ? 16 : 24,
 config.intensity === "aggressive" ? 16 : 24,
 ```
 
-各セクションの**先頭**と**末尾**はどちらも保持されます。切り詰めが作動すると、中間の内容が削除されます。
+各セクションの**先頭**と**末尾**の両方が保持され、切り詰めが発動すると中間のコンテンツが破棄されます。
 
-### 保持される内容と削除される内容
+### 保持されるものと削除されるもの
 
-| 内容                     | minimal       | standard      | aggressive    |
-| ------------------------ | ------------- | ------------- | ------------- |
-| エラー／スタックトレース | ✅ 保持       | ✅ 保持       | ✅ 保持       |
-| テスト失敗               | ✅ 保持       | ✅ 保持       | ✅ 保持       |
-| ビルドエラー             | ✅ 保持       | ✅ 保持       | ✅ 保持       |
-| テスト成功（詳細出力）   | ✅ 保持       | 🟡 折りたたみ | 🟡 折りたたみ |
-| 通常の出力（情報ログ）   | 🟡 折りたたみ | 🟡 折りたたみ | ❌ 削除       |
-| プログレスバー           | 🟡 折りたたみ | ❌ 削除       | ❌ 削除       |
-| バナー／ASCII アート     | 🟡 折りたたみ | ❌ 削除       | ❌ 削除       |
+| コンテンツ                | minimal       | standard      | aggressive    |
+| ------------------------- | ------------- | ------------- | ------------- |
+| エラー / スタックトレース | ✅ 保持       | ✅ 保持       | ✅ 保持       |
+| テスト失敗                | ✅ 保持       | ✅ 保持       | ✅ 保持       |
+| ビルドエラー              | ✅ 保持       | ✅ 保持       | ✅ 保持       |
+| テスト成功（詳細出力）    | ✅ 保持       | 🟡 折りたたみ | 🟡 折りたたみ |
+| 定常出力（info ログ）     | 🟡 折りたたみ | 🟡 折りたたみ | ❌ 破棄       |
+| プログレスバー            | 🟡 折りたたみ | ❌ 破棄       | ❌ 破棄       |
+| バナー / ASCII アート     | 🟡 折りたたみ | ❌ 破棄       | ❌ 破棄       |
 
 ### 適切な強度の選択
 
 ```
-                  コンテキストの喪失は致命的か？
+                  Is losing context catastrophic?
                   │
       ┌───────────┼───────────┐
       │           │           │
-    はい        いいえ      わからない
+    YES          NO          NOT SURE
       │           │           │
       ▼           │           │
    minimal        │           │
       │           │           │
       │           ▼           ▼
-      │      スループットは  まず `standard` を試す
-      │      どの程度重要か？（80% のケースで
-      │           │          有効）
+      │      How critical    Try `standard` first
+      │      is throughput?  (works for 80% of
+      │           │          cases)
       │      ┌────┴────┐
       │      │         │
-      │     低い      高い
+      │     LOW       HIGH
       │      │         │
       │      ▼         ▼
       │   standard   aggressive
@@ -398,7 +461,7 @@ config.intensity === "aggressive" ? 16 : 24,
 
 ### 強度の設定
 
-**コンボ単位**（コンボ設定内）：
+**コンボごと**（コンボ設定内）：
 
 ```json
 {
@@ -414,7 +477,8 @@ config.intensity === "aggressive" ? 16 : 24,
 **プログラムから**：
 
 `rtkEngine`（`@omniroute/open-sse/services/compression/engines/rtk`）は
-`CompressionEngine` であり、`updateConfig` メソッドはありません。代わりに、レジストリヘルパーを介してエンジンの設定を更新してください。
+`CompressionEngine` であり、`updateConfig` メソッドを持ちません。
+代わりにレジストリヘルパーを通じてエンジンの設定を更新してください。
 
 ```ts
 import { updateEngineConfig } from "@omniroute/open-sse/services/compression/engines/registry";
@@ -424,14 +488,14 @@ updateEngineConfig("rtk", { intensity: "aggressive" });
 
 ### 効果の検証
 
-選択した強度でフィルターが安全であることを確認するには、**検証ゲート**（下記参照）を使用します。
+**Verify Gate**（後述）を使用して、選択した強度でフィルターが安全であることを確認してください。
 
 ```ts
 import { runRtkFilterTests } from "omniroute/compression/engines/rtk/verify";
 
 const result = runRtkFilterTests({ intensity: "aggressive" });
 if (!result.passed) {
-  console.error("aggressive 強度でフィルターが失敗しました");
+  console.error("Filters failed at aggressive intensity");
 }
 ```
 

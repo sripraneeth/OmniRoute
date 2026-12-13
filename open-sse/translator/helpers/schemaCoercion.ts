@@ -2,6 +2,7 @@ import {
   isDeepSeekReasoningModel,
   requiresReasoningReplay,
 } from "../../services/reasoningCache.ts";
+import { coerceContainsCount, CONTAINS_COUNT_KEYWORDS } from "./schemaValueShapes.ts";
 
 /**
  * Shared sanitizers for tool payloads that arrive from IDEs/SDKs with
@@ -10,17 +11,21 @@ import {
 
 type JsonRecord = Record<string, unknown>;
 
-const NUMERIC_SCHEMA_FIELDS = [
-  "minimum",
-  "maximum",
-  "exclusiveMinimum",
-  "exclusiveMaximum",
+export const SCHEMA_SIZE_LIMIT_FIELDS: ReadonlySet<string> = new Set([
   "minLength",
   "maxLength",
   "minItems",
   "maxItems",
   "minProperties",
   "maxProperties",
+]);
+
+const NUMERIC_SCHEMA_FIELDS = [
+  "minimum",
+  "maximum",
+  "exclusiveMinimum",
+  "exclusiveMaximum",
+  ...SCHEMA_SIZE_LIMIT_FIELDS,
   "multipleOf",
 ] as const;
 
@@ -68,13 +73,32 @@ function keepOpaqueObjectSchemasOpen(schema: JsonRecord): void {
   }
 }
 
-function coerceNumericString(value: unknown): unknown {
+function coerceNumericString(field: string, value: unknown): unknown {
   if (typeof value !== "string") return value;
   const trimmed = value.trim();
   if (trimmed.length === 0) return value;
 
   const parsed = Number(trimmed);
-  return Number.isFinite(parsed) ? parsed : value;
+  if (!Number.isFinite(parsed)) return value;
+  // Size limits are integer counts. Preserve the original value if converting
+  // a string would take it outside JavaScript's safe integer range.
+  if (SCHEMA_SIZE_LIMIT_FIELDS.has(field) && Math.abs(parsed) > Number.MAX_SAFE_INTEGER) {
+    return value;
+  }
+  return parsed;
+}
+
+function coerceNumericConstraints(schema: JsonRecord): void {
+  for (const field of NUMERIC_SCHEMA_FIELDS) {
+    if (field in schema) {
+      schema[field] = coerceNumericString(field, schema[field]);
+    }
+  }
+  for (const field of CONTAINS_COUNT_KEYWORDS) {
+    if (field in schema) {
+      schema[field] = coerceContainsCount(schema[field]);
+    }
+  }
 }
 
 function mapRecordValues(record: JsonRecord): JsonRecord {
@@ -107,11 +131,7 @@ export function coerceSchemaNumericFields(schema: unknown): unknown {
     delete result.pattern;
   }
 
-  for (const field of NUMERIC_SCHEMA_FIELDS) {
-    if (field in result) {
-      result[field] = coerceNumericString(result[field]);
-    }
-  }
+  coerceNumericConstraints(result);
 
   if (isPlainObject(result.properties)) {
     result.properties = mapRecordValues(result.properties);
@@ -131,6 +151,9 @@ export function coerceSchemaNumericFields(schema: unknown): unknown {
 
   if (result.items !== undefined) {
     result.items = coerceSchemaNumericFields(result.items);
+  }
+  if (isPlainObject(result.contains)) {
+    result.contains = coerceSchemaNumericFields(result.contains);
   }
   if (result.additionalProperties && typeof result.additionalProperties === "object") {
     result.additionalProperties = coerceSchemaNumericFields(result.additionalProperties);
@@ -544,11 +567,13 @@ export function injectEmptyReasoningContentForToolCalls(
  * `"[MaxDepth]"`, or an index-keyed object (`{"0":"a","1":"b"}`) where an array
  * is expected. Anthropic rejects these with
  * `tools.N.custom.input_schema: JSON schema is invalid` (surfaced as a
- * misleading `400 out of extra usage` placeholder when streaming). Non-Anthropic
+ * misleading `400 out of extra usage` placeholder when streaming). Lenient
  * targets (OpenAI/Codex) tolerate them, which is why the same request succeeds
- * on a fallback provider. This sanitizer coerces or drops the invalid
- * constructs so legitimate native-Claude-OAuth traffic is not spuriously
- * rejected. See Spec E (Claude Code OAuth wire compatibility).
+ * on a fallback provider, but strict OpenAI-compatible validators do not
+ * (Ollama Cloud, #18679), so the Responses -> Chat translator runs it too.
+ * This sanitizer coerces or drops the invalid constructs so legitimate
+ * traffic is not spuriously rejected. See Spec E (Claude Code OAuth wire
+ * compatibility).
  */
 const SCHEMA_PLACEHOLDER_PATTERN = /^\[(?:MaxDepth|Truncated|Circular|Object|Array)\]$/;
 const ARRAY_SCHEMA_KEYS = ["enum", "required", "anyOf", "oneOf", "allOf", "prefixItems"];
@@ -600,10 +625,10 @@ export function stripInvalidSchemaConstructs(schema: unknown): unknown {
   for (const [key, value] of Object.entries(schema)) {
     // Coerce string-encoded numeric constraints (e.g. minimum: "5") to numbers —
     // Anthropic rejects the string form. Done here so the Claude sanitizer covers
-    // every slot this function recurses into (incl. contains / propertyNames /
+    // every slot this function recurses into (incl. propertyNames /
     // additionalItems, which coerceSchemaNumericFields does not visit).
     if ((NUMERIC_SCHEMA_FIELDS as readonly string[]).includes(key)) {
-      result[key] = coerceNumericString(value);
+      result[key] = coerceNumericString(key, value);
       continue;
     }
     if (ARRAY_SCHEMA_KEYS.includes(key)) {

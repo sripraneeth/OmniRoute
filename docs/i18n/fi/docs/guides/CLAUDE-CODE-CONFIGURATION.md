@@ -25,26 +25,78 @@ omniroute launch --profile glm52  # Claude Code käyttää mallia glm/glm-5.2 Om
 
 ---
 
-## Miten Claude Code muodostaa yhteyden yhdyskäytävään
+## Kuinka Claude Code muodostaa yhteyden yhdyskäytävään
 
-Claude Code käyttää **Anthropic Messages API** -rajapintaa, ja se ohjataan mukautettuun
-päätepisteeseen ympäristömuuttujilla (sillä ei ole `--base-url`-valitsinta):
+Claude Code puhuu**Anthropic Viestit API** ja se on suunnattu mukautettuun päätepisteeseen ympäristömuuttujilla (sillä ei ole `--base-url` -lippua):
 
-| Muuttuja                                     | Tarkoitus                                                                                                     |
-| -------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
-| `ANTHROPIC_BASE_URL`                         | Yhdyskäytävän juuren URL-osoite (Claude Code lisää `/v1/messages`). **Ei `/v1`-päätettä.**                    |
-| `ANTHROPIC_AUTH_TOKEN`                       | Lähetetään muodossa `Authorization: Bearer …` — käytä OmniRoute-käyttöoikeustunnustasi / API-avaintasi        |
-| `ANTHROPIC_API_KEY`                          | Vaihtoehto: lähetetään muodossa `x-api-key`. Jos molemmat on asetettu, `ANTHROPIC_AUTH_TOKEN` on ensisijainen |
-| `ANTHROPIC_MODEL`                            | Pakota tietty malli (ohittaa `/model`-valitsimen oletusarvon)                                                 |
-| `CLAUDE_CODE_ENABLE_GATEWAY_MODEL_DISCOVERY` | `1` → natiivi `/model`-valitsin luettelee `/v1/models`-päätepisteen `claude*`/`anthropic*`-mallit             |
-| `CLAUDE_CODE_MAX_OUTPUT_TOKENS`              | Rajoita tulostunnusten määrä vastausta kohden (esim. `65536`)                                                 |
-| `CLAUDE_CODE_AUTO_COMPACT_WINDOW`            | Tunnusraja automaattiselle tiivistykselle                                                                     |
+| Muuttuva                                     | Tarkoitus                                                                                           |
+| -------------------------------------------- | --------------------------------------------------------------------------------------------------- |
+| `ANTHROPIC_BASE_URL`                         | Yhdyskäytävän juuri URL (Claude koodi liittää `/v1/messages`).** Ei `/v1` -liitettä.**              |
+| `ANTHROPIC_AUTH_TOKEN`                       | Lähetetty muodossa `Authorization: Bearer …` — käytä OmniRoute käyttötunnustasi / API -avainta      |
+| `ANTHROPIC_API_KEY`                          | Vaihtoehto: lähetetään muodossa `x-api-key`. Jos molemmat asettuvat, `ANTHROPIC_AUTH_TOKEN` voittaa |
+| `ANTHROPIC_MODEL`                            | Pakota tietty malli (ohittaa `/model` valitsimen oletusasetuksen)                                   |
+| `CLAUDE_CODE_ENABLE_GATEWAY_MODEL_DISCOVERY` | `1` → alkuperäinen `/model` -valitsin luettelee `claude*`/`anthropic*` -malleja `/v1/models`        |
+| `CLAUDE_CODE_MAX_OUTPUT_TOKENS`              | Korjaa lähtötunnisteet vastausta kohden (esim. `65536`)                                             |
+| `CLAUDE_CODE_AUTO_COMPACT_WINDOW`            | Automaattisen tiivistyksen tunnuskynnys                                                             |
 
-> Ympäristömuuttujat luetaan **vain kerran käynnistyksen yhteydessä** — käynnistä Claude Code uudelleen niiden muuttamisen jälkeen.
+> Env vars luetaan** kerran käynnistyksen yhteydessä** — käynnistä Claude koodi uudelleen niiden vaihtamisen jälkeen.
 
-`omniroute launch` asettaa nämä kaikki puolestasi: se selvittää perus-URL-osoitteen ja tunnuksen
-aktiivisesta kontekstista (joten `omniroute connect <vps>` ja sen jälkeen `omniroute launch`
-toimii suoraan), tarkistaa palvelimen kunnon ja suorittaa `claude`-komennon.
+Jos valtuustieto pyörii kiinteän merkkijonon sijaan, aseta `apiKeyHelper` :ksi `~/.claude/settings.json` komento, joka tulostaa nykyisen tunnistetiedot stdout-tiedostoon. Claude koodi tallentaa tulostensa oletuksena välimuistiin viiden minuutin ajan (`CLAUDE_CODE_API_KEY_HELPER_TTL_MS` ohittaa sen) ja lähettää arvon sekä `Authorization: Bearer` että `x-api-key`-muodossa. Komentosarjan on tulostettava valtuustiedot eikä mikään muu — banneri sen rinnalla epäonnistuu apuohjelmassa v2.1.227 +.
+
+Näin Entra ID SSO toimii: `scripts/cli/omniroute-sso.mjs token` tulostaa lyhytikäisen Entra-käyttötunnuksen, jonka OmniRoute vahvistaa API avaimen sijaan. Katso [`docs/security/ENTRA_SSO.md`](../security/ENTRA_SSO.md).
+
+`omniroute launch` asettaa nämä kaikki puolestasi: se ratkaisee URL + -perustunnisteen aktiivisesta kontekstista (joten `omniroute connect <vps>` sitten `omniroute launch` vain toimii), tarkistaa palvelimen kunto ja suorittaa `claude`.
+
+---
+
+## Käyttötarkoitus: istunnot ja projektit
+
+OmniRoute ryhmittelee jokaisen API -avaimen pyynnöt** agenttiistunnot** ja tallentaa mitkä** hanke** jokainen istunto työskenteli (`agent_sessions` taulukko), joten käyttö ja kustannukset voidaan raportoida ryhmän jäsentä, projektia ja istuntoa kohti.
+
+Mitä tallennetaan ilman asiakasasetuksia:
+
+| Ala      | Lähde                                                                                                                                       |
+| -------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| Istunto  | `x-claude-code-session-id` otsikko (sama arvo kuin `metadata.user_id.session_id`), vakaa istuntoa kohti                                     |
+| Projekti | `Primary working directory:` -rivi Claude -koodi lähettää ympäristösanoman; `.claude/worktrees/` n työpuukansiot ratkaisevat arkiston nimen |
+| Haara    | `Current branch:` git-tilasta Claude Koodi lähettää ensimmäisen viestin kanssa                                                              |
+| Asiakas  | `user-agent` (`claude-cli/<version>`)                                                                                                       |
+
+Codex (`<environment_context><cwd>`) ja OpenCode (`x-opencode-session`) tunnistetaan samalla tavalla. Avaimet kanssa** ei lokia** käytössä säilyttää vain istunnon tunnuksen ja otsikon toimittamat projektikentät; mitään kehotteesta luettua (polku, haara) ei tallenneta.
+
+### Projektin nimeäminen selkeästi (suositus)
+
+Työhakemisto vaihtelee koneiden välillä, joten sama arkisto voi näkyä eri poluilla. Lähetä projekti sen sijaan nimenomaisesti: Claude Code lisää kaikki `ANTHROPIC_CUSTOM_HEADERS` ssä luetellut otsikot jokaiseen mallipyyntöön, ja OmniRoute lukee niistä kaksi:
+
+| Otsikko                    | Arvo                                                                    |
+| -------------------------- | ----------------------------------------------------------------------- |
+| `x-omniroute-project`      | Projektin nimi, esim `omniroute`                                        |
+| `x-omniroute-project-repo` | Normalisoitu kaukosäädin, esim `github.com/cheaper-inference/OmniRoute` |
+
+Molemmat luetaan vain nimeämistä varten; niitä ei koskaan välitetä eteenpäin toimittajalle.
+
+`ANTHROPIC_CUSTOM_HEADERS` luetaan kerran käynnistyksen yhteydessä, ja asetustiedostot tallentavat kirjaimellisia arvoja, joten laske se, kun Claude Code käynnistyy. Lisää tämä tiedostoon `~/.zshrc` tai `~/.bashrc` ja jatka `claude` aloittamista projektikansiosta:
+
+```bash
+claude() {
+  local common name repo
+  if common=$(git rev-parse --path-format=absolute --git-common-dir 2>/dev/null); then
+    case $common in
+      */.git) name=$(basename "$(dirname "$common")") ;;  # repository name, also in worktrees
+      *) name=$(basename "$common" .git) ;;                # bare repository (/srv/foo.git)
+    esac
+    repo=$(git remote get-url origin 2>/dev/null \
+      | sed -E 's#^[a-zA-Z][a-zA-Z0-9+.-]*://([^@/]*@)?##; s#^[^@/]+@([^:]+):#\1/#; s|[?#].*$||; s#\.git$##')
+  else
+    name=$(basename "$PWD")                                # not a git repository: folder name
+  fi
+  ANTHROPIC_CUSTOM_HEADERS="${ANTHROPIC_CUSTOM_HEADERS:+${ANTHROPIC_CUSTOM_HEADERS}
+}x-omniroute-project: ${name}${repo:+
+x-omniroute-project-repo: ${repo}}" command claude "$@"
+}
+```
+
+`sed` -lauseke poistaa kaikki etä- URL hen upotetut valtuustiedot, kyselyjonon ja fragmentin, ja `ANTHROPIC_CUSTOM_HEADERS` :ssä jo olevat otsikot säilytetään. IDE laajennukset käynnistävät Claude -koodin ilman kuorta, joten niiden istunnot palaavat työhakemistoon.
 
 ---
 
@@ -197,30 +249,22 @@ valitsimia ei tarvita. Voit ohittaa asetuksen yksittäisellä suorituskerralla v
 
 ---
 
-## Vianmääritys
+## Vianetsintä
 
-**Claude Code ohittaa yhdyskäytävän** — varmista, että `ANTHROPIC_BASE_URL` **ei
-sisällä `/v1`-osaa**, ja käynnistä `claude` uudelleen (ympäristömuuttujat luetaan vain kerran käynnistyksen yhteydessä). `omniroute launch`
-hoitaa tämän puolestasi.
+**Claude Code jättää yhdyskäytävän huomioimatta** — vahvista, että `ANTHROPIC_BASE_URL` llä on** ei `/v1`** ja käynnistä `claude` uudelleen (env luetaan kerran käynnistyksen yhteydessä). `omniroute launch` hoitaa tämän puolestasi.
 
-**`/model`-valitsin on tyhjä / yhdyskäytävän mallit puuttuvat** — edellyttää Claude Code
--versiota v2.1.219+ ja asetusta `CLAUDE_CODE_ENABLE_GATEWAY_MODEL_DISCOVERY=1`. Vain `claude*`- /
-`anthropic*`-mallitunnukset näkyvät valitsimessa; pakota mikä tahansa muu malli asetuksella
-`ANTHROPIC_MODEL=<id>` (profiilit toimivat näin).
+**`/model` picker on tyhjä / yhdyskäytävämalleja puuttuu** — tarvitsee Claude koodin v2.1.219 + ja `CLAUDE_CODE_ENABLE_GATEWAY_MODEL_DISCOVERY=1`. Vain `claude*` / `anthropic*` malli IDs näkyvät poimijassa; pakota mikä tahansa muu malli `ANTHROPIC_MODEL=<id>` :llä (tämän profiilit tekevät).
 
-**`400 Ambiguous model 'claude-…'`** — Claude Code lähettää aina mallien **etuliitteettömät**
-tunnukset (esim. `claude-opus-4-8`), joten kun sekä Claude Code (`cc/…`)- että
-Claude (`claude/…`)-palveluntarjoajat on yhdistetty, etuliitteetön tunnus vastaa kahta reittiä eikä
-OmniRoute yritä arvata oikeaa. Korjaa ongelma jommallakummalla tavalla: kiinnitä etuliitteellinen tunnus asetuksella
-`ANTHROPIC_MODEL=cc/claude-opus-4-8` tai ota käyttöön **Suosi Claude Codea
-etuliitteettömille Claude-malleille** — kytkin Claude-palveluntarjoajan sivulla tai
-`OMNIROUTE_PREFER_CLAUDE_CODE_FOR_UNPREFIXED_CLAUDE_MODELS=true` (oletuksena pois käytöstä;
-katso [Ympäristö](../reference/ENVIRONMENT.md)) — jolloin etuliitteettömät `claude-*`-
-tunnukset reititetään sen sijaan Claude Codeen. Eksplisiittiset palveluntarjoajan etuliitteet ovat aina etusijalla.
+**`400 Ambiguous model 'claude-…'`** — Claude Koodi lähettää aina** ilman etuliitteitä** malli IDs (esim. `claude-opus-4-8`), joten kun sekä Claude -koodi (`cc/…`) että Claude (`claude/…`) on yhdistetty, paljas id vastaa kahta reittiä ja OmniRoute kieltäytyy arvaamasta. Korjaa se kummallakin tavalla: kiinnitä etuliitteenä oleva id `ANTHROPIC_MODEL=cc/claude-opus-4-8` tai ota käyttöön** Suosi Claude koodia etuliitteettömille Claude malleille** — kytkin Claude -toimittajasivulla tai `OMNIROUTE_PREFER_CLAUDE_CODE_FOR_UNPREFIXED_CLAUDE_MODELS=true` (oletus pois käytöstä; katso [Ympäristö](../reference/ENVIRONMENT.md) ) — joka reitittää paljaat `claude-*` IDs Claude -koodiin. Eksplisiittiset palveluntarjoajan etuliitteet voittaa aina.
 
-**Todennusvirheet** — profiili ei sisällä tunnusta. Käytä komentoa `omniroute launch --profile`
-(joka lisää sen) tai vie ympäristömuuttuja `ANTHROPIC_AUTH_TOKEN`.
+**"automaattinen tila … tämä istunto ei ole kelvollinen" (luokittelupyynnöt laskutetaan)** — automaattitilassa Claude Code pyytää palvelinta tarkistamaan toiminnot omien mallipyyntöjensä sisällä ( [Anthropic docs](https://code.claude.com/docs/en/auto-mode-classifier-billing) ). Se tarvitsee `anthropic-beta` -arvon `dangerous-tool-use-2026-09-03` ja `safeguards` -runkokentän saavuttaakseen Anthropic parina, ja `safeguard_results` sekä ylävirran työkalun käytön IDs palaavat muuttumattomina. OmniRoute tekee tämän, kun pyyntö reititetään alkuperäiseen `claude` palveluntarjoajaan tai `anthropic-compatible-*` solmuun, suoratoistona tai ei (regressiovartija: `tests/integration/claude-auto-mode-classifier-e2e.test.ts`). Muut kohteet eivät voi palauttaa arvostelua, joten Claude Code palaa omiin luokittelupyyntöihinsä ja näyttää ilmoituksen:
 
-**Profiilit eivät pysy erillään** — jokaisella profiililla on erillinen `CLAUDE_CONFIG_DIR`;
-varmista, että istunnossa komento `echo $CLAUDE_CONFIG_DIR` osoittaa hakemistoon
-`~/.claude/profiles/<name>`.
+- malli ei-antrooppisella palveluntarjoajalla tai yhdistelmä, joka osuu sellaiseen;
+- Claude-Code-yhteensopiva välityssolmu (`anthropic-compatible-cc-*`), joka rakentaa pyyntörungon uudelleen eikä kuljeta `safeguards`;
+- vanhempi OmniRoute, joka on ennen sallittujen luettelon betaversioita, tai Claude -koodiversio, joka on Anthropic -sivulla yhdyskäytäväistuntoja varten listatun version alapuolella.
+
+Suorita `/status` Claude koodissa: the** Auto-tilan palvelin** rivillä lukee `Enabled` kun palvelimen tarkistus on aktiivinen. Anthropic päättää, laskutetaanko nämä pyynnöt, ei OmniRoute.
+
+**Todennusvirheet** — profiilissa ei ole merkkiä. Käytä `omniroute launch --profile` (lisää sen) tai vie `ANTHROPIC_AUTH_TOKEN`.
+
+**Profiilit eivät eristä** — jokainen profiili on erillinen `CLAUDE_CONFIG_DIR`; tarkista `echo $CLAUDE_CONFIG_DIR` istuntopisteiden sisällä kohdassa `~/.claude/profiles/<name>`.

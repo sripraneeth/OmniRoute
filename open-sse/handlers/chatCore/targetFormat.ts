@@ -6,7 +6,8 @@
  * Model/custom overrides win first. A declared connection-level alternate protocol wins next. A
  * Responses-shaped inbound request otherwise keeps the Responses wire format, except for custom
  * OpenAI-compatible connections explicitly configured for Chat.
- * AgentRouter may inherit the inbound protocol when no explicit connection override exists.
+ * AgentRouter defaults Responses-only models to Responses, otherwise inheriting the inbound
+ * protocol when no explicit connection override exists.
  * Returns both `alias` (reused by the handler when stripping the `alias/` prefix off the upstream
  * model id) and `targetFormat`.
  */
@@ -14,8 +15,11 @@
 import { PROVIDER_ID_TO_ALIAS, getModelTargetFormat } from "../../config/providerModels.ts";
 import { getRegistryEntry } from "../../config/providerRegistry.ts";
 import { resolveAlternateFormat } from "../../config/providers/alternateFormats.ts";
+import { chooseDotHooshFormat } from "../../config/providers/registry/dothoosh/index.ts";
 import { getTargetFormat } from "../../services/provider.ts";
 import { FORMATS } from "../../translator/formats.ts";
+
+const AGENTROUTER_RESPONSES_MODELS = new Set(["gpt-6-astra", "gpt-6.1-sol", "gpt-5.6-sol"]);
 
 export function resolveChatCoreTargetFormat(opts: {
   provider: string;
@@ -24,6 +28,7 @@ export function resolveChatCoreTargetFormat(opts: {
   sourceFormat?: string;
   customModelTargetFormat: string | undefined;
   providerSpecificData: unknown;
+  supportedFormats?: readonly string[];
   nativeXaiResponsesPassthrough?: boolean;
   nativeOpenAICompatibleResponsesPassthrough?: boolean;
 }) {
@@ -42,13 +47,27 @@ export function resolveChatCoreTargetFormat(opts: {
   const explicitConnectionTargetFormat = (
     providerSpecificData as { targetFormat?: unknown } | null | undefined
   )?.targetFormat;
+  if (provider === "dothoosh") {
+    return {
+      alias,
+      targetFormat: chooseDotHooshFormat(
+        resolvedModel,
+        opts.supportedFormats,
+        sourceFormat,
+        explicitConnectionTargetFormat
+      ),
+    };
+  }
   const inferredAgentRouterTargetFormat =
     provider === "agentrouter" &&
-    !(typeof explicitConnectionTargetFormat === "string" && explicitConnectionTargetFormat) &&
-    (sourceFormat === FORMATS.OPENAI_RESPONSES ||
-      sourceFormat === FORMATS.OPENAI ||
-      sourceFormat === FORMATS.CLAUDE)
-      ? sourceFormat
+    !(typeof explicitConnectionTargetFormat === "string" && explicitConnectionTargetFormat)
+      ? AGENTROUTER_RESPONSES_MODELS.has(resolvedModel)
+        ? FORMATS.OPENAI_RESPONSES
+        : sourceFormat === FORMATS.OPENAI_RESPONSES ||
+            sourceFormat === FORMATS.OPENAI ||
+            sourceFormat === FORMATS.CLAUDE
+          ? sourceFormat
+          : undefined
       : undefined;
   const providerTargetFormat = getTargetFormat(provider, providerSpecificData);
   const declaredConnectionAlternate = resolveAlternateFormat(
@@ -73,6 +92,7 @@ export function resolveChatCoreTargetFormat(opts: {
   if (nativeXaiResponsesPassthrough || nativeOpenAICompatibleResponsesPassthrough) {
     targetFormat = FORMATS.OPENAI_RESPONSES;
   }
+  if (targetFormat === FORMATS.OPENAI_RESPONSE) targetFormat = FORMATS.OPENAI_RESPONSES;
   return { alias, targetFormat };
 }
 

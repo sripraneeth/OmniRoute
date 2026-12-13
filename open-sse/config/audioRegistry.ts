@@ -9,7 +9,9 @@
 
 import { getProviderAlias } from "@/shared/constants/providers";
 import { isLoopbackNodeHost } from "@/shared/network/loopbackNodeHost";
+import { isCustomSpeechModel } from "./customSpeechModel.ts";
 import { hasUnsafeModelIdSyntax } from "../utils/modelIdSafety.ts";
+import { RENDERHOUR_SPEECH_PROVIDER } from "./providers/registry/renderhour/mediaModels.ts";
 import {
   toRegistrySpeechModels as toSyntxSpeechModels,
   toRegistryTranscriptionModels as toSyntxTranscriptionModels,
@@ -42,10 +44,26 @@ export interface AudioProvider {
    * Absent means the OpenAI stock default ("alloy").
    */
   defaultVoice?: string;
+  /**
+   * The adapter can only run the models listed in `models` (e.g. Gemini Live's
+   * BidiGenerateContent socket), not every model the provider tags with this
+   * endpoint. Endpoint-adapter evidence (#16929) is then scoped per model.
+   */
+  modelScoped?: boolean;
+  /** False when the audio bridge must require an explicitly configured model. */
+  autoSelect?: boolean;
   models: AudioModel[];
 }
 
 export const AUDIO_TRANSCRIPTION_PROVIDERS: Record<string, AudioProvider> = {
+  "grok-cli": {
+    id: "grok-cli",
+    baseUrl: "https://api.x.ai/v1/stt",
+    authType: "oauth",
+    authHeader: "bearer",
+    format: "grok-stt",
+    models: [{ id: "grok-voice-transcribe-2.0", name: "Grok Voice Transcribe 2.0 (OAuth)" }],
+  },
   vertex: {
     id: "vertex",
     baseUrl: "https://us-central1-aiplatform.googleapis.com/v1",
@@ -67,6 +85,18 @@ export const AUDIO_TRANSCRIPTION_PROVIDERS: Record<string, AudioProvider> = {
     models: [
       { id: "whisper-1", name: "Whisper 1" },
       { id: "gpt-4o-transcription", name: "GPT-4o Transcription" },
+    ],
+  },
+
+  mistral: {
+    id: "mistral",
+    baseUrl: "https://api.mistral.ai/v1/audio/transcriptions",
+    authType: "apikey",
+    authHeader: "bearer",
+    models: [
+      { id: "voxtral-mini-latest", name: "Voxtral Mini Transcribe 2" },
+      { id: "voxtral-mini-2602", name: "Voxtral Mini Transcribe 2" },
+      { id: "voxtral-mini-transcribe-3", name: "Voxtral Mini Transcribe 3" },
     ],
   },
 
@@ -125,6 +155,18 @@ export const AUDIO_TRANSCRIPTION_PROVIDERS: Record<string, AudioProvider> = {
     ],
   },
 
+  // Account-scoped: the handler replaces {accountId} with the connection's
+  // providerSpecificData.accountId (URL-encoded) and appends the model id.
+  "cloudflare-ai": {
+    id: "cloudflare-ai",
+    alias: "cf",
+    baseUrl: "https://api.cloudflare.com/client/v4/accounts/{accountId}/ai/run",
+    authType: "apikey",
+    authHeader: "bearer",
+    format: "cloudflare-workers-ai",
+    models: [{ id: "@cf/deepgram/nova-3", name: "Deepgram Nova-3 (Workers AI)" }],
+  },
+
   pollinations: {
     id: "pollinations",
     baseUrl: "https://gen.pollinations.ai/v1/audio/transcriptions",
@@ -132,6 +174,19 @@ export const AUDIO_TRANSCRIPTION_PROVIDERS: Record<string, AudioProvider> = {
     authHeader: "bearer",
     format: "openai",
     models: [{ id: "whisper", name: "Pollinations Whisper (Free)" }],
+  },
+
+  deapi: {
+    id: "deapi",
+    baseUrl: "https://oai.deapi.ai/v1/audio/transcriptions",
+    authType: "apikey",
+    authHeader: "bearer",
+    format: "openai",
+    // Ct2 adds native word-level timestamps and diarized_json.
+    models: [
+      { id: "WhisperLargeV3Ct2", name: "Whisper Large v3 CT2 (deAPI)" },
+      { id: "WhisperLargeV3", name: "Whisper Large v3 (deAPI)" },
+    ],
   },
 
   together: {
@@ -187,7 +242,10 @@ export const AUDIO_TRANSCRIPTION_PROVIDERS: Record<string, AudioProvider> = {
 
   huggingface: {
     id: "huggingface",
-    baseUrl: "https://api-inference.huggingface.co/models",
+    // HF retired api-inference.huggingface.co; ASR now routes through
+    // router.huggingface.co with the hf-inference provider pinned in the path
+    // (same convention as the image entry in imageRegistryData.ts).
+    baseUrl: "https://router.huggingface.co/hf-inference/models",
     authType: "apikey",
     authHeader: "bearer",
     format: "huggingface-asr",
@@ -222,7 +280,7 @@ export const AUDIO_TRANSCRIPTION_PROVIDERS: Record<string, AudioProvider> = {
     id: "gladia",
     // POST https://api.gladia.io/v2/pre-recorded — async workflow: upload → submit → poll
     // Auth: x-gladia-key: <API_KEY> (custom header, not a standard Bearer/Token scheme)
-    // Free tier: 10 hours/month, no credit card required
+    // One-time €50 signup credit, valid for one year. No card required.
     baseUrl: "https://api.gladia.io/v2/pre-recorded",
     authType: "apikey",
     authHeader: "x-gladia-key",
@@ -253,7 +311,7 @@ export const AUDIO_TRANSCRIPTION_PROVIDERS: Record<string, AudioProvider> = {
     // POST https://asr.api.speechmatics.com/v2/jobs — async batch workflow:
     // submit multipart job (audio + JSON config) → poll → fetch transcript.
     // Auth: Authorization: Bearer <api-key>
-    // Free tier: 8 hours/month, no credit card required.
+    // One-time $100 signup credit. No card required.
     // Streaming (WebSocket real-time) mode is out of scope for v1 — batch only.
     baseUrl: "https://asr.api.speechmatics.com/v2/jobs",
     authType: "apikey",
@@ -289,6 +347,39 @@ export const AUDIO_TRANSCRIPTION_PROVIDERS: Record<string, AudioProvider> = {
     format: "syntx-audio",
     models: toSyntxTranscriptionModels(),
   },
+  // Append new providers: the audio/video bridges auto-pick the FIRST catalog
+  // model with usable credentials (selectAudioBridgeModel).
+  gemini: {
+    id: "gemini",
+    baseUrl:
+      "wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContent",
+    authType: "apikey",
+    authHeader: "x-goog-api-key",
+    format: "gemini-live",
+    // Only Live-capable models run over BidiGenerateContent; other Gemini models
+    // tagged audio-transcriptions keep having no adapter (#16929).
+    modelScoped: true,
+    models: [{ id: "gemini-3.5-transcribe-live", name: "Gemini 3.5 Transcribe Live" }],
+  },
+  "minimax-cn": {
+    id: "minimax-cn",
+    baseUrl: "https://api.minimax.cn/v1/speech_to_text",
+    authType: "apikey",
+    authHeader: "bearer",
+    format: "minimax-asr",
+    modelScoped: true,
+    models: [{ id: "asr-1.0", name: "MiniMax ASR 1.0 (China)" }],
+  },
+  codex: {
+    id: "codex",
+    baseUrl: "https://chatgpt.com/backend-api/transcribe",
+    authType: "oauth",
+    authHeader: "bearer",
+    format: "codex-stt",
+    modelScoped: true,
+    autoSelect: false,
+    models: [{ id: "transcribe", name: "Codex Transcribe (OAuth)" }],
+  },
 };
 
 /**
@@ -316,6 +407,14 @@ export const AUDIO_TRANSLATION_PROVIDERS: Record<string, AudioProvider> = {
 };
 
 export const AUDIO_SPEECH_PROVIDERS: Record<string, AudioProvider> = {
+  "grok-cli": {
+    id: "grok-cli",
+    baseUrl: "https://api.x.ai/v1/tts",
+    authType: "oauth",
+    authHeader: "bearer",
+    format: "grok-tts",
+    models: [{ id: "grok-tts", name: "Grok Text to Speech (OAuth)" }],
+  },
   google: {
     id: "google",
     credentialProviderId: "gemini",
@@ -327,6 +426,8 @@ export const AUDIO_SPEECH_PROVIDERS: Record<string, AudioProvider> = {
       { id: "gemini-3.1-flash-tts-preview", name: "Gemini 3.1 Flash TTS" },
       { id: "gemini-2.5-flash-preview-tts", name: "Gemini 2.5 Flash TTS" },
       { id: "gemini-2.5-pro-preview-tts", name: "Gemini 2.5 Pro TTS" },
+      { id: "gemini-3.8-flash-tts", name: "Gemini 3.8 Flash TTS" },
+      { id: "gemini-3.8-flash-lite-tts", name: "Gemini 3.8 Flash-Lite TTS" },
     ],
   },
   vertex: {
@@ -339,6 +440,8 @@ export const AUDIO_SPEECH_PROVIDERS: Record<string, AudioProvider> = {
       { id: "gemini-3.1-flash-tts-preview", name: "Gemini 3.1 Flash TTS (Vertex)" },
       { id: "gemini-2.5-flash-preview-tts", name: "Gemini 2.5 Flash TTS (Vertex)" },
       { id: "gemini-2.5-pro-preview-tts", name: "Gemini 2.5 Pro TTS (Vertex)" },
+      { id: "gemini-3.8-flash-tts", name: "Gemini 3.8 Flash TTS (Vertex)" },
+      { id: "gemini-3.8-flash-lite-tts", name: "Gemini 3.8 Flash-Lite TTS (Vertex)" },
     ],
   },
 
@@ -353,6 +456,21 @@ export const AUDIO_SPEECH_PROVIDERS: Record<string, AudioProvider> = {
       { id: "gpt-4o-mini-tts", name: "GPT-4o Mini TTS" },
     ],
   },
+
+  hcnsec: {
+    id: "hcnsec",
+    baseUrl: "https://api.hcnsec.cn/v1/audio/speech",
+    authType: "apikey",
+    authHeader: "bearer",
+    format: "openai",
+    supportedFormats: ["mp3"],
+    defaultVoice: "cixingnansheng",
+    models: [{ id: "stepaudio-2.5-tts", name: "StepAudio 2.5 TTS" }],
+  },
+
+  // Mistral is deliberately absent. Its /v1/audio/speech takes `voice_id` and answers
+  // JSON `{ "audio_data": "<base64>" }`, while the default path below sends `voice` and
+  // streams the body back as audio. Listing it needs a dedicated format handler.
 
   hyperbolic: {
     id: "hyperbolic",
@@ -416,7 +534,10 @@ export const AUDIO_SPEECH_PROVIDERS: Record<string, AudioProvider> = {
 
   huggingface: {
     id: "huggingface",
-    baseUrl: "https://api-inference.huggingface.co/models",
+    // HF retired api-inference.huggingface.co; TTS now routes through
+    // router.huggingface.co with the hf-inference provider pinned in the path
+    // (same convention as the image entry in imageRegistryData.ts).
+    baseUrl: "https://router.huggingface.co/hf-inference/models",
     authType: "apikey",
     authHeader: "bearer",
     format: "huggingface-tts",
@@ -443,6 +564,20 @@ export const AUDIO_SPEECH_PROVIDERS: Record<string, AudioProvider> = {
     authHeader: "none",
     format: "tortoise",
     models: [{ id: "tortoise-v2", name: "Tortoise v2" }],
+  },
+
+  // Ollama 0.40.9+ speech (docs.ollama.com/capabilities/speech): OpenAI-compatible
+  // /v1/audio/speech, keyless on the default host. Only wav and pcm, and only the default
+  // voice unless /api/show lists more, so the handler sends a minimal body (no speed).
+  "ollama-local": {
+    id: "ollama-local",
+    baseUrl: "http://localhost:11434/v1/audio/speech",
+    authType: "none",
+    authHeader: "none",
+    format: "ollama-tts",
+    defaultVoice: "default",
+    supportedFormats: ["wav", "pcm"],
+    models: [{ id: "phonon", name: "Phonon" }],
   },
 
   qwen: {
@@ -584,6 +719,24 @@ export const AUDIO_SPEECH_PROVIDERS: Record<string, AudioProvider> = {
     models: [{ id: "speech-2.8-hd", name: "Speech 2.8 HD" }],
   },
 
+  // deAPI maps the OpenAI stock voices (alloy, nova, ...) onto each model's own
+  // voices, so the default "alloy" works on every model; native ids (af_bella,
+  // Vivian, ...) are accepted too. mp3 only. VoiceDesign needs `instructions`.
+  deapi: {
+    id: "deapi",
+    baseUrl: "https://oai.deapi.ai/v1/audio/speech",
+    authType: "apikey",
+    authHeader: "bearer",
+    format: "openai",
+    supportedFormats: ["mp3"],
+    models: [
+      { id: "Kokoro", name: "Kokoro (deAPI)" },
+      { id: "Chatterbox", name: "Chatterbox (deAPI)" },
+      { id: "Qwen3_TTS_12Hz_1_7B_CustomVoice", name: "Qwen3 TTS 1.7B (deAPI)" },
+      { id: "Qwen3_TTS_12Hz_1_7B_VoiceDesign", name: "Qwen3 TTS Voice Design (deAPI)" },
+    ],
+  },
+
   together: {
     id: "together",
     baseUrl: "https://api.together.xyz/v1/audio/speech",
@@ -669,6 +822,7 @@ export const AUDIO_SPEECH_PROVIDERS: Record<string, AudioProvider> = {
     format: "syntx-audio",
     models: toSyntxSpeechModels(),
   },
+  renderhour: RENDERHOUR_SPEECH_PROVIDER,
 };
 
 /**
@@ -690,6 +844,12 @@ export function getTranslationProvider(providerId: string): AudioProvider | null
  */
 export function getSpeechProvider(providerId: string): AudioProvider | null {
   return AUDIO_SPEECH_PROVIDERS[providerId] || null;
+}
+
+export function getSpeechProviderForConnection(providerId: string): AudioProvider | undefined {
+  return Object.values(AUDIO_SPEECH_PROVIDERS).find(
+    (provider) => (provider.credentialProviderId ?? provider.id) === providerId
+  );
 }
 
 export interface ProviderNodeRow {
@@ -872,11 +1032,42 @@ export function missingAudioProviderCredentialsMessage(
   return `${base}. The catalog also lists this model as ${alternateIds.join(", ")}`;
 }
 
+interface AudioCatalogModel {
+  id: string;
+  name: string;
+  provider: string;
+  subtype: "transcription" | "speech";
+  credentialProviderId?: string;
+  custom?: true;
+}
+
+function getRegisteredSpeechModels(config: AudioProvider, stored: unknown): AudioCatalogModel[] {
+  if (config.modelScoped || !Array.isArray(stored)) return [];
+  const prefix = `${config.id}/`;
+  const builtInIds = new Set(
+    config.models.map(({ id }) => (id.startsWith(prefix) ? id : prefix + id))
+  );
+  return stored.filter(isCustomSpeechModel).flatMap((model) => {
+    const id = prefix + model.id;
+    if (builtInIds.has(id) || hasUnsafeModelIdSyntax(id)) return [];
+    return [
+      {
+        id,
+        name: typeof model.name === "string" ? model.name : model.id,
+        provider: config.id,
+        subtype: "speech",
+        credentialProviderId: config.credentialProviderId,
+        custom: true,
+      },
+    ];
+  });
+}
+
 /**
  * Get all audio models as a flat list
  */
-export function getAllAudioModels() {
-  const models = [];
+export function getAllAudioModels(customModelsByProvider: Record<string, unknown> = {}) {
+  const models: AudioCatalogModel[] = [];
 
   for (const [providerId, config] of Object.entries(AUDIO_TRANSCRIPTION_PROVIDERS)) {
     for (const model of config.models) {
@@ -890,14 +1081,18 @@ export function getAllAudioModels() {
   }
 
   for (const [providerId, config] of Object.entries(AUDIO_SPEECH_PROVIDERS)) {
+    const credentialProviderId = config.credentialProviderId ?? providerId;
     for (const model of config.models) {
       models.push({
         id: model.id.startsWith(`${providerId}/`) ? model.id : `${providerId}/${model.id}`,
         name: model.name,
         provider: providerId,
         subtype: "speech",
+        ...(config.credentialProviderId ? { credentialProviderId } : {}),
       });
     }
+
+    models.push(...getRegisteredSpeechModels(config, customModelsByProvider[credentialProviderId]));
   }
 
   return models;

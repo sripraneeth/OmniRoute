@@ -221,7 +221,7 @@ test("usage service covers Antigravity quota parsing, exclusions and forbidden a
     loadCodeAssistCall?.url,
     `${ANTIGRAVITY_BOOTSTRAP_BASE_URLS[0]}/v1internal:loadCodeAssist`
   );
-  assert.match(loadCodeAssistCall?.init.headers["User-Agent"], /^antigravity\/ide\/2\.5\.5 /);
+  assert.match(loadCodeAssistCall?.init.headers["User-Agent"], /^antigravity\/hub\/\d+\.\d+\.\d+ /);
   assert.equal(loadCodeAssistCall?.init.headers["X-Goog-Api-Client"], undefined);
   assert.equal(loadCodeAssistCall?.init.headers["Client-Metadata"], undefined);
   assert.deepEqual(
@@ -404,7 +404,7 @@ test("usage service retries Antigravity fetchAvailableModels across the shared f
     quotaCalls.map((call) => call.url),
     expectedQuotaUrls
   );
-  assert.match(quotaCalls.at(-1)?.init.headers["User-Agent"], /^antigravity\/ide\//);
+  assert.match(quotaCalls.at(-1)?.init.headers["User-Agent"], /^antigravity\/hub\//);
   assert.equal(usage.plan, "Business");
   assert.ok(usage.quotas["gemini-pro-agent"] !== undefined);
 });
@@ -639,10 +639,12 @@ test("usage service covers Codex, Kiro and Kimi usage parsing and error branches
             limit_reached: false,
             primary_window: {
               used_percent: 25,
+              limit_window_seconds: 18000,
               reset_after_seconds: 30,
             },
             secondary_window: {
               used_percent: 50,
+              limit_window_seconds: 604800,
               reset_at: Math.floor(Date.now() / 1000) + 120,
             },
           },
@@ -661,10 +663,12 @@ test("usage service covers Codex, Kiro and Kimi usage parsing and error branches
               rate_limit: {
                 primary_window: {
                   used_percent: 90,
+                  limit_window_seconds: 18000,
                   reset_after_seconds: 60,
                 },
                 secondary_window: {
                   used_percent: 20,
+                  limit_window_seconds: 604800,
                   reset_after_seconds: 600,
                 },
               },

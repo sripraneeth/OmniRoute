@@ -176,7 +176,7 @@ export class CompressionWorkerPool {
     timeoutMs?: number;
     idleMs?: number;
     maxOldGenerationSizeMb?: number;
-    /** Test seam: replaces `new Worker(resolveWorkerFile(), { resourceLimits })`. */
+    /** Test seam: override worker startup. */
     workerFactory?: () => Worker;
   } = {}) {
     this.size = Math.max(1, Math.floor(size));
@@ -185,12 +185,12 @@ export class CompressionWorkerPool {
     this.maxOldGenerationSizeMb = Math.max(128, Math.floor(maxOldGenerationSizeMb));
     this.spawnWorker =
       workerFactory ??
-      (() =>
-        new Worker(resolveWorkerFile(), {
-          resourceLimits: {
-            maxOldGenerationSizeMb: this.maxOldGenerationSizeMb,
-          },
-        }));
+      (() => {
+        // The worker is colocated after the build. Let Node open the installed path
+        // directly instead of letting Turbopack resolve it in the bundle's module graph.
+        const options = { resourceLimits: { maxOldGenerationSizeMb: this.maxOldGenerationSizeMb } };
+        return Reflect.construct(Worker, [resolveWorkerFile(), options]) as Worker;
+      });
   }
 
   run(
@@ -309,6 +309,8 @@ export class CompressionWorkerPool {
         ...wireJob
       } = job;
       try {
+        // Hold the process open until this job's reply arrives, even if the worker was idle.
+        slot.worker.ref();
         slot.worker.postMessage(wireJob);
       } catch (error) {
         // A non-cloneable payload (DataCloneError) must not strand the slot until its
@@ -352,6 +354,9 @@ export class CompressionWorkerPool {
     // for the whole process lifetime, invisible to process.memoryUsage(). (#12812)
     slot.idle = setTimeout(() => void this.remove(slot), this.idleMs);
     slot.idle.unref();
+    // An idle worker must not keep the process alive for idleMs after its last job (a CLI or
+    // test process would otherwise linger 60 s). dispatch() refs it again for the next job.
+    slot.worker.unref();
     this.dispatch();
   }
   private fail(

@@ -3,12 +3,14 @@
 import { useState } from "react";
 import Button from "@/shared/components/Button";
 import Icon from "@/shared/components/Icon";
+import { Spinner } from "@/shared/components/Loading";
 import Input from "@/shared/components/Input";
 import Toggle from "@/shared/components/Toggle";
 import { EventChecklist } from "../shared/EventChecklist";
 import { PayloadPreview } from "../shared/PayloadPreview";
 
 interface Step3Props {
+  isCustom?: boolean;
   webhookId?: string;
   events: string[];
   enabled: boolean;
@@ -29,6 +31,7 @@ interface TestResult {
 }
 
 export function Step3EventsAndTest({
+  isCustom,
   webhookId,
   events,
   enabled,
@@ -77,10 +80,14 @@ export function Step3EventsAndTest({
   return (
     <div className="space-y-5">
       <Input
-        label={t("name")}
+        label={t(isCustom ? "custom.name" : "name")}
         value={description}
         onChange={(e) => onChangeDescription(e.target.value)}
-        placeholder={t("namePlaceholder")}
+        placeholder={
+          isCustom
+            ? t("custom.namePlaceholder", { defaultName: t("unnamedWebhook") })
+            : t("namePlaceholder")
+        }
       />
 
       <EventChecklist
@@ -105,11 +112,11 @@ export function Step3EventsAndTest({
             onClick={() => void sendTest()}
             disabled={testState === "sending"}
           >
-            <Icon
-              name={testState === "sending" ? "sync" : "send"}
-              size={18}
-              className={testState === "sending" ? "animate-spin" : undefined}
-            />
+            {testState === "sending" ? (
+              <Spinner decorative size="sm" />
+            ) : (
+              <Icon name="send" size={18} />
+            )}
             {t("testWebhook")}
           </Button>
 

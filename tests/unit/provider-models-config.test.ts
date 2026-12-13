@@ -125,14 +125,20 @@ test("GitHub Copilot registry reflects the current supported model lineup", () =
   assert.equal(getModelTargetFormat("gh", "kimi-k3"), "openai");
 });
 
-test("verified Anthropic launch catalogs keep Fable 5.1 first", () => {
-  for (const provider of ["anthropic", "cc", "cw"]) {
+test("verified Anthropic launch catalogs keep the strongest Fable first", () => {
+  for (const provider of ["anthropic", "cc"]) {
     assert.equal(
       getProviderModels(provider)[0]?.id,
-      "claude-fable-5-1",
+      "claude-fable-5-2",
       `${provider} must list the strongest Claude model first`
     );
   }
+  // Claude Web has no verified Fable 5.2 surface, so its strongest listed model stays Fable 5.1.
+  assert.equal(
+    getProviderModels("cw")[0]?.id,
+    "claude-fable-5-1",
+    "cw must list the strongest Claude model first"
+  );
 });
 
 test("Copilot catalogs keep their independently verified defaults", () => {
@@ -157,11 +163,22 @@ test("Kiro registry exposes the current CLI model lineup with context windows", 
   assert.equal(byId.has("claude-haiku-4-5"), false);
 });
 
-test("Claude max effort support excludes Haiku family and non-Claude IDs", () => {
+test("Claude max effort support follows the Anthropic effort docs and excludes non-Claude IDs", () => {
   assert.equal(supportsClaudeMaxEffort("claude-opus-4-7"), true);
   assert.equal(supportsClaudeMaxEffort("claude-opus-4-6"), true);
   assert.equal(supportsClaudeMaxEffort("claude-sonnet-4-6"), true);
-  assert.equal(supportsClaudeMaxEffort("claude-sonnet-4-5-20250929"), true);
+  assert.equal(supportsClaudeMaxEffort("claude-sonnet-4-5-20250929"), false);
+  assert.equal(supportsClaudeMaxEffort("claude-opus-4-5-20251101"), false);
+  assert.equal(supportsClaudeMaxEffort("claude-opus-4-20250514"), false);
+  assert.equal(supportsClaudeMaxEffort("claude-sonnet-5-5"), false);
+  assert.equal(supportsClaudeMaxEffort("claude-sonnet-5.5"), false);
+  assert.equal(supportsClaudeMaxEffort("claude-sonnet-5"), true);
+  assert.equal(supportsClaudeMaxEffort("claude-haiku-5-5"), true);
+  assert.equal(supportsClaudeMaxEffort("claude-haiku-5.5"), true);
+  assert.equal(supportsClaudeMaxEffort("claude-fable-5-1"), true);
+  assert.equal(supportsClaudeMaxEffort("claude-mythos-5"), true);
+  assert.equal(supportsClaudeMaxEffort("claude-mythos-preview"), true);
+  assert.equal(supportsClaudeMaxEffort("cc/claude-opus-4.6"), true);
   assert.equal(supportsClaudeMaxEffort("claude-haiku-4-5-20251001"), false);
   assert.equal(supportsClaudeMaxEffort("claude-3-5-haiku-20241022"), false);
   assert.equal(supportsClaudeMaxEffort("anthropic/claude-haiku-4.5"), false);

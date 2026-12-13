@@ -8,59 +8,58 @@
 >
 > מקור האמת: `open-sse/mcp-server/server.ts` מחשב **110 כלים ייחודיים** באמצעות `countUniqueMcpTools()`:‏ 45 הגדרות קנוניות (כולל ששת כלי מחזור החיים של CCR, שלישיית agent-skills,‏ `omniroute_radar_catalog` ו-`omniroute_x_search`), בתוספת זיכרון (3), מיומנויות (4), מיומנויות GitHub‏ (3), pool‏ (6), משחוק (8), תוספים (8), Notion‏ (6), Obsidian‏ (22), מאגר מקומי (3) ושני כלי דחיסה המיועדים ל-RTK בלבד.
 
-## התקנה
+## הַתקָנָה
 
-OmniRoute MCP מובנה במערכת. הפעילו אותו באמצעות:
+OmniRoute MCP מובנה. התחל את זה עם:
 
 ```bash
 omniroute --mcp
 ```
 
-או באמצעות תעבורת open-sse:
+או באמצעות התחבורה הפתוחה:
 
 ```bash
-# תעבורה הניתנת להזרמה באמצעות HTTP (פורט 20130)
-omniroute --dev  # MCP מופעל אוטומטית בנקודת הקצה /mcp
+# Streamable HTTP transport (default port 20128, in-process on the dashboard server)
+omniroute                                          # start the dashboard server
+omniroute mcp enable --transport streamable-http   # from another shell; HTTP is off by default
+# Client endpoint: http://localhost:20128/api/mcp/stream
+# stdio: omniroute --mcp
 ```
 
-תעבורות ה-HTTP‏ (`sse` / `streamable-http`, המוגשות בתוך אותו תהליך על ידי שרת לוח הבקרה)
-כבויות כברירת מחדל, ובעבר ניתן היה להפעיל או להשבית אותן רק מהדף `/dashboard/mcp`. החל מ-v3.8.51
-קיימת תמיכה מקבילה גם ב-CLI:
+העברות HTTP (`sse` / `streamable-http`, מוגשות בתהליך על ידי שרת לוח המחוונים) כבויות כברירת מחדל והיו ניתנים להחלפה בעבר רק מדף `/dashboard/mcp`. החל מגרסה 3.8.51 ל- CLI יש זוגיות:
 
 ```bash
-omniroute mcp status                                  # מצב הפעלה/חיבור, תעבורה ומספר כלים
+omniroute mcp status                                  # enabled/online, transport, tool count
 omniroute mcp enable [--transport stdio|sse|streamable-http]
 omniroute mcp disable
-omniroute mcp restart                                 # מאפס הפעלות sse/streamable-http פעילות
+omniroute mcp restart                                 # resets active sse/streamable-http sessions
 ```
 
-`mcp enable`/`mcp disable` שולחות בקשת PATCH לאותה הגדרת `mcpEnabled` (ובאופן אופציונלי גם `mcpTransport`)
-שלוח הבקרה משנה באמצעות `/api/settings`. הפקודה `mcp restart` קוראת אל `POST /api/mcp/restart`: היא מסיימת
-הפעלות `sse`/`streamable-http` פעילות, כדי שהבקשה הבאה תאותחל מחדש באופן נקי, מחזירה
-`409` אם MCP מושבת ו-`501` עבור תעבורת `stdio` (לקוחות stdio מנהלים את תהליך המשנה שלהם בעצמם —
-אין נקודת אחיזה בתוך התהליך שניתן להפעיל מחדש).
+`mcp enable`/`mcp disable` PATCH אותה הגדרת `mcpEnabled` (ואופציונלית `mcpTransport`) לוח המחוונים משתנה באמצעות `/api/settings`. `mcp restart` קורא ל- `POST /api/mcp/restart`: הוא מפרק הפעלות פעילות `sse`/`streamable-http` כך שהבקשה הבאה מאתחלת מחדש בצורה נקייה, מחזירה `409` אם MCP מושבתת, ו- `501` עבור ה- `stdio` transport (ללקוחות stdio יש את תת-התהליך משלהם — אין נקודת אחיזה בתהליך להפעלה מחדש).
 
-## תעבורות
+## הובלות
 
-שרת MCP חושף שלוש תעבורות, שכולן נתמכות על ידי אותו factory מסוג `createMcpServer()`:
+שרת MCP חושף שלושה העברות, כולם מגובים על ידי אותו מפעל `createMcpServer()` :
 
-| תעבורה            | מיקום                                           | מתי להשתמש                                        |
-| :---------------- | :---------------------------------------------- | :------------------------------------------------ |
-| `stdio`           | `open-sse/mcp-server/server.ts`                 | שילובי IDE‏ (Claude Desktop,‏ Cursor וכו')        |
-| `sse`             | `POST/GET /api/mcp/sse` באמצעות `httpTransport` | לקוחות דפדפן/סוכן הזקוקים לזרם אירועים            |
-| `streamable-http` | `POST/GET/DELETE /api/mcp/stream`               | לקוחות HTTP מרובי הפעלות (כותרת `mcp-session-id`) |
+| תַחְבּוּרָה       | אֵיפֹה                                      | מתי להשתמש                                         |
+| :---------------- | :------------------------------------------ | :------------------------------------------------- |
+| `stdio`           | `open-sse/mcp-server/server.ts`             | שילובי IDE (Claude Desktop, Cursor וכו')           |
+| `sse`             | `POST/GET /api/mcp/sse` דרך `httpTransport` | לקוחות Browser/agent שצריכים זרם אירועים           |
+| `streamable-http` | `POST/GET/DELETE /api/mcp/stream`           | לקוחות HTTP מרובי מפגשים (כותרת `mcp-session-id` ) |
 
-תעבורת ה-HTTP הפעילה (`sse` או `streamable-http`) נבחרת באמצעות ההגדרה `mcpTransport`. מעבר בין תעבורות סוגר הפעלות קיימות בתעבורה האחרת.
+תעבורת HTTP הפעילה (`sse` או `streamable-http`) נבחרה על ידי הגדרת `mcpTransport`. החלפת העברות סוגרת הפעלות קיימות בטרנספורט השני.
 
-### גישה מרוחקת (עקיפת manage-scope)
+### גישה מרחוק (עקיפת טווח ניהול)
 
-הנתיב `/api/mcp/*` נמצא ברמת LOCAL_ONLY‏ (`src/server/authz/routeGuard.ts`) — כברירת מחדל, רק מארחי loopback‏ (`localhost`,‏ `127.0.0.1`,‏ `::1`) יכולים לגשת אליו. החל מ-v3.8.2, לקוחות שאינם loopback יכולים להתחבר אם הם מציגים `Authorization: Bearer <api-key>` שהמפתח שלו כולל את ההרשאה `manage`. זוהי הדרך היחידה לגשת לשרת MCP המרוחק דרך מנהרה, reverse proxy או שם מארח ציבורי.
+`/api/mcp/*` נמצא בשכבת LOCAL_ONLY (`src/server/authz/routeGuard.ts`). שומר המסלול מזהה לולאה חוזרת ועמיתים מהימנים ב-LAN פרטיים. לקוחות אחרים יכולים להגיע לטרנספורטים כאשר מעקף `/api/mcp/` המוגדר מופעל והם מציגים `Authorization: Bearer <api-key>` עם `mcp:connect`, `manage` או `admin`. הפעלה של לוח מחוונים מאומתת יכולה גם לספק את העקיפה הזו.
+
+עבור לקוח MCP מרוחק בלבד, הענק `mcp:connect` בתוספת היקפים של הכלים הדרושים לו; לדוגמה, `mcp:connect` ו- `read:health` מאפשרים חיבור וקריאת `omniroute_get_health`. היקף החיבור לבדו אינו מאשר פעולות של הכלי. בדיקות היקף הכלים הן חובה עבור מפתחות HTTP/SSE ללא `manage` או `admin`, ללא קשר ל- `OMNIROUTE_MCP_ENFORCE_SCOPES`.
 
 ```bash
-# העניקו הרשאת manage: פתחו את דף מפתחות ה-API בלוח הבקרה והפעילו
-# את "Management Access" עבור המפתח, או שלחו POST עם scopes:["manage"] בעת היצירה.
+# Create an OmniRoute key with mcp:connect and the required tool scopes.
+# A key with manage or admin also passes the remote route gate.
 
-# לאחר מכן התחברו מלקוח MCP מרוחק:
+# Then connect from a remote MCP client:
 curl -i \
   -H "Host: your-public-host.example" \
   -H "Authorization: Bearer sk-…" \
@@ -70,7 +69,17 @@ curl -i \
   https://your-public-host.example/api/mcp/stream
 ```
 
-מפתח ללא הרשאת `manage` (או ללא Bearer) מחזיר `403 LOCAL_ONLY`. התחילית המקבילה `/api/cli-tools/runtime/*` אינה ניתנת לעקיפה במכוון — ראו [רמות Route Guard — החרגה עבור manage-scope](../security/ROUTE_GUARD_TIERS.md#manage-scope-carve-out).
+לקוח חיצוני שאינו יכול לעמוד במעקף המופעל מחזיר `403 LOCAL_ONLY`. השבתת `localOnlyManageScopeBypassEnabled` או הסרת הקידומת `/api/mcp/` מבטלת את הגישה לנתיב חיצוני זה אפילו עבור מפתח ניהול. קידומת האחים `/api/cli-tools/runtime/*` אינה ניתנת לעקיפה בכוונה — ראה [Route Guard Triers — Manage-scope carve-out](../security/ROUTE_GUARD_TIERS.md#manage-scope-carve-out).
+
+### אימות מקור
+
+לאחר האימות, כל בקשה ל- `/api/mcp/*` — את הטרנספורטים ומסלולי הניהול כגון `status`, `tools`, `audit` ו- `restart` — מקבלת תוקף של כותרת `Origin` שלה, לא משנה מה המתקשר (מפתח API, CLI token, הפעלה של לוח מחוונים או לולאה אנונימית עם כניסה מושבתת). זוהי הגנת ה-DNS-rebinding שמפרט MCP Streamable HTTP דורש.
+
+- **אין כותרת `Origin`** → מותר. הלקוחות OmniRoute CLI, SDK ו- IDE לא שולחים אחד.
+- **מותר `Origin`** → `localhost`, `127.0.0.1` או `[::1]` בכל יציאה, או מקור ציבורי של OmniRoute עצמו: `OMNIROUTE_PUBLIC_BASE_URL` / `NEXT_PUBLIC_BASE_URL` / `NEXT_PUBLIC_APP_URL`, מקור העברה של פרוקסי הפוך מהימן (`OMNIROUTE_TRUST_PROXY`, רק כאשר לא מוגדר URL בסיס), או מארח loopback/LAN IP ישיר. הכותרת `Host` לבדה לעולם אינה גורמת למקור מהימן.
+- **כל `Origin` אחרת, כולל `null`** → `403` עם גוף שגיאה של JSON-RPC: `id: null`, `error.code: -32000`, `error.data.code: "INVALID_ORIGIN"`. הפעלה של לוח המחוונים שמציגה אסימון CSRF תקף עדיין מתקבלת, כמו לכותבים אחרים בלוח המחוונים.
+
+לקוח MCP דפדפן המוגש מאחורי פרוקסי הפוך צריך `OMNIROUTE_PUBLIC_BASE_URL`; אין רשימת היתרים למקורות אחרים. CORS preflight (`OPTIONS`) אינו מסומן במקור; הבקשה הבאה היא.
 
 ## תצורת IDE
 
@@ -123,52 +132,40 @@ Cursor, Cline ולקוחות MCP תואמים.
 
 ## כלי דחיסה (13)
 
-| כלי                                 | הרשאות              | תיאור                                                                                                          |
-| :---------------------------------- | :------------------ | :------------------------------------------------------------------------------------------------------------- |
-| `omniroute_compression_status`      | `read:compression`  | הגדרות דחיסה, סיכום ניתוח ונתונים סטטיסטיים מודעי-מטמון (כולל מטא-נתוני `analytics.mcpDescriptionCompression`) |
-| `omniroute_compression_configure`   | `write:compression` | הגדרת מצב הדחיסה, סף, יחס יעד, שימור הנחיית המערכת ומתג דחיסת תיאורי MCP                                       |
-| `omniroute_set_compression_engine`  | `write:compression` | בחירת המנוע הפעיל (off/caveman/rtk/stacked) ועוצמת Caveman/RTK                                                 |
-| `omniroute_list_compression_combos` | `read:compression`  | הצגת שילובי דחיסה בעלי שם וצינורות העיבוד של המנועים שלהם                                                      |
-| `omniroute_compression_combo_stats` | `read:compression`  | ניתוחים המקובצים לפי שילוב דחיסה ומנוע                                                                         |
-| `omniroute_ccr_store`               | `write:compression` | אחסון תוכן מבודד לפי קורא במאגר CCR מוגבל בזיכרון והחזרת סמן יחד עם הפניית `ccr://`                            |
-| `omniroute_ccr_retrieve`            | `read:compression`  | אחזור תוכן CCR במלואו או במצבי התחלה, סוף, שורות, grep ונתונים סטטיסטיים                                       |
-| `omniroute_ccr_inspect`             | `read:compression`  | בדיקת מטא-נתוני CCR שבבעלות הקורא ללא החזרת התוכן                                                              |
-| `omniroute_ccr_list`                | `read:compression`  | הצגת מטא-נתונים מחולקים לעמודים עבור מקטעי CCR שבבעלות הקורא                                                   |
-| `omniroute_ccr_delete`              | `write:compression` | מחיקת מקטע CCR שבבעלות הקורא                                                                                   |
-| `omniroute_ccr_stats`               | `read:compression`  | דיווח על השימוש בזיכרון בהיקף הקורא, מוני מחזור חיים ומגבלות המאגר                                             |
-| `omniroute_rtk_discover`            | `read:compression`  | גילוי רעש חוזר בדגימות פלט RTK שנאספו בהסכמה                                                                   |
-| `omniroute_rtk_learn`               | `read:compression`  | יצירת טיוטת מסנן RTK הניתנת לסקירה מתוך דגימות שנאספו בהסכמה                                                   |
+| כְּלִי                              | היקפים              | תֵאוּר                                                                                                             |
+| :---------------------------------- | :------------------ | :----------------------------------------------------------------------------------------------------------------- |
+| `omniroute_compression_status`      | `read:compression`  | הגדרות דחיסה, סיכום ניתוח ונתונים סטטיסטיים מודעים למטמון (כולל מטא נתונים `analytics.mcpDescriptionCompression` ) |
+| `omniroute_compression_configure`   | `write:compression` | הגדר מצב דחיסה, סף, יחס יעד, שימור בקשת מערכת, החלפת מצב דחיסה של תיאור MCP                                        |
+| `omniroute_set_compression_engine`  | `write:compression` | בחר את המנוע הפעיל (off/caveman/rtk/stacked) ואת עוצמת Caveman/RTK                                                 |
+| `omniroute_list_compression_combos` | `read:compression`  | רשימת שילובי דחיסה וצינורות המנוע שלהם                                                                             |
+| `omniroute_compression_combo_stats` | `read:compression`  | אנליטיקה מקובצת לפי שילוב דחיסה ומנוע                                                                              |
+| `omniroute_ccr_store`               | `write:compression` | אחסן תוכן מבודד מתקשר בחנות CCR התחום בזיכרון והחזר סמן פלוס הפניה ל- `ccr://`                                     |
+| `omniroute_ccr_retrieve`            | `read:compression`  | אחזר תוכן CCR במלואו או עם מצבי ראש, זנב, קווים, grep וסטטיסטיקה                                                   |
+| `omniroute_ccr_inspect`             | `read:compression`  | בדוק מטא נתונים CCR בבעלות המתקשר מבלי להחזיר תוכן                                                                 |
+| `omniroute_ccr_list`                | `read:compression`  | רשום מטא נתונים מעומדים עבור בלוקי CCR שבבעלות המתקשר                                                              |
+| `omniroute_ccr_delete`              | `write:compression` | מחק בלוק CCR שבבעלות המתקשר                                                                                        |
+| `omniroute_ccr_stats`               | `read:compression`  | דווח על שימוש בזיכרון בהיקף מתקשר, מוני מחזור חיים ומגבלות אחסון                                                   |
+| `omniroute_rtk_discover`            | `read:compression`  | גלה רעשים חוזרים בדגימות פלט RTK עם הסכמה                                                                          |
+| `omniroute_rtk_learn`               | `read:compression`  | צור טיוטת מסנן RTK הניתנת לבדיקה מדגימות הסכמה                                                                     |
 
-רשומות CCR נשמרות בזיכרון בלבד ונעלמות בעת הפעלה מחדש. כל מקטע מוגבל ל-2 MiB, כל
-זהות ראשית ל-16 MiB, והמאגר הגלובלי ל-64 MiB. כברירת מחדל, לרשומות מוגדר TTL של 24 שעות (לכל היותר
-שבעה ימים). אחזור MCP מלא מוגבל ל-256 KiB; מקטעים גדולים יותר נשארים זמינים באמצעות
-מצבי הטווח וה-grep. האחסון, האחזור, ההצגה, הבדיקה, המחיקה והנתונים הסטטיסטיים מבודדים לפי
-הזהות הראשית של מפתח ה-API המאומת. רשומות ביקורת מכילות גיבובים ומטא-נתוני גודל, ולעולם לא תוכן.
+ערכי CCR משתמשים בחנות דו-שכבתית: שכבת זיכרון חמה מגובה, בזמני ריצה מקומיים שאינם ענן, על ידי שכבת SQLite עמידה (`ccr_blocks`, פועלת כברירת מחדל) כך שבלוק שורד פינוי או הפעלה מחדש עד TTL שלו נגמר — למעט חסימות של יותר מ-512 KB, אשר נשארות זמני ריצה של זיכרון `COMPRESSION_CCR_DURABLE_STORE=false`. הכתיבה העמידה היא המאמץ הטוב ביותר: היא נשמטת בזמן ש-1,000 כתיבה כבר בהמתנה, וכתיבת SQLite שנכשלה נרשמת, לא נוסתה שוב, כך שהחסימה אובדת בהפעלה מחדש. כל בלוק מוגבל ל-2 MiB, כל עיקרון ל-16 MiB, והחנות העולמית ל-64 MiB. ברירת המחדל של ערכים היא TTL של 24 שעות (מקסימום שבעה ימים). שליפה מלאה MCP מוגבלת ל-256 KiB; בלוקים גדולים יותר נשארים זמינים דרך מצבי הטווח ו-grep. אחסון, אחזור, רישום, בדיקה, מחיקה וסטטיסטיקה מבודדים על ידי מנהל מפתח ה-API המאומת. רשומות ביקורת מכילות גיבוב ומטא נתונים של גודל, אף פעם לא תוכן. פרטים הפונים למפעיל (שני הסמנים, דרישות מוקדמות ללקוח, `codemode:false`, היקפים לכל כלי, עימוד ומטריצת אבחון) מופיעים ב- [Compression Engines → Prerequisites / מדריך למפעיל](../compression/COMPRESSION_ENGINES.md#prerequisites--operator-guide-ccr--session-dedup).
 
-`omniroute_compression_status` מדווח על דחיסת תיאורי MCP בנפרד תחת
-`analytics.mcpDescriptionCompression`. ערכים אלה הם אומדנים של גודל המטא-נתונים עבור תיאורי MCP
-הניתנים להצגה ברשימה (`tools`,‏ `prompts`,‏ `resources` ו-`resourceTemplates`); הם אינם אישורי שימוש
-של הספק ומסומנים באמצעות `source: "mcp_metadata_estimate"`.
+`omniroute_compression_status` מדווח על דחיסת תיאור MCP בנפרד תחת `analytics.mcpDescriptionCompression`. ערכים אלה הם אומדני גודל מטא נתונים עבור תיאורים הניתנים לרשימה של MCP (`tools`, `prompts`, `resources` ו- `resourceTemplates`); הן אינן קבלות על שימוש של ספק ומסומנות ב- `source: "mcp_metadata_estimate"`.
 
-### מסנן עץ הנגישות של MCP (v3.8.0)
+### מסנן עץ נגישות MCP (v3.8.0)
 
-בנפרד מכלי הדחיסה שלעיל, OmniRoute כולל מסנן שפועל לאחר הביצוע ודוחס את **תוצאות הכלים** של כלי
-דפדפן/נגישות של MCP לפני שהן מוחזרות לסוכן. מסנן זה אינו כלי בפני עצמו — הוא פועל באופן שקוף על כל
-תוצאת כלי שמכילה טקסט מפורט של עץ נגישות או תמונת מצב של דפדפן (≥2000 תווים).
+בנפרד מכלי הדחיסה שלמעלה, OmniRoute כולל מסנן לאחר ביצוע שדוחס את** תוצאות הכלים** של כלים MCP browser/accessibility לפני שהם מוחזרים לסוכן. מסנן זה אינו כשלעצמו כלי — הוא פועל בשקיפות על כל תוצאת כלי המכילה טקסט נגישות מילולי או טקסט תמונת דפדפן (≥ 2000 תווים).
 
-התנהגויות עיקריות:
+התנהגויות מפתח:
 
-- מכווץ ≥30 שורות אחאיות רצופות וחוזרות לסיכום הכולל התחלה + סוף
-- משמר עוגני `[ref=eXX]` הנדרשים על ידי Playwright/שימוש במחשב
-- מקצר באופן קשיח טקסט גדול מדי (>50,000 תווים) ומוסיף רמז לניווט
-- חיסכון צפוי: **60–80%** במטעני תמונות מצב של דפדפן
+- מכווץ ≥ 30 שורות אחים חוזרות ונשנות לסיכום זנב + בראש
+- שומר על עוגני `[ref=eXX]` הנדרשים ע"י Playwright/computer-use
+- טקסט גדול חתוך קשה (> 50,000 תווים) עם רמז לניווט
+- חיסכון צפוי:** 60-80%** על מטענים של תמונת מצב של דפדפן
 
-תצורה: `compression.mcpAccessibility` בהגדרות הגלובליות (מיגרציה 056).
-מימוש: `open-sse/services/compression/engines/mcpAccessibility/`.
-תיעוד מלא: [מנועי דחיסה — מסנן עץ הנגישות של MCP](../compression/COMPRESSION_ENGINES.md#mcp-accessibility-tree-filter).
+תצורה: `compression.mcpAccessibility` בהגדרות גלובליות (הגירה 056). יישום: `open-sse/services/compression/engines/mcpAccessibility/`. מסמכים מלאים: [מנועי דחיסה — MCP מסנן עץ נגישות](../compression/COMPRESSION_ENGINES.md#mcp-accessibility-tree-filter).
 
-ראו [מנועי דחיסה](../compression/COMPRESSION_ENGINES.md) ו-[דחיסת RTK](../compression/RTK_COMPRESSION.md) למידע על
-מודל הדחיסה בזמן ריצה שעליו מבוססים כלים אלה.
+ראה [מנועי דחיסה](../compression/COMPRESSION_ENGINES.md) [ודחיסה RTK](../compression/RTK_COMPRESSION.md) עבור מודל הדחיסה של זמן הריצה מאחורי כלים אלה.
 
 ## כלי 1Proxy‏ (3)
 
@@ -288,115 +285,73 @@ curl -X DELETE http://localhost:20128/api/settings/notion
 
 ---
 
-## אימות והרשאות
+## אימות והיקפים
 
-קריאות לכלי MCP קוראות מחרוזות הרשאה מהגורם הקורא. בדיקה זו היא אחד משלושה
-מרחבי שמות בלתי תלויים. מעבר מוצלח של בודק אחד אינו נחשב למעבר מוצלח של האחרים.
-הכללים מפורטים ב[שלושה מרחבי שמות של הרשאות](#three-scope-namespaces).
-קטלוג הכלים נמצא ב[הרשאות כלי MCP](#mcp-tool-scopes).
+שיחות כלי MCP קראו מחרוזות היקף מהמתקשר. הסימון הזה הוא אחד משלושה מרחבי שמות עצמאיים. מעבר של בודק אחד אינו מעבר מהאחרים. הכללים הם [שלושה מרחבי שמות](#three-scope-namespaces). קטלוג הכלים הוא [MCP tool scopes](#mcp-tool-scopes).
 
-### שלושה מרחבי שמות של הרשאות
+### שלושה מרחבי שמות בהיקף
 
-`manage` במפתח API,‏ `read:compression` בכלי MCP ו-`read` באסימון גישה
-`oma_live_…` הם שלושה מענקים שונים. גורמים קוראים ששולחים אסימון גישה מסוג `read`
-לנתיב ניהול שמבצע שינוי מקבלים HTTP 403:
-`Access token scope 'read' is insufficient; 'write' required.`
-דירוג זה הוא `scopeSatisfies`. הוא אינו בודק את טבלת MCP, ומתאם MCP אינו
-בודק אותו.
+`manage` על מפתח API, `read:compression` על כלי MCP ו- `read` על אסימון גישה `oma_live_…` הם שלושה מענקים שונים. מתקשרים ששולחים אסימון גישה של `read` למסלול ניהול משתנה מקבלים HTTP 403 `Access token scope 'read' is insufficient; 'write' required.` הדרגה הזו היא `scopeSatisfies`. זה לא מתייעץ בטבלת MCP, וה- MCP matcher לא מתייעץ בו.
 
-| מרחב שמות              | פרטי הזדהות                                                 | בודק                          | מה מאפשר מעבר מוצלח                            |
-| :--------------------- | :---------------------------------------------------------- | :---------------------------- | :--------------------------------------------- |
-| ניהול מפתחות API       | `api_keys.scopes`                                           | `hasManageScope`              | REST לניהול עבור מפתח Bearer זה                |
-| הרשאה מצטברת למפתח API | אותו מערך, מחרוזת מדויקת אחת                                | פונקציית העזר ששמה מופיע להלן | היכולת היחידה הזו בלבד                         |
-| הרשאות כלי MCP         | אותו מערך, אחרת `_meta` של MCP, אחרת `OMNIROUTE_MCP_SCOPES` | `scopeMatches`                | כלי זה, לאחר שהאכיפה מופעלת                    |
-| אסימון גישה            | `oma_live_…`                                                | `scopeSatisfies`              | נתיב הניהול שהמתודה והנתיב שלו דורשים דירוג זה |
+| מרחב שמות        | תְעוּדָה                                                                 | בּוֹדֵק          | מעבר מאפשר                                |
+| :--------------- | :----------------------------------------------------------------------- | :--------------- | :---------------------------------------- |
+| ניהול מפתחות API | `api_keys.scopes`                                                        | `hasManageScope` | ניהול REST עבור מפתח הנושא הזה            |
+| תוסף מפתח API    | אותו מערך, מחרוזת אחת מדויקת                                             | העוזר ששמו למטה  | רק יכולת אחת                              |
+| היקפי כלי MCP    | אותו מערך, else MCP `_meta` (HTTP/SSE בלבד), else `OMNIROUTE_MCP_SCOPES` | `scopeMatches`   | הכלי הזה, ברגע שהאכיפה מופעלת             |
+| אסימון גישה      | `oma_live_…`                                                             | `scopeSatisfies` | מסלול הניהול ששיטתו ודרכו מחייבים דרגה זו |
 
-הנפקת כל אחד מפרטי ההזדהות מתוארת ב
-[אימות ניהול](../guides/MANAGEMENT-AUTH.md).
+טביעת כל אישור מכוסה [באימות ניהול](../guides/MANAGEMENT-AUTH.md).
 
-#### הרשאות מפתח API
+#### היקפי מפתח API
 
-מערך `api_keys.scopes` יחיד משמש לשתי משימות. הן משתמשות בפונקציות שונות.
+מערך `api_keys.scopes` אחד מזין שתי עבודות. הם משתמשים בפונקציות שונות.
 
-**REST לניהול.**‏ `manage` ו-`admin` הם האיברים של
-`MANAGEMENT_API_KEY_SCOPES`‏ (`src/shared/constants/managementScopes.ts`).
-`hasManageScope` היא שמאשרת נתיבי ניהול עבור מפתח זה. `admin` מאפשר יכולות
-ניהול בנתיבים אלה. המילה `admin` כאן אינה דירוג אסימון הגישה, והיא אינה
-מתרחבת להרשאות כלי MCP.
+**הנהלת REST.** `manage` ו- `admin` הם האיברים של `MANAGEMENT_API_KEY_SCOPES` (`src/shared/constants/managementScopes.ts`). `hasManageScope` הוא מה שמאשר מסלולי ניהול עבור מפתח זה. `admin` הוא בעל יכולת ניהול במסלולים אלו. המילה `admin` כאן אינה דרגת אסימון הגישה והיא אינה מתרחבת לטווחי כלי MCP.
 
-**מחרוזות מצטברות.** כל אחת מהן נבדקת לפי חברות מדויקת, וכל אחת נשארת
-מחוץ ל-`MANAGEMENT_API_KEY_SCOPES`.
+**מחרוזות תוספות.** כל אחד מהם הוא מבחן חברות מדויק, וכל אחד נשאר מחוץ `MANAGEMENT_API_KEY_SCOPES`.
 
-| הרשאה                          | מה מאפשר מעבר מוצלח                                                                                                                                              |
-| :----------------------------- | :--------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `mcp:connect`                  | רק החרגת LOCAL_ONLY שאינה loopback עבור `/api/mcp/`‏ (`hasMcpConnectOrManageScope`). מפתח עם `manage` או `admin` עדיין עובר החרגה זו.                            |
-| `self:usage`                   | `GET /api/v1/me/status` עבור מפתח זה (`src/app/api/v1/me/status/route.ts`).‏ `POST /api/keys` מוסיף הרשאה זו בעת היצירה (`normalizeSelfServiceScopesForCreate`). |
-| `self:account-quota`           | מכסות חשבון upstream בתוך מטען נתונים זה של הסטטוס (`src/lib/usage/apiKeySelfService.ts`). נתיב הסטטוס עדיין דורש `self:usage`.                                  |
-| `policy:bypass-provider-quota` | קריאות ההסקה של מפתח זה מדלגות על מדיניות מכסת הספק (`hasProviderQuotaBypassScope` בתוך `src/sse/handlers/chat.ts`).                                             |
+| תְחוּם                         | מעבר מאפשר                                                                                                                                                        |
+| :----------------------------- | :---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `mcp:connect`                  | ה- `/api/mcp/` LOCAL_ONLY ללא לולאה-בק ניתנת רק (`hasMcpConnectOrManageScope`). מפתח עם `manage` או `admin` עדיין מעביר את ה-carve-out הזה.                       |
+| `self:usage`                   | `GET /api/v1/me/status` עבור מפתח זה (`src/app/api/v1/me/status/route.ts`). `POST /api/keys` מוסיף את ההיקף הזה ב-create (`normalizeSelfServiceScopesForCreate`). |
+| `self:account-quota`           | מכסות חשבונות במעלה הזרם בתוך מטען הסטטוס הזה (`src/lib/usage/apiKeySelfService.ts`). מסלול הסטטוס עדיין דורש `self:usage`.                                       |
+| `policy:bypass-provider-quota` | קריאות ההסקה של מפתח זה מדלגות על מדיניות מכסת הספקים (`hasProviderQuotaBypassScope` in `src/sse/handlers/chat.ts`).                                              |
 
-#### התאמה
+#### תוֹאֵם
 
-הקטלוג הוא הטבלה תחת [הרשאות כלי MCP](#mcp-tool-scopes). אין להתייחס אל
-`MCP_SCOPE_LIST` שב-`src/shared/constants/mcpScopes.ts` כאל קטלוג זה:
-זוהי תת-הקבוצה המקורית המוקלדת. כלים מאוחרים יותר מצהירים לצדה על הרשאות נוספות
-(`read:notion`,‏ `read:skills`,‏ `read:local-corpus` ושאר הפריטים בטבלה).
+הקטלוג הוא הטבלה תחת [היקפי כלי MCP](#mcp-tool-scopes). אל תתייחס ל- `MCP_SCOPE_LIST` ב- `src/shared/constants/mcpScopes.ts` כאל הקטלוג הזה: זוהי תת-הקבוצה המקורית שהוקלדה. כלים מאוחרים יותר מכריזים על היקפים נוספים לצדו (`read:notion`, `read:skills`, `read:local-corpus` ושאר הטבלה).
 
-`evaluateToolScopes` שב-`open-sse/mcp-server/scopeEnforcement.ts` מאפשרת קריאה
-כאשר כל הרשאה נדרשת תואמת להרשאה מוענקת כלשהי:
+`evaluateToolScopes` ב- `open-sse/mcp-server/scopeEnforcement.ts` מאפשר קריאה כאשר כל היקף נדרש תואם היקף מוענק כלשהו:
 
-- `*` תואמת לכל הרשאה נדרשת.
-- הרשאה מוענקת שמסתיימת ב-`*` תואמת להרשאה נדרשת שמתחילה
-  בקידומת שלפני הכוכבית. `read:*` תואמת ל-`read:compression`.
-- כל הרשאה מוענקת אחרת תואמת רק למחרוזת נדרשת זהה.
+- `*` מתאים לכל היקף נדרש.
+- היקף מוענק שמסתיים ב- `*` תואם להיקף נדרש שמתחיל בקידומת שלפני הכוכב. `read:*` מתאים `read:compression`.
+- כל היקף מוענק אחר תואם רק את המחרוזת הנדרשת הזהה.
 
-מפתח שההרשאות שלו הן `["manage"]` נכשל ב-`scopeMatches` עבור `read:compression`.
-אותה קריאה נכשלת עבור `admin`,‏ `mcp:connect`,‏ `read` ו-`write` כאשר אלה
-המחרוזות המוענקות היחידות. אין היררכיה בין הרשאות כלי MCP
-מעבר ל-`*` שבסוף.
+מפתח שהיקפים שלו הם `["manage"]` נכשל `scopeMatches` עבור `read:compression`. אותה קריאה נכשלת עבור `admin`, `mcp:connect`, `read` ו- `write` כאשר אלו המחרוזות היחידות המוענקות. אין היררכיה בין היקפי כלי MCP מעבר ל- `*` הנגרר.
 
-האכיפה כבויה אלא אם `OMNIROUTE_MCP_ENFORCE_SCOPES=true` (ברירת המחדל היא
-`false`). כאשר היא כבויה, `evaluateToolScopes` מאפשרת את הקריאה ומדלגת על
-הקטלוג. כאשר היא מופעלת, HTTP משתמש ב-`api_keys.scopes` של מפתח ה-Bearer
-בתור `authInfo` (ראו [קישור הרשאות HTTP לפי מפתח](#per-key-http-scope-binding-7895)).
-כאשר לא מזוהות הרשאות למפתח, קבוצת ההרשאות המוענקות עוברת ל-`_meta` של MCP,
-ולאחר מכן ל-`OMNIROUTE_MCP_SCOPES`.
+`OMNIROUTE_MCP_ENFORCE_SCOPES=true` מאפשר אכיפה גלובלית (ברירת מחדל `false`). אכיפה היא גם חובה בכל פעם ש- HTTP/SSE פותר scopes של מפתח מ- `authInfo` והמפתח חסר `manage` או `admin`, כולל בקשות שנעשות ב-loopback. בזרימות הנותרות, הדגל הגלובלי שולט אם `evaluateToolScopes` בודק את הקטלוג. HTTP/SSE קושר את `api_keys.scopes` של מפתח הנושא ל- `authInfo` ללא תלות בדגל זה (ראה [כריכת היקף HTTP לכל מפתח](#per-key-http-scope-binding-7895) ). כאשר אין טווחי מפתח נפתרים, הסט המוענק עובר ל- MCP `_meta` (מכובד רק עבור מתקשרי HTTP/SSE, בתוך הקשר של HTTP auth; מתעלמים `_meta` של מתקשר stdio מכיוון שהלקוח שולט בו והוא לא נושא זהות לכל מתקשר), ואז `OMNIROUTE_MCP_SCOPES`.
 
-#### הרשאות אסימון גישה
+#### היקפי אסימון גישה
 
-אסימוני `oma_live_…`‏ (`src/lib/accessTokens/scopes.ts`) נושאים `read`,‏ `write`
-או `admin`.‏ `scopeSatisfies` הוא דירוג: `admin` מכסה את `write` ואת `read`,
-ו-`write` מכסה את `read`. הרשאות לא מוכרות אינן מכסות דבר.
+אסימוני `oma_live_…` (`src/lib/accessTokens/scopes.ts`) נושאים `read`, `write` או `admin`. `scopeSatisfies` היא דרגה: `admin` מכסה `write` ו- `read`, ו- `write` מכסה `read`. היקפים לא ידועים אינם מכסים דבר.
 
-`evaluateAccessTokenAuth`‏ (`src/server/authz/accessTokenAuth.ts`) משווה דירוג זה
-מול `inferRequiredScope`‏ (`src/server/authz/accessScopes.ts`):
+`evaluateAccessTokenAuth` (`src/server/authz/accessTokenAuth.ts`) משווה את הדירוג הזה עם `inferRequiredScope` (`src/server/authz/accessScopes.ts`):
 
-- `GET`,‏ `HEAD` ו-`OPTIONS` דורשות `read`.
-- כל מתודה אחרת דורשת `write`.
-- נתיבים בתוך `ADMIN_SCOPE_PREFIXES` דורשים `admin` עבור כל מתודה. `/api/mcp`
-  נמצא ברשימה זו, ולכן אסימון גישה מסוג `write` עדיין אינו יכול לקרוא לממשק
-  HTTP של MCP.
-- נתיבים בתוך `ADMIN_MUTATION_PREFIXES` דורשים `admin` רק עבור פעולות שינוי.
-- נתיבים בתוך `ADMIN_MUTATION_EXACT_PATHS`‏ (`/api/settings`,
-  `/api/settings/require-login`) דורשים `admin` רק עבור פעולות שינוי, ורק
-  בנתיב המדויק הזה — תת-נתיבים אחרים של `/api/settings/*` ממשיכים לדרוש `write`.
+- `GET`, `HEAD` ו- `OPTIONS` דורשים `read`.
+- כל שיטה אחרת דורשת `write`.
+- נתיבים ב- `ADMIN_SCOPE_PREFIXES` דורשים `admin` עבור כל שיטה. `/api/mcp` נמצא ברשימה הזו, אז אסימון גישה `write` עדיין לא יכול לקרוא למשטח MCP HTTP.
+- נתיבים ב- `ADMIN_MUTATION_PREFIXES` דורשים `admin` רק עבור מוטציות.
+- נתיבים ב- `ADMIN_MUTATION_EXACT_PATHS` (`/api/settings`, `/api/settings/require-login`) דורשים `admin` רק עבור מוטציות, ורק בנתיב המדויק הזה — תתי-תתי `/api/settings/*` אחרים שומרים על `write`.
 
-`PATCH /api/keys/{id}` הוא שינוי ואינו נמצא ברשימות הניהול האלה, ולכן אסימון
-`read` מקבל 403:
-`Access token scope 'read' is insufficient; 'write' required.`
-אסימון גישה מסוג `write` או `admin` עומד בדרישות של נתיב זה. JWT של לוח המחוונים,
-אסימון machine-id של CLI דרך loopback, ומפתח API עם `manage` או `admin` עוברים
-בענפים אחרים ואינם מוגבלים על ידי דירוג זה.
+`PATCH /api/keys/{id}` הוא מוטציה ואינו נמצא ברשימות המנהלים הללו, אז אסימון `read` מקבל 403 `Access token scope 'read' is insufficient; 'write' required.` אסימון גישה `write` או `admin` עונה על המסלול הזה. לוח מחוונים JWT, אסימון CLI machine-id עם loopback ומפתח API עם `manage` או `admin` לוקחים ענפים אחרים ואינם מצטמצמים בדרגה זו.
 
-אסימון גישה שעובר את `scopeSatisfies` עבור `/api/mcp` עבר רק את שער
-הניהול. קריאות לכלים עדיין מריצות `scopeMatches` מול היקפי ההרשאה של מפתח ה-API.
-דירוג אסימון הגישה אינו קלט עבור `scopeMatches`.
+אסימון גישה שעובר `scopeSatisfies` עבור `/api/mcp` פינה את שער הניהול בלבד. קריאות לכלים עדיין פועלות `scopeMatches` מול היקפי מפתח API. דירוג אסימון הגישה אינו קלט ל- `scopeMatches`.
 
-### היקפי הרשאה של כלי MCP
+### היקפי כלי MCP
 
-אכיפת היקפי ההרשאה מרוכזת ב-`open-sse/mcp-server/scopeEnforcement.ts`.
-כל כלי דורש היקפי הרשאה מסוימים:
+האכיפה בהיקף מרוכזת `open-sse/mcp-server/scopeEnforcement.ts`. כל כלי דורש היקפים ספציפיים:
 
-| היקף                  | כלים                                                                                                                                                                        |
+| תְחוּם                | כְּלֵי עֲבוֹדָה                                                                                                                                                             |
 | :-------------------- | :-------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `read:health`         | `get_health`, `get_provider_metrics`, `simulate_route`, `explain_route`, `best_combo_for_task`, `db_health_check`                                                           |
 | `read:combos`         | `list_combos`, `get_combo_metrics`, `simulate_route`, `best_combo_for_task`, `test_combo`                                                                                   |
@@ -432,65 +387,35 @@ curl -X DELETE http://localhost:20128/api/settings/notion
 | `write:obsidian`      | 9 כלי כתיבה — `obsidian_write_note`, `obsidian_append_note`, `obsidian_patch_note`, `obsidian_move_note`, `obsidian_delete_note`, `obsidian_sync_trigger`, …                |
 | `read:local-corpus`   | `local_corpus_search`, `local_corpus_read`, `local_corpus_status`                                                                                                           |
 
-יש תמיכה בתחומים עם תווים כלליים: `read:*` מעניק את כל תחומי הקריאה, ו-`*` מעניק גישה מלאה.
+היקפי תווים כלליים נתמכים: `read:*` מעניק את כל היקפי הקריאה, `*` מעניק גישה מלאה.
 
-### `mcp:connect` — הרשאת נתיב מצומצמת (#7895)
+### `mcp:connect` — יכולת מסלול צר (#7895)
 
-גישה לתעבורת HTTP/SSE של MCP (`/api/mcp/*`) מכתובת שאינה loopback דורשת את
-החרגת LOCAL_ONLY עבור `/api/mcp/` (ראו `docs/security/ROUTE_GUARD_TIERS.md`). בעבר,
-החרגה זו קיבלה רק מפתח API בעל תחום `manage`/`admin` מלא — הרשאה רחבה מדי עבור
-לקוח שצריך רק לתקשר עם MCP. הקובץ `src/shared/constants/managementScopes.ts` מייצא כעת
-את `MCP_CONNECT_SCOPE = "mcp:connect"`: תחום מצומצם ונוסף (בהתאם לתקדים של
-`SELF_USAGE_SCOPE`) שמאשר אך ורק את עקיפת `/api/mcp/` בתוך
-`src/server/authz/policies/management.ts` — הוא אינו מעניק גישה לשום נתיב ניהול אחר
-ונשמר במכוון מחוץ ל-`MANAGEMENT_API_KEY_SCOPES`. מפתח המחזיק ב-`manage`/`admin`
-עדיין עובר את ההחרגה ללא שינוי; `mcp:connect` הוא חלופה בעלת הרשאות מצומצמות יותר עבור
-לקוחות מרוחקים המיועדים ל-MCP בלבד, ונבדק באמצעות `hasMcpConnectOrManageScope()`.
+הגעה לטרנספורט HTTP/SSE MCP (`/api/mcp/*`) מ-loopback מבחוץ או מה- LAN המהימן דורשת את ה- `/api/mcp/` LOCAL_ONLY carve-out (ראה `docs/security/ROUTE_GUARD_TIERS.md`). היסטורית ה-Carve-out קיבל רק מפתח `manage`/`admin` -scope API מלא — רחב מדי עבור מתקשר שרק צריך לדבר MCP. `src/shared/constants/managementScopes.ts` מייצאת כעת `MCP_CONNECT_SCOPE = "mcp:connect"`: היקף צר מתוסף (תקדים זהה לזה של `SELF_USAGE_SCOPE`) שמאשר ONLY את `/api/mcp/` לעקוף ב- `src/server/authz/policies/management.ts` — הוא לא מעניק גישה אחרת לנתיב ניהול ונשמר בכוונה OUT של `MANAGEMENT_API_KEY_SCOPES`. מפתח המחזיק `manage`/`admin` עדיין מעביר את ה-carve-out ללא שינוי; `mcp:connect` היא אלטרנטיבה בעלת הרשאה נמוכה יותר עבור מתקשרים מרוחקים ל-MCP בלבד, שנבדקה באמצעות `hasMcpConnectOrManageScope()`.
 
-### שיוך תחומי HTTP לפי מפתח (#7895)
+### כריכת היקף HTTP לכל מפתח (#7895)
 
-דרך HTTP/SSE, הקובץ `open-sse/mcp-server/httpTransport.ts` מאחזר כעת את
-`api_keys.scopes` האמיתיים של הלקוח באמצעות `resolveMcpCallerAuthInfo()` (`open-sse/mcp-server/httpAuthContext.ts`)
-ומעביר אותם אל `transport.handleRequest(req, { authInfo })` של SDK ה-MCP, כך ש-
-`extra.authInfo.scopes` שמגיע לכל קריאה לכלי משקף את התחומים של מפתח ה-Bearer עצמו.
-הפונקציה `resolveCallerScopeContext()` שב-`scopeEnforcement.ts` כבר נתנה עדיפות ל-`authInfo` על פני
-`_meta` ונסיגת ברירת המחדל למשתנה הסביבה `OMNIROUTE_MCP_SCOPES` — שינוי זה רק מאכלס את המקור הראשון,
-בעל העדיפות הגבוהה ביותר, שקודם לכן לא קיבל נתונים דרך HTTP. כאשר לא נמצא מפתח API
-(אין כותרת, או שהמפתח אינו תקין), `authInfo` נשאר `undefined` והרזולוציה ממשיכה אל
-שרשרת `meta`/משתנה הסביבה הקיימת ללא שינוי. ל-stdio אין זהות נפרדת לכל לקוח (ראו
-`mcpCallerIdentity.ts`) והוא אינו מושפע — הוא ממשיך להשתמש בשרשרת הנסיגה `_meta`/משתנה הסביבה.
+מעל HTTP/SSE, `open-sse/mcp-server/httpTransport.ts` פותר כעת את `api_keys.scopes` האמיתי של המתקשר באמצעות `resolveMcpCallerAuthInfo()` (`open-sse/mcp-server/httpAuthContext.ts`) ומעביר אותו ל- `transport.handleRequest(req, { authInfo })` של MCP SDK, כך ש- `extra.authInfo.scopes` שמגיע לכל קריאת כלי משקף את ההיקפים של מפתח הנושא. `resolveCallerScopeContext()` של `scopeEnforcement.ts` כבר נתן עדיפות ל- `authInfo` על פני `_meta` ו- `OMNIROUTE_MCP_SCOPES` env fallback — זה מאכלס רק את המקור הראשון, בעל העדיפות הגבוהה ביותר, שלא הוזן בעבר על פני HTTP. כאשר שום מפתח API לא פותר (ללא כותרת, מפתח לא חוקי), `authInfo` נשאר `undefined` והרזולוציה עוברת לשרשרת `meta`/env הקיימת ללא שינוי. ל-stdio אין זהות לכל מתקשר (ראה `mcpCallerIdentity.ts`) והוא אינו מושפע מקשירת לכל מפתח — הוא מדלג על שלב `_meta` (`_meta` מכבד רק בתוך הקשר HTTP auth, #15159) ופותר ממפתח `OMNIROUTE_MCP_SCOPES` env בלבד.
 
-**האכיפה מופעלת בכפייה עבור לקוחות HTTP/SSE בעלי תחומים מצומצמים, ללא תלות ב-
-`OMNIROUTE_MCP_ENFORCE_SCOPES`.** ברירת המחדל `false` של `OMNIROUTE_MCP_ENFORCE_SCOPES` בטוחה רק
-עבור תהליך העבודה המקומי/stdio של מפעיל יחיד, שבו אין זהות נפרדת לכל לקוח שניתן להחיל עליה תחומים.
-`open-sse/mcp-server/server.ts::withScopeEnforcement()` מפעילה ללא תנאי את אכיפת התחומים
-לכל כלי (`shouldForceScopeEnforcement()` בתוך `scopeEnforcement.ts`)
-בכל פעם ש-`resolveCallerScopeContext()` מחזירה
-`source === "authInfo"` (כלומר, כותרת HTTP Authorization אמיתית לפי מפתח, עבור HTTP/SSE בלבד) וגם
-המפתח אינו מחזיק בתחום `manage`/`admin` מלא. הדבר סוגר את הפער שבו מפתח המחזיק אך ורק
-בתחום העקיפה המצומצם `mcp:connect` — המתועד לעיל כמאשר רק את
-החרגת LOCAL_ONLY עבור `/api/mcp/` — היה יכול אחרת להפעיל כל כלי MCP לאחר שמפעיל
-הפעיל גישת MCP מרוחקת/שאינה loopback, רק משום ש-`OMNIROUTE_MCP_ENFORCE_SCOPES` מגיע
-עם ברירת המחדל `false`. מפתח `manage`/`admin` מלא דרך HTTP, וכן כל לקוח stdio/מקומי, ממשיכים
-לשמור ללא שינוי על ההתנהגות הקיימת המותנית ב-`OMNIROUTE_MCP_ENFORCE_SCOPES`.
+**אכיפה נכפת על מתקשרי HTTP/SSE בעלי טווח צר ללא קשר ל- `OMNIROUTE_MCP_ENFORCE_SCOPES`.** `open-sse/mcp-server/server.ts::withScopeEnforcement()` מפעילה את האכיפה של היקף לכלי ללא תנאי (`shouldForceScopeEnforcement()` in `scopeEnforcement.ts`) בכל פעם ש `resolveCallerScopeContext()` פתר `source === "authInfo"` (כלומר כותרת HTTP אישור אמיתית לכל מפתח, HTTP/SSE-only) AND המפתח הזה אינו מחזיק בהיקף `manage`/`admin` מלא. זה סוגר את הפער שבו מפתח המחזיק ONLY את היקף ה- `mcp:connect` עוקף הצר — שתועד לעיל כמי שמאשר שום דבר מלבד `/api/mcp/` LOCAL_ONLY carve-out — יכול אחרת להפעיל כל כלי MCP ברגע שמפעיל איפשר גישת remote/non-loopback MCP, פשוט כי `OMNIROUTE_MCP_ENFORCE_SCOPES` שולח `false` כברירת מחדל. מקש `manage`/`admin` מעל HTTP, מתקשרי stdio וזרימות HTTP ללא `authInfo` לכל מפתח שומרים על התנהגות הדגל העולמי. Localhost אינו פוטר מתקשר ל- HTTP עם היקפי מפתח צרים מהבדיקה החובה.
 
 ---
 
 ## משתני סביבה
 
-| משתנה                                   | ברירת מחדל                      | מטרה                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
-| :-------------------------------------- | :------------------------------ | :-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `OMNIROUTE_BASE_URL`                    | `http://localhost:20128`        | כתובת ה-URL הבסיסית שבה שרת ה-MCP משתמש בעת קריאה לממשקי ה-API הפנימיים של OmniRoute                                                                                                                                                                                                                                                                                                                                                                            |
-| `OMNIROUTE_API_KEY`                     | (ריק)                           | מפתח API שמועבר בתור `Authorization: Bearer` לקריאות API פנימיות                                                                                                                                                                                                                                                                                                                                                                                                |
-| `OMNIROUTE_MCP_ENFORCE_SCOPES`          | `false` (רק `"true"` מפעיל זאת) | כאשר האפשרות מופעלת, היעדר היקפים גורם לדחיית קריאות לכלים ולרישום `scope_denied:<reason>` ביומן הביקורת. האכיפה נכפית גם ללא קשר לדגל זה עבור כל קורא HTTP/SSE שמזוהה מכותרת Authorization ייעודית למפתח (`source === "authInfo"`) ושאין לו היקף `manage`/`admin` מלא — לדוגמה, מפתח שמחזיק רק בהיקף המעקף המצומצם `mcp:connect` — ולכן ברירת מחדל זו בטוחה רק עבור תהליך מקומי/stdio המופעל בידי מפעיל יחיד, ולעולם לא עבור גישה מרוחקת שאינה מכתובת loopback |
-| `OMNIROUTE_MCP_SCOPES`                  | (ריק)                           | רשימת היקפים מופרדת בפסיקים שנחשבים "זמינים" כברירת מחדל (משמשת כאשר הקורא אינו מספק היקפים משלו)                                                                                                                                                                                                                                                                                                                                                               |
-| `OMNIROUTE_MCP_COMPRESS_DESCRIPTIONS`   | (לא מוגדר = מופעל)              | כאשר מוגדר ל-`0/false/off/no`, משבית את דחיסת התיאורים של MCP בזמן הרישום                                                                                                                                                                                                                                                                                                                                                                                       |
-| `OMNIROUTE_MCP_DESCRIPTION_COMPRESSION` | (לא מוגדר = מופעל)              | כינוי חלופי לאותו מתג שלעיל                                                                                                                                                                                                                                                                                                                                                                                                                                     |
-| `OMNIROUTE_MCP_FETCH_TIMEOUT_MS`        | `10000`                         | תקציב הזמן עד לביטול עבור קריאות ניהול פנימיות (תקינות, עמידות, שילובים, מכסה, שימוש)                                                                                                                                                                                                                                                                                                                                                                           |
-| `OMNIROUTE_MCP_UPSTREAM_TIMEOUT_MS`     | `60000`                         | תקציב הזמן עד לביטול עבור שלבים שממתינים לספק (`route_request`, `web_search`, `web_fetch`)                                                                                                                                                                                                                                                                                                                                                                      |
-| `MCP_TOOL_DENY`                         | (לא מוגדר = ללא מסנן)           | שמות כלים מופרדים בפסיקים שיש להשמיט מ-`tools/list` (הפחתת מספר הכלים — ראו להלן)                                                                                                                                                                                                                                                                                                                                                                               |
-| `MCP_TOOL_ALLOW`                        | (לא מוגדר = ללא סינון)          | שמות כלים מופרדים בפסיקים שיש להשאיר באופן בלעדי (מצב רשימת הרשאה — ראו להלן)                                                                                                                                                                                                                                                                                                                                                                                   |
-| `DATA_DIR`                              | `~/.omniroute`                  | קובץ פעימת הלב נכתב אל `${DATA_DIR}/runtime/mcp-heartbeat.json`                                                                                                                                                                                                                                                                                                                                                                                                 |
+| מִשְׁתַנֶה                              | בְּרִירַת מֶחדָל                | מַטָרָה                                                                                                                                                                                                           |
+| :-------------------------------------- | :------------------------------ | :---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `OMNIROUTE_BASE_URL`                    | `http://localhost:20128`        | Base URL ששרת MCP משתמש בו בעת קריאה OmniRoute פנימי APIs                                                                                                                                                         |
+| `OMNIROUTE_API_KEY`                     | (רֵיק)                          | מפתח API מועבר כ- `Authorization: Bearer` לשיחות API פנימיות                                                                                                                                                      |
+| `OMNIROUTE_MCP_ENFORCE_SCOPES`          | `false` (רק `"true"` מאפשר זאת) | מאפשר בדיקות גלובליות של היקף הכלים; הכחשות לוג `scope_denied:<reason>`. צ'קים נאכפים תמיד עבור מתקשרי HTTP/SSE עם `authInfo` לכל מפתח חסר `manage`/`admin`, אפילו מעבר ל-loopback. זרימות אחרות משתמשות בדגל זה. |
+| `OMNIROUTE_MCP_SCOPES`                  | (רֵיק)                          | רשימת ההיתרים מופרדת בפסיקים של היקפים הנחשבים "זמינים" כברירת מחדל (משמש כאשר המתקשר אינו מספק היקפים משלו)                                                                                                      |
+| `OMNIROUTE_MCP_COMPRESS_DESCRIPTIONS`   | (בטל את ההפעלה = )              | כאשר מוגדר ל- `0/false/off/no`, משבית את דחיסת התיאור MCP בזמן הרישום                                                                                                                                             |
+| `OMNIROUTE_MCP_DESCRIPTION_COMPRESSION` | (בטל את ההפעלה = )              | כינוי חלופי עבור אותו בורר כמו לעיל                                                                                                                                                                               |
+| `OMNIROUTE_MCP_FETCH_TIMEOUT_MS`        | `10000`                         | בטל תקציב עבור קריאות ניהול פנימיות (בריאות, חוסן, שילובים, מכסה, שימוש)                                                                                                                                          |
+| `OMNIROUTE_MCP_UPSTREAM_TIMEOUT_MS`     | `60000`                         | בטל תקציב עבור הכשות שמחכים לספק (`route_request`, `web_search`, `web_fetch`)                                                                                                                                     |
+| `MCP_TOOL_DENY`                         | (בטל את ההגדרה = ללא מסנן)      | שמות כלים מופרדים בפסיקים להורדה מ- `tools/list` (הפחתת כלים-קרדינליות — ראה להלן)                                                                                                                                |
+| `MCP_TOOL_ALLOW`                        | (בטל את ההגדרה = ללא מסנן)      | שמות כלים מופרדים בפסיקים שיש לשמור באופן בלעדי (מצב רשימת היתרים — ראה להלן)                                                                                                                                     |
+| `DATA_DIR`                              | `~/.omniroute`                  | קובץ פעימות לב נכתב ל- `${DATA_DIR}/runtime/mcp-heartbeat.json`                                                                                                                                                   |
 
 ---
 

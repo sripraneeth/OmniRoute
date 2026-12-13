@@ -10,114 +10,106 @@ Thank you for your interest in contributing! This guide covers everything you ne
 
 ## Usanidi wa Maendeleo
 
-### Mahitaji ya Awali
+### Masharti
 
 - **Node.js** `>=22.22.2 <23`, au `>=24.0.0 <27` (inapendekezwa: 24 LTS)
-- **npm** 10+
+- **npm** 10 +
 
-> **Watumiaji wa npm v11+ (Node 24+):** Baada ya `npm install`, thibitisha kuwa moduli asilia zilisakinishwa:
-> `node -e "require('better-sqlite3')"`. Ikiwa itashindwa kwa `MODULE_NOT_FOUND`,
-> endesha `npm approve-scripts better-sqlite3 && npm install`. Tazama
-> [Utatuzi wa Matatizo](docs/guides/TROUBLESHOOTING.md#npm-v11-better-sqlite3-not-installed-cannot-find-module).
+> **Windows na Node 24:** tumia toleo la sasa la kiraka 24 LTS (angalau 24.20.0). Matoleo ya awali yanaweza kuacha baada ya majaribio ya mafanikio wakati `--test-force-exit` inafunga mchakato. Node's [Windows libuv fix](https://github.com/nodejs/node/pull/61999) inashughulikia ajali hii ya wakati wa utekelezaji; weka madai ya jaribio na ukaguzi wa kuondoka kwa mkimbiaji umewashwa.
 
 - **Git**
 
-### Nakili na Usakinishe
+### Clone & Sakinisha
 
 ```bash
-git clone https://github.com/diegosouzapw/OmniRoute.git
+git clone https://github.com/cheaper-inference/OmniRoute.git
 cd OmniRoute
-npm install
+npm ci --ignore-scripts
+npm run setup:dev
+```
+
+Tumia malipo na mti wake wa utegemezi kwa usakinishaji. Ili kulinganisha toleo la npm la CI, tumia kipini katika [config/ci/toolchain.json](config/ci/toolchain.json).
+
+`setup:dev` hutayarisha Bun iliyofungwa inayoweza kutekelezeka, huthibitisha nyakati za asili zilizosakinishwa, kusawazisha `.env`, na kusakinisha vilabu vya Husky. Tayarisha OpenCode inayoweza kutekelezeka kabla ya kuendesha kitengo cha ujumuishaji ndani ya nchi.
+
+```bash
+node scripts/ci/prepare-install-scripts.mjs --profile opencode-integration
+npm run test:integration
 ```
 
 ### Vigezo vya Mazingira
 
-```bash
-# Unda .env yako kutoka kwenye kiolezo
-cp .env.example .env
+Endesha `npm run env:sync` ili kuunda `.env` kutoka kwa kiolezo au kuongeza maingizo yanayokosekana. Inazalisha chumvi ID mashine kwa mazingira mapya na kuhifadhi maadili yaliyopo. Seva hutoa siri kuu za JWT na API mwanzoni mwa kwanza.
 
-# Tengeneza siri zinazohitajika
-echo "JWT_SECRET=$(openssl rand -base64 48)" >> .env
-echo "API_KEY_SECRET=$(openssl rand -hex 32)" >> .env
-```
+Vigezo kuu vya maendeleo:
 
-Vigezo muhimu kwa ajili ya maendeleo:
-
-| Kigezo                 | Chaguo-msingi la Maendeleo | Maelezo                            |
-| ---------------------- | -------------------------- | ---------------------------------- |
-| `PORT`                 | `20128`                    | Mlango wa seva                     |
-| `NEXT_PUBLIC_BASE_URL` | `http://localhost:20128`   | URL ya msingi ya upande wa mbele   |
-| `JWT_SECRET`           | (tengeneza hapo juu)       | Siri ya kutia saini JWT            |
-| `INITIAL_PASSWORD`     | `CHANGEME`                 | Nenosiri la kuingia mara ya kwanza |
-| `APP_LOG_LEVEL`        | `info`                     | Kiwango cha kina cha kumbukumbu    |
+| Inaweza kubadilika     | Chaguomsingi la Maendeleo      | Maelezo                       |
+| ---------------------- | ------------------------------ | ----------------------------- |
+| `PORT`                 | `20128`                        | Mlango wa seva                |
+| `NEXT_PUBLIC_BASE_URL` | `http://localhost:20128`       | Msingi URL kwa frontend       |
+| `JWT_SECRET`           | (iliyotolewa wakati wa kuanza) | JWT kusaini siri              |
+| `INITIAL_PASSWORD`     | `CHANGEME`                     | Nenosiri la kwanza la kuingia |
+| `APP_LOG_LEVEL`        | `info`                         | Kiwango cha kitenzi cha logi  |
 
 ### Mipangilio ya Dashibodi
 
-Dashibodi hutoa vitufe vya UI vya kuwasha au kuzima vipengele ambavyo vinaweza pia kusanidiwa kupitia vigezo vya mazingira:
+Dashibodi hutoa vigeuzo UI kwa vipengele ambavyo vinaweza pia kusanidiwa kupitia anuwai za mazingira:
 
-| Eneo la Mpangilio   | Kitufe                       | Maelezo                                    |
-| ------------------- | ---------------------------- | ------------------------------------------ |
-| Mipangilio → Mahiri | Hali ya Utatuzi              | Washa kumbukumbu za maombi ya utatuzi (UI) |
-| Mipangilio → Jumla  | Mwonekano wa Upau wa Pembeni | Onyesha/ficha sehemu za upau wa pembeni    |
+| Kuweka Mahali         | Geuza                      | Maelezo                                  |
+| --------------------- | -------------------------- | ---------------------------------------- |
+| Mipangilio → Advanced | Hali ya Utatuzi            | Washa kumbukumbu za ombi la utatuzi (UI) |
+| Mipangilio → Jumla    | Mwonekano wa Upau wa kando | Show/hide sehemu za utepe                |
 
-Mipangilio hii huhifadhiwa kwenye hifadhidata na huendelea kuwepo baada ya kuwasha upya, ikibatilisha chaguo-msingi za vigezo vya mazingira inapowekwa.
+Mipangilio hii huhifadhiwa kwenye hifadhidata na huendelea katika uanzishaji upya, ikibatilisha chaguo-msingi za env var inapowekwa.
 
-### Kuendesha Ndani ya Mfumo
+### Kukimbia Ndani ya Nchi
 
 ```bash
-# Hali ya maendeleo (upakiaji upya wa moja kwa moja)
+# Development mode (hot reload)
 npm run dev
 
-# Muundo wa uzalishaji
-npm run build    # next build → .build/next/ kisha assembleStandalone → dist/
+# Production build
+npm run build    # next build → .build/next/ then assembleStandalone → dist/
 npm run start
 
-# Ukusanyaji wa haraka wa backend/API pekee kwa mabadiliko ya wachangiaji
+# Fast backend/API-only compile for contributor changes
 npm run build:contributor
 
-# Muundo wa toleo (ujenzi upya safi + kiashiria cha HEAD — unahitajika kwa upelekaji)
-npm run build:release   # rm -rf .build dist && build + huandika dist/BUILD_SHA
+# Release build (clean rebuild + HEAD sentinel — required for deploy)
+npm run build:release   # rm -rf .build dist && build + writes dist/BUILD_SHA
 
-# Usanidi wa kawaida wa mlango
+# Common port configuration
 PORT=20128 NEXT_PUBLIC_BASE_URL=http://localhost:20128 npm run dev
 ```
 
-Muundo wa wachangiaji hufanya uthibitishaji wa ukusanyaji pekee: haukusanyi
-usambazaji wa pekee wala kujenga rasilimali za hiari za ufungashaji asilia. Tumia muundo wa kawaida wa uzalishaji wakati
-unahitaji kuthibitisha kifurushi kinachoweza kusambazwa.
+Muundo wa mchangiaji hutekeleza uthibitishaji wa mkusanyo pekee: haukusanyi usambazaji wa pekee au haujengi vipengee vya hiari vya upakiaji asilia. Tumia muundo wa kawaida wa uzalishaji unapohitaji kuthibitisha kifurushi kinachoweza kusafirishwa.
 
-### Mpangilio wa Matokeo ya Muundo
+### Jenga Mpangilio wa Pato
 
-| Saraka    | Yaliyomo                                                                                    | Inafuatiliwa |
-| --------- | ------------------------------------------------------------------------------------------- | ------------ |
-| `src/`    | Chanzo cha programu (TypeScript / TSX)                                                      | Ndiyo        |
-| `.build/` | Faili za kati — matokeo ya `next build` (yamepuuzwa na git, `distDir = .build/next`)        | Hapana       |
-| `dist/`   | Kifurushi kinachoweza kusambazwa — kimekusanywa na `assembleStandalone` (kimepuuzwa na git) | Hapana       |
+| Orodha    | Yaliyomo                                                                   | Imefuatiliwa |
+| --------- | -------------------------------------------------------------------------- | ------------ |
+| `src/`    | Chanzo cha maombi (TypeScript / TSX)                                       | Ndiyo        |
+| `.build/` | Pato la kati — `next build` (lililopuuzwa, `distDir = .build/next`)        | Hapana       |
+| `dist/`   | — inayoweza kusafirishwa iliyokusanywa na `assembleStandalone` (imepuuzwa) | Hapana       |
 
-Mchakato wa ujenzi ni wa hatua moja:
+Bomba la ujenzi ni kupita moja:
 
 ```
 npm run build
-  └─ next build → .build/next/standalone  (matokeo ya Next.js)
-  └─ assembleStandalone()                 (hunakili standalone + static + public + rasilimali asilia)
-       └─ matokeo: dist/                  (server.js, .next/static/, public/, node_modules/)
+  └─ next build → .build/next/standalone  (Next.js output)
+  └─ assembleStandalone()                 (copies standalone + static + public + native assets)
+       └─ output: dist/                   (server.js, .next/static/, public/, node_modules/)
 ```
 
-`npm run build:release` pia husafisha saraka zote mbili kwanza na kuandika
-`dist/BUILD_SHA` (= `git rev-parse --short HEAD`) kama kiashiria cha uadilifu wa upelekaji.
+`npm run build:release` pia husafisha saraka zote mbili kwanza na kuandika `dist/BUILD_SHA` (= `git rev-parse --short HEAD`) kama mlinzi wa uadilifu wa kupeleka.
 
-`npm run build:contributor` hutumia wasifu wa muundo wa backend pekee. Huweka vibadala kwa muda
-kwa faili za UI ya dashibodi wakati wa kujenga, huhifadhi vidhibiti vya njia za API, na kurejesha faili asili
-baada ya ujenzi. Tumia `npm run build` kwa mabadiliko yanayoathiri UI ya dashibodi au kwa uthibitishaji kamili
-wa toleo; wasifu wa wachangiaji si mbadala wa muundo wa toleo.
+`npm run build:contributor` hutumia wasifu wa kujenga nyuma-pekee. Inabandika faili za dashibodi UI kwa muda wakati wa kujenga, huweka vidhibiti vya njia API, na kurejesha faili asili baada ya ujenzi. Tumia `npm run build` kwa mabadiliko yanayoathiri UI dashibodi au kwa uthibitishaji kamili wa toleo; wasifu wa mchangiaji sio mbadala wa muundo wa toleo.
 
-> **Dokezo la upelekaji wa VPS:** saraka ya mbali ya taswira `/usr/lib/node_modules/omniroute/app/`
-> haijabadilika. Zana za upelekaji hutumia rsync kusawazisha yaliyomo kwenye `dist/` hadi humo.
-> Ni njia ya matokeo ya muundo ndani ya hazina pekee ndiyo iliyohamishwa (`app/` → `dist/`).
+> **VPS tuma noti:** saraka ya picha ya mbali `/usr/lib/node_modules/omniroute/app/` haijabadilishwa. Ujuzi wa kupeleka husawazisha yaliyomo kwenye `dist/` ndani yake. Njia ya pato la ndani-repo pekee ndiyo iliyohamishwa (`app/` → `dist/`).
 
-URL chaguo-msingi:
+URLs chaguomsingi:
 
-- **Dashibodi**: `http://localhost:20128/dashboard`
+- **Dashibodi** : `http://localhost:20128/dashboard`
 - **API**: `http://localhost:20128/v1`
 
 ---
@@ -167,88 +159,85 @@ Mawanda (v3.8): `db`, `sse`, `oauth`, `dashboard`, `api`, `cli`, `docker`, `ci`,
 
 ---
 
-## Kuendesha Majaribio
+## Kuendesha Mitihani
 
 ```bash
-# Majaribio yote (unit + vitest + ecosystem + e2e)
+# All tests (unit + vitest + ecosystem + e2e)
 npm run test:all
 
-# Faili moja ya jaribio (kiendesha majaribio asili cha Node.js — majaribio mengi hutumia hiki)
+# Single test file (Node.js native test runner — most tests use this)
 node --import tsx/esm --test tests/unit/your-file.test.ts
 
-# Majaribio ya unit pekee yaliyoathiriwa na mabadiliko yako (kiteuzi sawa cha TIA kama kizuizi cha CI, #8084)
-npm run test:scoped            # mabadiliko katika commit ya mwisho (au mti wa kazi)
-npm run test:scoped:staged     # mabadiliko yaliyowekwa kwenye staging pekee — huendana vizuri na utekelezaji wa pre-commit
-npm run test:scoped:full       # kwanza jenga upya ramani ya grafu ya import (baada ya kuongeza/kuhamisha faili)
-# Exit 1 + "run the full suite" humaanisha faili ya kitovu (tsconfig, package.json, …) au chanzo
-# kisichowekwa kwenye ramani kilibadilika — kiteuzi hushindwa kwa usalama, hakiruki chochote kimyakimya.
+# Only the unit tests impacted by your change (same TIA selector as the CI gate, #8084)
+npm run test:scoped            # changes in the last commit (or the working tree)
+npm run test:scoped:staged     # staged changes only — pairs well with a pre-commit run
+npm run test:scoped:full       # rebuild the import-graph map first (after adding/moving files)
+# Exit 1 + "run the full suite" means a hub file (tsconfig, package.json, …) or an
+# unmapped source changed — the selector fails safe, it never silently skips.
 
-# Vitest (seva ya MCP, autoCombo, cache)
+# Vitest (MCP server, autoCombo, cache)
 npm run test:vitest
 
-# Majaribio ya E2E (yanahitaji Playwright)
+# E2E tests (requires Playwright)
 npm run test:e2e
 
-# E2E ya viteja vya itifaki (usafirishaji wa MCP, A2A)
+# Protocol clients E2E (MCP transports, A2A)
 npm run test:protocols:e2e
 
-# Majaribio ya uoanifu wa mfumo-ikolojia
+# Ecosystem compatibility tests
 npm run test:ecosystem
 
-# Kizuizi cha coverage: 60% ya statements/lines/functions/branches
+# Coverage gate: 60% statements/lines/functions/branches
 npm run test:coverage
 npm run coverage:report
 
-# Ukaguzi wa lint + umbizo
+# Lint + format check
 npm run lint
 npm run check
 
-# Jaribio la haraka la combo halisi ya upstream lililowekewa kizuizi (linahitaji ufikiaji wa VPS + salio halisi la mtoa huduma)
-# Huwasiliana na watoa huduma HALISI — hugharimu kiasi kidogo. HALITEKELEZWI KAMWE kwenye CI. Hurukwa bila hitilafu bila kizuizi.
-# Linahitaji: ufikiaji wa ssh root@192.168.0.15 (hupakia snapshot ya DB ya kusoma pekee kutoka VPS).
+# Gated real-upstream combo smoke (requires VPS access + real provider credits)
+# Hits REAL providers — costs a little. NEVER runs in CI. Skips cleanly without the gate.
+# Needs: ssh root@192.168.0.15 access (sources a read-only DB snapshot from the VPS).
 RUN_COMBO_LIVE=1 npm run test:combo:live
 
-# Jaribio la moja kwa moja la VPS la awamu ya 3 — hati za kawaida za Node ESM, huwasiliana moja kwa moja na seva hai ya .15.
-# Linahitaji: ufikiaji wa ssh root@192.168.0.15 (combo huundwa/huondolewa kupitia SSH sqlite).
-# Huwasiliana na watoa huduma HALISI (gharama ndogo). Huunda/hufuta combo za __live_test__* pekee. HALITEKELEZWI KAMWE kwenye CI.
-# REQUIRE_API_KEY=false kwenye .15 kwa hivyo hakuna ufunguo wa API unaohitajika, lakini huzingatia COMBO_LIVE_BASE_URL / COMBO_LIVE_API_KEY ikiwa vimewekwa.
-npm run test:combo:live:vps              # hali 7 za HTTP (priority/round-robin/weighted/cost/fusion/auto + health)
-npm run test:combo:live:vps:failover     # huongeza hali halisi ya failover kati ya watoa huduma (jumla 8)
+# Phase-3 VPS live smoke — plain Node ESM scripts, hit the live .15 server directly.
+# Requires: ssh root@192.168.0.15 access (combos created/torn down via SSH sqlite).
+# Hits REAL providers (small cost). Creates/deletes only __live_test__* combos. NEVER runs in CI.
+# REQUIRE_API_KEY=false on .15 so no API key needed, but honors COMBO_LIVE_BASE_URL / COMBO_LIVE_API_KEY if set.
+npm run test:combo:live:vps              # 7 HTTP scenarios (priority/round-robin/weighted/cost/fusion/auto + health)
+npm run test:combo:live:vps:failover     # adds a real cross-provider failover scenario (8 total)
 ```
 
-Maelezo ya coverage:
+Maelezo ya chanjo:
 
-- `npm run test:coverage` hupima coverage ya chanzo kwa mkusanyiko mkuu wa majaribio ya unit, huondoa `tests/**`, na hujumuisha `open-sse/**`
-- Pull request lazima zidumishe kizuizi cha coverage cha **60%+** kwa statements/lines/functions/branches
-- Ikiwa PR inabadilisha msimbo wa uzalishaji katika `src/`, `open-sse/`, `electron/`, au `bin/`, lazima iongeze au isasishe majaribio ya kiotomatiki katika PR hiyo hiyo
-- `npm run coverage:report` huchapisha ripoti ya kina ya kila faili kutoka katika utekelezaji wa hivi karibuni wa coverage
-- `npm run test:coverage:legacy` huhifadhi kipimo cha zamani kwa ajili ya ulinganisho wa kihistoria
-- Tazama `docs/ops/COVERAGE_PLAN.md` kwa ramani ya hatua kwa hatua ya kuboresha coverage
+- `npm run test:coverage` husafisha `coverage/` kabla ya kukimbia `c8`. Hupima chanjo ya chanzo kwa kitengo kikuu cha jaribio, haijumuishi `tests/**`, na inajumuisha `open-sse/**`.
+- Maombi ya kuvuta lazima yaweke lango la chanjo** 60%+** statements/lines/functions/branches
+- PR ikibadilisha msimbo wa uzalishaji katika `src/`, `open-sse/`, `electron/`, au `bin/`, ni lazima iongeze au isasishe majaribio ya kiotomatiki katika PR sawa.
+- `npm run coverage:report` huchapisha ripoti ya kina ya faili-kwa-faili kutoka kwa uwasilishaji wa hivi punde
+- `npm run test:coverage:legacy` huhifadhi kipimo cha zamani kwa ulinganisho wa kihistoria
+- Tazama `docs/ops/COVERAGE_PLAN.md` kwa ramani ya barabara ya uboreshaji wa chanjo kwa awamu
 
-### Mahitaji ya Pull Request
+### Vuta Mahitaji ya Ombi
 
-Kabla ya kufungua PR, tumia
-[Contribution Golden Path](docs/ops/CONTRIBUTION_GOLDEN_PATH.md) kuendesha mzunguko uliolenga
-kile ulichobadilisha. Mkusanyiko kamili wa majaribio ya unit (sehemu 4 za CI), Vitest, kizuizi cha coverage cha **60%+**, na
-build ya uzalishaji ni jukumu la CI — kuviendesha ndani ya mazingira yako hakuongezi taarifa yoyote ambayo ukaguzi wa PR
-hautakupa tayari, na kwenye mashine ndogo kunaweza kujaza kabisa rasilimali za host (#8084):
+Kabla ya kufungua PR, tumia [Njia ya Dhahabu ya Mchango](docs/ops/CONTRIBUTION_GOLDEN_PATH.md) ili kutekeleza kitanzi kilicholengwa kwa ulichobadilisha. Kitengo kamili (vipande 4 CI ), Vitest, the** 60%+** lango la chanjo, na muundo wa uzalishaji ni jukumu la CI— kuziendesha ndani haiongezi ishara kwamba ukaguzi wa PR hautakupa tayari, na kwenye mashine ndogo inaweza kushibisha mwenyeji (#8084):
 
-- Endesha faili za majaribio zinazohusiana na mabadiliko yako: `node --import tsx/esm --test tests/unit/<file>.test.ts`
+- Endesha faili za majaribio ambazo hufunika mabadiliko yako: `node --import tsx/esm --test tests/unit/<file>.test.ts`
 - Endesha `npm run lint`
-- Jumuisha au sasisha majaribio ya kiotomatiki katika PR hiyo hiyo kila msimbo wa uzalishaji unapobadilika
-- Jumuisha faili za majaribio zilizobadilishwa au kuongezwa katika maelezo ya PR wakati msimbo wa uzalishaji umebadilika
-- Kagua matokeo ya SonarQube kwenye PR wakati siri za mradi zimesanidiwa katika CI
+- Jumuisha au usasishe majaribio ya kiotomatiki katika PR sawa wakati msimbo wa uzalishaji unapobadilika
+- Katika faili `node:test`, weka kila `await` ya kiwango cha juu (kama vile `await import(...)`) kabla ya `test()` / `describe()` ya kwanza : chini ya `--test-force-exit`, majaribio yaliyosajiliwa baada ya hayawezi kamwe kukimbia kimya kimya (#18045; kutekelezwa na `npm run check:test-tla-order`)
+- Jumuisha faili za majaribio zilizobadilishwa au zilizoongezwa katika maelezo ya PR msimbo wa uzalishaji ulipobadilishwa
+- Angalia matokeo ya SonarQube kwenye PR wakati siri za mradi zimesanidiwa katika CI
 
-Hali ya sasa ya majaribio: **faili 122 za majaribio ya unit** zinazoshughulikia:
+Hali ya mtihani wa sasa:** 122 faili za majaribio ya vitengo** kifuniko:
 
-- Vigeuzi vya watoa huduma na ubadilishaji wa umbizo
-- Uzuiaji wa kasi, circuit breaker, na ustahimilivu
-- Cache ya kisemantiki, idempotency, ufuatiliaji wa maendeleo
-- Operesheni za hifadhidata na schema (moduli 21 za DB)
-- Mitiririko ya OAuth na uthibitishaji
-- Uthibitishaji wa endpoint za API (Zod v4)
-- Zana za seva ya MCP na utekelezaji wa scope
-- Mifumo ya Memory na Skills
+- Watafsiri watoa huduma na ubadilishaji wa umbizo
+- Kupunguza viwango, kivunja mzunguko, na uthabiti
+- Akiba ya kisemantiki, kutokuwa na uwezo, ufuatiliaji wa maendeleo
+- Uendeshaji wa hifadhidata na schema (moduli 21 DB )
+- OAuth mtiririko na uthibitishaji
+- uthibitishaji wa mwisho wa API (Zod v4)
+- zana za seva MCP na utekelezaji wa upeo
+- Mifumo ya Kumbukumbu na Ustadi
 
 ---
 
@@ -293,67 +282,67 @@ Tazama `open-sse/utils/stream.ts` na `open-sse/utils/streamHandler.ts` kwa mifan
 ```
 src/                        # TypeScript (.ts / .tsx)
 ├── app/                    # Next.js 16 App Router
-│   ├── (dashboard)/        # Kurasa za dashibodi (sehemu 23)
-│   ├── api/                # Njia za API (saraka 51)
-│   └── login/              # Kurasa za uthibitishaji (.tsx)
-├── domain/                 # Injini ya sera (policyEngine, comboResolver, costRules, n.k.)
-├── lib/                    # Mantiki kuu ya biashara (.ts)
-│   ├── a2a/                # Seva ya itifaki ya Agent-to-Agent v0.3
-│   ├── acp/                # Sajili ya Agent Communication Protocol
-│   ├── compliance/         # Injini ya sera ya uzingatiaji
-│   ├── db/                 # Moduli za kikoa za SQLite + uhamishaji 130
-│   ├── memory/             # Kumbukumbu endelevu ya mazungumzo
-│   ├── oauth/              # Watoa huduma, huduma, na zana za OAuth
-│   ├── skills/             # Mfumo unaoweza kupanuliwa wa ujuzi
-│   ├── usage/              # Ufuatiliaji wa matumizi na ukokotoaji wa gharama
-│   └── localDb.ts          # Safu ya kusafirisha upya pekee — usiongeze kamwe mantiki hapa
-├── middleware/              # Programu kati ya ombi (promptInjectionGuard)
-├── mitm/                   # Proksi ya MITM (cheti, DNS, uelekezaji lengwa)
+│   ├── (dashboard)/        # Dashboard pages (23 sections)
+│   ├── api/                # API routes (51 directories)
+│   └── login/              # Auth pages (.tsx)
+├── domain/                 # Policy engine (policyEngine, comboResolver, costRules, etc.)
+├── lib/                    # Core business logic (.ts)
+│   ├── a2a/                # Agent-to-Agent v0.3 protocol server
+│   ├── acp/                # Agent Communication Protocol registry
+│   ├── compliance/         # Compliance policy engine
+│   ├── db/                 # SQLite domain modules + 130 migrations
+│   ├── memory/             # Persistent conversational memory
+│   ├── oauth/              # OAuth providers, services, and utilities
+│   ├── skills/             # Extensible skill framework
+│   ├── usage/              # Usage tracking and cost calculation
+│   └── localDb.ts          # Re-export layer only — never add logic here
+├── middleware/              # Request middleware (promptInjectionGuard)
+├── mitm/                   # MITM proxy (cert, DNS, target routing)
 ├── shared/
-│   ├── components/         # Vijenzi vya React (.tsx)
-│   ├── constants/          # Ufafanuzi wa watoa huduma (329), mawanda ya MCP, mikakati 20 ya uelekezaji
-│   ├── utils/              # Kivunja saketi, kisafishaji, visaidizi vya uthibitishaji
-│   └── validation/         # Skima za Zod v4
-└── sse/                    # Msururu wa proksi wa SSE
+│   ├── components/         # React components (.tsx)
+│   ├── constants/          # Provider definitions (329), MCP scopes, 22 routing strategies
+│   ├── utils/              # Circuit breaker, sanitizer, auth helpers
+│   └── validation/         # Zod v4 schemas
+└── sse/                    # SSE proxy pipeline
 
-open-sse/                   # Nafasi ya kazi ya @omniroute/open-sse
-├── executors/              # Moduli 150 za utekelezaji (madarasa ya utekelezaji + visaidizi vya kila mtoa huduma)
-├── handlers/               # Vishughulikiaji 11 vya maombi (gumzo, majibu, upachikaji, picha, n.k.)
-├── mcp-server/             # Seva ya MCP (zana 110 za kipekee, njia 3 za usafirishaji, mawanda 33)
-├── services/               # Huduma 178 za kiwango cha juu (combo, autoCombo, rateLimitManager, n.k.)
-├── translator/             # Vigeuzi vya umbizo (OpenAI ↔ Claude ↔ Gemini ↔ Responses ↔ Ollama)
-├── transformer/            # Kigeuzi cha Responses API
-└── utils/                  # Moduli 22 za matumizi (mtiririko, TLS, proksi, uwekaji kumbukumbu)
+open-sse/                   # @omniroute/open-sse workspace
+├── executors/              # 150 executor modules (executor classes + per-provider helpers)
+├── handlers/               # 11 request handlers (chat, responses, embeddings, images, etc.)
+├── mcp-server/             # MCP server (110 unique tools, 3 transports, 33 scopes)
+├── services/               # 178 top-level services (combo, autoCombo, rateLimitManager, etc.)
+├── translator/             # Format translators (OpenAI ↔ Claude ↔ Gemini ↔ Responses ↔ Ollama)
+├── transformer/            # Responses API transformer
+└── utils/                  # 22 utility modules (stream, TLS, proxy, logging)
 
-electron/                   # Programu ya eneo-kazi ya Electron (ya majukwaa mbalimbali)
+electron/                   # Electron desktop app (cross-platform)
 
 tests/
-├── unit/                   # Kiendesha majaribio cha Node.js (faili 1,574 za majaribio)
-├── integration/            # Majaribio ya ujumuishaji
-├── e2e/                    # Majaribio ya Playwright
-├── security/               # Majaribio ya usalama
-├── translator/             # Majaribio mahususi ya kigeuzi
-└── load/                   # Majaribio ya mzigo
+├── unit/                   # Node.js test runner (1,574 test files)
+├── integration/            # Integration tests
+├── e2e/                    # Playwright tests
+├── security/               # Security tests
+├── translator/             # Translator-specific tests
+└── load/                   # Load tests
 
 docs/
-├── adr/                     # Rekodi za Maamuzi ya Usanifu
-├── architecture/            # Usanifu na ustahimilivu wa mfumo
-├── comparison/              # OmniRoute dhidi ya mbadala
-├── compression/             # Miongozo na kanuni za ubanaji
-├── dev/                     # Miongozo ya usanidi
-├── diagrams/                # Michoro ya usanifu
-├── frameworks/              # MCP, A2A, OpenCode, Kumbukumbu, Ujuzi
-├── guides/                  # Mwongozo wa mtumiaji, Docker, usanidi, utatuzi wa matatizo
-├── i18n/                    # Tafsiri za README zilizotafsiriwa kimataifa
-├── marketing/               # Nyenzo za uuzaji
-├── ops/                     # Usambazaji, proksi, ufunikaji, matoleo
-├── providers/               # Nyaraka mahususi za watoa huduma
-├── reference/               # Rejea ya API, vigeu vya mazingira, zana za CLI, viwango vya bila malipo
-├── releases/                # Maelezo ya matoleo
-├── routing/                 # Injini ya mchanganyiko otomatiki, urudiaji wa mchakato wa kufikiri
-├── screenshots/             # Picha za skrini za dashibodi
-├── security/                # Vizuizi vya ulinzi, uzingatiaji, ufichaji, tokeni
-└── specs/                   # Vipimo vya usanifu
+├── adr/                     # Architecture Decision Records
+├── architecture/            # System architecture & resilience
+├── comparison/              # OmniRoute vs alternatives
+├── compression/             # Compression guides & rules
+├── dev/                     # Development guides
+├── diagrams/                # Architecture diagrams
+├── frameworks/              # MCP, A2A, OpenCode, Memory, Skills
+├── guides/                  # User guide, Docker, setup, troubleshooting
+├── i18n/                    # Internationalized README translations
+├── marketing/               # Marketing materials
+├── ops/                     # Deployment, proxy, coverage, releases
+├── providers/               # Provider-specific docs
+├── reference/               # API reference, env vars, CLI tools, free tiers
+├── releases/                # Release notes
+├── routing/                 # Auto-combo engine, reasoning replay
+├── screenshots/             # Dashboard screenshots
+├── security/                # Guardrails, compliance, stealth, tokens
+└── specs/                   # Design specs
 ```
 
 ---
@@ -394,6 +383,32 @@ Andika majaribio ya vipengele katika `tests/unit/` yanayojumuisha angalau:
 
 ---
 
+## Rekebisha mpango bila malipo kwa dakika 10
+
+1. Fungua ukurasa rasmi wa mtoa huduma. Nakili sehemu ya sentensi au JSON inayoonyesha mabadiliko.
+2. Tafuta safu katika `open-sse/config/freeModelCatalog.data.ts`. Sasisha `monthlyTokens`, `freeType`, au IDs inavyohitajika. Sasisha maoni ya `// evidence:` na URL, tarehe, na nukuu. Weka `FREE_CATALOG_CURATED_AT` hadi tarehe uliyoangalia chanzo.
+3. Kwa safu mlalo ambayo bado inatoa ufikiaji usiolipishwa, endesha msaidizi ukitumia mtoa huduma na modeli iliyosasishwa IDs na chanzo rasmi URL.
+
+   ```bash
+   npm run quality:evidence-stub -- --provider '<id>' --model '<id>' --url '<url>' --source-type public-page
+   ```
+
+   Ongeza JSON kwenye safu ya `evidence` katika `config/quality/free-catalog-evidence.json`, ukibadilisha ingizo lolote la safu hiyo. Jaza kila `TODO` na dondoo ya chanzo ikiombwa, muhtasari, vikwazo, na jina lako au mpini wa GitHub. Ondoa kitufe cha zamani cha safu kutoka `debt` ikiwa iko. Ondoa rekodi za zamani za muundo wa IDs ambazo ziliondolewa, kubadilishwa jina au kutiwa alama `discontinued`.
+
+4. Katika PR sawa, sasisha uchunguzi wa mtoa huduma katika `scripts/quality/catalog-drift/manifest.json`. Sasisha kifungu cha maneno kinachotarajiwa au dai la JSON, `excerpt.sha256_16`, na `backs` kama inavyotumika. Ongeza uchunguzi ikiwa mtoa huduma hana. Tumia GET ya umma kwa ukurasa au API kwenye kikoa cha mtoaji mwenyewe. Ikiwa chanzo cha leo kinapingana na katalogi na urekebishaji lazima usubiri, usibadilishe `backs` ili kuificha. Sema hivyo katika suala hilo na katika maelezo PR. Ikiwa uchunguzi bado utagundua mabadiliko sawa baada ya suala kufungwa kama kukamilika, kigunduzi kinatoa maoni kwamba uchunguzi bado unaona msingi wa zamani.
+5. Endesha hundi zote mbili.
+
+   ```bash
+   npm run check:free-catalog-evidence
+   node --import tsx/esm --test tests/unit/catalog-drift-live-manifest.test.ts
+   ```
+
+6. Fungua PR na uongeze `Closes #<issue>` kwa maelezo yake.
+
+[Ripoti mabadiliko kwenye mpango usiolipishwa](https://github.com/cheaper-inference/OmniRoute/issues/new?template=free_tier_change.yml). Wakati uandishi wa suala umewezeshwa, kigunduzi cha kila siku hufungua masuala `catalog-drift` ambayo mtu yeyote anaweza kuchukua.
+
+---
+
 ## Orodha Hakiki ya Pull Request
 
 - [ ] Majaribio yanafaulu (`npm test`)
@@ -422,10 +437,10 @@ Kisha tumia stadi za `/deploy-vps-*-cc` ambazo husawazisha `dist/` kupitia rsync
 
 ---
 
-## Kupata Usaidizi
+## Kupata Msaada
 
-- **Usanifu**: Tazama [`docs/architecture/ARCHITECTURE.md`](docs/architecture/ARCHITECTURE.md)
-- **Marejeleo ya API**: Tazama [`docs/reference/API_REFERENCE.md`](docs/reference/API_REFERENCE.md)
-- **Nyaraka za usalama**: [`docs/security/CLI_TOKEN.md`](docs/security/CLI_TOKEN.md), [`docs/security/ROUTE_GUARD_TIERS.md`](docs/security/ROUTE_GUARD_TIERS.md), [`docs/security/ERROR_SANITIZATION.md`](docs/security/ERROR_SANITIZATION.md), [`docs/security/PUBLIC_CREDS.md`](docs/security/PUBLIC_CREDS.md)
-- **Nyaraka za uendeshaji**: [`docs/ops/SQLITE_RUNTIME.md`](docs/ops/SQLITE_RUNTIME.md)
-- **Masuala**: [github.com/diegosouzapw/OmniRoute/issues](https://github.com/diegosouzapw/OmniRoute/issues)
+- **Usanifu** : Angalia [`docs/architecture/ARCHITECTURE.md`](docs/architecture/ARCHITECTURE.md)
+- **API Rejea** : Angalia [`docs/reference/API_REFERENCE.md`](docs/reference/API_REFERENCE.md)
+- **Hati za usalama** : [`docs/security/CLI_TOKEN.md`](docs/security/CLI_TOKEN.md), [`docs/security/ROUTE_GUARD_TIERS.md`](docs/security/ROUTE_GUARD_TIERS.md), [`docs/security/ERROR_SANITIZATION.md`](docs/security/ERROR_SANITIZATION.md), [`docs/security/PUBLIC_CREDS.md`](docs/security/PUBLIC_CREDS.md)
+- **Hati za Ops** : [`docs/ops/SQLITE_RUNTIME.md`](docs/ops/SQLITE_RUNTIME.md)
+- **Masuala** : [github.com/cheaper-inference/OmniRoute/issues](https://github.com/cheaper-inference/OmniRoute/issues)

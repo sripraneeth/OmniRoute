@@ -1,9 +1,14 @@
+import { CONTEXT_LENGTH_EXCEEDED_CODE, ERROR_TYPES } from "../config/errorConfig.ts";
 import { FORMATS } from "../translator/formats.ts";
 import { isContentPolicyRefusal } from "./contentPolicyError.ts";
-import { buildErrorBody, sanitizeErrorMessage } from "./error.ts";
+import { buildErrorBody, readErrorBodyText, sanitizeErrorMessage } from "./error.ts";
 import { classifyProviderSafetyError, isProviderSafetyStopsEnabled } from "./providerSafety.ts";
 import { projectResponsesFailureOutput } from "./responsesFailureOutput.ts";
-import { SYNTHETIC_RESPONSES_SEQUENCE_NUMBER } from "./responsesSequence.ts";
+import {
+  SYNTHETIC_RESPONSES_SEQUENCE_NUMBER,
+  withResponsesFailureContext,
+  type ResponsesStreamContext,
+} from "./responsesSequence.ts";
 
 /**
  * Upstream stream-failure normalization + client-format error framing.
@@ -26,6 +31,8 @@ export type StreamFailurePayload = {
   type?: string;
   /** The stream had already forwarded text/reasoning/tool output to the client. */
   outputEmitted?: boolean;
+  /** Detected only after the stream had already been recorded as completed (#22014). */
+  afterCompletion?: boolean;
   streamSnapshot?: StreamFailureSnapshot;
 };
 
@@ -252,6 +259,27 @@ export function normalizeStreamFailurePayload(payload: unknown): StreamFailurePa
   };
 }
 
+// The public codes the stream pipeline writes into an in-band error frame (buildErrorBody's
+// ERROR_TYPES, plus streamHandler's "invalid_authentication"), mapped back to their status.
+const STREAM_ERROR_STATUS_BY_CODE: ReadonlyMap<string, number> = new Map([
+  ...Object.entries(ERROR_TYPES).map(([status, info]) => [info.code, Number(status)] as const),
+  ["invalid_authentication", 401],
+]);
+
+/**
+ * HTTP status of an in-band error frame the stream pipeline already wrote for an
+ * OpenAI-format client. Its `code` is usually textual ("rate_limit_exceeded"), so a
+ * reader that only accepts a numeric code turns a real 429 into a 502.
+ */
+export function resolveStreamErrorFrameStatus(error: unknown): number {
+  const record = asRecord(error);
+  const explicit = toStreamFailureStatus(record.code) ?? toStreamFailureStatus(record.status);
+  if (explicit !== null) return explicit;
+  const byCode =
+    typeof record.code === "string" ? STREAM_ERROR_STATUS_BY_CODE.get(record.code) : undefined;
+  return byCode ?? normalizeStreamFailurePayload({ error: record })?.status ?? 502;
+}
+
 export function prepareTranslatedStreamFailure(
   payload: unknown
 ): PreparedTranslatedStreamFailure | null {
@@ -326,7 +354,40 @@ export function projectStreamFailureEvent(payload: unknown): ProjectedStreamFail
   };
 }
 
-export function formatTranslatedStreamError(payload: unknown, sourceFormat?: string): string {
+// Anthropic's documented error types. Claude clients treat an unknown type (for example the
+// OpenAI-only `server_error`) like a bad request and fail the turn instead of retrying (9router #5185).
+const ANTHROPIC_ERROR_TYPES = new Set([
+  "invalid_request_error",
+  "authentication_error",
+  "billing_error",
+  "permission_error",
+  "not_found_error",
+  "request_too_large",
+  "rate_limit_error",
+  "api_error",
+  "overloaded_error",
+]);
+
+/** Map a stream failure onto Anthropic's error-type vocabulary (status table per the API docs). */
+function toAnthropicErrorType(type: unknown, status: number): string {
+  if (typeof type === "string" && ANTHROPIC_ERROR_TYPES.has(type)) return type;
+  if (status === 400) return "invalid_request_error";
+  if (status === 401) return "authentication_error";
+  if (status === 402) return "billing_error";
+  if (status === 403) return "permission_error";
+  if (status === 404) return "not_found_error";
+  if (status === 413) return "request_too_large";
+  if (status === 429) return "rate_limit_error";
+  if (status === 529) return "overloaded_error";
+  if (status >= 400 && status < 500) return "invalid_request_error";
+  return "api_error";
+}
+
+export function formatTranslatedStreamError(
+  payload: unknown,
+  sourceFormat?: string,
+  responsesContext?: ResponsesStreamContext
+): string {
   const failure = normalizeStreamFailurePayload(payload) ?? {
     status: 502,
     message: "Upstream stream error",
@@ -354,12 +415,60 @@ export function formatTranslatedStreamError(payload: unknown, sourceFormat?: str
       // earlyStreamKeepalive.ts for why this collided with the real emitter's first event.
       sequence_number: SYNTHETIC_RESPONSES_SEQUENCE_NUMBER,
     };
-    return `event: response.failed\ndata: ${JSON.stringify(failed)}\n\n`;
+    return `event: response.failed\ndata: ${JSON.stringify(withResponsesFailureContext(failed, responsesContext))}\n\n`;
   }
 
   if (sourceFormat === FORMATS.CLAUDE) {
-    return `event: error\ndata: ${JSON.stringify({ type: "error", error: errorBody.error })}\n\n`;
+    const error = { ...errorBody.error, type: toAnthropicErrorType(failure.type, failure.status) };
+    return `event: error\ndata: ${JSON.stringify({ type: "error", error })}\n\n`;
   }
 
   return `data: ${JSON.stringify(errorBody)}\n\ndata: [DONE]\n\n`;
+}
+
+function readStartupFrameContext(frame: Uint8Array): ResponsesStreamContext | undefined {
+  const text = new TextDecoder().decode(frame);
+  if (!text.startsWith("data: ")) return;
+  // The route supplies its own complete response.in_progress event or a transport heartbeat.
+  const event = JSON.parse(text.slice("data: ".length));
+  return {
+    id: event.response.id,
+    createdAt: event.response.created_at,
+    lastSequenceNumber: event.sequence_number,
+  };
+}
+
+/** Frame the final Responses context rejection once account and combo routing have settled. */
+export async function formatResponsesContextOverflow(
+  response: Response,
+  startupFrame: Uint8Array
+): Promise<Response> {
+  if (
+    response.status !== 400 ||
+    !response.headers.get("content-type")?.includes("application/json")
+  ) {
+    return response;
+  }
+
+  let body: unknown;
+  try {
+    body = JSON.parse(await readErrorBodyText(response.clone()));
+  } catch {
+    return response;
+  }
+  const error = asRecord(asRecord(body).error);
+  if (error.code !== CONTEXT_LENGTH_EXCEEDED_CODE) return response;
+
+  const frame = formatTranslatedStreamError(
+    { status: response.status, error },
+    FORMATS.OPENAI_RESPONSES,
+    readStartupFrameContext(startupFrame)
+  );
+  const headers = new Headers(response.headers);
+  headers.delete("content-length");
+  headers.delete("content-encoding");
+  headers.set("Content-Type", "text/event-stream");
+  headers.set("Cache-Control", "no-cache");
+  void response.body?.cancel().catch(() => undefined);
+  return new Response(frame, { headers });
 }

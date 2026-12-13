@@ -5,8 +5,10 @@
 import { getDbInstance } from "../core";
 import { backupDbFile } from "../backup";
 import { getCachedPricing, invalidateDbCache } from "../readCache";
+import { getProviderNodeIdByPrefixSync, getProviderNodePrefixSync } from "../providers/nodePrefix";
 import { PROVIDER_ID_TO_ALIAS } from "@omniroute/open-sse/config/providerModels.ts";
 import { invalidateUserPricingMemo } from "@/lib/catalogUserPricing";
+import { remapHistoricalLitellmRows } from "@/lib/litellmProviderMap";
 import { type JsonRecord, toRecord } from "./shared";
 
 type PricingModels = Record<string, JsonRecord>;
@@ -107,9 +109,11 @@ async function getPricingLayers() {
 
   // Layer 1: Hardcoded defaults (lowest priority)
   const { getDefaultPricing } = await import("@/shared/constants/pricing");
+  const litellm = readPricingNamespace(db, "pricing_synced");
+  remapHistoricalLitellmRows(litellm);
   return {
     defaults: getDefaultPricing(),
-    litellm: readPricingNamespace(db, "pricing_synced"),
+    litellm,
     modelsDev: readPricingNamespace(db, "models_dev_pricing"),
     user: readPricingNamespace(db, "pricing"),
   };
@@ -201,7 +205,19 @@ export function findModelPricing(
 
 export async function getPricingForModel(provider: string, model: string) {
   const pricing = (await getCachedPricing()) as PricingByProvider;
-  const providerPricing = findProviderPricing(pricing, provider);
+  let providerPricing = findProviderPricing(pricing, provider);
+  // #22027: a custom provider node is addressed by its internal id in usage and
+  // execution, but operators often key pricing by the routing prefix they see in
+  // model ids. Try both directions so a node priced under its prefix is not
+  // reported as unpriced (and enforcement uses the same row).
+  if (!providerPricing) {
+    const prefix = getProviderNodePrefixSync(provider);
+    if (prefix) providerPricing = findProviderPricing(pricing, prefix);
+  }
+  if (!providerPricing) {
+    const nodeId = getProviderNodeIdByPrefixSync(provider);
+    if (nodeId) providerPricing = findProviderPricing(pricing, nodeId);
+  }
   return providerPricing ? findModelPricing(providerPricing, model) : null;
 }
 

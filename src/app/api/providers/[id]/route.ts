@@ -6,6 +6,7 @@ import {
 } from "@/lib/compliance/providerAudit";
 import { getCachedProviderConnectionById } from "@/lib/db/readCache";
 import { updateProviderConnection } from "@/lib/db/providers";
+import { getDisabledMediaKinds } from "@/shared/constants/serviceKinds";
 import { clearRequestRejectedStreak } from "@omniroute/open-sse/services/requestRejectedStreak.ts";
 import { deleteProviderConnection } from "@/lib/db/providers/deletion";
 import { isCloudEnabled } from "@/lib/db/settings";
@@ -17,6 +18,7 @@ import {
   normalizeProviderSpecificData,
   sanitizeProviderSpecificDataForResponse,
 } from "@/lib/providers/requestDefaults";
+import { trackCompatibleHeaderOverrides } from "@/lib/providers/compatibleNodeHeaders";
 import {
   buildClaudeExtraUsageStateClearUpdate,
   isClaudeExtraUsageBlockEnabled,
@@ -44,6 +46,28 @@ import {
 import { rejectRetiredCommonChatGptWebProvider } from "@/lib/providers/chatgptWebRetirementResponse";
 import { chatGptWebStorageStateFromCookieHeader } from "@omniroute/open-sse/utils/chatgptWebExecutorAdapter.ts";
 import { applyOperatorActivationIntent } from "@/lib/providers/operatorDisable";
+import { parseM365RefreshToken } from "@/lib/providers/m365RefreshToken";
+import { sanitizeErrorMessage } from "@omniroute/open-sse/utils/error.ts";
+import { getQuotaCacheState } from "@/domain/quotaCacheState";
+import { retireUnreportedQuotaWindows } from "@/domain/quotaSnapshotPersistence";
+
+// providerSpecificData keys only server-side writers set (key rotation health, Antigravity
+// verification state, Alibaba free-tier quota state, custom header origins). A form loaded earlier carries
+// stale copies, so PUT keeps the stored value and ignores whatever the client sends.
+const SERVER_OWNED_PSD_KEY =
+  /^(apiKeyHealth|verification(Url|At|CooldownUntil)|alibaba(No)?Free.*|customHeaderOverrideNames)$/;
+
+function keepServerOwnedPsd(
+  merged: Record<string, unknown>,
+  existing: Record<string, unknown>
+): void {
+  for (const key of Object.keys(merged)) {
+    if (SERVER_OWNED_PSD_KEY.test(key) && !(key in existing)) delete merged[key];
+  }
+  for (const key of Object.keys(existing)) {
+    if (SERVER_OWNED_PSD_KEY.test(key)) merged[key] = structuredClone(existing[key]);
+  }
+}
 
 function normalizeCodexLimitPolicy(
   incoming: unknown,
@@ -164,7 +188,8 @@ export async function PUT(request: Request, { params }: { params: Promise<{ id: 
       perKeyProxyEnabled,
       quotaVisible,
       projectId,
-      providerSpecificData: incomingPsd,
+      providerSpecificData: rawIncomingPsd,
+      mediaService,
       rateLimitOverrides,
     } = body;
 
@@ -175,7 +200,31 @@ export async function PUT(request: Request, { params }: { params: Promise<{ id: 
     const retirementResponse = rejectRetiredCommonChatGptWebProvider(existing.provider);
     if (retirementResponse) return retirementResponse;
 
+    const m365Token = parseM365RefreshToken(existing.provider, rawIncomingPsd);
+    if (!m365Token.success) {
+      return NextResponse.json(
+        {
+          error: {
+            message: sanitizeErrorMessage("Invalid request"),
+            details: [
+              {
+                field: "providerSpecificData.refreshToken",
+                message: sanitizeErrorMessage("Refresh token must be a bounded plaintext string"),
+              },
+            ],
+          },
+        },
+        { status: 400 }
+      );
+    }
+    const incomingPsd = rawIncomingPsd ? { ...rawIncomingPsd } : rawIncomingPsd;
+    if (existing.provider === "copilot-m365-web" && incomingPsd) {
+      // Blank/missing input must not overwrite a legacy nested fallback during the merge.
+      delete incomingPsd.refreshToken;
+    }
+
     const updateData: Record<string, any> = {};
+    if (m365Token.data.refreshToken) updateData.refreshToken = m365Token.data.refreshToken;
     if (name !== undefined) updateData.name = name;
     if (priority !== undefined) updateData.priority = priority;
     if (globalPriority !== undefined) updateData.globalPriority = globalPriority;
@@ -209,7 +258,7 @@ export async function PUT(request: Request, { params }: { params: Promise<{ id: 
               error:
                 error instanceof Error
                   ? error.message
-                  : "Die ChatGPT-Browserprüfung konnte nicht abgeschlossen werden.",
+                  : "The ChatGPT browser validation could not be completed.",
             },
             { status: 400 }
           );
@@ -297,6 +346,14 @@ export async function PUT(request: Request, { params }: { params: Promise<{ id: 
         );
       }
       const mergedPsd = { ...existingPsd, ...incomingPsd };
+      keepServerOwnedPsd(mergedPsd, existingPsd);
+      if (existing.provider === "qwenwork-enterprise") {
+        delete mergedPsd.enterpriseHost;
+        if (typeof existingPsd.enterpriseHost === "string") {
+          mergedPsd.enterpriseHost = existingPsd.enterpriseHost;
+        }
+      }
+      if (m365Token.data.refreshToken) delete mergedPsd.refreshToken;
       delete mergedPsd.validationId;
       delete mergedPsd.runtimeKey;
 
@@ -311,8 +368,9 @@ export async function PUT(request: Request, { params }: { params: Promise<{ id: 
         }
       }
 
-      updateData.providerSpecificData =
-        normalizeProviderSpecificData(existing.provider, mergedPsd) || {};
+      const normalizedPsd = normalizeProviderSpecificData(existing.provider, mergedPsd) || {};
+      trackCompatibleHeaderOverrides(existing.provider, incomingPsd, existingPsd, normalizedPsd);
+      updateData.providerSpecificData = normalizedPsd;
 
       const psd = updateData.providerSpecificData as Record<string, any>;
       if (psd.apiKeyHealth) {
@@ -387,6 +445,7 @@ export async function PUT(request: Request, { params }: { params: Promise<{ id: 
     // operator-intent marker below, which is bookkeeping for isActive and not a
     // providerSpecificData edit by the caller.
     const changedFields = Object.keys(updateData);
+    if (mediaService) changedFields.push("mediaService");
 
     // Record the operator's explicit on/off intent so automated activation paths
     // (the connection test) do not turn a deliberately disabled connection back on.
@@ -397,7 +456,21 @@ export async function PUT(request: Request, { params }: { params: Promise<{ id: 
       );
     }
 
-    const updated = await updateProviderConnection(id, updateData);
+    const updated = await updateProviderConnection(id, updateData, {
+      disabledMediaKinds:
+        rawIncomingPsd?.disabledKinds === undefined
+          ? undefined
+          : getDisabledMediaKinds(rawIncomingPsd),
+      mediaServiceChange: mediaService,
+    });
+
+    // A new key starts with a clean quota state: the old key's exhausted snapshot must not pause
+    // it, in this process (cache entry) or after a restart (snapshot hydration). History stays.
+    if (updated && updateData.apiKey !== undefined && updateData.apiKey !== existing.apiKey) {
+      const { cache } = getQuotaCacheState();
+      retireUnreportedQuotaWindows(id, existing.provider, {}, cache.get(id) ?? null);
+      cache.delete(id);
+    }
 
     if (isActive === true && existing.provider === "codex") {
       // Await catalog repair so the next request can use a newly enabled account.

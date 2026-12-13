@@ -4,77 +4,80 @@
 
 ---
 
-> **ସତ୍ୟର ମୂଳ ଉତ୍ସ:** `src/lib/compliance/`, `src/app/api/compliance/`
-> **ଶେଷ ଅଦ୍ୟତନ:** 2026-06-28 — v3.8.40
+> **ସତ୍ୟର ଉତ୍ସ:** `src/lib/compliance/`, `src/app/api/compliance/`
 
-OmniRoute ପ୍ରଶାସନିକ କାର୍ଯ୍ୟ, ପ୍ରମାଣୀକରଣ ଘଟଣା, ପ୍ରଦାତା
-ପରିଚୟପତ୍ର ଜୀବନଚକ୍ର ପରିବର୍ତ୍ତନ ଏବଂ MCP ଟୁଲ୍ ଆହ୍ୱାନଗୁଡ଼ିକୁ SQLite-ସମର୍ଥିତ ଅଡିଟ୍
-ଟେବୁଲ୍ଗୁଡ଼ିକରେ ରେକର୍ଡ କରେ। ଏହି ପୃଷ୍ଠାରେ କେଉଁ ତଥ୍ୟ ଲଗ୍ ହୁଏ, ତାହା କେଉଁଠି ରହେ, କେତେ ସମୟ ପର୍ଯ୍ୟନ୍ତ
-ସଂରକ୍ଷିତ ହୁଏ, API କୀଗୁଡ଼ିକ କିପରି ଏଥିରୁ ବାଦ ପଡ଼ିପାରିବେ ଏବଂ ତଥ୍ୟକୁ କିପରି କ୍ୱେରି କରିବେ, ତାହା ବର୍ଣ୍ଣନା କରାଯାଇଛି।
+OmniRoute ପ୍ରଶାସନିକ କାର୍ଯ୍ୟ, ପ୍ରାମାଣିକିକରଣ ଇଭେଣ୍ଟ, ପ୍ରଦାନକାରୀ ପ୍ରମାଣପତ୍ର ଜୀବନଚକ୍ର ପରିବର୍ତ୍ତନ, ଏବଂ SQLite- ସମର୍ଥିତ ଅଡିଟ୍ ସାରଣୀଗୁଡ଼ିକରେ MCP ଉପକରଣ ନିମନ୍ତ୍ରଣ ରେକର୍ଡ କରେ। ଏହି ପୃଷ୍ଠା କ’ଣ ଲଗ୍ ହୁଏ, କେଉଁଠାରେ ବାସ କରେ, କେତେ ଦିନ ରଖାଯାଏ, API କିଗୁଡ଼ିକ କିପରି ଅପ୍ଟ ଆଉଟ୍ ହୋଇପାରିବ ଏବଂ ଡାଟା କିପରି ପଚରାଯିବ ତାହା ଏହି ପୃଷ୍ଠାକୁ ଅନ୍ତର୍ଭୁକ୍ତ କରେ।
 
-କାର୍ଯ୍ୟାନ୍ୱୟନଟି `src/lib/compliance/index.ts` (T-43 — "ଅନୁପାଳନ
-ନିୟନ୍ତ୍ରଣ") ଏବଂ `src/lib/compliance/providerAudit.ts`ରେ ରହିଛି। ଅଡିଟ୍ ଲେଖନ କେବେ ମଧ୍ୟ ତ୍ରୁଟି ଉତ୍କ୍ଷେପ କରେନାହିଁ:
-କୌଣସି ବିଫଳତା ହେଲେ କଲ୍ଟିକୁ ନିରବରେ ଅଣଦେଖା କରାଯାଏ, ଯାହାଦ୍ୱାରା ଅଡିଟ୍ ଲଗିଂ ମୁଖ୍ୟ
-ଅନୁରୋଧ ପ୍ରବାହକୁ ବାଧା ଦେଇପାରିବ ନାହିଁ।
+କାର୍ଯ୍ୟକାରିତା `src/lib/compliance/index.ts` (T-43 — "ନିୟନ୍ତ୍ରଣ ନିୟନ୍ତ୍ରଣ") ଏବଂ `src/lib/compliance/providerAudit.ts` ରେ ବାସ କରେ। ଅଡିଟ୍ ଲେଖେ କଦାପି ଫୋପାଡିବ ନାହିଁ: କ failure ଣସି ବିଫଳତା ଉପରେ କଲ୍ ଚୁପଚାପ୍ ଗିଳିଯାଏ ତେଣୁ ଅଡିଟ୍ ଲଗିଂ ମୁଖ୍ୟ ଅନୁରୋଧ ପ୍ରବାହକୁ ଭାଙ୍ଗି ପାରିବ ନାହିଁ।
 
 ## କ’ଣ ଲଗ୍ ହୁଏ
 
 ### ପ୍ରଶାସନିକ ଅଡିଟ୍ ଘଟଣା (`audit_log`)
 
-`logAuditEvent({ action, actor, target, details, ... })`କୁ ପ୍ରତ୍ୟେକ କଲ୍
-ଗୋଟିଏ ଧାଡ଼ି ସୃଷ୍ଟି କରେ। କାର୍ଯ୍ୟ ଷ୍ଟ୍ରିଙ୍ଗଗୁଡ଼ିକ ଏକ `domain.verb` (କିମ୍ବା `domain.verb.outcome`)
-ଢାଞ୍ଚା ଅନୁସରଣ କରେ। କୋଡ୍ବେସ୍ରେ ସୁନିଶ୍ଚିତ ହୋଇଥିବା କାର୍ଯ୍ୟ ପ୍ରକାରଗୁଡ଼ିକ ହେଲା:
+`logAuditEvent({ action, actor, target, details, ... })`-ର ପ୍ରତ୍ୟେକ କଲ୍
+ଗୋଟିଏ ଧାଡ଼ି ସୃଷ୍ଟି କରେ। ଆକ୍ସନ୍ ଷ୍ଟ୍ରିଙ୍ଗ୍ଗୁଡ଼ିକ `domain.verb` (କିମ୍ବା
+`domain.verb.outcome`) ପ୍ୟାଟର୍ନ୍ ଅନୁସରଣ କରେ। ଟ୍ରିରେ ନିଶ୍ଚିତ ହୋଇଥିବା ଆକ୍ସନ୍ ପ୍ରକାରଗୁଡ଼ିକ:
 
-| କାର୍ଯ୍ୟ                              | ଉତ୍ସ                                    |
-| ------------------------------------ | --------------------------------------- |
-| `auth.login.success`                 | `src/app/api/auth/login/route.ts`       |
-| `auth.login.failed`                  | `src/app/api/auth/login/route.ts`       |
-| `auth.login.locked`                  | `src/app/api/auth/login/route.ts`       |
-| `auth.login.error`                   | `src/app/api/auth/login/route.ts`       |
-| `auth.login.misconfigured`           | `src/app/api/auth/login/route.ts`       |
-| `auth.login.setup_required`          | `src/app/api/auth/login/route.ts`       |
-| `auth.logout.success`                | `src/app/api/auth/logout/route.ts`      |
-| `provider.credentials.created`       | `src/app/api/providers/route.ts`        |
-| `provider.credentials.updated`       | `src/app/api/providers/[id]/route.ts`   |
-| `provider.credentials.revoked`       | `src/app/api/providers/[id]/route.ts`   |
-| `provider.credentials.batch_revoked` | `src/app/api/providers/route.ts`        |
-| `sync.token.created`                 | `src/app/api/sync/tokens/route.ts`      |
-| `sync.token.revoked`                 | `src/app/api/sync/tokens/[id]/route.ts` |
-| `compliance.cleanup`                 | `src/lib/compliance/index.ts`           |
+| Action                               | Source                                   |
+| ------------------------------------ | ---------------------------------------- |
+| `auth.login.success`                 | `src/app/api/auth/login/route.ts`        |
+| `auth.login.failed`                  | `src/app/api/auth/login/route.ts`        |
+| `auth.login.locked`                  | `src/app/api/auth/login/route.ts`        |
+| `auth.login.error`                   | `src/app/api/auth/login/route.ts`        |
+| `auth.login.misconfigured`           | `src/app/api/auth/login/route.ts`        |
+| `auth.login.setup_required`          | `src/app/api/auth/login/route.ts`        |
+| `auth.logout.success`                | `src/app/api/auth/logout/route.ts`       |
+| `provider.credentials.created`       | `src/app/api/providers/route.ts`         |
+| `provider.credentials.updated`       | `src/app/api/providers/[id]/route.ts`    |
+| `provider.credentials.revoked`       | `src/app/api/providers/[id]/route.ts`    |
+| `provider.credentials.batch_revoked` | `src/app/api/providers/route.ts`         |
+| `sync.token.created`                 | `src/app/api/sync/tokens/route.ts`       |
+| `sync.token.revoked`                 | `src/app/api/sync/tokens/[id]/route.ts`  |
+| `compliance.cleanup`                 | `src/lib/compliance/index.ts`            |
+| `api_key.auth.touch`                 | `src/server/authz/policies/clientApi.ts` |
 
-ପ୍ରତ୍ୟେକ ଏଣ୍ଟ୍ରି `action`, `actor` (ଡିଫଲ୍ଟ ଭାବେ `"system"`), `target`,
+ପ୍ରତ୍ୟେକ ଏଣ୍ଟ୍ରିରେ `action`, `actor` (ଡିଫଲ୍ଟ ଭାବେ `"system"`), `target`,
 `details`/`metadata` (JSON), `ip_address`, `resource_type`, `status`,
-`request_id` ଏବଂ `timestamp`କୁ ସଂଗ୍ରହ କରେ। ସମ୍ବେଦନଶୀଳ କୀଗୁଡ଼ିକ (`apiKey`, `accessToken`,
-`refreshToken`, `password`, `*token`/`*secret`/`*apikey` ସହ ମେଳ ଖାଉଥିବା ଯେକୌଣସି କୀ,
-ଇତ୍ୟାଦି) ଧାଡ଼ିଟି ଲେଖାଯିବା ପୂର୍ବରୁ ପୁନରାବୃତ୍ତିମୂଳକ ଭାବେ `"[redacted]"` ଦ୍ୱାରା ଲୁଚାଇ ଦିଆଯାଏ।
+`request_id`, ଏବଂ `timestamp` ରହେ। ସମ୍ବେଦନଶୀଳ କୀଗୁଡ଼ିକ (`apiKey`, `accessToken`,
+`refreshToken`, `password`, `*token`/`*secret`/`*apikey`-ସହ ମେଳ ଖାଉଥିବା ଯେକୌଣସି
+କୀ ଇତ୍ୟାଦି) ଧାଡ଼ି ଲେଖାଯିବା ପୂର୍ବରୁ ପୁନରାବୃତ୍ତିମୂଳକ ଭାବେ `"[redacted]"` ଦ୍ୱାରା
+ଲୁଚାଯାଏ।
+
+`api_key.auth.touch` ଧାଡ଼ିଗୁଡ଼ିକ ସଫଳ API-କୀ ମେଟାଡାଟା ଏବଂ ଅନୁସନ୍ଧାନ
+ରିଡ୍ଗୁଡ଼ିକ (GET/HEAD) ରେକର୍ଡ କରେ, ଯେଉଁଗୁଡ଼ିକ ଅନୁରୋଧ ଲଗ୍ରେ କେବେ ପହଞ୍ଚେ ନାହିଁ:
+କେଉଁ କୀ, କେବେ, ଏବଂ ସାଧାରଣୀକୃତ ପଥ; ଏଗୁଡ଼ିକୁ ଏକତ୍ର କରାଯାଇ ସର୍ବାଧିକ
+1,000 ଧାଡ଼ିରେ ସୀମିତ କରାଯାଏ। `noLog` ଥିବା କୀ ଏବଂ ପରିବେଶ କୀଗୁଡ଼ିକୁ
+ଛାଡ଼ି ଦିଆଯାଏ। କଲର୍ଙ୍କ IP ଠିକଣା ଏବଂ user-agent କେବଳ
+`API_KEY_AUDIT_CLIENT_DETAILS_ENABLED` ଫିଚର୍ ଫ୍ଲାଗ୍ ଚାଲୁ ଥିଲେ ଯୋଡ଼ାଯାଏ
+(ଡିଫଲ୍ଟ ଭାବେ ବନ୍ଦ)।
 
 ### MCP ଟୁଲ୍ କଲ୍ଗୁଡ଼ିକ (`mcp_tool_audit`)
 
-ପ୍ରତ୍ୟେକ MCP ଟୁଲ୍ ଆହ୍ୱାନ
-`open-sse/mcp-server/audit.ts` ମାଧ୍ୟମରେ ଗୋଟିଏ ଧାଡ଼ି ଲେଖେ। ସ୍କିମା (
-`src/lib/db/migrations/002_mcp_a2a_tables.sql`ରୁ):
+ପ୍ରତ୍ୟେକ MCP ଟୁଲ୍ ଆହ୍ୱାନ `open-sse/mcp-server/audit.ts` ମାଧ୍ୟମରେ ଗୋଟିଏ
+ଧାଡ଼ି ଲେଖେ। ସ୍କିମା (ଏଠାରୁ
+`src/lib/db/migrations/002_mcp_a2a_tables.sql`):
 
-| ସ୍ତମ୍ଭ           | ଟିପ୍ପଣୀ                                          |
-| ---------------- | ------------------------------------------------ |
-| `id`             | ସ୍ୱୟଂ-ବୃଦ୍ଧିଶୀଳ                                  |
-| `tool_name`      | MCP ଟୁଲ୍ ପରିଚାୟକ                                 |
-| `input_hash`     | ଇନ୍ପୁଟ୍ର sha256 (କୌଣସି ପେଲୋଡ୍ ସଂରକ୍ଷିତ ହୁଏନାହିଁ) |
-| `output_summary` | ସଂକ୍ଷିପ୍ତ, କାଟଛାଟ କରାଯାଇଥିବା ସାରାଂଶ              |
-| `duration_ms`    | ବାସ୍ତବ ବିତିଥିବା ସମୟ                              |
-| `api_key_id`     | କଲ୍କାରୀ (ଶୂନ୍ୟଯୋଗ୍ୟ)                             |
-| `success`        | `1` / `0`                                        |
-| `error_code`     | ବିଫଳତା ସମୟରେ ଅନ୍ତିମ ତ୍ରୁଟି କୋଡ୍                  |
-| `created_at`     | ISO ସମୟଚିହ୍ନ                                     |
+| Column           | Notes                                       |
+| ---------------- | ------------------------------------------- |
+| `id`             | ସ୍ୱୟଂ-ବୃଦ୍ଧିଶୀଳ                             |
+| `tool_name`      | MCP ଟୁଲ୍ ପରିଚୟକର୍ତ୍ତା                       |
+| `input_hash`     | ଇନ୍ପୁଟ୍ର sha256 (ପେଲୋଡ୍ ସଂରକ୍ଷିତ ହୁଏ ନାହିଁ) |
+| `output_summary` | ସଂକ୍ଷିପ୍ତ, କାଟଛାଟ କରାଯାଇଥିବା ସାରାଂଶ         |
+| `duration_ms`    | ୱାଲ୍ ସମୟ                                    |
+| `api_key_id`     | କଲର୍ (ନଲ୍ ହୋଇପାରେ)                          |
+| `success`        | `1` / `0`                                   |
+| `error_code`     | ବିଫଳତା ସମୟର ଚୂଡ଼ାନ୍ତ ତ୍ରୁଟି କୋଡ୍            |
+| `created_at`     | ISO ଟାଇମ୍ଷ୍ଟାମ୍ପ                            |
 
 ### ଅନୁରୋଧ / ବ୍ୟବହାର ଲଗ୍ଗୁଡ଼ିକ
 
-ଏଗୁଡ଼ିକ କାର୍ଯ୍ୟକ୍ଷମ ଟେଲିମେଟ୍ରି (କଠୋର ଭାବେ ପ୍ରଶାସନିକ ଅଡିଟ୍ ନୁହେଁ), କିନ୍ତୁ ସମାନ
-ସଂରକ୍ଷଣ ପାଇପ୍ଲାଇନ୍ ବ୍ୟବହାର କରନ୍ତି:
+ଏଗୁଡ଼ିକ ପରିଚାଳନାତ୍ମକ ଟେଲିମେଟ୍ରି (କଠୋର ଭାବେ ପ୍ରଶାସନିକ ଅଡିଟ୍ ନୁହେଁ), କିନ୍ତୁ
+ସମାନ ରିଟେନ୍ସନ୍ ପାଇପ୍ଲାଇନ୍ ଅଂଶୀଦାର କରେ:
 
-- `usage_history` — ପ୍ରତ୍ୟେକ ଅନୁରୋଧର ବ୍ୟବହାର ସାରାଂଶ
-- `call_logs` — ପ୍ରତ୍ୟେକ ଅନୁରୋଧର ସମ୍ପୂର୍ଣ୍ଣ ଲଗ୍ (ଧାଡ଼ି ସୀମା ଅଧୀନରେ, ନିମ୍ନରେ ଦେଖନ୍ତୁ)
-- `proxy_logs` — ପ୍ରକ୍ସି ଟ୍ରାଫିକ୍ ଲଗ୍ (ଧାଡ଼ି ସୀମା ଅଧୀନରେ)
-- `request_detail_logs` — ପୁରୁଣା ବିସ୍ତୃତ ଅନୁରୋଧ ଲଗ୍ (ଉପସ୍ଥିତ ଥିଲେ ଏବେ ମଧ୍ୟ ଛାଟି ଦିଆଯାଏ)
+- `usage_history` — ପ୍ରତ୍ୟେକ ଅନୁରୋଧର ବ୍ୟବହାରର ସାରାଂଶ
+- `call_logs` — ପ୍ରତ୍ୟେକ ଅନୁରୋଧର ସମ୍ପୂର୍ଣ୍ଣ ଲଗ୍ (ଧାଡ଼ି-ସୀମାର ଅଧୀନ, ନିମ୍ନରେ ଦେଖନ୍ତୁ)
+- `proxy_logs` — ପ୍ରକ୍ସି ଟ୍ରାଫିକ୍ ଲଗ୍ (ଧାଡ଼ି-ସୀମାର ଅଧୀନ)
+- `request_detail_logs` — ପୁରୁଣା ବିସ୍ତୃତ ଅନୁରୋଧ ଲଗ୍ (ଉପସ୍ଥିତ ଥିଲେ ଏବେ ମଧ୍ୟ ପ୍ରୁନ୍ କରାଯାଏ)
 
 ## ସ୍ଟୋରେଜ୍ ସ୍କିମା
 
@@ -116,25 +119,33 @@ CREATE TABLE IF NOT EXISTS audit_log (
 ଡିଫଲ୍ଟଗୁଡ଼ିକ `src/lib/logEnv.ts` ରେ ପରିଭାଷିତ ହୋଇଛି
 (`DEFAULT_APP_LOG_RETENTION_DAYS = 7`, `DEFAULT_CALL_LOG_RETENTION_DAYS = 7`)।
 
-## `noLog` ଅପ୍ଟ-ଆଉଟ୍ (ପ୍ରତି API କୀ)
+## `noLog` ଅପ୍ଟ-ଆଉଟ୍ ( API କି ପ୍ରତି)
 
-API କୀଗୁଡ଼ିକୁ ଏପରି ଫ୍ଲାଗ୍ କରାଯାଇପାରେ, ଯାହାଦ୍ୱାରା ସେମାନଙ୍କର ଡାଉନ୍ଷ୍ଟ୍ରିମ୍ କଲ୍ ଟ୍ରାଫିକ୍ ଲଗ୍ କରାଯିବ ନାହିଁ। ଫ୍ଲାଗ୍ଟି `api_keys` ଟେବୁଲ୍ରେ (`no_log INTEGER DEFAULT 0`) ରହେ ଏବଂ ହଟ୍-ପାଥ୍ ଲୁକ୍ଅପ୍ ପାଇଁ ଏକ ଇନ୍-ମେମୋରି ସେଟ୍ରେ ଏହାର ପ୍ରତିରୂପ ରଖାଯାଏ।
+API କିଗୁଡ଼ିକୁ ଫ୍ଲାଗ୍ କରାଯାଇପାରିବ ତେଣୁ ସେମାନଙ୍କର ଡାଉନ୍ଷ୍ଟ୍ରିମ୍ କଲ୍ ଟ୍ରାଫିକ୍ ଲଗ୍ ହୋଇନାହିଁ। ପତାକା `api_keys` ଟେବୁଲ (`no_log INTEGER DEFAULT 0`) ରେ ବାସ କରେ ଏବଂ ହଟ-ପଥ ସନ୍ଧାନ ପାଇଁ ଏକ ଇନ-ମେମୋରୀ ସେଟରେ ପ୍ରତିବିମ୍ବିତ।
 
 ```bash
-# ଏକ ନୋ-ଲଗ୍ କୀ ସୃଷ୍ଟି କରନ୍ତୁ (ପରିଚାଳନା ପ୍ରମାଣୀକରଣ ଆବଶ୍ୟକ)
+# Create a no-log key (management auth required)
 curl -X POST http://localhost:20128/api/keys \
   -H "Cookie: auth_token=..." \
   -H "Content-Type: application/json" \
   -d '{"name": "Privacy key", "noLog": true}'
 ```
 
-ସହାୟକଗୁଡ଼ିକ (`src/lib/compliance/index.ts`):
+ସାହାଯ୍ୟକାରୀ (`src/lib/compliance/index.ts`):
 
-- `setNoLog(apiKeyId, true|false)` — ଇନ୍-ମେମୋରି ଏଣ୍ଟ୍ରିକୁ ଟୋଗଲ୍ କରେ
-- `isNoLog(apiKeyId)` — ରିକ୍ୱେଷ୍ଟ୍ ପାଥ୍ରେ ଯାଞ୍ଚ କରାଯାଏ; ବିଫଳ ହେଲେ `api_keys.no_log` ରୁ 30 s ପାଇଁ କ୍ୟାଶ୍ ହୋଇଥିବା ରିଡ୍ ବ୍ୟବହାର କରେ
-- `NO_LOG_API_KEY_IDS` (ପରିବେଶ ଭେରିଏବଲ୍, କମା-ପୃଥକ) — ବୁଟ୍ ସମୟରେ ଇନ୍-ମେମୋରି ସେଟ୍ରେ ପୂର୍ବରୁ ଲୋଡ୍ କରାଯାଏ; ଯେତେବେଳେ ଆପଣ ସିଧାସଳଖ କଲମ୍କୁ ଟୋଗଲ୍ କରିପାରନ୍ତି ନାହିଁ, ସେତେବେଳେ ଉପଯୋଗୀ
+- `setNoLog(apiKeyId, true|false)` — ଇନ-ମେମୋରୀ ଏଣ୍ଟ୍ରି ଟୋଗଲ୍ କରନ୍ତୁ।
+- `isNoLog(apiKeyId)` — ଅନୁରୋଧ ପଥରେ ଯାଞ୍ଚ କରାଯାଇଛି; `api_keys.no_log` ରୁ ପ read ାଯାଇଥିବା 30 s କ୍ୟାଚ୍ କୁ ଫେରିଯାଏ।
+- `NO_LOG_API_KEY_IDS` (env, କମା ଦ୍ୱାରା ପୃଥକ) — ବୁଟରେ ଇନ-ମେମୋରୀ ସେଟରେ ପ୍ରିଲୋଡ୍ ହୋଇଛି। ଯେତେବେଳେ ଆପଣ ସ୍ତମ୍ଭକୁ ସିଧାସଳଖ ଟୋଗଲ୍ କରିପାରିବେ ନାହିଁ ସେତେବେଳେ ଉପଯୋଗୀ।
 
-ପ୍ରଶାସନିକ ଅଡିଟ୍ ଇଭେଣ୍ଟଗୁଡ଼ିକ (ଲଗ୍ଇନ୍, ପ୍ରଦାନକାରୀ ପରିବର୍ତ୍ତନ, MCP ଟୁଲ୍ କଲ୍ ଇତ୍ୟାଦି) `noLog` ଦ୍ୱାରା **ପ୍ରଭାବିତ ହୁଏ ନାହିଁ** — କେବଳ ପ୍ରତି-ରିକ୍ୱେଷ୍ଟ୍ ଟ୍ରାଫିକ୍ ଲଗିଂରୁ ଅପ୍ଟ-ଆଉଟ୍ କରାଯାଏ।
+ପ୍ରଶାସନିକ ଅଡିଟ୍ ଇଭେଣ୍ଟଗୁଡିକ (ଲଗଇନ୍, ପ୍ରଦାନକାରୀ ପରିବର୍ତ୍ତନ, MCP ଟୁଲ୍ କଲ୍, ଇତ୍ୟାଦି)।** ନୁହେଁ** `noLog` — ଦ୍ୱାରା ପ୍ରଭାବିତ କେବଳ ପ୍ରତି-ଅନୁରୋଧ ଟ୍ରାଫିକ୍ ଲଗିଂକୁ ବାଦ୍ ଦିଆଯାଇଛି।
+
+### ପ୍ରତି ଅନୁରୋଧ ଅପ୍ଟ-ଆଉଟ୍ (`x-omniroute-no-log`)
+
+ଏକ ଗ୍ରାହକ ଏକ ଉତ୍ସର୍ଗୀକୃତ ଚାବି ସୃଷ୍ଟି ନକରି ପେଲୋଡ୍ ସ୍ଥିରତା ମଧ୍ୟରୁ ଗୋଟିଏ ଇନଫେରେନ୍ସ ଅନୁରୋଧ ଚୟନ କରିପାରିବେ। ଅନୁରୋଧ ଉପରେ `x-omniroute-no-log: true` ପଠାନ୍ତୁ (`1` ଏବଂ `yes` ମଧ୍ୟ ଗ୍ରହଣୀୟ, କେସ୍-ସମ୍ବେଦନଶୀଳ)। ଏହା ଚାଟ୍ ହ୍ୟାଣ୍ଡେଲର୍ ମାଧ୍ୟମରେ ଚାଲୁଥିବା ପ୍ରତ୍ୟେକ ଚାଟ୍-ପରିବାର ମାର୍ଗ ପାଇଁ ପ୍ରଯୁଜ୍ୟ: ଚାଟ୍ ସମାପ୍ତି, ପ୍ରତିକ୍ରିୟା, ବାର୍ତ୍ତା, ସମାପ୍ତି ଏବଂ ମିଥୁନ-ସୁସଙ୍ଗତ ପଥ। କଲ୍-ଲଗ୍ ଧାଡି ଏହାର ଟାଇମଷ୍ଟ୍ୟାମ୍ପ, ମଡେଲ୍, ପ୍ରଦାନକାରୀ, ସ୍ଥିତି, ଅବଧି ଏବଂ ଟୋକେନ୍ ଗଣନା ସହିତ ଲେଖାଯାଇଛି, କିନ୍ତୁ `request_body`, `response_body`, ଅନୁରୋଧ ସାରାଂଶ ଏବଂ ପାଇପଲାଇନ କଳାକୃତିଗୁଡିକ ବାଦ ଦିଆଯାଇଛି।
+
+କୀ ଫ୍ଲାଗ୍ ସହିତ ହେଡର୍ ହେଉଛି ORed : ନୋ-ଲଗ୍ କୀ ହେଡର୍ ନିର୍ବିଶେଷରେ ନୋ-ଲଗ୍ ରହିଥାଏ, ଏବଂ ହେଡର୍ ନୋ-ଲଗ୍ ଚାବି ପାଇଁ ଲଗିଂକୁ ପୁନ enable- ସକ୍ଷମ କରିପାରିବ ନାହିଁ। ଅନୁରୋଧ ଅପଷ୍ଟ୍ରିମକୁ ପଠାଯିବା ପୂର୍ବରୁ ହେଡର୍ ଛଡ଼ାଯାଏ।
+
+ଏହି ହେଡର୍ କରେ।** ନୁହେଁ** ମେମୋରୀ ନିଷ୍କାସନ କିମ୍ବା ଅର୍ଥଗତ କ୍ୟାଚ୍ ଅକ୍ଷମ କରନ୍ତୁ। ଏହା ସହିତ `x-omniroute-no-memory: true` ଏବଂ `x-omniroute-no-cache: true` ପଠାନ୍ତୁ ଯେତେବେଳେ ଅନୁରୋଧ ସେହି ଉପତନ୍ତ୍ରରେ ବିଷୟବସ୍ତୁକୁ ସ୍ଥାୟୀ ରଖିବା ଉଚିତ ନୁହେଁ।
 
 ## REST API
 

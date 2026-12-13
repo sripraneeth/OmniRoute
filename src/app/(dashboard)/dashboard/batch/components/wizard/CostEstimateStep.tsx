@@ -3,6 +3,8 @@
 import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
 import Icon from "@/shared/components/Icon";
+import { Spinner } from "@/shared/components/Loading";
+import Badge from "@/shared/components/Badge";
 import Button from "@/shared/components/Button";
 import { estimateBatchCost } from "@/lib/batches/costEstimator";
 import type { CostEstimate } from "@/lib/batches/types";
@@ -60,8 +62,8 @@ export default function CostEstimateStep({
 
   if (loading) {
     return (
-      <div className="flex flex-col items-center justify-center py-12 gap-3">
-        <Icon name="progress_activity" size={30} className="text-accent animate-spin" />
+      <div role="status" className="flex flex-col items-center justify-center py-12 gap-3">
+        <Spinner decorative size="lg" className="text-accent" />
         <span className="text-sm text-text-muted">{t("wizardCostEstimating")}</span>
       </div>
     );
@@ -84,9 +86,9 @@ export default function CostEstimateStep({
           <div className="flex items-center justify-between px-4 py-3">
             <span className="text-sm font-medium text-success">{t("wizardCostBatch")}</span>
             <div className="flex items-center gap-2">
-              <span className="text-xs text-success/80 bg-success/10 rounded px-1.5 py-0.5">
+              <Badge size="sm" variant="success">
                 -50%
-              </span>
+              </Badge>
               <span className="text-sm font-semibold text-success">
                 ${estimate.batchCostUsd.toFixed(4)}
               </span>
@@ -151,7 +153,7 @@ export default function CostEstimateStep({
       <Button size="lg" fullWidth onClick={onCreate} disabled={creating} className="gap-2">
         {creating ? (
           <>
-            <Icon name="progress_activity" size={14} className="animate-spin" />
+            <Spinner decorative size="xs" />
             {t("wizardCreating")}
           </>
         ) : (

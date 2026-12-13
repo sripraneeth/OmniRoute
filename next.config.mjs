@@ -5,11 +5,16 @@ import { fileURLToPath } from "node:url";
 import { betterSqlite3AliasFor } from "./scripts/build/better-sqlite3-stub-flag.mjs";
 import { mitmManagerAliasFor } from "./scripts/build/mitm-stub-flag.mjs";
 import { normalizeBasePath } from "./scripts/build/normalizeBasePath.mjs";
+import { macosDevExperimentalOverrides } from "./scripts/build/macosDevWorkaround.mjs";
 import {
   buildSecurityHeaderRules,
   nonPageRoutePrefixes,
   resolveDashboardEmbedMode,
 } from "./scripts/build/dashboardEmbed.mjs";
+import {
+  applyQuotaWidgetEmbedHeaders,
+  configuredQuotaWidgetEmbedOrigins,
+} from "./scripts/build/quotaWidgetEmbed.mjs";
 import { shouldBuildStandalone } from "./scripts/build/backendOnlyPages.mjs";
 import {
   filterKnownInfrastructureWarnings,
@@ -17,12 +22,13 @@ import {
 } from "./scripts/build/knownBuildWarnings.mjs";
 
 const withNextIntl = createNextIntlPlugin("./src/i18n/request.ts");
+const LOCALE_MESSAGES_JSON = /[\\/]src[\\/]i18n[\\/]messages[\\/][^\\/]+\.json$/;
 const distDir = process.env.NEXT_DIST_DIR || ".build/next";
 const projectRoot = dirname(fileURLToPath(import.meta.url));
 const scriptSrc =
   process.env.NODE_ENV === "development"
     ? "script-src 'self' 'unsafe-inline' 'unsafe-eval' blob: https://static.cloudflareinsights.com"
-    : "script-src 'self' 'unsafe-inline' 'unsafe-eval' blob: https://static.cloudflareinsights.com";
+    : "script-src 'self' 'unsafe-inline' blob: https://static.cloudflareinsights.com";
 const contentSecurityPolicy = [
   "default-src 'self'",
   "base-uri 'self'",
@@ -80,6 +86,9 @@ const isMinimalBuild = process.env.OMNIROUTE_BUILD_PROFILE === "minimal";
 // time like every other knob in this file (OMNIROUTE_BASE_PATH, OMNIROUTE_BUILD_PROFILE, …),
 // so changing it requires a rebuild. See scripts/build/dashboardEmbed.mjs.
 const dashboardEmbedMode = resolveDashboardEmbedMode(process.env);
+// Quota-tracker embed. Empty unless QUOTA_WIDGET_EMBED_ORIGINS names explicit
+// http(s) origins. Read when this config loads, same as DASHBOARD_ALLOW_EMBED.
+const quotaWidgetEmbedOrigins = configuredQuotaWidgetEmbedOrigins(process.env);
 
 const minimalBuildAliases = isMinimalBuild
   ? {
@@ -200,6 +209,12 @@ const nextConfig = {
   // accept for image-bearing requests; tune via env if a deployment needs
   // more.
   experimental: {
+    // macOS development only: avoid the EBADF spawn failures of Next's TypeScript
+    // CLI and static-path worker (see scripts/build/macosDevWorkaround.mjs).
+    ...macosDevExperimentalOverrides(),
+    // Load each route module on its first request instead of compiling all
+    // ~1,000 route entries on the main thread at server start (BOOT-CPU).
+    preloadEntriesOnStart: false,
     serverActions: {
       bodySizeLimit: process.env.OMNIROUTE_SERVER_ACTIONS_BODY_LIMIT || "50mb",
     },
@@ -268,6 +283,9 @@ const nextConfig = {
     // and break standalone copies when broad NFT tracing pulls the whole repository into memory.
     // Using "**/*" ensures the exclusion applies across all app and API routes, not just "/".
     "**/*": [
+      // The env repair route bundles its helpers. npm packaging copies the template separately.
+      "./.env.example",
+      "./scripts/dev/sync-env.mjs",
       "**/.git/**",
       "**/.eslintcache",
       "**/_tasks/**",
@@ -339,6 +357,14 @@ const nextConfig = {
     // resolves the same circular graph via live bindings, so keep the SDK
     // out of the webpack server bundle.
     "@modelcontextprotocol/sdk",
+    // @simplewebauthn/server reaches tsyringe through its nested @peculiar/x509 2.x,
+    // which needs the reflect-metadata polyfill loaded first; the library's own
+    // certificate helpers import it right before @peculiar/x509. Turbopack's
+    // production scope hoisting merges tsyringe with @peculiar/asn1-schema into one
+    // module group, so an earlier asn1 import evaluates tsyringe before that
+    // polyfill import and page-data collection for /api/auth/passkey/* fails with
+    // "tsyringe requires a reflect polyfill". Node's loader keeps the import order.
+    "@simplewebauthn/server",
     "child_process",
     "fs",
     "path",
@@ -366,9 +392,35 @@ const nextConfig = {
     ignoreBuildErrors: true,
   },
   webpack(config, { dev, webpack }) {
+    // Production webpack builds skip the persistent filesystem cache unless
+    // OMNIROUTE_WEBPACK_BUILD_CACHE=1. With the cache on, webpack keeps every
+    // module's build and codegen result in memory and then serializes the whole
+    // graph to .build/next/cache/webpack; measured on this repo that adds about
+    // 2.5 GB to peak build RSS at a 6144 MB heap cap. A clean CI or Docker build
+    // starts with an empty cache and never reads it back; only repeat builds on the
+    // same tree or BuildKit host do.
+    if (!dev && process.env.OMNIROUTE_WEBPACK_BUILD_CACHE !== "1") {
+      config.cache = false;
+    }
     config.ignoreWarnings = [
       ...(config.ignoreWarnings || []),
       isNextIntlExtractorDynamicImportWarning,
+    ];
+    // Locale catalogs (src/i18n/messages/*.json) are only ever read whole, through
+    // the dynamic import in src/i18n/request.ts. As `json` modules webpack keeps
+    // every catalog as an object tree, tracks an export for every nested key and
+    // generates code from it, about 1 GB of server compile heap for 67 catalogs.
+    // As `asset/source` each catalog stays a string (validated and minified by
+    // the loader) and request.ts parses it on first use. Turbopack does not read
+    // this hook and still imports the catalogs as JSON.
+    config.module = config.module || {};
+    config.module.rules = [
+      ...(config.module.rules || []),
+      {
+        test: LOCALE_MESSAGES_JSON,
+        type: "asset/source",
+        use: [{ loader: join(projectRoot, "scripts/build/localeMessagesLoader.cjs") }],
+      },
     ];
     const infrastructureLogging = config.infrastructureLogging || {};
     config.infrastructureLogging = {
@@ -474,6 +526,12 @@ const nextConfig = {
   },
   images: {
     unoptimized: true,
+    // #20818: Next builds an ImageOptimizerCache for every /_next/image request, before it
+    // checks `unoptimized`, and that constructor starts a disk LRU that mkdirs
+    // <distDir>/cache/images. On a global npm install served by an account that cannot write
+    // the install tree (systemd ProtectSystem=full), that mkdir fails inside the package. With
+    // unoptimized images the disk cache is never read or written, so 0 turns it off.
+    maximumDiskCacheSize: 0,
   },
 
   async headers() {
@@ -490,8 +548,15 @@ const nextConfig = {
       securityHeaders,
       prefixes: dashboardEmbedMode ? nonPageRoutePrefixes(await nextConfig.rewrites()) : [],
     });
+    // The quota widget path is the only extra framing exception. Dashboard and API
+    // rules stay strict; this rewrites the catch-all so X-Frame-Options: DENY does
+    // not also apply to /embed/quota when an origin allowlist is configured.
+    const securedRules = applyQuotaWidgetEmbedHeaders(embedRules, {
+      allowedOrigins: quotaWidgetEmbedOrigins,
+      securityHeaders,
+    });
     return [
-      ...embedRules,
+      ...securedRules,
       // G-10: allow OmniRoute's own dashboard to embed the 9Router UI via our reverse proxy.
       // `frame-ancestors 'self'` overrides the global `frame-ancestors 'none'` only for this
       // path. The route is already LOCAL_ONLY (routeGuard.ts) so remote origins cannot reach it.
@@ -730,6 +795,12 @@ const nextConfig = {
       {
         source: "/v1",
         destination: "/api/v1",
+      },
+      // CLIProxyAPI management compatibility (T3 Code `cliproxy` usage source and other
+      // CLIProxyAPI management clients). Authz: src/proxy.ts matcher + classify.ts alias.
+      {
+        source: "/v0/management/:path*",
+        destination: "/api/v0/management/:path*",
       },
       {
         source: "/v1beta/:path*",

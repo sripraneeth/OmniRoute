@@ -5,10 +5,12 @@ import { MUSE_SPARK_PATTERN } from "./base/reasoningEffort.ts";
 import { ANTHROPIC_VERSION_HEADER } from "../config/anthropicHeaders.ts";
 import { REGISTRY } from "../config/providerRegistry.ts";
 import { getModelTargetFormat } from "../config/providerModels.ts";
+import { COMMAND_CODE_MAX_OUTPUT_TOKENS } from "../config/providers/registry/command-code/index.ts";
 import {
   isResponsesShapedBody,
   projectResponsesForCli,
 } from "./commandCode/responsesProjection.ts";
+import { applyCommandCodeZdrHeader } from "./commandCode/zdr.ts";
 import {
   BaseExecutor,
   mergeUpstreamExtraHeaders,
@@ -18,25 +20,34 @@ import {
 import { applyReasoningEffortRecovery } from "./base/reasoningEffortRecovery.ts";
 import { applyFieldDowngradeRecovery } from "./base/fieldDowngradeRecovery.ts";
 import { peekCommandCodeCliStream } from "./commandCode/cliEmbeddedError.ts";
+import { commandCodeSessionId } from "./commandCode/sessionId.ts";
 
 type JsonRecord = Record<string, unknown>;
 
-export const COMMAND_CODE_VERSION = process.env.COMMAND_CODE_VERSION?.trim() || "1.15.1";
+export const COMMAND_CODE_VERSION = process.env.COMMAND_CODE_VERSION?.trim() || "1.88.0";
 
-// Defensive server-side ceiling for a CLIENT-SUPPLIED max_tokens:
-// any request with params.max_tokens > 200_000 is rejected with a 400
-// "Too big: expected number to be <=200000 at params.max_tokens". We only clamp
-// a client-supplied value down; we never fabricate this number for requests
-// that omit the field.
-//
-// The quoted error names `params.max_tokens`, which is the /alpha/generate shape.
-// The flat Chat surface uses top-level `max_tokens` and the Responses surface
-// uses `max_output_tokens`; Command Code documents the 200_000 limit only for
-// the first. The same gateway fronts all three, so this constant is applied to
-// every output-cap field on the assumption the ceiling is endpoint-wide. If a
-// live request ever 400s on max_output_tokens at a different bound, split the
-// constant per surface rather than loosening this one.
-const MAX_COMMAND_CODE_TOKENS = 200_000;
+/**
+ * CLI-mimic headers for the /alpha/generate fallback and the API-key probe,
+ * aligned with the official CLI 1.88.0 wire format (`x-cli-environment:
+ * production`, `x-cli-surface: cli`). The chat path sends none of these.
+ */
+export function buildCommandCodeCliHeaders(
+  apiKey: string,
+  sessionId: string
+): Record<string, string> {
+  return {
+    "Content-Type": "application/json",
+    Authorization: `Bearer ${apiKey}`,
+    "x-command-code-version": COMMAND_CODE_VERSION,
+    "x-cli-environment": "production",
+    "x-cli-surface": "cli",
+    "x-project-slug": "pi-cc",
+    "x-taste-learning": "false",
+    "x-co-flag": "false",
+    "x-session-id": sessionId,
+  };
+}
+
 const encoder = new TextEncoder();
 
 function isRecord(value: unknown): value is JsonRecord {
@@ -74,7 +85,7 @@ function recordOrEmpty(value: unknown): JsonRecord {
 function clampMaxTokens(value: unknown): number | undefined {
   const numeric = numberValue(value);
   if (numeric === undefined || numeric <= 0) return undefined;
-  return Math.min(Math.floor(numeric), MAX_COMMAND_CODE_TOKENS);
+  return Math.min(Math.floor(numeric), COMMAND_CODE_MAX_OUTPUT_TOKENS);
 }
 
 /**
@@ -491,9 +502,12 @@ function parseStreamLine(line: string): unknown | undefined {
   }
 }
 
-function mapFinishReason(reason: unknown): "stop" | "length" | "tool_calls" {
+type FinishReason = "stop" | "length" | "tool_calls" | "content_filter";
+
+function mapFinishReason(reason: unknown): FinishReason {
   if (reason === "tool-calls" || reason === "tool_calls" || reason === "toolUse")
     return "tool_calls";
+  if (reason === "content-filter" || reason === "content_filter") return "content_filter";
   if (
     reason === "length" ||
     reason === "max_tokens" ||
@@ -528,7 +542,8 @@ type AggregateState = {
   content: string;
   reasoning: string;
   toolCalls: JsonRecord[];
-  finishReason: "stop" | "length" | "tool_calls";
+  // null until the upstream sends its `finish` event.
+  finishReason: FinishReason | null;
   usage: JsonRecord | null;
 };
 
@@ -633,6 +648,14 @@ function applyEventToAggregateOrThrow(
   applyEventToAggregate(event, state, toolNameMap);
 }
 
+const STREAM_CUT_MESSAGE = "Command Code stream ended before a finish event";
+
+// A stream that ends with no finish event after sending output was cut. One that never sent
+// output (only start frames) keeps its legacy empty `stop` reply.
+function isCutAfterOutput(state: AggregateState): boolean {
+  return !state.finishReason && Boolean(state.content || state.reasoning || state.toolCalls.length);
+}
+
 function usageFromCommandCode(usage: JsonRecord | null) {
   if (!usage) return undefined;
   const inputDetails = firstRecord(usage, [
@@ -735,7 +758,7 @@ function createStreamResponse(
     content: "",
     reasoning: "",
     toolCalls: [],
-    finishReason: "stop",
+    finishReason: null,
     usage: null,
   };
 
@@ -849,12 +872,15 @@ function createStreamResponse(
           }
           if (buffer.trim()) emitEvent(parseStreamLine(buffer));
           if (!closed) {
+            if (isCutAfterOutput(state)) throw new Error(STREAM_CUT_MESSAGE);
             if (!sentRole)
               controller.enqueue(sse(chatCompletionChunk(id, model, { role: "assistant" })));
             if (!sentContent && state.reasoning && state.toolCalls.length === 0) {
               controller.enqueue(sse(chatCompletionChunk(id, model, { content: state.reasoning })));
             }
-            controller.enqueue(sse(chatCompletionChunk(id, model, {}, state.finishReason)));
+            controller.enqueue(
+              sse(chatCompletionChunk(id, model, {}, state.finishReason ?? "stop"))
+            );
             controller.enqueue(encoder.encode("data: [DONE]\n\n"));
             controller.close();
           }
@@ -902,7 +928,7 @@ async function createJsonResponse(
     content: "",
     reasoning: "",
     toolCalls: [],
-    finishReason: "stop",
+    finishReason: null,
     usage: null,
   };
 
@@ -924,6 +950,7 @@ async function createJsonResponse(
       const event = parseStreamLine(buffer);
       if (isRecord(event)) applyEventToAggregateOrThrow(event, state, toolNameMap);
     }
+    if (isCutAfterOutput(state)) throw new Error(STREAM_CUT_MESSAGE);
   } finally {
     try {
       await reader.cancel();
@@ -955,7 +982,7 @@ async function createJsonResponse(
     object: "chat.completion",
     created: Math.floor(Date.now() / 1000),
     model,
-    choices: [{ index: 0, message, finish_reason: state.finishReason }],
+    choices: [{ index: 0, message, finish_reason: state.finishReason ?? "stop" }],
   };
   const usage = usageFromCommandCode(state.usage);
   if (usage) payload.usage = usage;
@@ -967,6 +994,29 @@ async function createJsonResponse(
 }
 
 // ── CommandCodeExecutor ──────────────────────────────────────────────────────
+
+/**
+ * Wraps a non-OK upstream reply as the executor result, keeping its status, status
+ * text and headers; an unreadable body falls back to a generic message.
+ */
+async function upstreamErrorResult<T>(
+  upstream: Response,
+  label: string,
+  request: { url: string; headers: Record<string, string>; transformedBody: T }
+) {
+  const errorText = await upstream.text().catch(() => {
+    console.warn(`[commandCode] ${label} text failed`);
+    return "";
+  });
+  return {
+    response: new Response(errorText || `Command Code API error ${upstream.status}`, {
+      status: upstream.status,
+      statusText: upstream.statusText,
+      headers: upstream.headers,
+    }),
+    ...request,
+  };
+}
 
 export class CommandCodeExecutor extends BaseExecutor {
   constructor(provider = "command-code") {
@@ -1010,30 +1060,33 @@ export class CommandCodeExecutor extends BaseExecutor {
     sanitizedBody: unknown;
     stream: boolean;
     apiKey: string;
+    connectionId?: string;
+    clientHeaders?: Record<string, string> | null;
     signal?: AbortSignal;
     upstreamExtraHeaders?: Record<string, string>;
+    providerSpecificData?: unknown;
   }) {
     const { model, sanitizedBody, stream, apiKey, signal, upstreamExtraHeaders } = input;
     const cliUrl = this.buildCliUrl();
-    const cliHeaders: Record<string, string> = {
-      "Content-Type": "application/json",
-      Authorization: `Bearer ${apiKey}`,
-      "x-command-code-version": COMMAND_CODE_VERSION,
-      "x-cli-environment": "external",
-      "x-project-slug": "pi-cc",
-      "x-taste-learning": "false",
-      "x-co-flag": "false",
-      "x-session-id": randomUUID(),
-    };
-    mergeUpstreamExtraHeaders(cliHeaders, upstreamExtraHeaders);
-
-    const abortSignal = signal || undefined;
-    const { body: initialCliTransformedBody, toolNameMap } = buildCommandCodeCliBody(
+    const { body: builtCliBody, toolNameMap } = buildCommandCodeCliBody(
       model,
       sanitizedBody,
       stream
     );
-    let cliTransformedBody = initialCliTransformedBody;
+    // Upstream keys its prompt cache on this id: one per conversation (and tenant), never
+    // per request, carried identically in the header and the envelope `threadId`.
+    const sessionId = commandCodeSessionId({
+      body: sanitizedBody,
+      params: builtCliBody.params as JsonRecord,
+      clientHeaders: input.clientHeaders,
+      tenantKey: input.connectionId || apiKey,
+    });
+    const cliHeaders = buildCommandCodeCliHeaders(apiKey, sessionId);
+    mergeUpstreamExtraHeaders(cliHeaders, upstreamExtraHeaders);
+    applyCommandCodeZdrHeader(cliHeaders, input.providerSpecificData);
+
+    const abortSignal = signal || undefined;
+    let cliTransformedBody: JsonRecord = { threadId: sessionId, ...builtCliBody };
 
     let cliUpstream = await fetch(cliUrl, {
       method: "POST",
@@ -1057,20 +1110,11 @@ export class CommandCodeExecutor extends BaseExecutor {
     cliTransformedBody = { ...cliTransformedBody, params: cliRecovery.body };
 
     if (!cliUpstream.ok) {
-      const errorText = await cliUpstream.text().catch(() => {
-        console.warn("[commandCode] cli upstream text failed");
-        return "";
-      });
-      return {
-        response: new Response(errorText || `Command Code API error ${cliUpstream.status}`, {
-          status: cliUpstream.status,
-          statusText: cliUpstream.statusText,
-          headers: cliUpstream.headers,
-        }),
+      return upstreamErrorResult(cliUpstream, "cli upstream", {
         url: cliUrl,
         headers: cliHeaders,
         transformedBody: cliTransformedBody,
-      };
+      });
     }
 
     // An embedded `error` frame before any content fails the request with its own status.
@@ -1084,7 +1128,36 @@ export class CommandCodeExecutor extends BaseExecutor {
     return { response, url: cliUrl, headers: cliHeaders, transformedBody: cliTransformedBody };
   }
 
-  async execute({ model, body, stream, credentials, signal, upstreamExtraHeaders }: ExecuteInput) {
+  /** Headers for the flat provider endpoint (chat completions / responses). */
+  private buildProviderHeaders(input: {
+    model: string;
+    apiKey: string;
+    stream: boolean;
+    upstreamExtraHeaders?: Record<string, string>;
+    providerSpecificData?: unknown;
+  }): Record<string, string> {
+    const headers: Record<string, string> = {
+      "Content-Type": "application/json",
+      Authorization: `Bearer ${input.apiKey}`,
+      Accept: input.stream ? "text/event-stream" : "application/json",
+    };
+    if (getModelTargetFormat("command-code", input.model) === "claude") {
+      headers["anthropic-version"] = ANTHROPIC_VERSION_HEADER;
+    }
+    mergeUpstreamExtraHeaders(headers, input.upstreamExtraHeaders);
+    applyCommandCodeZdrHeader(headers, input.providerSpecificData);
+    return headers;
+  }
+
+  async execute({
+    model,
+    body,
+    stream,
+    credentials,
+    signal,
+    upstreamExtraHeaders,
+    clientHeaders,
+  }: ExecuteInput) {
     const apiKey = credentials?.apiKey || credentials?.accessToken;
     if (!apiKey) throw new Error("Command Code API key required");
 
@@ -1099,15 +1172,14 @@ export class CommandCodeExecutor extends BaseExecutor {
       ? this.buildResponsesUrl()
       : this.buildUrl(model);
 
-    const headers: Record<string, string> = {
-      "Content-Type": "application/json",
-      Authorization: `Bearer ${apiKey}`,
-      Accept: stream ? "text/event-stream" : "application/json",
-    };
-    if (getModelTargetFormat("command-code", model) === "claude") {
-      headers["anthropic-version"] = ANTHROPIC_VERSION_HEADER;
-    }
-    mergeUpstreamExtraHeaders(headers, upstreamExtraHeaders);
+    const providerSpecificData = credentials?.providerSpecificData;
+    const headers = this.buildProviderHeaders({
+      model,
+      apiKey,
+      stream,
+      upstreamExtraHeaders,
+      providerSpecificData,
+    });
 
     let upstream = await fetch(url, {
       method: "POST",
@@ -1162,25 +1234,15 @@ export class CommandCodeExecutor extends BaseExecutor {
           sanitizedBody: cliShaped,
           stream,
           apiKey,
+          connectionId: credentials?.connectionId,
+          clientHeaders,
           signal,
           upstreamExtraHeaders,
+          providerSpecificData,
         });
       }
     }
 
-    const errorText = await upstream.text().catch(() => {
-      console.warn("[commandCode] upstream text failed");
-      return "";
-    });
-    return {
-      response: new Response(errorText || `Command Code API error ${upstream.status}`, {
-        status: upstream.status,
-        statusText: upstream.statusText,
-        headers: upstream.headers,
-      }),
-      url,
-      headers,
-      transformedBody,
-    };
+    return upstreamErrorResult(upstream, "upstream", { url, headers, transformedBody });
   }
 }

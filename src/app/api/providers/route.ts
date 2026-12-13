@@ -1,4 +1,10 @@
+import { projectProviderPrefixCollisions } from "@/lib/providers/providerPrefixCollision";
 import { getAllProviderLimitsCache } from "@/lib/db/providerLimits";
+import {
+  getDiscoveryStatesForConnections,
+  type DiscoveryStateEntry,
+  type DiscoveryStateRecord,
+} from "@/lib/db/discoveryState";
 import { NextResponse } from "next/server";
 import { getSettings } from "@/lib/db/settings";
 import { resolveResilienceSettings } from "@/lib/resilience/settings";
@@ -49,11 +55,6 @@ import { requireManagementAuth } from "@/lib/api/requireManagementAuth";
 import { isManagedProviderConnectionId } from "@/lib/providers/catalog";
 import { isApiKeyRevealEnabled, maskStoredApiKey } from "@/lib/apiKeyExposure";
 import { cleanupProviderModelsAfterConnectionDelete } from "@/lib/db/models";
-import {
-  buildModelSyncInternalHeaders,
-  fetchModelSyncInternal,
-  getModelSyncInternalBaseUrl,
-} from "@/shared/services/modelSyncScheduler";
 // Dynamically imported below, inside the one `provider === "chatgpt-web-codex"`
 // branch that needs it: this module's transitive chain pulls in tiktoken's
 // WASM tokenizer, which Turbopack dev mode fails to resolve for this graph
@@ -63,7 +64,7 @@ import {
 // /api/providers request regardless of provider, turning an unrelated-
 // provider bug into a route-wide 500. Loading it lazily, only when actually
 // needed, avoids paying that cost (and that risk) on the common path.
-import { isAutoFetchModelsEnabled } from "@/lib/providerModels/modelDiscovery";
+import { triggerAutoModelSync } from "@/lib/providerModels/autoModelSyncTrigger";
 import { testSingleConnection } from "./[id]/test/route";
 import { rejectRetiredCommonChatGptWebProvider } from "@/lib/providers/chatgptWebRetirementResponse";
 import {
@@ -73,7 +74,19 @@ import {
 import { applyOperatorActivationIntent } from "@/lib/providers/operatorDisable";
 import { getRequestPeerLocality } from "@/shared/utils/apiAuth";
 import { hydrateCompatibleNodeCreation } from "@/lib/providers/compatibleNodeCreation";
+import {
+  compatibleQuotaAuthFor,
+  inheritCompatibleQuotaCheck,
+  isCompatibleQuotaProvider,
+} from "@/shared/utils/compatibleQuotaCheck";
 import { sanitizeErrorMessage } from "@omniroute/open-sse/utils/error.ts";
+import { getProviderNodeById } from "@/lib/db/providers/nodes";
+import {
+  SYSTEM_ONE_NODE_ID_PREFIX,
+  SYSTEM_ONE_NODE_TYPE,
+} from "@/shared/constants/systemOneProvider";
+import { parseM365RefreshToken } from "@/lib/providers/m365RefreshToken";
+import { runConnectionFollowUp } from "@/lib/providers/connectionFollowUps";
 
 function projectCodexAccountPoolWithRoutingQuota(
   connection: Parameters<typeof projectCodexAccountPool>[0],
@@ -146,7 +159,20 @@ export async function GET(request: Request) {
 
     // Hide or mask sensitive fields
     const requestQueueSettings = resolveResilienceSettings(await getSettings()).requestQueue;
-    const safeConnections = connections.map((c) => {
+    // The outcome of the last model discovery of each connection. A read
+    // failure must not break the connection list: an unknown outcome simply
+    // reads as "unknown".
+    let discoveryStates = new Map<string, DiscoveryStateRecord>();
+    try {
+      const discoveryEntries: DiscoveryStateEntry[] = connections.map((c) => ({
+        provider: String(c.provider ?? ""),
+        id: String(c.id ?? ""),
+      }));
+      discoveryStates = getDiscoveryStatesForConnections(discoveryEntries);
+    } catch (error) {
+      console.error("Failed to read the stored discovery outcomes:", error);
+    }
+    const safeConnections = (await projectProviderPrefixCollisions(connections)).map((c) => {
       const providerSpecificData = c.providerSpecificData
         ? sanitizeProviderSpecificDataForResponse(c.providerSpecificData, { revealKeys })
         : undefined;
@@ -160,6 +186,10 @@ export async function GET(request: Request) {
         // #16940: the row mapper drops null columns; keep "never synced" an
         // explicit null so the dashboard contract does not depend on absence.
         syncedModelsAt: typeof c.syncedModelsAt === "string" ? c.syncedModelsAt : null,
+        // Same contract for the discovery outcome: absent means "unknown",
+        // never "healthy".
+        discoveryState:
+          discoveryStates.get(`${String(c.provider ?? "")}:${String(c.id ?? "")}`) ?? null,
         rateLimitAutoProtected: isConnectionAutoProtected(
           {
             provider: String(c.provider),
@@ -194,6 +224,22 @@ export async function GET(request: Request) {
   }
 }
 
+/** 409 for an `allowOverwrite: false` request that matched a stored connection, else null. */
+function providerNameConflictResponse(error: unknown): NextResponse | null {
+  const { code, existingId } = (error ?? {}) as { code?: unknown; existingId?: unknown };
+  if (code !== "PROVIDER_NAME_CONFLICT") return null;
+  return NextResponse.json(
+    {
+      error: {
+        message: "A connection with this name or key already exists",
+        code: "PROVIDER_NAME_CONFLICT",
+        existingId: typeof existingId === "string" ? existingId : null,
+      },
+    },
+    { status: 409 }
+  );
+}
+
 // POST /api/providers - Create new connection (API Key only, OAuth via separate flow)
 export async function POST(request: Request) {
   const authError = await requireManagementAuth(request);
@@ -219,6 +265,8 @@ export async function POST(request: Request) {
       testStatus,
       providerSpecificData: incomingPsd,
       allowNoCredential,
+      allowOverwrite,
+      proxyEnabled,
     } = validation.data;
     const provider = resolveProviderId(requestedProvider);
     if (provider === "cloudflare-ai" && Object.hasOwn(body, "accountId")) {
@@ -250,6 +298,7 @@ export async function POST(request: Request) {
       isManagedProviderConnectionId(provider) ||
       isOpenAICompatibleProvider(provider) ||
       isAnthropicCompatibleProvider(provider) ||
+      String(provider).startsWith(SYSTEM_ONE_NODE_ID_PREFIX) ||
       isNoAuthProvider;
 
     if (!isValidProvider) {
@@ -258,6 +307,28 @@ export async function POST(request: Request) {
 
     let providerSpecificData = incomingPsd || null;
     let persistedApiKey = apiKey;
+
+    const m365Token = parseM365RefreshToken(provider, incomingPsd);
+    if (!m365Token.success) {
+      return NextResponse.json(
+        {
+          error: {
+            message: sanitizeErrorMessage("Invalid request"),
+            details: [
+              {
+                field: "providerSpecificData.refreshToken",
+                message: sanitizeErrorMessage("Refresh token must be a bounded plaintext string"),
+              },
+            ],
+          },
+        },
+        { status: 400 }
+      );
+    }
+    if (provider === "copilot-m365-web" && providerSpecificData) {
+      providerSpecificData = { ...providerSpecificData };
+      delete providerSpecificData.refreshToken;
+    }
 
     if (provider === "qoder") {
       providerSpecificData = normalizeQoderPatProviderData(providerSpecificData || {});
@@ -302,7 +373,7 @@ export async function POST(request: Request) {
             error:
               error instanceof Error
                 ? error.message
-                : "Die ChatGPT-Browserprüfung konnte nicht abgeschlossen werden.",
+                : "The ChatGPT browser validation could not be completed.",
           },
           { status: 400 }
         );
@@ -342,15 +413,37 @@ export async function POST(request: Request) {
         return NextResponse.json({ error: sanitizeErrorMessage(hydrated.error) }, { status: 400 });
       }
       providerSpecificData = hydrated.data;
+    } else if (String(provider).startsWith(SYSTEM_ONE_NODE_ID_PREFIX)) {
+      const node = (await getProviderNodeById(provider)) as { type?: unknown } | null;
+      if (node?.type !== SYSTEM_ONE_NODE_TYPE) {
+        return NextResponse.json({ error: "System One provider node not found" }, { status: 404 });
+      }
+      // The System One route takes its destination from the node configuration.
+      providerSpecificData = null;
+    }
+
+    if (isCompatibleQuotaProvider(provider) && providerSpecificData) {
+      // A key added after the node's "Quota check" was switched on gets the same preset.
+      providerSpecificData = inheritCompatibleQuotaCheck(
+        providerSpecificData,
+        await getProviderConnections({ provider }),
+        {
+          baseUrl: String(providerSpecificData.baseUrl ?? ""),
+          auth: compatibleQuotaAuthFor(provider),
+        }
+      );
     }
 
     providerSpecificData = normalizeProviderSpecificData(provider, providerSpecificData) || null;
 
     const newConnection = await createProviderConnection({
       provider,
+      ...(proxyEnabled !== undefined ? { proxyEnabled } : {}),
+      ...(allowOverwrite === false ? { allowOverwrite } : {}),
       authType: "apikey",
       name,
       apiKey: persistedApiKey,
+      ...(m365Token.data.refreshToken ? { refreshToken: m365Token.data.refreshToken } : {}),
       priority: priority || 1,
       globalPriority: globalPriority || null,
       defaultModel: defaultModel || null,
@@ -367,88 +460,40 @@ export async function POST(request: Request) {
       testStatus: testStatus || "unknown",
     });
 
-    // Auto-trigger model discovery only for an explicit autoFetchModels opt-in.
-    // Fire-and-forget: model sync can take seconds and should NOT block the
-    // POST response. If it fails, we log and move on — the connection itself
-    // is already persisted and the user can manually trigger a sync later.
-    // We use a self-fetch against our own /sync-models route, forwarding the
-    // incoming cookies (preserves management auth) plus the internal sync
-    // auth header (defense in depth) and an X-Internal-Auto-Sync marker for
-    // log correlation. The dashboard skips this server-owned copy when it
-    // performs the same sync itself so it can render progress.
-    if (
-      isAutoFetchModelsEnabled(providerSpecificData) &&
-      request.headers.get("x-skip-model-sync") !== "true"
-    ) {
-      try {
-        // SECURITY: use the trusted loopback/env-pinned origin, NOT
-        // `new URL(request.url).origin` — the latter comes from the client-
-        // controlled Host header, which would let a caller redirect this
-        // credential-bearing internal self-fetch to an arbitrary host
-        // (SSRF + internal-auth-header exfiltration; CodeQL js/request-forgery).
-        const internalOrigin = getModelSyncInternalBaseUrl();
-        const cookieHeader = request.headers.get("cookie") || "";
-        const syncHeaders: Record<string, string> = {
-          "Content-Type": "application/json",
-          "X-Internal-Auto-Sync": "true",
-          ...(cookieHeader ? { cookie: cookieHeader } : {}),
-          ...buildModelSyncInternalHeaders(),
-        };
-        const syncUrl = `${internalOrigin}/api/providers/${encodeURIComponent(newConnection.id)}/sync-models?mode=import`;
-        // Intentionally not awaited: this is async/non-blocking work.
-        void fetchModelSyncInternal(syncUrl, {
-          method: "POST",
-          headers: syncHeaders,
-          redirect: "error",
-        })
-          .then((syncRes) => {
-            if (!syncRes.ok) {
-              console.log(
-                `[providers] Auto-sync failed for ${newConnection.id}: ${syncRes.status}`
-              );
-            }
-          })
-          .catch((err) => {
-            console.log(
-              `[providers] Auto-sync error for ${newConnection.id}:`,
-              err?.message || err
-            );
-          });
-      } catch (syncSetupError) {
-        // Defensive: if URL parsing or header construction itself throws, do
-        // not let it break the (already successful) POST response.
-        console.log(
-          `[providers] Auto-sync setup failed for ${newConnection.id}:`,
-          syncSetupError?.message || syncSetupError
-        );
-      }
-    }
+    // Opt-in model discovery for the new connection: without it a connection
+    // added between scheduler ticks stays active with an empty catalog until
+    // the next six-hour cycle. Fire-and-forget; the helper logs failures and
+    // never touches the response.
+    triggerAutoModelSync(
+      { id: newConnection.id, provider, providerSpecificData },
+      { skipHeaderValue: request.headers.get("x-skip-model-sync"), mode: "import" }
+    );
 
     // Auto-test the newly created connection so `testStatus` reflects reality
     // shortly after creation instead of sitting at "unknown" until the
-    // operator manually clicks "Test" in the dashboard. Fire-and-forget for
-    // the same reason as the auto-sync above: the probe can take a few
-    // seconds (OAuth refresh, upstream round-trip) and must not block the
-    // 201 response. testSingleConnection() persists testStatus/lastError/etc.
-    // itself, so nothing further is needed here beyond logging failures.
+    // operator manually clicks "Test" in the dashboard. Not awaited by the
+    // response for the same reason as the auto-sync above: the probe can take a
+    // few seconds (OAuth refresh, upstream round-trip) and must not block the
+    // 201 response. It is a tracked follow-up, so graceful shutdown waits for it
+    // to persist testStatus/lastError/etc. before closing the database.
     // GHSA-jmq6-8j86-8xqj: the local CLI probe spawns on the host — only for local callers.
     // S-01 (#15159): allowLocalSpawn covers the devin cloud-agent validator's CLI
     // fallback, which also spawns. Same gate, same reason.
-    void testSingleConnection(newConnection.id, undefined, {
-      allowLocalRuntimeProbe: getRequestPeerLocality(request) !== "remote",
-      allowLocalSpawn: getRequestPeerLocality(request) !== "remote",
-    }).catch((testError: unknown) => {
-      console.log(
-        `[providers] Auto-test failed for ${newConnection.id}:`,
-        (testError as { message?: string })?.message || testError
-      );
-    });
+    runConnectionFollowUp(`Auto-test failed for ${newConnection.id}`, () =>
+      testSingleConnection(newConnection.id, undefined, {
+        allowLocalRuntimeProbe: getRequestPeerLocality(request) !== "remote",
+        allowLocalSpawn: getRequestPeerLocality(request) !== "remote",
+      })
+    );
 
     // Note: Gemini model sync is now triggered client-side with progress dialog
 
     // Hide sensitive fields
     const result: Record<string, any> = { ...newConnection };
     delete result.apiKey;
+    delete result.accessToken;
+    delete result.refreshToken;
+    delete result.idToken;
     if (result.providerSpecificData) {
       result.providerSpecificData = sanitizeProviderSpecificDataForResponse(
         result.providerSpecificData
@@ -489,6 +534,8 @@ export async function POST(request: Request) {
 
     return NextResponse.json({ connection: result }, { status: 201 });
   } catch (error) {
+    const conflict = providerNameConflictResponse(error);
+    if (conflict) return conflict;
     console.log("Error creating provider:", error);
     return NextResponse.json({ error: "Failed to create provider" }, { status: 500 });
   }

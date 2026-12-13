@@ -96,6 +96,7 @@ test("SPAWN_CAPABLE_PREFIXES is defined in the server-free constants leaf with t
     "/api/cli-tools/claude-settings",
     "/api/cli-tools/cline-settings",
     "/api/cli-tools/codewhale-settings",
+    "/api/cli-tools/codex-profiles",
     "/api/cli-tools/codex-settings",
     "/api/cli-tools/crush-settings",
     "/api/cli-tools/deepseek-tui-settings",
@@ -106,6 +107,7 @@ test("SPAWN_CAPABLE_PREFIXES is defined in the server-free constants leaf with t
     "/api/cli-tools/pi-settings",
     "/api/cli-tools/smelt-settings",
     "/api/cli-tools/status",
+    "/api/cli-tools/whycodes-settings",
     // GHSA-jx89-f37j-pq89: skills handler registration + execution reach the
     // sandbox container spawn transitively.
     "/api/skills/install",
@@ -138,6 +140,8 @@ test("SPAWN_CAPABLE_PREFIXES is defined in the server-free constants leaf with t
   // 20 at extraction time + 14 (GHSA-35fw-cv32-2373) + 2 (GHSA-jx89-f37j-pq89) + 1 (version-manager)
   // + 14 LOCAL_ONLY spawn / code-exec routes that had never been mirrored here.
   // + 1 host-credential read (/api/oauth/kiro/auto-import) that must never be bypassable.
+  // + 1 (whycodes-settings, #14107).
+  // + 1 (codex-profiles activation rebuilds the catalog and restarts Codex).
   // qwen-settings is the one pre-existing entry not enumerated above.
-  assert.equal(SPAWN_CAPABLE_PREFIXES.length, 52);
+  assert.equal(SPAWN_CAPABLE_PREFIXES.length, 54);
 });

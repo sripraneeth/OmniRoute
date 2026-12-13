@@ -6,13 +6,28 @@ import Button from "@/shared/components/Button";
 import Card from "@/shared/components/Card";
 import Toggle from "@/shared/components/Toggle";
 
-type VisibilitySettings = { hideAutoCombos: boolean; hideNoThinkVariants: boolean };
-const FLAGS = ["hideAutoCombos", "hideNoThinkVariants"] as const;
+type VisibilitySettings = {
+  hideAutoCombos: boolean;
+  hideNoThinkVariants: boolean;
+  exposeCombosOnly: boolean;
+  leanCatalog: boolean;
+  catalogProviderInName: boolean;
+};
+const FLAGS = [
+  "hideAutoCombos",
+  "hideNoThinkVariants",
+  "exposeCombosOnly",
+  "leanCatalog",
+  "catalogProviderInName",
+] as const;
 
 function visibilitySettings(value: Partial<VisibilitySettings>): VisibilitySettings {
   return {
     hideAutoCombos: value.hideAutoCombos === true,
     hideNoThinkVariants: value.hideNoThinkVariants === true,
+    exposeCombosOnly: value.exposeCombosOnly === true,
+    leanCatalog: value.leanCatalog === true,
+    catalogProviderInName: value.catalogProviderInName === true,
   };
 }
 
@@ -73,15 +88,23 @@ export default function CatalogVisibilityCard() {
   return (
     <Card title={t("catalogScopeTitle")} subtitle={t("catalogVisibilityHint")}>
       <div className="space-y-4">
-        {FLAGS.map((key) => (
-          <Toggle
-            key={key}
-            label={`${common("hide")} ${key === "hideAutoCombos" ? "auto/*" : "no-think/*"}`}
-            checked={value?.[key] ?? false}
-            disabled={loading || saving || !value}
-            onChange={(checked) => void save(key, checked)}
-          />
-        ))}
+        {FLAGS.map((key) => {
+          const isHideToggle = key === "hideAutoCombos" || key === "hideNoThinkVariants";
+          return (
+            <Toggle
+              key={key}
+              label={
+                isHideToggle
+                  ? `${common("hide")} ${key === "hideAutoCombos" ? "auto/*" : "no-think/*"}`
+                  : t(key)
+              }
+              description={isHideToggle ? undefined : t(`${key}Desc`)}
+              checked={value?.[key] ?? false}
+              disabled={loading || saving || !value}
+              onChange={(checked) => void save(key, checked)}
+            />
+          );
+        })}
         {error && (
           <p role="alert" className="text-sm text-error">
             {error === "load" ? common("failedToLoad") : t("settingSaveFailed")}

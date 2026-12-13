@@ -25,20 +25,20 @@ Caveman 輸入： 節省 46%
 
 ## 壓縮內容
 
-內建目錄目前涵蓋以下類別，共提供 49 個篩選器：
+內建目錄目前提供 56 個篩選器，涵蓋以下類別：
 
 | 類別      | 範例                                                          |
 | --------- | ------------------------------------------------------------- |
 | `git`     | `git status`、`git branch`、`git diff`、`git log`             |
-| `test`    | Vitest、Jest、Pytest、Playwright、Go 測試、Cargo 測試         |
+| `test`    | Vitest、Jest、Pytest、PHPUnit、Playwright、Go、Cargo 測試     |
 | `build`   | TypeScript、ESLint、Biome、Prettier、Vite、Webpack、Turbo、Nx |
 | `package` | `npm install`、`npm audit`、`pip`、`uv sync`、Poetry、Bundler |
-| `shell`   | `ls`、`find`、`grep`、一般 shell 日誌                         |
+| `shell`   | `ls`、`find`、`grep`、通用 shell 日誌                         |
 | `docker`  | `docker ps`、Docker 日誌                                      |
 | `infra`   | Terraform、OpenTofu、`systemctl status`                       |
-| `generic` | JSON 輸出、堆疊追蹤、一般輸出後備方案                         |
+| `generic` | JSON 輸出、堆疊追蹤、通用輸出後備方案                         |
 
-`open-sse/services/compression/engines/rtk/commandDetector.ts` 中的偵測器會在選擇篩選器之前對輸出進行分類。當命令類別不足以判斷時，篩選器也可以透過命令模式或輸出正規表示式進行比對。
+`open-sse/services/compression/engines/rtk/commandDetector.ts` 中的偵測器會在選擇篩選器之前先對輸出進行分類。當僅憑命令類別不足以判斷時，篩選器也可以透過命令模式或輸出正規表示式來比對。
 
 ## 篩選器解析
 
@@ -143,6 +143,67 @@ RTK 會在兩個獨立層級合併重複行：
 分組的最小連續行數。這是 `deduplicateThreshold` 在結構層面的對應機制：去重處理完全相同的重複內容，
 分組則處理「形態相同但有細微差異」的內容。這兩個旗標都屬於儲存在 `key_value` 資料表中的 `rtkConfig` JSON
 （請參閱上方的「設定」），因此設定會在重新啟動後保留。
+
+## 結構渲染器（選擇加入）
+
+工具結果可以透過其格式進行總結，而不是透過過濾器進行切割。預設此功能處於關閉狀態，並且需要以下所有功能：功能標誌`OMNIROUTE_RTK_STRUCTURAL_RENDERERS_ENABLED` （請參閱[功能標誌](../reference/FEATURE_FLAGS.md)）、 `rtkConfig.enableRenderers: true`、 `rtkConfig.applyToToolResults: true`以及壓縮策略允許RTK的請求（ `safe`請求從不運行RTK，因此它永遠不會到達此路徑）。關閉其中任何一個後，輸出的位元組與傳統管道相同。每個請求在壓縮入口點讀取一次該標誌，並與請求一起傳送到記憶密鑰和壓縮工作器；無法從`stepConfig`設定。
+
+第一種格式是統一的`git diff` (`engines/rtk/renderers/gitDiff.ts`, `renderUnifiedDiff`)。它保留每個檔案頭、重要元資料（創建、刪除、重新命名、複製和模式更改的檔案）、每個大塊頭和每個更改的行，添加根據整個輸入計算的每個檔案的`# +N -M`計數，並刪除 blob id 和未更改的上下文。 Dispatch 位於`engines/rtk/renderers/structural.ts`：
+
+- 它在任何過濾器、重複資料刪除或截斷之前在原始輸出上運行。接受的摘要直接進入代幣會計和原始輸出保留。
+- 如果有的話，格式來自相關的 shell 指令 (`git diff` / `git show`)，否則來自第一行的 diff 簽章。非 shell 工具、輔助文字和程式碼區塊永遠不會路由到這裡，但有一個例外：本機`Grep`工具（請參閱下面的「搜尋匹配項」），按工具名稱選擇；在回應正文中，只有符合條件的`local_shell_call_output`才是。與以前一樣，標記為`is_error: true`或攜帶`cache_control` Anthropic `tool_result`區塊將原封不動地返回。
+- 返回無法忠實總結的已識別差異**不變**：組合（合併）差異、衝突標記、二進位部分（`Binary files … differ`、 `GIT binary patch`）、宣告行數不符的區塊、字差異輸出（`--word-diff`、 `--color-words`或沒有更改行的區塊）、截斷的部分或尾隨文字。當摘要超過`maxLinesPerResult` / `maxCharsPerResult` （在`effectiveMaxLines`的強度縮放之後，其永遠不會低於一行，因此`0`的`maxLinesPerResult`在這裡是一行預算，與傳統路徑上完全相同）或在令牌中不小於時，同樣適用。
+- 分析上限：一行輸入超過 512 個KiB、8,192 行或 16 KiB （UTF-8位元組）會跳過解析器並使用舊版RTK；記錄規則`rtk:structural:over-budget` ，以便可以測量發生率。
+- 與命令相符的項目或全域過濾器、任何明確啟用的過濾器或明確停用的匹配過濾器都會保留舊路徑。 `rtkConfig.renderers`允許清單與格式名稱（`git-diff`、 `shell-grep`、 `git-status`、 `docker-logs`、 `json-output`、 `aws`、測試輸出的執行程式名稱以及下面的清單格式）進行比對。
+
+### 文件清單
+
+`engines/rtk/renderers/fileListing.ts`總結目錄和文件列表。每個名字和路徑都被保留；僅刪除不攜帶路徑資訊的列。將名稱列入白名單。
+
+| 來源（`rtkConfig.renderers`名稱）       | 認可者                                                                                                                                                                | 概括                                                                                                                                                                                    |
+| --------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `ls -l` (`shell-ls`)                    | 與包含`l`的短選項簇相關的指令                                                                                                                                         | `total`行，然後每個條目`mode size name` （符號連結保留`name -> target`）。連結計數和日期被刪除；每行上相同的owner/group都會成為一個`owner:group`行，否則它會保留在每個條目中。          |
+| `find` (`shell-find`)                   | 相關指令                                                                                                                                                              | 依目錄分組的路徑為`dir/ (N)`加上 N 個縮排名稱（依首次出現的順序）。條目少於 3 個的目錄保留其完整路徑。                                                                                  |
+| `tree` (`shell-tree`)                   | 相關命令，或（無命令）根行、第 2 行上的連接器以及計數匹配的頁腳                                                                                                       | 每層兩個空格而不是繪製字元（Unicode、 ASCII和不間斷空格佈局）， `/`在有子目錄之後，頁腳逐字保留。                                                                                       |
+| 本機`Glob`和目錄列表 (`native-listing`) | 工具名稱`glob`、 `glob_file_search`、 `ls`、 `list`、 `list_dir`、 `list_directory`、 `listfiles`、 `list_files`、 `find_files`、 `file_search`或`dir` （任意大小寫） | 每行一條路徑，可選擇位於計數必須匹配的`Found N files`標頭後面。與`find`一樣分組，但當目錄變更時，路徑運行結束，因為 Glob 結果的順序是有意義的。 `tool_result` /工具訊息信封從未被觸及。 |
+
+返回列表**不變**當任何行未分類時：診斷（`find: …: Permission denied`、 `ls: cannot open …`）、截斷註釋、搜尋匹配（`path:12:text` `-F`、錯誤的`Found N`或樹頁腳計數、混合CRLF/LF結尾（單獨的CR可能是名稱的一部分）或更改佈局的選項（`ls -i` `-print0` `-R` `-printf` `--full-time`、 `tree -f` `-s` `find -exec` `-ls` `-J` CRLF列表是用LF讀取和總結的。沒有`-l`的`ls` 、除`head`/`tail`/`sort`/`uniq`/`cat`之外的任何內容的管道以及沒有相關命令的`find`或`ls`結果保留在舊路徑上。如果沒有保存令牌，或超出RTK行和字元限制，則也會保留原始內容。
+
+### 搜尋匹配項（`rg`、 `grep`、 `ag`、本機`Grep`）
+
+`renderSearchMatches` （`renderers/searchMatches.ts`，格式`shell-grep`）總結內容模式搜尋輸出，其中每一行都是`path:line:text` （`rg -n`， `grep -rn`）。每個文件，按照首次看到的順序，它保留路徑、匹配總數、前五個匹配逐字記錄（包括行號）和`(+N omitted)`計數；一行`N matches in M files`標題打開摘要。該命令是從相關的 shell 呼叫（`rg`、 `grep`、 `ag`）中識別的，輸出也必須像匹配列表一樣打開，否則將運行舊路徑。對於`rg`和`grep`該指令還必須要求提供行號（`-n`、 `--line-number`、 `--vimgrep`；最後一個`-n` / `-N` / `--no-line-number`獲勝）：如果沒有它們，數字前綴就是檔案內容，而不是位置，因此輸出回傳不變。
+
+本機`Grep`工具以其工具名稱（不區分大小寫）透過`structural.ts`中的`NATIVE_TOOL_ROUTES`進行路由，因為RTK從不在非 shell 工具上執行 shell 過濾器。內容模式輸出以相同的方式總結；可選的`Found N matches`標頭和`[Showing results with pagination = …]`頁腳被逐字保留，因此信封得以保留。 `files_with_matches`、 count 和「無匹配項」輸出不會像匹配列表一樣打開並保留在舊路徑上。
+
+渲染器驗證整個清單並拒絕不適合的第一行：上下文行（`path-12-text`）或`--`分隔符號、 `Binary file … matches`通知、 I/O錯誤（例如`rg: … No such file or directory`、空白行、非數字行欄位或帶有不明確冒號的路徑（ Windows磁碟機路徑）。因此，以有效行開始並以未知行結束的清單會完整返回，而不會返回部分計數。
+
+### Git 狀態（`git status --porcelain`、 `--short`）
+
+`renderGitStatus` （`renderers/gitStatus.ts`，格式`git-status`）只接受文字 v1 形狀：可選的`## branch`行，然後是`XY path`條目。它逐字保留分支行並將條目分為`staged`、 `unstaged`、 `unmerged`、 `untracked`和`ignored`，每個條目都有其總數。在兩個軸 (`MM`) 上更改的檔案出現在兩個軸下方，並帶有每個軸的字母；重新命名和複製保留雙方（`R old.ts -> new.ts`）。完整列出已暫存、未暫存和未合併的條目；未追蹤和忽略的文件按目錄分組，包含總數及其前三個名稱。引用的路徑（帶有空格或特殊位元組的名稱）以書面形式列出，從不重新分組。
+
+該指令必須要求這種格式（`--porcelain`、 `--porcelain=v1`、 `-s`、 `--short`）；人類可讀的`git status`保留在遺留路徑上。 `-z`輸出（NUL分隔）、瓷器 v2、顏色代碼、未知狀態字母、無雙方的重命名、第一行後的`##`行或任何雜散行均完整返回： `-z`和 v2 單獨從命令中識別，因此它們永遠不會到達截斷過濾器。
+
+### 測試運行器輸出（Vitest、 Jest 、 pytest ）
+
+`renderTestSummary` (`engines/rtk/renderers/testGreen.ts`) 總結了已證明通過的測試運行。格式由相關指令命名（`vitest`、 `jest`、 `pytest`，也位於`npx`、 `pnpm exec`、 `yarn`、 `python -m`和`uv run`後面）；像`npm test`這樣的套件腳本僅在輸出本身辨識執行器時進行路由。沒有命令就無法猜測。 `rtkConfig.renderers`白名單名稱為`test-vitest`、 `test-jest`和`test-pytest`，接受的摘要標示為`rtk-render:test-summary`。
+
+- **保留：**跑者自己的總成績（Vitest `Test Files` / `Tests` / `Snapshots` / `Start at` / `Duration`; Jest `Test Suites` / `Tests` / `Snapshots` / `Time` / `Ran all test suites`; pytest `collected N items`和最後的`N passed, M skipped in Xs`行），在一行註記後面省略的進度行數。通過每個檔案、每個測試和進度點行都會被刪除。
+- **分類嚴格。**讀取輸出時刪除了ANSI程式碼（摘要中不包含任何內容），且每個非空行都必須是跑步者為透過跑步列印的行。跑步者的計數必須彼此一致（聲明的總數等於結果）並與進度線一致（pytest 點和`PASSED`行與最終計數相對應， Vitest和 Jest 每個文件行與文件和套件計數一致），並且必須提供最終摘要。接受`failed: 0` / `0 failed` ；任何大於零的失敗或錯誤計數都不是。 `renderTestGreen` (`hasFailureSignal`) 的故障防護會在保留的線路上運作。
+- **其他任何內容都會完整返回**，不交給遺留過濾器：失敗、快照差異或堆疊追蹤、控制台或`stdout |`區塊、pytest 警告、覆蓋率表、遺失或截斷的摘要、詳細的 Jest 標題、xdist 或監視模式輸出、終端重畫程式碼（遊標移動、擦除行）、混合運行程序格式或不相加的計數。
+- 上面分析上限的輸入仍然使用舊版RTK （上限記錄`rtk:structural:over-budget`的測試命令）。
+
+**重複日誌**（`docker logs`、 `docker compose logs`； `engines/rtk/renderers/repeatedLogs.ts`，格式名稱`docker-logs`）。格式僅來自相關指令。渲染器將一系列位元組相同、連續且常規的`>= 3`行（等級`TRACE`、 `DEBUG`、 `INFO`、 `NOTICE`，帶有可選的 compose 前綴和時間戳記）折疊到第一行加上`[N repetições omitidas]`，其中`N`是刪除的行數。它使用舊版重複資料刪除器使用的相同幫助器 (`identicalRunLength`) 來計算運行，其輸出未更改。其他所有內容都按順序逐字複製：診斷等級（`WARN`、 `ERROR`、 `FATAL`等）（即使重複）、例行行，從共享嚴重性詞彙中提到故障詞或攜帶結果（`started`、 `finished`、 `listening`等）、連續行（堆疊幀、有效負載、空幀）以及擁有連續行的例行記錄。由任何其他線分隔的兩個突發將單獨計數。已包含形狀類似於省略標記的線條的輸入是不明確的，並且會原封不動地返回，任何沒有運行折疊的文本也是如此。
+
+### JSON (`json-output`, `aws`)
+
+`engines/rtk/renderers/jsonOutput.ts` (`renderJsonOutput`) 壓縮一份縮排的JSON文件。它使用`JSON.parse`驗證整個文本，然後透過線性字串感知掃描僅刪除標記（空格、製表符、 CR、 LF）之間的空格，因此輸出不是重新序列化：鍵順序、重複鍵、數字詞素（`9007199254740993`、 `1.50`、 `1E+400`）和字串轉義符在輸入時逐字節輸出，並且保留字串內的空格。
+
+- 路由：相關指令必須是`jq`、 `cat <file>.json`或`aws`沒有`--output`標誌或`--output json` （任何其他`--output`保留在舊路徑上）。文字必須以`{`或`[`開頭。沒有命令的呼叫永遠不會路由到JSON。 `rtkConfig.renderers`允許清單與`jq`/`cat`的`json-output`和`aws`的`aws`匹配，與舊檢測器使用的名稱相同。
+- 傳回已經緊湊的JSON或沒有要刪除的空格的文件**不變**。沒有採樣或遺漏模式。
+- 不完全是一個有效文件的文字（截斷的、尾隨逗號、多個串聯文件、尾隨單字）將原樣傳回。
+- 與任何其他格式一樣，不適合`maxCharsPerResult`壓縮文件將原樣傳回。
+- 超過分析上限（512 KiB、8,192 行、一行 16 KiB ）的輸入將轉到舊版RTK而不呼叫解析器 (`rtk:structural:over-budget`)。
+- 啟用結構路徑後，路由到JSON呼叫將不再到達舊版`structured-table`渲染器： JSON物件陣列會與每一行和每一列進行壓縮，或保持完整，而不是剪下到表中。表渲染器未更改，仍服務於所有其他情況（標記關閉、超出預算輸入、不同的命令）。
 
 ## 程式碼註解移除（`stripCodeComments` / `preserveDocstrings`）
 
@@ -296,15 +357,15 @@ DATA_DIR/rtk/raw-output/
 
 機密資訊會在持久化前進行遮蔽，包括常見的 bearer 權杖、API 金鑰、Slack 權杖、AWS 存取金鑰，以及賦值形式的 `token=...`、`secret=...`、`password=...` 值。分析資料僅儲存指標 ID、大小及雜湊中繼資料。
 
-## 驗證關卡
+## 驗證門
 
-重點驗證關卡會執行內建的行內篩選器測試，而不呼叫外部 shell 命令：
+集中驗證門運行內建的內聯過濾器測試，而無需使用外部命令：
 
 ```bash
 node --import tsx/esm --test tests/unit/compression/rtk-verify.test.ts
 ```
 
-較完整的 RTK 關卡為：
+更廣泛的RTK門是：
 
 ```bash
 node --import tsx/esm --test \
@@ -313,7 +374,7 @@ node --import tsx/esm --test \
   tests/unit/compression/context-compression-api.test.ts
 ```
 
-發布前請執行完整的壓縮關卡：
+釋放前運轉寬壓縮門：
 
 ```bash
 node --import tsx/esm --test \
@@ -336,56 +397,56 @@ node --import tsx/esm --test \
 
 ## 強度等級 (v3.8.16+)
 
-RTK 支援 **3 個強度等級**，用於在**壓縮積極程度**與**安全性**之間取捨。此等級透過引擎設定中的 `config.intensity` 設定。
+RTK 支援 **3 種強度等級**,可在**壓縮激進程度**與**安全性**之間取捨。強度透過引擎設定中的 `config.intensity` 進行設定。
 
-### 3 個等級
+### 三種等級
 
-| 等級                 | 截斷閾值       | Token 節省量 | 風險 | 最適合                         |
-| -------------------- | -------------- | ------------ | ---- | ------------------------------ |
-| `minimal`            | 每個區段 24 行 | ~20-40%      | 極低 | 需要保留關鍵上下文的正式環境   |
-| `standard`（預設值） | 每個區段 24 行 | ~50-70%      | 低   | 日常程式設計工作階段           |
-| `aggressive`         | 每個區段 16 行 | ~70-90%      | 中等 | 長時間工作階段、追求最大節省量 |
+| 等級             | 截斷閾值     | Token 節省 | 風險 | 適用情境                   |
+| ---------------- | ------------ | ---------- | ---- | -------------------------- |
+| `minimal`        | 每區段 24 行 | ~20-40%    | 極低 | 需保留關鍵上下文的正式環境 |
+| `standard`(預設) | 每區段 24 行 | ~50-70%    | 低   | 日常編碼工作階段           |
+| `aggressive`     | 每區段 16 行 | ~70-90%    | 中   | 長時間工作階段、最大化節省 |
 
 ### 截斷發生的位置
 
-截斷閾值會影響 `lineFilter.ts`：
+截斷閾值會影響 `lineFilter.ts`:
 
 ```ts
-// 來源：open-sse/services/compression/engines/rtk/index.ts:329-330
+// 出自 open-sse/services/compression/engines/rtk/index.ts:329-330
 config.intensity === "aggressive" ? 16 : 24,
 config.intensity === "aggressive" ? 16 : 24,
 ```
 
-每個區段的**開頭**與**結尾**都會保留；觸發截斷時，中間內容會被捨棄。
+每個區段的**開頭**與**結尾**都會保留;當截斷啟動時,中間的內容會被捨棄。
 
-### 保留與刪減的內容
+### 保留與捨棄的內容
 
-| 內容                 | minimal | standard | aggressive |
-| -------------------- | ------- | -------- | ---------- |
-| 錯誤／堆疊追蹤       | ✅ 保留 | ✅ 保留  | ✅ 保留    |
-| 測試失敗             | ✅ 保留 | ✅ 保留  | ✅ 保留    |
-| 建置錯誤             | ✅ 保留 | ✅ 保留  | ✅ 保留    |
-| 測試通過（詳細輸出） | ✅ 保留 | 🟡 摺疊  | 🟡 摺疊    |
-| 例行輸出（資訊日誌） | 🟡 摺疊 | 🟡 摺疊  | ❌ 捨棄    |
-| 進度列               | 🟡 摺疊 | ❌ 捨棄  | ❌ 捨棄    |
-| 橫幅／ASCII 圖案     | 🟡 摺疊 | ❌ 捨棄  | ❌ 捨棄    |
+| 內容                | minimal | standard | aggressive |
+| ------------------- | ------- | -------- | ---------- |
+| 錯誤 / 堆疊追蹤     | ✅ 保留 | ✅ 保留  | ✅ 保留    |
+| 測試失敗            | ✅ 保留 | ✅ 保留  | ✅ 保留    |
+| 建置錯誤            | ✅ 保留 | ✅ 保留  | ✅ 保留    |
+| 測試通過(詳細輸出)  | ✅ 保留 | 🟡 摺疊  | 🟡 摺疊    |
+| 例行輸出(info 日誌) | 🟡 摺疊 | 🟡 摺疊  | ❌ 捨棄    |
+| 進度列              | 🟡 摺疊 | ❌ 捨棄  | ❌ 捨棄    |
+| 橫幅 / ASCII 藝術圖 | 🟡 摺疊 | ❌ 捨棄  | ❌ 捨棄    |
 
-### 選擇適當的強度
+### 選擇合適的強度
 
 ```
-                  遺失上下文是否會造成災難性後果？
+                  失去上下文是否會造成災難性後果?
                   │
       ┌───────────┼───────────┐
       │           │           │
-     是           否         不確定
+      是          否          不確定
       │           │           │
       ▼           │           │
    minimal        │           │
       │           │           │
       │           ▼           ▼
-      │      輸送量有多      請先嘗試 `standard`
-      │      關鍵？          （適用於 80% 的
-      │           │          情況）
+      │      吞吐量有多       先試試 `standard`
+      │      重要?           (適用於 80% 的
+      │           │           情況)
       │      ┌────┴────┐
       │      │         │
       │      低        高
@@ -398,7 +459,7 @@ config.intensity === "aggressive" ? 16 : 24,
 
 ### 設定強度
 
-**個別組合**（在組合設定中）：
+**針對單一 combo**(在 combo 設定中):
 
 ```json
 {
@@ -411,10 +472,11 @@ config.intensity === "aggressive" ? 16 : 24,
 }
 ```
 
-**以程式方式設定**：
+**以程式方式設定**:
 
-`rtkEngine`（`@omniroute/open-sse/services/compression/engines/rtk`）是一個
-`CompressionEngine`，且沒有 `updateConfig` 方法。請改為透過登錄輔助函式更新引擎設定：
+`rtkEngine`(`@omniroute/open-sse/services/compression/engines/rtk`)是一個
+`CompressionEngine`,並沒有 `updateConfig` 方法。請改用註冊表輔助函式來更新
+引擎的設定:
 
 ```ts
 import { updateEngineConfig } from "@omniroute/open-sse/services/compression/engines/registry";
@@ -424,14 +486,14 @@ updateEngineConfig("rtk", { intensity: "aggressive" });
 
 ### 驗證效果
 
-使用**驗證關卡**（請參閱下方）確認篩選器在所選強度下是安全的：
+使用 **Verify Gate(驗證閘門)**(見下文)來確認你的篩選器在所選強度下是安全的:
 
 ```ts
 import { runRtkFilterTests } from "omniroute/compression/engines/rtk/verify";
 
 const result = runRtkFilterTests({ intensity: "aggressive" });
 if (!result.passed) {
-  console.error("篩選器在 aggressive 強度下失敗");
+  console.error("Filters failed at aggressive intensity");
 }
 ```
 

@@ -15,6 +15,8 @@
  * connection's burst cannot starve others (#9654).
  */
 
+import { getCachedBodySizeSettings } from "../../lib/db/readCache";
+import { getSavedBodySizeLimitBytes } from "./bodySizeGuard";
 import { createLogger } from "../utils/logger";
 import { DEFAULT_REQUEST_QUEUE_MAX_WAIT_MS } from "../../lib/resilience/settings";
 import v8 from "node:v8";
@@ -29,6 +31,7 @@ import {
 import {
   bodyExceedsBudgetResponse,
   chatAdmissionRejectionResponse,
+  contentEncodingRejectionResponse,
   resourcePressureRejectionResponse,
   structuralRejectionResponse,
 } from "./chatAdmissionResponses";
@@ -38,11 +41,20 @@ import {
   IngestByteAdmissionController,
   type IngestBudgetAcquireResult,
 } from "./ingestByteAdmission";
+import { decodeRequestBodyBytes, normalizeContentEncoding } from "../utils/requestBodyEncoding";
 import {
   checkResourcePressureGuard,
+  getBackgroundPressureShedCount,
   getResourcePressureObservation,
+  recordBackgroundPressureShed,
+  shouldShedForResourcePressure,
   type PressureSeverity,
 } from "@omniroute/open-sse/utils/resourcePressure.ts";
+import {
+  BACKGROUND_SHED_REASON,
+  resolveRequestPriorityClass,
+  type RequestPriorityClass,
+} from "@omniroute/open-sse/utils/requestPriority.ts";
 
 function parsePositiveInt(value: string | undefined, fallback: number): number {
   const parsed = Number.parseInt(String(value), 10);
@@ -62,6 +74,12 @@ export const CHAT_LARGE_BODY_BYTES = parsePositiveInt(
 export const CHAT_HARD_MAX_BODY_BYTES = parsePositiveInt(
   process.env.OMNIROUTE_CHAT_HARD_MAX_BODY_BYTES,
   50 * 1024 * 1024
+);
+
+/** Set only when the operator chose a chat ceiling; it then caps a saved limit as well. */
+const CHAT_EXPLICIT_HARD_MAX_BODY_BYTES = parsePositiveInt(
+  process.env.OMNIROUTE_CHAT_HARD_MAX_BODY_BYTES,
+  Number.POSITIVE_INFINITY
 );
 
 export const CHAT_MAX_HEAVY_IN_FLIGHT = parsePositiveInt(
@@ -258,7 +276,7 @@ export type ChatAdmissionShedReason =
  * `staleAfterMs`, so calling this on every admitted request does not add
  * per-request I/O.
  *
- * A non-null guard is this request's authoritative "shed now" answer and maps
+ * For interactive callers, a non-null guard is the authoritative "shed now" answer and maps
  * to "critical". A null guard means this request is not shed, but the
  * observation's cached label can still read "critical" for a few more
  * milliseconds until the async refresh settles (or if the last real sample
@@ -268,9 +286,15 @@ export type ChatAdmissionShedReason =
  * same "never downgrades" problem for the "high" queueing bucket, so it is
  * downgraded to "high" here instead.
  */
-export function defaultPressureSeverity(): PressureSeverity {
+export function defaultPressureSeverity(
+  priority: RequestPriorityClass = "interactive"
+): PressureSeverity {
   try {
-    const guard = checkResourcePressureGuard();
+    const guard = checkResourcePressureGuard(priority);
+    if (priority === "background") {
+      // A stale sample cannot authorize shedding, even if its cached severity is still high.
+      return guard ? getResourcePressureObservation().state.severity : "normal";
+    }
     if (guard) return "critical";
     const severity = getResourcePressureObservation().state.severity;
     return severity === "critical" ? "high" : severity;
@@ -356,7 +380,7 @@ export class ChatAdmissionController {
     budgetOptions: {
       maxInflightBytes?: number;
       budgetSource?: IngestBudgetSource;
-      checkPressureSeverity?: () => PressureSeverity;
+      checkPressureSeverity?: (priority?: RequestPriorityClass) => PressureSeverity;
     } = {}
   ) {
     if (!Number.isSafeInteger(maxHeavyInFlight) || maxHeavyInFlight < 1) {
@@ -683,8 +707,8 @@ export class ChatAdmissionController {
     return this.#ingestBudget.budgetSource;
   }
 
-  pressureSeverity(): PressureSeverity {
-    return this.#ingestBudget.pressureSeverity();
+  pressureSeverity(priority?: RequestPriorityClass): PressureSeverity {
+    return this.#ingestBudget.pressureSeverity(priority);
   }
 
   canFitBudget(bytes: number): boolean {
@@ -750,7 +774,7 @@ export class PerConnectionAdmissionController {
       budget?: {
         maxInflightBytes?: number;
         budgetSource?: IngestBudgetSource;
-        checkPressureSeverity?: () => PressureSeverity;
+        checkPressureSeverity?: (priority?: RequestPriorityClass) => PressureSeverity;
       };
     }
   ) {
@@ -793,14 +817,17 @@ export class PerConnectionAdmissionController {
      * binds when the operator explicitly set OMNIROUTE_CHAT_MAX_HEAVY_IN_FLIGHT. */
     countCapEnabled: boolean;
   } {
+    const backgroundSheds = getBackgroundPressureShedCount();
+    const shedsByReason = this.#controller.shedsByReason;
+    if (backgroundSheds > 0) shedsByReason[BACKGROUND_SHED_REASON] = backgroundSheds;
     return {
       activeHeavy: this.#controller.activeHeavy,
       activeHealthyHeadroom: this.#controller.activeHealthyHeadroom,
       queuedBytes: this.#controller.queuedBytes,
       waiting: this.#controller.waitingCount,
       lanes: this.#controller.waitersByKey,
-      shedTotal: this.#controller.shedTotal,
-      shedsByReason: this.#controller.shedsByReason,
+      shedTotal: this.#controller.shedTotal + backgroundSheds,
+      shedsByReason,
       inflightBytes: this.#controller.inflightBytes,
       maxInflightBytes: this.#controller.maxInflightBytes,
       budgetSource: this.#controller.budgetSource,
@@ -1009,17 +1036,71 @@ function parseContentLength(header: string | null): number | null {
   return Number.isSafeInteger(parsed) ? parsed : null;
 }
 
+const kAbortChain = Symbol("omniroute.admission.abortChain");
+
 function rebuildRequest(request: Request, body: Uint8Array): Request {
   const headers = new Headers(request.headers);
   // The inbound value may be absent or dishonest. Let the runtime derive the correct value.
   headers.delete("content-length");
-  return new Request(request.url, {
+  // The body is already decoded (decodeAdmittedBody), so the encoding must not ride along.
+  headers.delete("content-encoding");
+  const rebuilt = new Request(request.url, {
     method: request.method,
     headers,
     body,
     signal: request.signal,
     duplex: "half",
   } as RequestInit & { duplex: "half" });
+  // Undici follows an init signal through weak references, and a Request signal does not hold its
+  // controller. Downstream code usually keeps only `request.signal`, so tie both Requests to that
+  // native signal: the client abort then survives GC, and `clone()` still finds its dependents
+  // because the signal is left untouched.
+  Object.defineProperty(rebuilt.signal, kAbortChain, { value: { source: request, rebuilt } });
+  return rebuilt;
+}
+
+/**
+ * The saved `maxBodySizeMb` when there is one, the same limit the header guard uses for these
+ * routes; otherwise the chat default. A read failure also falls back to that default.
+ */
+async function getChatBodyLimitBytes(): Promise<number> {
+  try {
+    const saved = getSavedBodySizeLimitBytes(await getCachedBodySizeSettings());
+    return saved === null
+      ? CHAT_HARD_MAX_BODY_BYTES
+      : Math.min(saved, CHAT_EXPLICIT_HARD_MAX_BODY_BYTES);
+  } catch (error) {
+    shedLog.warn({ err: error }, "Failed to load request body limit; using the chat default");
+    return CHAT_HARD_MAX_BODY_BYTES;
+  }
+}
+
+/**
+ * Decode a compressed body exactly once, expanding to at most `maxOutputBytes` (decompression-
+ * bomb guard; the hard limit, or less when the ingest budget has less room). Identity bodies
+ * pass through as the same buffer, with no copy.
+ */
+async function decodeAdmittedBody(
+  request: Request,
+  body: Uint8Array,
+  hardMaxBytes: number,
+  maxOutputBytes = hardMaxBytes
+): Promise<{ body: Uint8Array } | { response: Response } | { budgetExceeded: true }> {
+  const encoding = normalizeContentEncoding(request.headers.get("content-encoding"));
+  if (!encoding) return { body };
+  const decoded = await decodeRequestBodyBytes(body, encoding, maxOutputBytes);
+  // `=== true` (not a truthiness test): the repo compiles without strictNullChecks, where
+  // only an equality check narrows the boolean discriminant to the failure branch below.
+  if (decoded.ok === true) return { body: decoded.body };
+  if (decoded.reason === "too_large" && maxOutputBytes < hardMaxBytes) {
+    return { budgetExceeded: true };
+  }
+  return {
+    response:
+      decoded.reason === "too_large"
+        ? chatAdmissionRejectionResponse(413, hardMaxBytes)
+        : contentEncodingRejectionResponse(decoded.reason),
+  };
 }
 
 /** Reserve heavyweight capacity and ingest the body with a hard byte bound. */
@@ -1038,7 +1119,8 @@ export async function admitChatRequest(
   const controller =
     options.controller ?? perConnectionAdmissionController.getController(sessionId);
   const largeBodyBytes = options.largeBodyBytes ?? CHAT_LARGE_BODY_BYTES;
-  const hardMaxBytes = options.hardMaxBytes ?? CHAT_HARD_MAX_BODY_BYTES;
+  // Snapshot the limit once per request: a body in flight keeps the limit it started under.
+  const hardMaxBytes = options.hardMaxBytes ?? (await getChatBodyLimitBytes());
   const queueMs = options.queueMs ?? 0;
   const internalBypass = isInternalAdmissionBypass(request);
   const contentLength = parseContentLength(request.headers.get("content-length"));
@@ -1076,15 +1158,21 @@ export async function admitChatRequest(
       body.set(chunk, offset);
       offset += chunk.byteLength;
     }
-    return { admit: true, request: rebuildRequest(request, body), lease: NULL_LEASE };
+    const decodedBypass = await decodeAdmittedBody(request, body, hardMaxBytes);
+    if ("response" in decodedBypass) return { admit: false, response: decodedBypass.response };
+    if (!("body" in decodedBypass)) {
+      return { admit: false, response: chatAdmissionRejectionResponse(413, hardMaxBytes) };
+    }
+    return { admit: true, request: rebuildRequest(request, decodedBypass.body), lease: NULL_LEASE };
   }
 
-  // #503-fanout: shed before spending any bytes on ingestion when the process
-  // is under genuine critical resource pressure. No-op for every controller a
-  // test constructs directly (default severity is always "normal").
-  if (controller.pressureSeverity() === "critical") {
-    controller.recordShed("resource_pressure", sessionId);
-    return { admit: false, response: resourcePressureRejectionResponse() };
+  // Shed before ingestion or capacity waits when local pressure reaches this request's class.
+  const priority = resolveRequestPriorityClass(request);
+  if (shouldShedForResourcePressure(controller.pressureSeverity(priority), priority)) {
+    const background = priority === "background";
+    if (background) recordBackgroundPressureShed();
+    else controller.recordShed("resource_pressure", sessionId);
+    return { admit: false, response: resourcePressureRejectionResponse(background) };
   }
 
   if (contentLength !== null && contentLength > hardMaxBytes) {
@@ -1101,6 +1189,23 @@ export async function admitChatRequest(
 
   const heapPressureCheck = options.heapPressureCheck ?? defaultHeapPressureCheck;
   let lease: ChatAdmissionLease | null = null;
+  // Bytes this request holds against the ingest budget. The first reservation charges what is
+  // known then; every byte that arrives later (a body without Content-Length, a declared length
+  // that was too small, a decoded body larger than its wire form) is charged as it shows up.
+  let chargedBytes = 0;
+  const extraLeases: ChatAdmissionLease[] = [];
+  const releaseAll = () => {
+    lease?.release();
+    for (const extra of extraLeases) extra.release();
+  };
+  const growCharge = (bytes: number): boolean => {
+    if (bytes <= chargedBytes) return true;
+    const extra = controller.tryAcquireBudget(bytes - chargedBytes);
+    if (!extra) return false;
+    extraLeases.push(extra);
+    chargedBytes = bytes;
+    return true;
+  };
   // #10437: busy primary + healthy heap uses tryAcquireHealthyHeadroom; else queue/shed.
   // Bodies at/above OMNIROUTE_CHAT_LARGE_BODY_BYTES take this same heavyweight lease.
   const reserve = async (bytes = 0): Promise<boolean> => {
@@ -1131,8 +1236,17 @@ export async function admitChatRequest(
     }
 
     lease = composeAdmissionLease(countLease, budgetResult.lease);
+    chargedBytes = bytes;
     return true;
   };
+  // Reserve on first crossing of the large-body line; afterwards grow the charge to `bytes`.
+  const holdBytes = async (bytes: number): Promise<boolean> =>
+    lease ? growCharge(bytes) : reserve(bytes);
+  const admitted = (body: Uint8Array): ChatRequestAdmission => ({
+    admit: true,
+    request: rebuildRequest(request, body),
+    lease: lease && extraLeases.length > 0 ? composeAdmissionLease(lease, ...extraLeases) : lease,
+  });
 
   // #12135: the capacity 503 advertises an occupancy-derived Retry-After.
   const busyResponse = () =>
@@ -1160,23 +1274,24 @@ export async function admitChatRequest(
       totalBytes += value.byteLength;
       if (totalBytes > hardMaxBytes) {
         await reader.cancel("chat request exceeds hard body limit").catch(() => undefined);
-        lease?.release();
+        releaseAll();
         return { admit: false, response: chatAdmissionRejectionResponse(413, hardMaxBytes) };
       }
       if (totalBytes >= largeBodyBytes && !controller.canFitBudget(totalBytes)) {
         controller.recordShed("body_exceeds_budget", sessionId);
         await reader.cancel("chat request exceeds ingest budget").catch(() => undefined);
-        lease?.release();
+        releaseAll();
         return { admit: false, response: bodyExceedsBudgetResponse(controller.maxInflightBytes) };
       }
-      if (totalBytes >= largeBodyBytes && !(await reserve(totalBytes))) {
+      if (totalBytes >= largeBodyBytes && !(await holdBytes(totalBytes))) {
         await reader.cancel("chat admission capacity unavailable").catch(() => undefined);
+        releaseAll();
         return { admit: false, response: busyResponse() };
       }
       chunks.push(value);
     }
   } catch (error) {
-    lease?.release();
+    releaseAll();
     throw error;
   } finally {
     reader.releaseLock();
@@ -1188,7 +1303,38 @@ export async function admitChatRequest(
     body.set(chunk, offset);
     offset += chunk.byteLength;
   }
-  return { admit: true, request: rebuildRequest(request, body), lease };
+  // Never expand past what the budget could still hold for this request: zlib then fails before
+  // allocating the oversized buffer, instead of the size being checked after decoding.
+  const budgetRoom = controller.maxInflightBytes - controller.inflightBytes + chargedBytes;
+  const maxDecodedBytes = Math.min(hardMaxBytes, Math.max(largeBodyBytes, budgetRoom));
+  const decoded = await decodeAdmittedBody(request, body, hardMaxBytes, maxDecodedBytes);
+  if ("response" in decoded) {
+    releaseAll();
+    return { admit: false, response: decoded.response };
+  }
+  if (!("body" in decoded)) {
+    releaseAll();
+    if (maxDecodedBytes >= controller.maxInflightBytes) {
+      controller.recordShed("body_exceeds_budget", sessionId);
+      return { admit: false, response: bodyExceedsBudgetResponse(controller.maxInflightBytes) };
+    }
+    return { admit: false, response: busyResponse() };
+  }
+  // A decoded body is charged its decoded size, whether it only crosses the large-body line once
+  // expanded or was already charged its smaller wire size.
+  const decodedBytes = decoded.body.byteLength;
+  if (decodedBytes !== totalBytes && decodedBytes >= largeBodyBytes) {
+    if (!controller.canFitBudget(decodedBytes)) {
+      controller.recordShed("body_exceeds_budget", sessionId);
+      releaseAll();
+      return { admit: false, response: bodyExceedsBudgetResponse(controller.maxInflightBytes) };
+    }
+    if (!(await holdBytes(decodedBytes))) {
+      releaseAll();
+      return { admit: false, response: busyResponse() };
+    }
+  }
+  return admitted(decoded.body);
 }
 
 // Lease release binding lives in ./chatAdmissionRelease. Re-exported here so
